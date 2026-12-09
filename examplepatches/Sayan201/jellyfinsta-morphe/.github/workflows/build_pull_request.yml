@@ -1,0 +1,56 @@
+name: Build and test patches
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      - name: Clean Gradle outputs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew clean
+
+      - name: Check strings & run unit tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew checkStringResources :patches:test :extensions:instagram:testDebugUnitTest
+
+      - name: Build Android patch bundle & patches list
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew buildAndroid generatePatchesList
+
+      - name: Upload patches bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: patches-bundle
+          path: |
+            patches/build/libs/*.mpp
+            patches-list.json
+          if-no-files-found: error

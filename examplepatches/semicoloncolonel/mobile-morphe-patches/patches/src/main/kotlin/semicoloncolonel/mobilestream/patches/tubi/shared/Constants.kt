@@ -13,9 +13,22 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE9181C,
         targets = listOf(
-            AppTarget("10.44.3", versionCode = 1066, description = "Phone build"),
-            devTarget("10.46.0", versionCode = 1068, description = "Phone build"),
-            AppTarget("10.44.1", versionCode = 1063, description = "Phone build"),
+            AppTarget("10.44.1", versionCode = 1063),
+            AppTarget("10.44.3", versionCode = 1066),
+            AppTarget("10.46.0", versionCode = 1068),
+            AppTarget("10.46.1", versionCode = 1070),
+            devTarget("10.48.0", versionCode = 1072),
         )
+    )
+
+    // Skip "Are you still watching?" and Auto-skip were built against 10.48.0
+    // and checked on it only.
+    val PLAYER_FEATURES_COMPATIBILITY = Compatibility(
+        name = "Tubi",
+        packageName = "com.tubitv",
+        description = "The Tubi app for phones.",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xE9181C,
+        targets = listOf(devTarget("10.48.0", versionCode = 1072, minSdk = 32)),
     )
 }

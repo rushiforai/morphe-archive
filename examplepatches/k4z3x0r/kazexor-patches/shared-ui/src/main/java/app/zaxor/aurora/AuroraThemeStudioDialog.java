@@ -105,10 +105,13 @@ public final class AuroraThemeStudioDialog {
             titleCol.addView(title);
 
             float hz = AuroraMotion.detectRefreshRate(activity);
+            float measuredFps = AuroraMotion.getLastMeasuredFps();
             TextView sub = new TextView(activity);
+            String rateText = measuredFps > 1f
+                ? String.format(Locale.US, " • %.0fHz (%.0f FPS)", hz, measuredFps)
+                : String.format(Locale.US, " • %.0fHz", hz);
             sub.setText(AuroraConfig.themePresetName(draft.themePreset, lang)
-                + " • " + AuroraConfig.perfModeLabel(draft.perfMode, lang)
-                + String.format(Locale.US, " • %.0fHz", hz));
+                + " • " + AuroraConfig.perfModeLabel(draft.perfMode, lang) + rateText);
             sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             sub.setTextColor(p.textSecondary);
             titleCol.addView(sub);
@@ -142,6 +145,9 @@ public final class AuroraThemeStudioDialog {
                 content.addView(previewHost);
             }
 
+            // Flagship 5-Mode Appearance quick bar (§14: Follow System, Aurora Frost Light, Midnight Aurora Dark, Obsidian AMOLED, Personal Custom)
+            content.addView(buildFiveModeAppearanceBar(activity, draft, p, lang, () -> render[0].run()));
+
             content.addView(AuroraComponents.makeSectionHeading(activity, p,
                 AuroraI18n.s(lang, AuroraGlobalStrings.K_STUDIO_SEC_PERF)));
             content.addView(buildPerfModeSelector(activity, draft, p, lang, () -> render[0].run()));
@@ -160,7 +166,7 @@ public final class AuroraThemeStudioDialog {
 
             content.addView(AuroraComponents.makeSectionHeading(activity, p,
                 AuroraI18n.s(lang, AuroraGlobalStrings.K_STUDIO_SEC_EFFECTS)));
-            content.addView(buildEffectsSlidersCard(activity, draft, p, lang, updatePreviewOnly, null));
+            content.addView(buildEffectsSlidersCard(activity, draft, p, lang, updatePreviewOnly, () -> render[0].run()));
 
             content.addView(AuroraComponents.makeSectionHeading(activity, p,
                 AuroraI18n.s(lang, AuroraGlobalStrings.K_STUDIO_SEC_LAYOUT)));
@@ -203,6 +209,12 @@ public final class AuroraThemeStudioDialog {
         };
 
         render[0].run();
+        AuroraComponents.attachLiveSystemThemeObserver(activity, dialog, () -> {
+            if (draft.isFollowSystem()) {
+                render[0].run();
+            }
+        });
+        AuroraMotion.measureFrameTiming(host, 16, null);
         dialog.show();
         Window w = dialog.getWindow();
         if (w != null) {
@@ -289,6 +301,46 @@ public final class AuroraThemeStudioDialog {
         inner.addView(miniCard, mclp);
         hero.addView(inner);
         return hero;
+    }
+
+    private static View buildFiveModeAppearanceBar(Activity activity, AuroraConfig cfg,
+            AuroraTokens.AuroraPalette p, String lang, Runnable onChange) {
+        HorizontalScrollView hsv = new HorizontalScrollView(activity);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setHorizontalFadingEdgeEnabled(true);
+        hsv.setFadingEdgeLength(AuroraMotion.dp(activity, 20));
+        hsv.setPadding(0, AuroraMotion.dp(activity, 2), 0, AuroraMotion.dp(activity, 6));
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        int activeMode = cfg.resolveAppearanceMode();
+        int[] modes = {
+            AuroraConfig.APPEARANCE_FOLLOW_SYSTEM,
+            AuroraConfig.APPEARANCE_AURORA_FROST,
+            AuroraConfig.APPEARANCE_MIDNIGHT_AURORA,
+            AuroraConfig.APPEARANCE_OBSIDIAN_AMOLED,
+            AuroraConfig.APPEARANCE_PERSONAL_CUSTOM
+        };
+        int[] keys = {
+            AuroraGlobalStrings.K_MODE_FOLLOW_SYSTEM,
+            AuroraGlobalStrings.K_MODE_AURORA_FROST,
+            AuroraGlobalStrings.K_MODE_MIDNIGHT_AURORA,
+            AuroraGlobalStrings.K_MODE_OBSIDIAN_AMOLED,
+            AuroraGlobalStrings.K_MODE_PERSONAL_CUSTOM
+        };
+        for (int i = 0; i < modes.length; i++) {
+            final int mode = modes[i];
+            TextView chip = AuroraComponents.makeChip(activity, p,
+                AuroraI18n.s(lang, keys[i]), activeMode == mode, p.accent, v -> {
+                    cfg.applyAppearanceMode(mode);
+                    onChange.run();
+                });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i < modes.length - 1) lp.setMarginEnd(AuroraMotion.dp(activity, 8));
+            row.addView(chip, lp);
+        }
+        hsv.addView(row);
+        return hsv;
     }
 
     private static View buildPerfModeSelector(Activity activity, AuroraConfig cfg,

@@ -46,7 +46,7 @@ public class ReelsTopBarSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -60,7 +60,7 @@ public class ReelsTopBarSettingsTest {
         Settings.SHOW_REELS_FRIENDS_TAB.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -205,5 +205,26 @@ public class ReelsTopBarSettingsTest {
         assertTrue(PatchFamily.REEL_DECLUTTER.switches.contains(Settings.PICK_FRIENDS_TAB));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.PICK_FRIENDS_TAB.key));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.FRIENDS_TAB_PICKS.key));
+    }
+
+    /** Start Reels on Following (#1055) follows the Friends tab rows, off, takes a restart, is marked and goes with the patch. */
+    @Test public void startOnFollowingFollowsTheFriendsRowsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        Preference pick = page.getPreferenceScreen().findPreference(Settings.PICK_FRIENDS_TAB.key);
+        Preference start = page.getPreferenceScreen().findPreference(Settings.REELS_START_ON_FOLLOWING.key);
+        assertNotNull(start);
+        assertEquals("Start Reels on Following", start.getTitle().toString());
+        assertTrue(start.getSummary().toString(), start.getSummary().toString().contains("Pick Following there once first"));
+        PreferenceGroup reels = (PreferenceGroup) pick.getParent();
+        assertEquals(indexIn(reels, pick) + 1, indexIn(reels, start));
+        assertEquals(Boolean.FALSE, Settings.REELS_START_ON_FOLLOWING.defaultValue);
+        assertTrue("decided as the tab is built", Settings.REELS_START_ON_FOLLOWING.rebootApp);
+        assertTrue(PatchFamily.REEL_DECLUTTER.switches.contains(Settings.REELS_START_ON_FOLLOWING));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REELS_START_ON_FOLLOWING.key));
+        assertTrue("its answer is a server test's", MetaSees.KEYS.contains(Settings.REELS_START_ON_FOLLOWING.key));
+        controller.close();
+        controller = null;
+        open(EnumSet.noneOf(PatchFamily.class));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REELS_START_ON_FOLLOWING.key));
     }
 }

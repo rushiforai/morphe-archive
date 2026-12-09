@@ -58,6 +58,7 @@ val noUsageStatsPatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("no-usage-stats")
         recordBoolean(
             "nus", false,
             "CONFIG_VALUE_STATS_MODULE_IS_ON",

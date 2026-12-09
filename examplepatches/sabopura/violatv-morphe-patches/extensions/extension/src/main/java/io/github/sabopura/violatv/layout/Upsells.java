@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.Application;
 import android.view.View;
 
+import java.lang.ref.WeakReference;
+
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
@@ -33,29 +35,87 @@ public final class Upsells {
      */
     static final NamedViews OFFERS = new NamedViews(new String[] {"own_profile_turbo_button", "following_tab_turbo_button",
             "turbo_upsell_container", "promo_banner_container", "social_gift_subs_banner_compose"},
-            "other_user_action_container", "subscribe_button");
+            "other_user_action_container", "subscribe_button").testIds("channel-profile-turbo-button");
+    private static final long RECHECK_MS = 350L;
+    private static volatile WeakReference<Activity> current;
+    private static volatile WeakReference<View> currentDecor;
+    private static boolean rechecking;
+    private static final Runnable RECHECK = Upsells::recheck;
 
     private Upsells() {
     }
 
     /** From the app's start (see AppStart): looks at every screen after its layouts. */
     public static void start(Application app) {
-        ScreenWatch.add(app, Upsells::look);
+        ScreenWatch.add(app, new ScreenWatch.Look() {
+            @Override
+            public void look(Activity activity, View decor) {
+                Upsells.look(activity, decor);
+            }
+
+            @Override
+            public void gone(Activity activity) {
+                Upsells.gone(activity);
+            }
+        });
     }
 
     static void look(Activity activity, View decor) {
         try {
-            OFFERS.look(activity, decor, on());
+            boolean enabled = on();
+            if (enabled) {
+                current = new WeakReference<>(activity);
+                currentDecor = new WeakReference<>(decor);
+                if (!rechecking) scheduleRecheck(decor);
+            } else if (decor != null) {
+                decor.removeCallbacks(RECHECK);
+            }
+            OFFERS.look(activity, decor, enabled);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
             OFFERS.putBack();
         }
     }
 
+    static void gone(Activity activity) {
+        WeakReference<Activity> ref = current;
+        if (ref != null && ref.get() == activity) {
+            WeakReference<View> decorRef = currentDecor;
+            View decor = decorRef == null ? null : decorRef.get();
+            if (decor != null) decor.removeCallbacks(RECHECK);
+            current = null;
+            currentDecor = null;
+        }
+    }
+
+    /** Re-walks once after React Native Fabric mounts views asynchronously outside decor's layout pass. */
+    static void scheduleRecheck(View decor) {
+        if (decor == null) return;
+        decor.removeCallbacks(RECHECK);
+        decor.postDelayed(RECHECK, RECHECK_MS);
+    }
+
+    static void recheck() {
+        WeakReference<Activity> actRef = current;
+        WeakReference<View> decorRef = currentDecor;
+        Activity activity = actRef == null ? null : actRef.get();
+        View decor = decorRef == null ? null : decorRef.get();
+        if (activity == null || decor == null) return;
+        rechecking = true;
+        try {
+            look(activity, decor);
+        } finally {
+            rechecking = false;
+        }
+    }
+
     /** From React Native's shared hooks (ReactAnswers): an answer's body with no Turbo offer open to you. */
     static byte[] response(byte[] body) {
         try {
-            return on() ? HomeResponses.withoutTurboOffers(body) : body;
+            if (!on()) return body;
+            WeakReference<View> decorRef = currentDecor;
+            scheduleRecheck(decorRef == null ? null : decorRef.get());
+            return HomeResponses.withoutTurboOffers(body);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
             return body;

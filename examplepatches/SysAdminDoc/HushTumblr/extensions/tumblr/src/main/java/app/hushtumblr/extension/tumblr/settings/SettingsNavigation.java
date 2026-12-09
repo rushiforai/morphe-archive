@@ -2,6 +2,9 @@
  * Forked from https://github.com/SysAdminDoc/HushPinterest at debdac4 (GPL-3.0),
  * modified for HushTumblr (Tumblr), 2026.
  *
+ * Settings look ported from https://github.com/SysAdminDoc/HushGram at ba0a3f1 (GPL-3.0),
+ * modified for HushTumblr (Tumblr), 2026.
+ *
  * Forked from https://github.com/SysAdminDoc/HushTelegram at 8c54a1d (GPL-3.0),
  * modified for HushPinterest (Pinterest), 2026.
  *
@@ -59,31 +62,61 @@ import app.hushtumblr.extension.shared.settings.preference.SettingsSearch;
 /**
  * A view of the complete preference model. Filtering never removes preferences from their
  * screen, so imports, dependencies, persistence and restart notices still reach hidden pages.
+ *
+ * <p>The main page lists the categories in groups, each group on a card, with Report a problem,
+ * the view switches, Export and Import, If your account gets suspended and Support under them. A
+ * category opens on its own page, one level down, with its icon and name at the top and Reset to
+ * defaults at the bottom. The layout follows HushGram's settings (CategoryGroups, CategoryTiles,
+ * PageHero), the look every Hush package shares.
  */
 @SuppressWarnings("deprecation")
 final class SettingsNavigation extends BaseAdapter {
     private static final String STATE = "hushtumblr_navigation";
     /** Marks the Pause, Resume or Undo button placed under a status row's text, so a rebind replaces it. */
     private static final String STATUS_ACTION = "hushtumblr_status_action";
-    /** The restart row's key. Like the other rows only this view draws, it stores nothing. */
-    static final String RESTART = "action_restart_to_apply";
-    static final String QUICK_SETUPS = "action_quick_setups";
     /** The pause line under a page's rows while HushTumblr is paused. */
     static final String PAGE_STATUS = "hushtumblr_page_status";
-    /** The row on Pause, backup and diagnostics that hides or shows the Quick setups row again. Like the other rows only this view draws, it stores nothing. */
-    static final String RESTORE_QUICK_SETUPS = "action_restore_quick_setups";
+    static final String REPORT = "action_report_problem";
+    /** The main page's two view switches and Reset to defaults. Like the other rows only this view draws, they store nothing. */
+    static final String VIEW_TOGGLE = "action_view_toggle";
+    static final String GRID_TOGGLE = "action_grid_toggle";
+    static final String RESET = "action_reset_page";
+    /** If your account gets suspended, which opens in place, and its help link. */
+    static final String SUSPENDED = "action_if_suspended";
+    static final String SUSPENDED_HELP = "action_suspended_help";
+    /** Tumblr's help center, where the suspended account's appeal starts. */
+    static final String TUMBLR_HELP_URL = "https://help.tumblr.com";
+
     /**
-     * Whether a long press has taken the Quick setups row off the home page. The screen's own
-     * choice: it stays out of settings files and a Quick setups preset, and a pause leaves it alone.
+     * Off shows every setting in one long list under the main page's groups. On to start. The
+     * screen's own choice: it stays out of settings files, and a pause leaves it alone.
      */
-    static final BooleanSetting HIDE_QUICK_SETUPS =
-            new BooleanSetting("hushtumblr_hide_quick_setups", Boolean.FALSE, false, false);
+    static final BooleanSetting CATEGORY_PAGES =
+            new BooleanSetting("hushtumblr_category_pages", Boolean.TRUE, false, false);
+    /** The categories as two-column tiles instead of rows. Off to start. The screen's own choice, like {@link #CATEGORY_PAGES}. */
+    static final BooleanSetting CATEGORY_GRID =
+            new BooleanSetting("hushtumblr_category_grid", Boolean.FALSE, false, false);
+    /**
+     * Got it on the risk notice at the top of the main page: the notice stays off from then on,
+     * and If your account gets suspended, near the bottom, still says what to do. The screen's own
+     * choice, like {@link #CATEGORY_PAGES}.
+     */
+    static final BooleanSetting RISK_NOTICE_DISMISSED =
+            new BooleanSetting("hushtumblr_risk_notice_dismissed", Boolean.FALSE, false, false);
 
     static {
-        Setting.keepWhenPaused(HIDE_QUICK_SETUPS);
+        Setting.keepWhenPaused(CATEGORY_PAGES);
+        Setting.keepWhenPaused(CATEGORY_GRID);
+        Setting.keepWhenPaused(RISK_NOTICE_DISMISSED);
     }
 
-    static final String REPORT = "action_report_problem";
+    /** The main page's groups, in the order every Hush package shows them. Tumblr has nothing for Media and storage. */
+    static final String GROUP_PRIVACY = "Privacy";
+    static final String GROUP_CONTENT = "Content";
+    static final String GROUP_LOOK = "Look";
+    static final String GROUP_APP = "App";
+    private static final String[] GROUPS = {GROUP_PRIVACY, GROUP_CONTENT, GROUP_LOOK, GROUP_APP};
+
     private final HushTumblrPreferenceFragment page;
     private final SettingsDialog host;
     private final ListView list;
@@ -93,36 +126,31 @@ final class SettingsNavigation extends BaseAdapter {
     private final List<Section> sections = new ArrayList<>();
     private final List<Preference> visible = new ArrayList<>();
     private final Map<String, String> searchAliases;
-    private final Preference browse;
-    /**
-     * The home page's second heading, over Links, Updates, backup and the other pages that used
-     * to sit on a More settings page of their own. Every page is one tap from home: Hush settings
-     * go at most one level deep.
-     */
-    private final Preference moreHeading;
-    /** The home page's last row, which opens HushTumblr's Ko-fi page in a browser. A title, no summary. */
+    /** The small-caps name over each group's card, by group. */
+    private final Map<String, Preference> groupLabels = new LinkedHashMap<>();
+    /** The main page's last row, which opens HushTumblr's Ko-fi page in a browser. A title, no summary. */
     private final Preference support;
-    /** Just above Support: a new GitHub bug report with this install's versions filled in. */
+    /** Under the categories: a new GitHub bug report with this install's versions filled in. */
     private final Preference report;
-    /** Under the home page's status card: a set of switches in one tap. */
-    private final Preference quickSetups;
-    /**
-     * Shown on every page while a change waits for a restart: a tap restarts Tumblr and the
-     * screen comes back on the same page ({@link ReopenSettingsAfterRestart}).
-     */
-    private final HushTumblrPreferenceFragment.Row restart;
-    /** Keeps the shared fragment's restart toast off this screen, which shows the restart row instead. */
+    /** "Show all settings as a list" or "Show settings by category". */
+    private final HushTumblrPreferenceFragment.Row viewToggle;
+    /** "Show categories as a grid" or "Show categories as rows". */
+    private final HushTumblrPreferenceFragment.Row gridToggle;
+    /** If your account gets suspended, its steps and its link, shown while it's open. */
+    private final HushTumblrPreferenceFragment.Row suspended;
+    private final Preference suspendedSteps;
+    private final HushTumblrPreferenceFragment.Row suspendedHelp;
+    private boolean suspendedOpen;
+    /** The last row of a category's page. */
+    private final HushTumblrPreferenceFragment.Row reset;
+    /** The category's icon and name at the top of its page. */
+    private final PageHero hero;
+    /** Rows that start a card of their own, though the row above them is a card row too. */
+    private final Set<Preference> cardStarts = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** Keeps the shared fragment's restart toast off this screen, which shows the green button instead. */
     private final AbstractPreferenceFragment.RestartFeedbackPresenter restartFeedback;
     /** The page the last rebuild drew, so a row coming or going on that same page keeps the list's place. */
     private String rebuiltPage;
-    /**
-     * The row {@link #keepPlace} holds still, and its top, until the list next lays out. One switch
-     * flip rebuilds the page dozens of times before that layout, and each rebuild's
-     * notifyDataSetChanged puts the list back on the position it last laid out: after the restart
-     * row came or went above, that's the row next to this one, and the page jumped a row.
-     */
-    private Preference held;
-    private int heldTop;
     /**
      * Each row's height the last time it laid out with its own summary. A switch that's saving, or
      * a backup row waiting on saves, shows a one-line summary for a moment. At the end of a page the
@@ -145,7 +173,6 @@ final class SettingsNavigation extends BaseAdapter {
     private final Map<View, Boolean> countedLines = new WeakHashMap<>();
     /** The row each view in the list was made for. */
     private final Map<View, Preference> madeRows = new WeakHashMap<>();
-    private final View.OnLayoutChangeListener laidOut = (v, l, t, r, b, oldL, oldT, oldR, oldB) -> held = null;
     private final Preference empty;
     /** The line a category or search page starts with while a pause applies to it. */
     private final Preference pageStatus;
@@ -153,8 +180,16 @@ final class SettingsNavigation extends BaseAdapter {
     private boolean pageAction;
     /** Keep a status action from shortening this page and clamping its current scroll offset. */
     private int pageStatusHeight;
+    /**
+     * The room the green restart button took before it went away. Its leaving makes the list
+     * taller, which pulls the last rows down at the end of a page; this keeps them in place
+     * until the next page.
+     */
+    private int restartHeight;
     private String route = "";
     private String query = "";
+    /** The page a search was started from, which Back and an emptied search go back to. */
+    private String searchFrom = "";
     /**
      * The row Back returns to, or the row a screen reader was on when its page was rebuilt. With a
      * screen reader on it takes accessibility focus once it's back on screen: on the S22 TalkBack
@@ -171,12 +206,11 @@ final class SettingsNavigation extends BaseAdapter {
     private boolean keepingTop;
     /**
      * Without touch, the place and top of the row kept at the top while rows above the keys' row
-     * change, with the restart row's place and the keys' row, all from before the first change.
-     * Held until a layout shows that row back where it was. -1 when nothing is kept.
+     * change, and the keys' row, all from before the first change. Held until a layout shows that
+     * row back where it was. -1 when nothing is kept.
      */
     private int keptFirst = -1;
     private int keptTop;
-    private int keptRestartWas;
     private Object keptKeys;
     private int keptLayouts;
     /** Without touch, the row the keys stayed on while rows changed, and its place before; see {@link #repeatsSelection}. */
@@ -214,51 +248,88 @@ final class SettingsNavigation extends BaseAdapter {
         Context context = screen.getContext();
         searchAliases = localizedSearchAliases();
         // Stable English route IDs survive a locale change; the displayed names are localized.
-        section("Feed", L10n.t("Feed"), L10n.t("Ads, reblogs and word filters"), SettingsIcons.FEED, true);
-        section("Posts", L10n.t("Posts"), L10n.t("Details and post actions"), SettingsIcons.POSTS, true);
-        section("Interface", L10n.t("Interface"), L10n.t("Tabs, counts and appearance"), SettingsIcons.INTERFACE, true);
-        section("Privacy", L10n.t("Privacy"), L10n.t("Tracking and app permissions"), SettingsIcons.BLOCK, true);
-        section("Links", L10n.t("Links"), L10n.t("Choose where Tumblr links open"), SettingsIcons.LINKS, false);
-        section("Notifications", L10n.t("Notifications"), L10n.t("Activity filters and push alerts"), SettingsIcons.BELL, false);
-        section("Tumblr's own settings", L10n.t("Tumblr's own settings"), L10n.t("Controls managed by Tumblr"), SettingsIcons.SETTINGS, false);
-        section("Updates", L10n.t("Updates"), L10n.t("Release checks and update help"), SettingsIcons.UPDATES, false);
-        section("Set when you patched", L10n.t("Set when you patched"), null, SettingsIcons.PATCHED, false);
-        section("Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"), L10n.t("Pause, save and troubleshoot"), SettingsIcons.TOOLS, false);
-        section("About", L10n.t("About"), L10n.t("Version, help and project details"), SettingsIcons.ABOUT, false);
-        browse = new HushTumblrPreferenceFragment.Heading(context);
-        browse.setTitle(L10n.t("Browse settings"));
-        moreHeading = new HushTumblrPreferenceFragment.Heading(context);
-        moreHeading.setTitle(L10n.t("More settings"));
-        support = link(context, L10n.t("Support HushTumblr"), null, SettingsIcons.COFFEE);
+        // Privacy comes first, then what Tumblr shows, then how it looks, then the app itself.
+        section("Privacy", L10n.t("Privacy"), L10n.t("Tracking and app permissions"), SettingsIcons.BLOCK, GROUP_PRIVACY, CategoryTiles.INDIGO);
+        section("Feed", L10n.t("Feed"), L10n.t("Ads, reblogs and word filters"), SettingsIcons.FEED, GROUP_CONTENT, CategoryTiles.CYAN);
+        section("Posts", L10n.t("Posts"), L10n.t("Details and post actions"), SettingsIcons.POSTS, GROUP_CONTENT, CategoryTiles.PURPLE);
+        section("Notifications", L10n.t("Notifications"), L10n.t("Activity filters and push alerts"), SettingsIcons.BELL, GROUP_CONTENT, CategoryTiles.RED);
+        section("Interface", L10n.t("Interface"), L10n.t("Tabs, counts and appearance"), SettingsIcons.INTERFACE, GROUP_LOOK, CategoryTiles.INDIGO);
+        section("Links", L10n.t("Links"), L10n.t("Choose where Tumblr links open"), SettingsIcons.LINKS, GROUP_APP, CategoryTiles.TEAL);
+        section("Tumblr's own settings", L10n.t("Tumblr's own settings"), L10n.t("Controls managed by Tumblr"), SettingsIcons.SETTINGS, GROUP_APP, CategoryTiles.INDIGO);
+        section("Updates", L10n.t("Updates"), L10n.t("Release checks and update help"), SettingsIcons.UPDATES, GROUP_APP, CategoryTiles.INDIGO);
+        section("Set when you patched", L10n.t("Set when you patched"), null, SettingsIcons.PATCHED, GROUP_APP, CategoryTiles.TEAL);
+        section("Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"), L10n.t("Pause, save and troubleshoot"), SettingsIcons.TOOLS, GROUP_APP, CategoryTiles.GREEN);
+        section("About", L10n.t("About"), L10n.t("Version, help and project details"), SettingsIcons.ABOUT, GROUP_APP, CategoryTiles.INDIGO);
+        groupLabels.put(GROUP_PRIVACY, new GroupLabel(context, L10n.t("Privacy")));
+        groupLabels.put(GROUP_CONTENT, new GroupLabel(context, L10n.t("Content")));
+        groupLabels.put(GROUP_LOOK, new GroupLabel(context, L10n.t("Look")));
+        groupLabels.put(GROUP_APP, new GroupLabel(context, L10n.t("App")));
+        support = link(context, L10n.t("Support HushTumblr"), null, CategoryTiles.tile(context, SettingsIcons.COFFEE, CategoryTiles.PINK));
         support.setKey(HushTumblrPreferenceFragment.SUPPORT);
         support.setOnPreferenceClickListener(row -> {
             HushTumblrPreferenceFragment.openSupport(row.getContext(), ((HushTumblrPreferenceFragment.Row) row).feedback);
             return true;
         });
         report = link(context, L10n.t("Report a problem"),
-                L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."), SettingsIcons.BUG);
+                L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."),
+                CategoryTiles.tile(context, SettingsIcons.BUG, CategoryTiles.ORANGE));
         report.setKey(REPORT);
         report.setOnPreferenceClickListener(row -> {
             ReportProblemForm.open(row.getContext(), screen, ((HushTumblrPreferenceFragment.Row) row).feedback);
             return true;
         });
-        quickSetups = link(context, L10n.t("Quick setups"),
-                L10n.t("Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row."), SettingsIcons.TOOLS);
-        quickSetups.setKey(QUICK_SETUPS);
-        quickSetups.setOnPreferenceClickListener(ignored -> { page.showQuickSetups(); return true; });
-        restart =new HushTumblrPreferenceFragment.Row(context);
-        restart.setKey(RESTART);
-        restart.setPersistent(false);
-        // A tap restarts at once, so the row goes without a chevron.
-        restart.actsAtOnce = true;
-        restart.setSummary(L10n.t("Tumblr closes and reopens on this page."));
-        restart.setIcon(SettingsIcons.icon(context, SettingsIcons.UPDATES, palette().heading));
-        restart.setOnPreferenceClickListener(row -> {
-            restartWhenSaved(row.getContext(), route);
+        viewToggle = (HushTumblrPreferenceFragment.Row) link(context, "", null, null);
+        viewToggle.setKey(VIEW_TOGGLE);
+        // A tap changes the page at once, so the row goes without a chevron.
+        viewToggle.actsAtOnce = true;
+        viewToggle.setOnPreferenceClickListener(row -> {
+            CATEGORY_PAGES.save(!CATEGORY_PAGES.get());
+            showHome();
             return true;
         });
-        // The row appears as the switch flips, and can land above the part of the list in view, so
-        // the saved message goes under the row that was changed and is read from there once.
+        gridToggle = (HushTumblrPreferenceFragment.Row) link(context, "", null, null);
+        gridToggle.setKey(GRID_TOGGLE);
+        gridToggle.actsAtOnce = true;
+        gridToggle.setOnPreferenceClickListener(row -> {
+            CATEGORY_GRID.save(!CATEGORY_GRID.get());
+            showHome();
+            return true;
+        });
+        suspended = (HushTumblrPreferenceFragment.Row) link(context, L10n.t("If your account gets suspended"), null,
+                CategoryTiles.tile(context, new CategoryTiles.Glyph(context, CategoryTiles.Glyph.BANG, android.graphics.Color.WHITE), CategoryTiles.RED));
+        suspended.setKey(SUSPENDED);
+        // It opens in place, its chevron turned down while it's open.
+        suspended.setOnPreferenceClickListener(row -> {
+            suspendedOpen = !suspendedOpen;
+            rebuild();
+            return true;
+        });
+        suspendedSteps = new HushTumblrPreferenceFragment.Row(context);
+        suspendedSteps.setTitle(L10n.t("What to do"));
+        suspendedSteps.setSummary(L10n.t("Go back to Tumblr from Google Play, then appeal through the link in "
+                + "Tumblr's email or its help center."));
+        suspendedSteps.setSelectable(false);
+        suspendedSteps.setPersistent(false);
+        suspendedHelp = (HushTumblrPreferenceFragment.Row) link(context, L10n.t("Open Tumblr's help center"),
+                L10n.t("Search there for suspended accounts to find how to appeal."), null);
+        suspendedHelp.setKey(SUSPENDED_HELP);
+        suspendedHelp.setIcon(SettingsIcons.icon(context, SettingsIcons.OPENING, palette().heading));
+        suspendedHelp.setOnPreferenceClickListener(row -> {
+            HushTumblrPreferenceFragment.openLink(row.getContext(), TUMBLR_HELP_URL, suspendedHelp.feedback);
+            return true;
+        });
+        reset = (HushTumblrPreferenceFragment.Row) link(context, L10n.t("Reset to defaults"), null, null);
+        reset.setKey(RESET);
+        // A tap resets at once, and Undo on the bar under the page brings every value back.
+        reset.actsAtOnce = true;
+        reset.setOnPreferenceClickListener(row -> {
+            Section section = selected();
+            if (section != null) page.resetPage(section.category);
+            return true;
+        });
+        hero = new PageHero(context);
+        // The changed switch says a restart applies it, under itself, and the green button under
+        // the page restarts. The shared fragment's toast would only repeat that.
         restartFeedback = (shown, key, message) -> page.restartOwed(key, String.valueOf(message));
         AbstractPreferenceFragment.setRestartFeedbackPresenter(restartFeedback);
         empty = new HushTumblrPreferenceFragment.Row(context);
@@ -275,6 +346,8 @@ final class SettingsNavigation extends BaseAdapter {
         if (state != null) {
             route = state.getString("route", "");
             query = state.getString("query", "");
+            searchFrom = state.getString("searchFrom", "");
+            suspendedOpen = state.getBoolean("suspendedOpen");
             homePosition = state.getInt("homePosition");
             homeOffset = state.getInt("homeOffset");
             homeKeyPosition = state.getInt("homeKeyPosition", -1);
@@ -284,30 +357,19 @@ final class SettingsNavigation extends BaseAdapter {
             // A route that names no page, such as "more" saved before More settings joined the
             // home page, opens home.
             if (selected() == null) route = "";
+            if (sectionFor(searchFrom) == null) searchFrom = "";
         } else {
             // Nothing saved: the page the screen was asked to open on, such as the one a restart
-            // from the restart row left.
+            // from the green button left.
             route = host.startPage();
             if (selected() == null) route = "";
         }
         source.registerDataSetObserver(changes);
-        list.addOnLayoutChangeListener(laidOut);
+        // The place comes back from this class's own state. The list's own brought back the row
+        // the keys were on at its old top, so a row that came while the screen was made again
+        // (the status card) sat above the view, out of reach until D-pad up.
+        list.setSaveEnabled(false);
         list.setAdapter(this);
-        // A long press on Quick setups takes it off the home page, and Pause, backup and diagnostics brings it back.
-        list.setOnItemLongClickListener((parent, view, position, id) -> {
-            if (getItem(position) != quickSetups) return false;
-            HIDE_QUICK_SETUPS.save(true);
-            Preference restore = page.findPreference(RESTORE_QUICK_SETUPS);
-            if (restore != null) restore.setSummary(HushTumblrPreferenceFragment.restoreQuickSetupsSummary());
-            // Said under the link it names, on the same page, until that link is opened or the row comes back.
-            String hint = L10n.f("Quick setups hidden. Bring it back from %1$s.", L10n.t("Pause, backup and diagnostics"));
-            HushTumblrPreferenceFragment.Row tools = sectionLink(TOOLS_PAGE);
-            if (tools != null) tools.feedback.show(hint);
-            // The restore row's summary keeps the way back written down either way.
-            else Utils.showToastLong(hint);
-            rebuild();
-            return true;
-        });
         list.setOnItemClickListener((parent, view, position, id) -> {
             Preference item = getItem(position);
             int original = originalPosition(item);
@@ -318,24 +380,34 @@ final class SettingsNavigation extends BaseAdapter {
                 item.getOnPreferenceClickListener().onPreferenceClick(item);
             }
         });
+        // The pinned chips get their hairline once the page has scrolled under them.
+        list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView view, int state) { }
+            @Override public void onScroll(android.widget.AbsListView view, int first, int count, int total) {
+                host.showPinnedEdge(view.getChildCount() > 0 && (first > 0 || view.getChildAt(0).getTop() < view.getPaddingTop()));
+            }
+        });
         rebuild();
-        host.showPage(title(), route.isEmpty(), query, description());
-        if (state != null) showAt(state.getInt("position"), state.getInt("offset"));
+        host.showPage(title(), route.isEmpty(), query, null);
+        if (state != null) {
+            restorePlace(state.getInt("position"), state.getInt("offset"),
+                    state.getInt("keyPosition", -1), state.getInt("keyTop"));
+        }
     }
 
-    private void section(String id, String title, String detail, String icon, boolean primary) {
+    private void section(String id, String title, String detail, String icon, String group, int color) {
         for (Preference candidate : page.sections()) {
             if (!title.contentEquals(candidate.getTitle())) continue;
-            // Gray under both home page headings: a row that opens a page wears gray, and blue is
-            // left for the rows that do something where they are.
-            Preference link = link(screen.getContext(), title, detail, icon);
+            // Title only: the category's one-line purpose finds it in a search, and its page
+            // opens with its icon and name.
+            Preference link = link(screen.getContext(), title, null, CategoryTiles.tile(screen.getContext(), icon, color));
             link.setKey("section_" + id);
             link.setOnPreferenceClickListener(ignored -> {
                 ((HushTumblrPreferenceFragment.Row) link).feedback.clear();
                 navigate(id);
                 return true;
             });
-            sections.add(new Section(id, (PreferenceCategory) candidate, link, primary));
+            sections.add(new Section(id, (PreferenceCategory) candidate, link, detail, icon, group, color));
             return;
         }
     }
@@ -345,28 +417,33 @@ final class SettingsNavigation extends BaseAdapter {
         Map<String, String> aliases = new LinkedHashMap<>();
         aliases.put(Settings.HIDE_ADVERTISING_ID.key, L10n.t("Ad tracking"));
         aliases.put(Settings.FIX_PUSH_NOTIFICATIONS.key, L10n.t("Push alerts"));
+        // A search for the word on Ko-fi's button finds Support.
+        aliases.put(HushTumblrPreferenceFragment.SUPPORT, L10n.t("Coffee Ko-fi donate"));
         return Collections.unmodifiableMap(aliases);
     }
 
-    private static Preference link(Context context, String title, String summary, String icon) {
+    private static Preference link(Context context, String title, String summary, @androidx.annotation.Nullable android.graphics.drawable.Drawable icon) {
         Preference row = new HushTumblrPreferenceFragment.Row(context);
         row.setTitle(title);
         row.setSummary(summary);
-        row.setIcon(SettingsIcons.icon(context, icon, palette().heading));
+        if (icon != null) row.setIcon(icon);
         row.setPersistent(false);
         return row;
     }
 
-    /** The route of the page that holds the Quick setups restore row. */
-    static final String TOOLS_PAGE = "Pause, backup and diagnostics";
-
     @androidx.annotation.Nullable
     HushTumblrPreferenceFragment.Row sectionLink(String id) {
-        for (Section section : sections) if (section.id.equals(id)) return (HushTumblrPreferenceFragment.Row) section.link;
+        Section section = sectionFor(id);
+        return section == null ? null : (HushTumblrPreferenceFragment.Row) section.link;
+    }
+
+    @androidx.annotation.Nullable
+    private Section sectionFor(String id) {
+        for (Section section : sections) if (section.id.equals(id)) return section;
         return null;
     }
 
-    /** The row with [key] that this navigation draws itself, such as Quick setups, or null. */
+    /** The row with [key] that this navigation draws itself, such as Report a problem, or null. */
     HushTumblrPreferenceFragment.Row ownRow(String key) {
         for (HushTumblrPreferenceFragment.Row row : ownRows()) if (key.equals(row.getKey())) return row;
         return null;
@@ -374,9 +451,27 @@ final class SettingsNavigation extends BaseAdapter {
 
     private List<HushTumblrPreferenceFragment.Row> ownRows() {
         List<HushTumblrPreferenceFragment.Row> rows = new ArrayList<>();
-        for (Preference row : new Preference[] {support, report, quickSetups, pageStatus, restart}) rows.add((HushTumblrPreferenceFragment.Row) row);
+        for (Preference row : new Preference[] {support, report, pageStatus, viewToggle, gridToggle, suspended,
+                suspendedHelp, reset}) {
+            rows.add((HushTumblrPreferenceFragment.Row) row);
+        }
         for (Section section : sections) rows.add((HushTumblrPreferenceFragment.Row) section.link);
         return rows;
+    }
+
+    /** The route of the page in view, or "" for the main page and a search. */
+    String route() {
+        return route;
+    }
+
+    /** Every category, in the main page's order, for the chips at the top of a category's page. */
+    List<String[]> chips() {
+        List<String[]> chips = new ArrayList<>();
+        for (Section section : sections) {
+            chips.add(new String[] {section.id, String.valueOf(section.category.getTitle()), section.icon,
+                    Integer.toString(section.color)});
+        }
+        return chips;
     }
 
     /**
@@ -398,23 +493,36 @@ final class SettingsNavigation extends BaseAdapter {
         return section == null ? "HushTumblr" : section.category.getTitle();
     }
 
-    private CharSequence description() {
-        Section section = selected();
-        return section == null ? L10n.t("Make Tumblr feel like yours.") : section.link.getSummary();
-    }
-
     void navigate(String destination) {
         refocus = null;
         rememberIndex();
         pageStatusHeight = 0;
+        restartHeight = 0;
         keptHeights.clear();
         query = "";
+        searchFrom = "";
         route = destination;
         if (selected() == null) route = "";
+        host.hideUndo();
         rebuild();
-        host.showPage(title(), route.isEmpty(), query, description());
+        host.showPage(title(), route.isEmpty(), query, null);
         showAt(0, 0);
         list.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+    }
+
+    /** The main page again after a view switch, from its top, where the switch's own row is. */
+    private void showHome() {
+        rebuild();
+        host.showPage(title(), true, query, null);
+        // The switch that was tapped keeps the keys and a screen reader's focus where it now is.
+        for (Preference row : visible) {
+            if (row != viewToggle && row != gridToggle) continue;
+            if (screenReaderOn()) {
+                refocus = row;
+                bringIntoView(row);
+            }
+            break;
+        }
     }
 
     boolean open(Preference preference) {
@@ -429,33 +537,48 @@ final class SettingsNavigation extends BaseAdapter {
         return false;
     }
 
+    /**
+     * Searches every category for [text], from the main page or a category's. An emptied search
+     * goes back to the page it started from: the main page where it was left, or the top of the
+     * category's page.
+     */
     void search(String text) {
         if (query.equals(text)) return;
         refocus = null;
-        if (query.isEmpty()) rememberIndex();
+        if (query.isEmpty()) {
+            rememberIndex();
+            searchFrom = route;
+        }
         pageStatusHeight = 0;
+        restartHeight = 0;
         keptHeights.clear();
         query = text;
-        route = "";
+        route = query.isEmpty() ? searchFrom : "";
+        if (selected() == null) route = "";
+        if (query.isEmpty()) searchFrom = "";
+        host.hideUndo();
         rebuild();
-        if (query.isEmpty()) showPlace(homePosition, homeOffset, homeKeyPosition, homeKeyTop);
-        else showAt(0, 0);
+        host.showPage(title(), route.isEmpty(), query, null);
+        if (!query.isEmpty() || !route.isEmpty()) showAt(0, 0);
+        else showPlace(homePosition, homeOffset, homeKeyPosition, homeKeyTop);
     }
 
     boolean back() {
         if (!query.isEmpty()) {
+            // Back ends the search, and the field comes back empty.
             search("");
-            host.showPage(title(), true, "", description());
             return true;
         }
         if (route.isEmpty()) return false;
         Section section = selected();
         pageStatusHeight = 0;
+        restartHeight = 0;
         keptHeights.clear();
+        host.hideUndo();
         // Every page opens from home, so Back goes home, to the place the list was left.
         route = "";
         rebuild();
-        host.showPage(title(), true, query, description());
+        host.showPage(title(), true, query, null);
         showPlace(homePosition, homeOffset, homeKeyPosition, homeKeyTop);
         // Keys left on the header, as when the screen was made again on that page, went on from
         // there. Asked while the new adapter has no rows drawn, so a screen reader hears nothing
@@ -601,7 +724,7 @@ final class SettingsNavigation extends BaseAdapter {
      * the offset, so a place left on a heading or the status card came back a row off. There that
      * key row goes back where it was, and the rows above it fill in above it again. Only while
      * it's still the first row a key lands on from [position], since a row can come or go while
-     * home isn't showing (the restart row, Quick setups), and only while its top still fits in
+     * home isn't showing (the status card), and only while its top still fits in
      * the list, which can be shorter now than when it was left.
      */
     private void showPlace(int position, int offset, int keyPosition, int keyTop) {
@@ -611,6 +734,24 @@ final class SettingsNavigation extends BaseAdapter {
         for (int row = position; byKeyRow && row < keyPosition; row++) byKeyRow = !isEnabled(row);
         if (byKeyRow) showAt(keyPosition, keyTop - list.getListPaddingTop());
         else showAt(position, offset);
+    }
+
+    /**
+     * Puts the list back at the place it had when the screen was made again, as when the phone
+     * turned. Touch isn't known yet, since the list isn't in a window, so this does the same with
+     * touch and without. At the top it stays at the top, whatever came above the first row while
+     * it was away: the new adapter fills from the top, and without touch a key lands on the first
+     * row that takes one, under the status card. Asked for row 0 without touch, the list put that
+     * key row at the top instead, with the card above the view. Elsewhere the first row in view a
+     * key could land on goes back where it was, and the rows above it fill in above it.
+     */
+    private void restorePlace(int position, int offset, int keyPosition, int keyTop) {
+        list.setAdapter(this);
+        if (position == 0 && offset == 0) return;
+        boolean byKeyRow = keyPosition > position && keyPosition < getCount() && isEnabled(keyPosition);
+        for (int row = position; byKeyRow && row < keyPosition; row++) byKeyRow = !isEnabled(row);
+        if (byKeyRow) list.setSelectionFromTop(keyPosition, keyTop - list.getListPaddingTop());
+        else list.setSelectionFromTop(position, offset);
     }
 
     /**
@@ -662,6 +803,8 @@ final class SettingsNavigation extends BaseAdapter {
         Bundle state = new Bundle();
         state.putString("route", route);
         state.putString("query", query);
+        state.putString("searchFrom", searchFrom);
+        state.putBoolean("suspendedOpen", suspendedOpen);
         state.putInt("homePosition", homePosition);
         state.putInt("homeOffset", homeOffset);
         state.putInt("homeKeyPosition", homeKeyPosition);
@@ -669,6 +812,9 @@ final class SettingsNavigation extends BaseAdapter {
         state.putInt("position", list.getFirstVisiblePosition());
         View first = list.getChildAt(0);
         state.putInt("offset", first == null ? 0 : first.getTop());
+        int keyRow = keyRowInView();
+        state.putInt("keyPosition", keyRow);
+        state.putInt("keyTop", topOf(keyRow));
         Bundle results = new Bundle();
         for (HushTumblrPreferenceFragment.Row row : ownRows()) row.feedback.save(results, row.getKey());
         state.putBundle("feedback", results);
@@ -677,21 +823,21 @@ final class SettingsNavigation extends BaseAdapter {
 
     void close() {
         source.unregisterDataSetObserver(changes);
-        list.removeOnLayoutChangeListener(laidOut);
+        list.setOnScrollListener(null);
         AbstractPreferenceFragment.clearRestartFeedbackPresenter(restartFeedback);
     }
 
-    /** A change that waits for a restart was made or taken back: the restart row comes, goes or counts again. */
+    /** A change that waits for a restart was made or taken back: the green button comes or goes. */
     void restartChanged() { rebuild(); }
 
     /** How often a restart waiting on saves looks again. */
     static final long RESTART_WAIT_MS = 50;
-    /** A restart the row asked for is waiting on saves, so another tap doesn't queue a second. */
+    /** A restart the button asked for is waiting on saves, so another tap doesn't queue a second. */
     private static volatile boolean restartWaiting;
 
     /**
-     * The restart row's tap: Tumblr restarts into [page]. The edit worker runs saves on a pool, and
-     * a switch or Quick setups save still running there would be cut off by the restart and come
+     * The green button's tap: Tumblr restarts into [page]. The edit worker runs saves on a pool,
+     * and a switch or reset save still running there would be cut off by the restart and come
      * back unchanged, so the restart waits until no save is left.
      */
     static void restartWhenSaved(Context context, String page) {
@@ -711,67 +857,42 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     private void rebuild() {
-        // Quick setups is back, so the line saying where to bring it back from is done.
-        HushTumblrPreferenceFragment.Row tools = sectionLink(TOOLS_PAGE);
-        if (tools != null && tools.feedback.message() != null && !HIDE_QUICK_SETUPS.get()) tools.feedback.clear();
         rememberRestingHeights();
-        int restartWas = visible.indexOf(restart);
         boolean pageStatusWas = visible.contains(pageStatus);
         // On the same page, the row a screen reader is on. Rows are drawn anew for every change and
-        // the list gives focus back by position, so the restart row coming in above a switch as it
-        // flipped took the focus from it and read itself, then the switch's saved note.
+        // the list gives focus back by position, so a row coming in above a switch as it flipped
+        // took the focus from it and read itself, then the switch's saved note.
         View readerOn = (route + '\n' + query).equals(rebuiltPage) && screenReaderOn() ? rowReaderIsOn() : null;
         View readerOnAction = readerOn == null ? null : readerOnAction(readerOn);
         Object reading = readerOn == null ? null : list.getItemAtPosition(list.getPositionForView(readerOn));
         Preference keysWas = keysRow();
         visible.clear();
+        cardStarts.clear();
         List<String> terms = SettingsSearch.terms(query);
+        // A row found by a word of its description shows that word.
+        DescriptionInfo.searching = !terms.isEmpty();
         Section selected = selected();
+        list.setItemsCanFocus(false);
         if (!terms.isEmpty()) {
-            for (Section section : sections) {
-                boolean headingAdded = false;
-                for (int i = 0; i < section.category.getPreferenceCount(); i++) {
-                    Preference row = section.category.getPreference(i);
-                    // Search only rows this build shows. An alias never creates an unavailable row.
-                    // Text a row doesn't have adds nothing: a row with no summary used to carry the
-                    // word "null" and come up for it.
-                    if (!SettingsSearch.matchesTerms(terms, section.category.getTitle(), row.getTitle(),
-                            row.getSummary(), searchAliases.get(row.getKey()))) continue;
-                    if (!headingAdded) visible.add(section.category);
-                    headingAdded = true;
-                    visible.add(row);
-                }
-            }
-            host.showResults(visible.size() - headings());
-            if (visible.isEmpty()) visible.add(empty);
-            else addPageStatus();
+            addResults(terms);
         } else if (selected != null) {
+            visible.add(hero);
+            hero.show(selected);
             for (int i = 0; i < selected.category.getPreferenceCount(); i++) visible.add(selected.category.getPreference(i));
-            addPageStatus();
+            addPageStatus(1);
+            visible.add(reset);
         } else {
-            visible.add(screen.getPreference(0));
-            if (!HIDE_QUICK_SETUPS.get()) visible.add(quickSetups);
-            // Each heading only over pages this build has: a build without Feed, Posts, Interface
-            // or Privacy shows no empty Browse settings heading.
-            boolean anyPrimary = false;
-            boolean anyMore = false;
-            for (Section section : sections) {
-                if (section.primary) anyPrimary = true;
-                else anyMore = true;
-            }
-            if (anyPrimary) visible.add(browse);
-            for (Section section : sections) if (section.primary) visible.add(section.link);
-            if (anyMore) visible.add(moreHeading);
-            for (Section section : sections) if (!section.primary) visible.add(section.link);
-            // Report a problem sits just above Support, which stays last.
-            visible.add(report);
-            visible.add(support);
+            addHome();
         }
-        addRestart();
         if (terms.isEmpty()) host.showResults(-1);
+        boolean waiting = ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) > 0;
+        int restartSpace = host.restartSpace();
+        host.showRestart(waiting);
+        restartHeight = waiting ? 0 : Math.max(restartHeight, restartSpace);
         // Undo can remove the entire status card. Reserve its former scroll range at the
         // bottom until navigation, without retaining a stale status row or changing choices.
-        int bottom = normalBottomPadding + (visible.contains(pageStatus) ? 0 : pageStatusHeight);
+        // The green button's room is kept the same way once it goes.
+        int bottom = normalBottomPadding + (visible.contains(pageStatus) ? 0 : pageStatusHeight) + restartHeight;
         if (list.getPaddingBottom() != bottom) {
             list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), bottom);
         }
@@ -782,39 +903,136 @@ final class SettingsNavigation extends BaseAdapter {
                     .performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS, null);
             refocus = (Preference) reading;
             refocusAction = readerOnAction != null ? refocus : null;
-            // A restart row put in at the top of the view can push the last row in view off it.
+            // A row put in at the top of the view can push the last row in view off it.
             bringIntoView(refocus);
         }
         notifyDataSetChanged();
-        keepPlace(restartWas, pageStatusWas, keysWas);
+        keepPlace(pageStatusWas, keysWas);
         // A result that came back while its row's page wasn't in view shows once that page is.
         // Not from the constructor's first build, before the page knows this navigation.
         if (page.navigation == this) page.showUnseenResults();
     }
 
     /**
-     * The restart row, on whatever page is showing, while a change waits for a restart: under the
-     * home page's status card or a page's pause line, and otherwise first. Its title counts the
-     * changes a restart applies.
+     * Search results: the categories whose name or purpose matches, on a card of their own, then
+     * each category's matching rows under its name.
      */
-    private void addRestart() {
-        Context context = screen.getContext();
-        int count = ReopenSettingsAfterRestart.changesWaiting(context);
-        if (count <= 0) return;
-        restart.setTitle(L10n.quantity(context, count, "Restart Tumblr to apply this change",
-                "Restart Tumblr to apply %1$d changes", count));
-        boolean underStatus = !visible.isEmpty()
-                && (visible.get(0) == pageStatus || visible.get(0) == screen.getPreference(0));
-        visible.add(underStatus ? 1 : 0, restart);
+    private void addResults(List<String> terms) {
+        int pages = 0;
+        for (Section section : sections) {
+            if (SettingsSearch.matchesTerms(terms, null, section.category.getTitle(), section.detail, null)) {
+                visible.add(section.link);
+                pages++;
+            }
+        }
+        for (Section section : sections) {
+            boolean headingAdded = false;
+            for (int i = 0; i < section.category.getPreferenceCount(); i++) {
+                Preference row = section.category.getPreference(i);
+                // Search only rows this build shows. An alias never creates an unavailable row.
+                // Text a row doesn't have adds nothing: a row with no summary used to carry the
+                // word "null" and come up for it.
+                if (!SettingsSearch.matchesTerms(terms, section.category.getTitle(), row.getTitle(),
+                        row.getSummary(), searchAliases.get(row.getKey()))) continue;
+                if (!headingAdded) visible.add(section.category);
+                headingAdded = true;
+                visible.add(row);
+            }
+        }
+        // The main page's own rows: Report a problem, Support and the suspended help.
+        for (Preference own : new Preference[] {report, suspended, support}) {
+            if (SettingsSearch.matchesTerms(terms, null, own.getTitle(), own.getSummary(), searchAliases.get(own.getKey()))) {
+                cardStarts.add(own);
+                visible.add(own);
+            }
+        }
+        // A page's card isn't a setting, so "N settings found" counts only the rows.
+        host.showResults(visible.size() - headings() - pages);
+        if (visible.isEmpty()) visible.add(empty);
+        else addPageStatus(0);
     }
 
     /**
-     * The restart row comes and goes above the rows in view when a switch is flipped. On the same
-     * page, with nothing else above moving, the list moves with it, so the row that was tapped
-     * stays where it was. A row added at the top of what's in view is left to push the list down,
-     * so it's seen. The row held stays held through every rebuild until the list lays out.
+     * The main page: the status card while there's something to say, the categories in their
+     * groups (or every setting, in the long list), then Report a problem, the view switches,
+     * Export and Import, If your account gets suspended and Support, last.
      */
-    private void keepPlace(int restartWas, boolean pageStatusWas, Object keysWas) {
+    private void addHome() {
+        Context context = screen.getContext();
+        Preference status = screen.getPreference(0);
+        boolean pages = CATEGORY_PAGES.get();
+        boolean grid = pages && CATEGORY_GRID.get();
+        // The grid's halves take the keys and a screen reader's focus themselves.
+        list.setItemsCanFocus(grid);
+        // In the long list, the way back to the categories sits right under Search.
+        if (!pages) visible.add(viewToggle);
+        // The card says when HushTumblr is paused or a pause waits on a restart, when there's a
+        // release to know about, and what a Resume left to do. While all is well it stays off.
+        boolean said = status instanceof HushTumblrPreferenceFragment.Row
+                && ((HushTumblrPreferenceFragment.Row) status).feedback.message() != null;
+        if (HushTumblrPause.isPaused() || HushTumblrPause.pausesNextStart(context) || ReleaseCheck.statusLine() != null || said) {
+            visible.add(status);
+        }
+        viewToggle.setTitle(pages ? L10n.t("Show all settings as a list") : L10n.t("Show settings by category"));
+        viewToggle.setIcon(CategoryTiles.tile(context, new CategoryTiles.Glyph(context,
+                pages ? CategoryTiles.Glyph.LIST : CategoryTiles.Glyph.GRID, android.graphics.Color.WHITE), CategoryTiles.GREY));
+        gridToggle.setTitle(grid ? L10n.t("Show categories as rows") : L10n.t("Show categories as a grid"));
+        gridToggle.setIcon(CategoryTiles.tile(context, new CategoryTiles.Glyph(context,
+                grid ? CategoryTiles.Glyph.LIST : CategoryTiles.Glyph.GRID, android.graphics.Color.WHITE), CategoryTiles.GREY));
+        // The list's own Pause line goes under the status card when the long list shows switches.
+        int statusAt = visible.size();
+        for (String group : GROUPS) {
+            List<Section> members = new ArrayList<>();
+            for (Section section : sections) if (section.group.equals(group)) members.add(section);
+            // A group with nothing in this build stays off the page.
+            if (members.isEmpty()) continue;
+            visible.add(groupLabels.get(group));
+            if (grid) {
+                for (int i = 0; i < members.size(); i += 2) {
+                    GridRow row = new GridRow(context, members.get(i), i + 1 < members.size() ? members.get(i + 1) : null);
+                    visible.add(row);
+                }
+            } else if (pages) {
+                for (Section section : members) visible.add(section.link);
+            } else {
+                for (Section section : members) {
+                    visible.add(section.category);
+                    for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
+                }
+            }
+        }
+        visible.add(report);
+        if (pages) {
+            cardStarts.add(viewToggle);
+            visible.add(viewToggle);
+            visible.add(gridToggle);
+        }
+        boolean firstBackup = true;
+        for (String key : new String[] {"action_export_settings", "action_import_settings"}) {
+            Preference backup = page.findPreference(key);
+            // The long list already shows them in their category.
+            if (backup == null || visible.contains(backup)) continue;
+            if (firstBackup) cardStarts.add(backup);
+            firstBackup = false;
+            visible.add(backup);
+        }
+        cardStarts.add(suspended);
+        visible.add(suspended);
+        if (suspendedOpen) {
+            visible.add(suspendedSteps);
+            visible.add(suspendedHelp);
+        }
+        cardStarts.add(support);
+        visible.add(support);
+        if (!pages) addPageStatus(statusAt);
+    }
+
+    /**
+     * The rows come and go above the rows in view when a switch is flipped, as the pause line
+     * does. Without touch the list keeps the keys' row where it was, so the rows above it move
+     * instead; {@link #keepTopWithKeys} puts them back.
+     */
+    private void keepPlace(boolean pageStatusWas, Object keysWas) {
         String pageWas = rebuiltPage;
         rebuiltPage = route + '\n' + query;
         // Without touch the list keeps the row its keys are on in place itself, by its id. Holding
@@ -823,46 +1041,26 @@ final class SettingsNavigation extends BaseAdapter {
         boolean keyed = !list.isInTouchMode() && list.getSelectedItemPosition() != android.widget.AdapterView.INVALID_POSITION;
         boolean samePlace = rebuiltPage.equals(pageWas) && pageStatusWas == visible.contains(pageStatus) && list.getChildCount() > 0;
         if (keyed && samePlace) {
-            keepTopWithKeys(restartWas, keysWas);
+            keepTopWithKeys(keysWas);
         } else {
             keptFirst = -1;
             keysStayed = null;
         }
-        if (!samePlace || keyed) {
-            held = null;
-            return;
-        }
-        int restartNow = visible.indexOf(restart);
-        // While a row is held the list's children still show the rows before the first change,
-        // so their positions say nothing about this one.
-        if (held == null && (restartWas < 0) != (restartNow < 0)) {
-            int first = list.getFirstVisiblePosition();
-            int at = restartNow >= 0 && restartNow < first ? first + 1
-                    : restartWas >= 0 && restartWas < first ? first - 1 : -1;
-            if (at < 0 || at >= visible.size()) return;
-            held = visible.get(at);
-            heldTop = list.getChildAt(0).getTop();
-        }
-        if (held == null) return;
-        int at = visible.indexOf(held);
-        if (at < 0) held = null;
-        else list.setSelectionFromTop(at, heldTop - list.getPaddingTop());
     }
 
     /**
      * Without touch, a row coming, going or growing above the keys' row moved every row above it
-     * instead, since the list keeps the keys' row where it was: the restart row and the paused
-     * status card sent the card off screen. After each layout the keys' row moves by however far
-     * the row touch keeps at the top went, until that row is back.
+     * instead, since the list keeps the keys' row where it was: the paused status card sent the
+     * card off screen. After each layout the keys' row moves by however far the row touch keeps at
+     * the top went, until that row is back.
      */
-    private void keepTopWithKeys(int restartWas, Object keysWas) {
+    private void keepTopWithKeys(Object keysWas) {
         // Taken once, from the rows as they were drawn before the first change. A pause rebuilds
         // the page many times, and one that came between a layout and the move it asked for saw
         // the rows the change had pushed, so the next layout moved them back off.
         if (keptFirst < 0) {
             keptFirst = list.getFirstVisiblePosition();
             keptTop = list.getChildAt(0).getTop();
-            keptRestartWas = restartWas;
             keptKeys = keysWas;
             keptLayouts = 0;
             // The list posts its word that the keys' row is selected at a new place, and holds it
@@ -886,13 +1084,9 @@ final class SettingsNavigation extends BaseAdapter {
     private void keepTopAfterLayout() {
         keepingTop = false;
         if (keptFirst < 0) return;
-        // The row at the top stays, by its place, as with touch. A restart row that came or went
-        // above it moved it a place.
-        int restartNow = visible.indexOf(restart);
-        int at = keptRestartWas < 0 && restartNow >= 0 && restartNow < keptFirst ? keptFirst + 1
-                : keptRestartWas >= 0 && restartNow < 0 && keptRestartWas < keptFirst ? keptFirst - 1 : keptFirst;
+        int at = keptFirst;
         // Done once that row is back, when the keys went to another row, or after a few tries.
-        if (++keptLayouts > 4 || at < 0 || at >= visible.size() || keysRow() != keptKeys
+        if (++keptLayouts > 4 || at >= visible.size() || keysRow() != keptKeys
                 || !moveKeysToKeep(visible.get(at), keptTop)) {
             keptFirst = -1;
         }
@@ -1011,9 +1205,10 @@ final class SettingsNavigation extends BaseAdapter {
      * Starts a category or search page with a short line while HushTumblr is paused or a pause
      * or its end waits for a restart, when the page shows a switch Pause reaches. On a paused start
      * the switches keep showing what was saved, which read as active without it. Nothing here
-     * changes a saved choice. A restart owed for anything else is the restart row's to say.
+     * changes a saved choice. A restart owed for anything else is the green button's to say. The
+     * line goes in at [at].
      */
-    private void addPageStatus() {
+    private void addPageStatus(int at) {
         Context context = screen.getContext();
         boolean paused = HushTumblrPause.isPaused();
         boolean nextPaused = HushTumblrPause.pausesNextStart(context);
@@ -1028,7 +1223,7 @@ final class SettingsNavigation extends BaseAdapter {
                 : L10n.t("HushTumblr pauses when Tumblr restarts."));
         pageStatus.setIcon(SettingsIcons.icon(context, paused ? SettingsIcons.PAUSE : SettingsIcons.PATCHED,
                 paused ? palette().summary : palette().heading));
-        visible.add(0, pageStatus);
+        visible.add(Math.max(0, Math.min(at, visible.size())), pageStatus);
     }
 
     /** Whether the page shows a setting Pause answers for, or the Pause switch itself. */
@@ -1086,8 +1281,31 @@ final class SettingsNavigation extends BaseAdapter {
                 if (note != null) note.readWithRow();
             });
         }
-        if (!(item instanceof PreferenceCategory)) {
-            palette().paintSurface(row, item, true, true);
+        if (!breaksCard(item)) {
+            boolean first = position == 0 || breaksCard(getItem(position - 1)) || alone(item)
+                    || alone(getItem(position - 1)) || cardStarts.contains(item);
+            boolean last = position == getCount() - 1 || breaksCard(getItem(position + 1)) || alone(item)
+                    || alone(getItem(position + 1)) || cardStarts.contains(getItem(position + 1));
+            palette().paintSurface(row, item, first, last, route.isEmpty() && query.isEmpty() && CATEGORY_PAGES.get());
+            tintLineIcon(row, item);
+        }
+        if (item == reset) {
+            // Reset to defaults ends the page in the heading blue, in the middle of its card.
+            TextView title = row.findViewById(android.R.id.title);
+            if (title != null) {
+                title.setTextColor(palette().heading);
+                title.setGravity(android.view.Gravity.CENTER);
+                ViewGroup.LayoutParams size = title.getLayoutParams();
+                if (size != null) {
+                    size.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    title.setLayoutParams(size);
+                }
+            }
+        }
+        if (item == suspended && suspendedOpen) {
+            // Open in place: its chevron points down while its steps show under it.
+            View chevron = row.findViewWithTag(ScreenColors.CHEVRON);
+            if (chevron != null) chevron.setRotation(row.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -90 : 90);
         }
         if (item == screen.getPreference(0)) {
             TextView title = row.findViewById(android.R.id.title);
@@ -1217,16 +1435,208 @@ final class SettingsNavigation extends BaseAdapter {
 
     private static ScreenColors palette() { return ScreenColors.DEFAULT; }
 
-    private static final class Section {
+    /** Rows drawn outside any card: headings, group names, a page's icon and name, grid rows. */
+    private boolean breaksCard(Preference item) {
+        return item instanceof PreferenceCategory || item instanceof GroupLabel || item instanceof GridRow || item == hero;
+    }
+
+    /** Rows on a card of their own. */
+    private boolean alone(Preference item) {
+        return item == screen.getPreference(0) || item == pageStatus || item == empty || item == report
+                || item == support || item == reset || item == suspended && !suspendedOpen
+                || item == viewToggle && !CATEGORY_PAGES.get();
+    }
+
+    /** A row's line icon in its category's color. Tiles and the red "!" keep their own. */
+    private void tintLineIcon(View row, Preference item) {
+        if (item.getIcon() instanceof CategoryTiles.Tile || TumblrSees.marked(item)) return;
+        android.widget.ImageView icon = row.findViewById(android.R.id.icon);
+        Section section = null;
+        for (Section candidate : sections) {
+            if (item.getParent() == candidate.category) section = candidate;
+        }
+        if (icon == null || section == null) return;
+        icon.setColorFilter(section.color);
+    }
+
+    private static int px(Context context, int dp) {
+        return Math.round(dp * context.getResources().getDisplayMetrics().density);
+    }
+
+    static final class Section {
         final String id;
         final PreferenceCategory category;
         final Preference link;
-        final boolean primary;
-        Section(String id, PreferenceCategory category, Preference link, boolean primary) {
+        /** The category's one-line purpose, which only a search reads. */
+        final String detail;
+        final String icon;
+        final String group;
+        final int color;
+        Section(String id, PreferenceCategory category, Preference link, String detail, String icon, String group, int color) {
             this.id = id;
             this.category = category;
             this.link = link;
-            this.primary = primary;
+            this.detail = detail;
+            this.icon = icon;
+            this.group = group;
+            this.color = color;
+        }
+    }
+
+    /**
+     * A group's name in small capitals over its card on the main page. Ported from HushGram's
+     * CategoryGroups (GPL-3.0), modified for HushTumblr, 2026.
+     */
+    static final class GroupLabel extends Preference {
+        GroupLabel(Context context, String name) {
+            super(context);
+            setTitle(name);
+            setSelectable(false);
+            setPersistent(false);
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            View summary = view.findViewById(android.R.id.summary);
+            if (summary != null) summary.setVisibility(View.GONE);
+            View frame = view.findViewById(android.R.id.widget_frame);
+            if (frame != null) frame.setVisibility(View.GONE);
+            ScreenColors.DEFAULT.paintGroupLabel(view);
+            HushTumblrPreferenceFragment.markHeading(view);
+        }
+    }
+
+    /**
+     * The top of a category's page: its tile and its name in one compact row, together in the
+     * middle. Ported from HushGram's PageHero (GPL-3.0), modified for HushTumblr, 2026.
+     */
+    static final class PageHero extends Preference {
+        PageHero(Context context) {
+            super(context);
+            setSelectable(false);
+            setPersistent(false);
+        }
+
+        void show(Section section) {
+            setTitle(section.category.getTitle());
+            setIcon(CategoryTiles.hero(getContext(), section.icon, section.color));
+        }
+
+        @Override
+        protected View onCreateView(ViewGroup parent) {
+            Context context = parent.getContext();
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER);
+            int side = px(context, ScreenColors.CARD_SIDE_DP + 14);
+            row.setPaddingRelative(side, px(context, 6), side, px(context, 8));
+            row.setMinimumHeight(px(context, 64));
+            android.widget.ImageView tile = new android.widget.ImageView(context);
+            tile.setId(android.R.id.icon);
+            tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            int size = px(context, CategoryTiles.HERO_TILE_DP);
+            row.addView(tile, new LinearLayout.LayoutParams(size, size));
+            TextView name = new TextView(context);
+            name.setId(android.R.id.title);
+            // The page's whole name, on more lines when a language or large text needs them.
+            name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22);
+            name.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+            name.setTextColor(ScreenColors.DEFAULT.title);
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            place.setMarginStart(px(context, 12));
+            row.addView(name, place);
+            return row;
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            View name = view.findViewById(android.R.id.title);
+            if (name != null) HushTumblrPreferenceFragment.markHeading(name);
+        }
+    }
+
+    /**
+     * Two categories side by side as tiles, the grid view of the main page. Each half opens its
+     * category. Ported from HushGram's CategoryGrid (GPL-3.0), modified for HushTumblr, 2026.
+     */
+    final class GridRow extends Preference {
+        private final Section start;
+        @androidx.annotation.Nullable private final Section end;
+
+        GridRow(Context context, Section start, @androidx.annotation.Nullable Section end) {
+            super(context);
+            this.start = start;
+            this.end = end;
+            setSelectable(false);
+            setPersistent(false);
+        }
+
+        @Override
+        protected View onCreateView(ViewGroup parent) {
+            Context context = parent.getContext();
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            int side = px(context, ScreenColors.CARD_SIDE_DP);
+            row.setPaddingRelative(side, px(context, 4), side, px(context, 4));
+            row.addView(cell(context, start), half(context, 0));
+            View other = end != null ? cell(context, end) : new View(context);
+            row.addView(other, half(context, 8));
+            return row;
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            // Each half draws itself; nothing of the base row's applies.
+        }
+
+        private LinearLayout.LayoutParams half(Context context, int gap) {
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            place.setMarginStart(px(context, gap));
+            return place;
+        }
+
+        private View cell(Context context, Section section) {
+            ScreenColors colors = palette();
+            LinearLayout cell = new LinearLayout(context);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            int pad = px(context, 14);
+            cell.setPaddingRelative(pad, pad, pad, pad);
+            cell.setMinimumHeight(px(context, 88));
+            android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable();
+            fill.setColor(colors.card);
+            fill.setCornerRadius(px(context, ScreenColors.CARD_RADIUS_DP));
+            fill.setStroke(px(context, 2), colors.rowOutline());
+            cell.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(colors.accent & 0x80FFFFFF), fill, null));
+            android.widget.ImageView tile = new android.widget.ImageView(context);
+            tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            tile.setImageDrawable(CategoryTiles.tile(context, section.icon, section.color));
+            int size = px(context, CategoryTiles.TILE_DP);
+            cell.addView(tile, new LinearLayout.LayoutParams(size, size));
+            TextView name = new TextView(context);
+            name.setText(section.category.getTitle());
+            name.setTextColor(colors.title);
+            name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+            // Wraps as far as it needs: a long name in a long language at large text stays whole.
+            name.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            under.topMargin = px(context, 10);
+            cell.addView(name, under);
+            cell.setFocusable(true);
+            cell.setClickable(true);
+            cell.setContentDescription(section.category.getTitle());
+            cell.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(Button.class.getName());
+                }
+            });
+            cell.setOnClickListener(ignored -> navigate(section.id));
+            return cell;
         }
     }
 }

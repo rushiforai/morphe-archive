@@ -65,6 +65,9 @@ public final class LocketVipStore {
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS = 20_000;
     private static final long MAX_MEDIA_BYTES = 80L * 1024L * 1024L;
+    private static final int MAX_VIP_UIDS = 2000;
+    private static final int MAX_UID_LENGTH = 128;
+    private static final long MAX_STORE_FILE_BYTES = 2L * 1024L * 1024L;
     private static final int MAX_LEDGER_ENTRIES = 10_000;
     private static final int LEDGER_EVICT_BATCH = 1_000;
 
@@ -153,13 +156,20 @@ public final class LocketVipStore {
         if (context != null) {
             setStorageDirOnly(context);
         }
-        String clean = uid.trim();
+        String clean = sanitizeVipUid(uid);
+        if (clean == null) {
+            return;
+        }
         final File target;
         final byte[] snapshotBytes;
         final long gen;
         synchronized (LOCK) {
             ensureLoadedLocked();
             if (vip) {
+                if (!VIP_UIDS.contains(clean) && VIP_UIDS.size() >= MAX_VIP_UIDS) {
+                    LocketPatchesLogger.warn("VipAutoSave", "VIP list reached cap (" + MAX_VIP_UIDS + ")");
+                    return;
+                }
                 VIP_UIDS.add(clean);
             } else {
                 VIP_UIDS.remove(clean);
@@ -215,15 +225,11 @@ public final class LocketVipStore {
             return;
         }
         LinkedHashSet<String> imported = new LinkedHashSet<>();
-        for (int i = 0; i < arr.length(); i++) {
+        for (int i = 0; i < arr.length() && imported.size() < MAX_VIP_UIDS; i++) {
             Object item = arr.opt(i);
             if (item instanceof String) {
-                String clean = ((String) item).trim();
-                if (!clean.isEmpty()
-                        && clean.indexOf('\n') < 0
-                        && clean.indexOf('\r') < 0
-                        && !clean.startsWith("{")
-                        && !clean.startsWith("}")) {
+                String clean = sanitizeVipUid((String) item);
+                if (clean != null) {
                     imported.add(clean);
                 }
             }
@@ -711,43 +717,100 @@ public final class LocketVipStore {
         VIP_UIDS.clear();
         SAVED_MOMENT_IDS.clear();
         File vf = vipFile();
-        if (vf != null && vf.isFile()) {
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(new FileInputStream(vf), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    String trimmed = line.trim();
-                    if (!trimmed.isEmpty() && !trimmed.startsWith("{") && !trimmed.startsWith("}")) {
-                        VIP_UIDS.add(trimmed);
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-        }
         File lf = ledgerFile();
-        if (lf != null && lf.isFile()) {
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(new FileInputStream(lf), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    String trimmed = line.trim();
-                    if (trimmed.isEmpty()) {
-                        continue;
-                    }
-                    if (SAVED_MOMENT_IDS.contains(trimmed)) {
-                        SAVED_MOMENT_IDS.remove(trimmed);
-                    } else if (SAVED_MOMENT_IDS.size() >= MAX_LEDGER_ENTRIES) {
-                        Iterator<String> it = SAVED_MOMENT_IDS.iterator();
-                        if (it.hasNext()) {
-                            it.next();
-                            it.remove();
-                        }
-                    }
-                    SAVED_MOMENT_IDS.add(trimmed);
-                }
-            } catch (Throwable ignored) {
+        List<String> vipLines = Collections.emptyList();
+        List<String> ledgerLines = Collections.emptyList();
+        synchronized (IO_LOCK) {
+            if (vf != null && vf.isFile()) {
+                vipLines = readLinesBoundedLocked(vf, MAX_STORE_FILE_BYTES);
+            }
+            if (lf != null && lf.isFile()) {
+                ledgerLines = readLinesBoundedLocked(lf, MAX_STORE_FILE_BYTES);
             }
         }
+        for (String line : vipLines) {
+            if (VIP_UIDS.size() >= MAX_VIP_UIDS) {
+                break;
+            }
+            String clean = sanitizeVipUid(line);
+            if (clean != null) {
+                VIP_UIDS.add(clean);
+            }
+        }
+        for (String line : ledgerLines) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || trimmed.length() > MAX_UID_LENGTH) {
+                continue;
+            }
+            if (SAVED_MOMENT_IDS.contains(trimmed)) {
+                SAVED_MOMENT_IDS.remove(trimmed);
+            } else if (SAVED_MOMENT_IDS.size() >= MAX_LEDGER_ENTRIES) {
+                Iterator<String> it = SAVED_MOMENT_IDS.iterator();
+                if (it.hasNext()) {
+                    it.next();
+                    it.remove();
+                }
+            }
+            SAVED_MOMENT_IDS.add(trimmed);
+        }
+    }
+
+    static String sanitizeVipUid(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String clean = raw.trim();
+        if (clean.isEmpty()
+                || clean.length() > MAX_UID_LENGTH
+                || clean.indexOf('\n') >= 0
+                || clean.indexOf('\r') >= 0
+                || clean.startsWith("{")
+                || clean.startsWith("}")) {
+            return null;
+        }
+        return clean;
+    }
+
+    private static List<String> readLinesBoundedLocked(File file, long maxBytes) {
+        if (file == null || !file.isFile() || file.length() > maxBytes) {
+            if (file != null && file.length() > maxBytes) {
+                LocketPatchesLogger.warn("VipAutoSave", "Store file exceeded 2 MiB safety cap: " + file.getName());
+            }
+            return Collections.emptyList();
+        }
+        List<String> lines = new ArrayList<>();
+        try (InputStream fis = new FileInputStream(file)) {
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            long total = 0L;
+            int n;
+            while ((n = fis.read(buf)) != -1) {
+                if (n == 0) {
+                    continue;
+                }
+                total += n;
+                if (total > maxBytes) {
+                    LocketPatchesLogger.warn("VipAutoSave", "Store stream exceeded 2 MiB safety cap: " + file.getName());
+                    return Collections.emptyList();
+                }
+                baos.write(buf, 0, n);
+            }
+            String text = new String(baos.toByteArray(), StandardCharsets.UTF_8);
+            int start = 0;
+            int len = text.length();
+            while (start < len) {
+                int nl = text.indexOf('\n', start);
+                if (nl < 0) {
+                    lines.add(text.substring(start));
+                    break;
+                }
+                lines.add(text.substring(start, nl));
+                start = nl + 1;
+            }
+        } catch (Throwable ignored) {
+            return Collections.emptyList();
+        }
+        return lines;
     }
 
     private static byte[] buildVipListBytesLocked() {

@@ -753,7 +753,7 @@ try {
     function New-TestSbom {
         param([string]$Path, [string]$Bundle,
             [string[]]$Libraries = @('pkg:maven/com.google.code.gson/gson@2.14.0'), [scriptblock]$Mutate,
-            [string]$GradleVersion = '9.8.1')
+            [string]$GradleVersion = '9.9.3')
         $bundleName = Split-Path -Leaf $Bundle
         $facts = Get-BundleManifestFacts -BundlePath $Bundle
         $components = New-Object System.Collections.Generic.List[object]
@@ -1132,7 +1132,7 @@ try {
             $target.manifestDelta.exportedComponentsAdded = @($settingsAlias,
                 'receiver:app.hushtelegram.extension.telegram.misc.UnifiedPushReceiver',
                 'service:app.hushtelegram.extension.telegram.misc.UnifiedPushRaise')
-            $target.manifestDelta.permissionsAdded = @('android.permission.MANAGE_EXTERNAL_STORAGE')
+            $target.manifestDelta.permissionsAdded = @('android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING', 'android.permission.MANAGE_EXTERNAL_STORAGE')
         }
     }
     $approvedReceipt = Test-TestReceipt -Receipt (New-TestReceipt -Mutate $withApproved) -Approved $checkedInAllowlist
@@ -1187,7 +1187,7 @@ try {
         @($sbomRead.Payloads).Count -eq 1 -and $sbomRead.Payloads[0].Ref -eq 'extensions/telegram.mpe' -and
         $sbomRead.Sha256 -eq (Get-Sha256Hex -Path $sbomFile)) `
         "The SBOM was misread: $($sbomRead.BundleName) $($sbomRead.BundleVersion) $($sbomRead.Timestamp), $(@($sbomRead.Components).Count) components"
-    Assert-True (@($sbomRead.Tools).Count -eq 1 -and $sbomRead.Tools[0].Name -ceq 'gradle' -and $sbomRead.Tools[0].Version -ceq '9.8.1') `
+    Assert-True (@($sbomRead.Tools).Count -eq 1 -and $sbomRead.Tools[0].Name -ceq 'gradle' -and $sbomRead.Tools[0].Version -ceq '9.9.3') `
         "The SBOM's recorded Gradle was misread: $(@($sbomRead.Tools | ForEach-Object { "$($_.Name) $($_.Version)" }) -join ', ')"
     $bound = Test-ReleaseSbom -Sbom $sbomRead -BundlePath $bundle -BundleName 'patches-9.9.9.mpp'
     Assert-True $bound.Valid "An SBOM of the bundle was refused: $($bound.Reason)"
@@ -1707,7 +1707,7 @@ New-Item -ItemType Directory -Path $advisoryRoot -Force | Out-Null
 try {
     $today = [datetime]'2026-09-25'
     # What Read-ReleaseSbom hands the gate, for the libraries named.
-    function New-GateSbom([string[]]$Purls, [object[]]$Tools = @([pscustomobject]@{ Name = 'gradle'; Version = '9.8.1' })) {
+    function New-GateSbom([string[]]$Purls, [object[]]$Tools = @([pscustomobject]@{ Name = 'gradle'; Version = '9.9.3' })) {
         $libraries = @(foreach ($purl in @($Purls | Where-Object { $_ })) {
             $parts = [regex]::Match($purl, '^pkg:maven/([^/]+)/([^@]+)@(.+)$')
             [pscustomobject]@{ Ref = $purl; Type = 'library'; Group = $parts.Groups[1].Value; Name = $parts.Groups[2].Value
@@ -2342,21 +2342,22 @@ try {
     # naming another build beside the target, passed the equality check. On both paths now.
     $indexCount = [regex]::Match([string](Get-Content -LiteralPath (Join-Path $factsRoot 'patches-bundle.json') -Raw |
         ConvertFrom-Json).description, '(?<![\d.])(\d+) patches\b').Groups[1].Value
-    $indexCounts = [regex]::Matches((Get-Content -LiteralPath (Join-Path $factsRoot 'patches-bundle.json') -Raw), '(?<!\d)\d+ patches\b').Count
-    Assert-True ($indexCounts -ge 2) "The copied description names its patch count once, so the stale-count case would prove nothing."
+    # The stale count and the other build go in beside the first count and build the description
+    # quotes, since a published description may quote each only once above What's new (0.0.28's does).
+    Assert-True ($indexCount -ne '') "The copied description names no patch count, so the stale-count case would prove nothing."
     $factsTarget = (Get-PatchTarget -PatchList (Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw |
         ConvertFrom-Json)).PackageVersion
-    Assert-True ([regex]::Matches((Get-Content -LiteralPath (Join-Path $factsRoot 'patches-bundle.json') -Raw),
-            "Telegram $([regex]::Escape($factsTarget))(?!\d)").Count -ge 2) `
-        "The copied description names Telegram $factsTarget once, so the other-build case would prove nothing."
+    $factsDescription = [string](Get-Content -LiteralPath (Join-Path $factsRoot 'patches-bundle.json') -Raw | ConvertFrom-Json).description
+    $factsAbove = $factsDescription.Substring(0, $(if ($factsDescription.IndexOf('### ') -ge 0) { $factsDescription.IndexOf('### ') } else { $factsDescription.Length }))
+    Assert-True ([regex]::IsMatch($factsAbove, "Telegram $([regex]::Escape($factsTarget))(?!\d)")) `
+        "The copied description doesn't name Telegram $factsTarget above What's new, so the other-build case would prove nothing."
     foreach ($case in @(
             @{ Name = 'a stale count beside the catalog''s'; Pattern = "*names 3 and $indexCount patches, and it has to name one count*"
-                Edit = { param($text) ([regex]'(?<!\d)\d+ patches\b').Replace($text, '3 patches', 1) } },
+                Edit = { param($text) ([regex]'(?<![\d.])(\d+) patches\b').Replace($text, '3 patches, with $1 patches', 1) } },
             @{ Name = 'another build beside the target'; Pattern = "*names Telegram $factsTarget and Telegram 9.9.9.9.9, and it has to name one build*"
-                # The last one above the What's new list, since the facts check reads nothing under it.
-                Edit = { param($text) $end = $text.IndexOf('### '); if ($end -lt 0) { $end = $text.Length }
-                    $at = $text.LastIndexOf("Telegram $factsTarget", $end - 1)
-                    $text.Substring(0, $at) + 'Telegram 9.9.9.9.9' + $text.Substring($at + "Telegram $factsTarget".Length) } })) {
+                # Right after the first one, above the What's new list the facts check doesn't read.
+                Edit = { param($text) $at = $text.IndexOf("Telegram $factsTarget") + "Telegram $factsTarget".Length
+                    $text.Substring(0, $at) + ' and Telegram 9.9.9.9.9' + $text.Substring($at) } })) {
         Set-FactsFile 'patches-bundle.json' $case.Edit
         try {
             Assert-Throws { Invoke-Facts } $case.Pattern "An index description naming $($case.Name) was accepted."
@@ -4911,7 +4912,8 @@ class AlignmentFixture {
     $androidExported = '          A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true'
     # Telegram asks for internet access and exports its launcher activity, on every build. The patched
     # build exports the settings alias beside the launcher, and the UnifiedPush receiver and service,
-    # and asks for All files access: the changes the checked-in allowlist approves, and the only ones
+    # and asks for All files access and the remote messaging foreground type's permission: the changes
+    # the checked-in allowlist approves, and the only ones
     # the patches make here.
     function Get-FixtureManifest([string]$Build, [string]$Code, [switch]$WithSplit, [switch]$Patched,
             [string]$Package = $releaseTarget.PackageName, [int]$MinSdk = 21) {
@@ -4928,7 +4930,9 @@ class AlignmentFixture {
             "        A: $androidName`"android.permission.INTERNET`" (Raw: `"android.permission.INTERNET`")")
         if ($Patched) {
             $lines += @('      E: uses-permission (line=11)',
-                "        A: $androidName`"android.permission.MANAGE_EXTERNAL_STORAGE`" (Raw: `"android.permission.MANAGE_EXTERNAL_STORAGE`")")
+                "        A: $androidName`"android.permission.MANAGE_EXTERNAL_STORAGE`" (Raw: `"android.permission.MANAGE_EXTERNAL_STORAGE`")",
+                '      E: uses-permission (line=12)',
+                "        A: $androidName`"android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING`" (Raw: `"android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING`")")
         }
         $lines += @('      E: application (line=20)',
             '        E: activity (line=21)',
@@ -6191,18 +6195,21 @@ function Invoke-InBuildQueue {
             $servedReceipt = $null
         }
 
-        # The census, one fact at a time. Fourteen days old is still a release; fifteen isn't. An
-        # index that doesn't list HushTelegram yet is named in what the release says, not a refusal:
-        # a submission is a public request on someone else's project. The lenient check every other
-        # push runs reads none of it, so a README fix never waits on an audit.
+        # The census, one fact at a time. Fourteen days old is a release that says its age; fifteen
+        # is still a release (a third-party page the audit reads can't hold a fix back, 2026-12-06),
+        # and what it says names the two-week mark and the audit to run. An index that doesn't list
+        # HushTelegram yet is named in what the release says, not a refusal: a submission is a public
+        # request on someone else's project. The lenient check every other push runs reads none of
+        # it, so a README fix never waits on an audit.
         try {
             Save-ReleaseLedger -AgeDays 14
             $said = Invoke-IndexPushCheck $publishedRun
-            Assert-True ($said -like '*the Telegram source census is 14 day(s) old*') `
+            Assert-True ($said -like '*the Telegram source census is 14 day(s) old*' -and $said -notlike '*two-week mark*') `
                 "A release on a census 14 days old did not say so: $said"
             Save-ReleaseLedger -AgeDays 15
-            Assert-Throws { Invoke-IndexPushCheck $publishedRun } '*source census*the census is 15 days old*audit-telegram-sources.ps1*' `
-                'A release went out on a census 15 days old.'
+            $said = Invoke-IndexPushCheck $publishedRun
+            Assert-True ($said -like '*the Telegram source census is 15 day(s) old*past the two-week mark*audit-telegram-sources.ps1*') `
+                "A release on a census 15 days old didn't name the two-week mark and the audit: $said"
             try {
                 Invoke-ReleaseCheck | Out-Null
             } catch {

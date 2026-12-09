@@ -1391,12 +1391,17 @@ public final class MessagesLock {
                         () -> phoneCheck(activity, keyguard, confirmed, notConfirmed)));
     }
 
-    /** One ask's prompt: the phone's lock in it, or with [biometricsOnly] a Cancel button in its place. */
+    /**
+     * One ask's prompt: the phone's lock in it, or with [biometricsOnly] a Cancel button in its place.
+     * Opening Instagram or a chat is already the user's say-so, so a face match unlocks at once
+     * instead of waiting on a Confirm tap (#1011).
+     */
     @RequiresApi(30)
     static BiometricPrompt promptFor(Activity activity, boolean biometricsOnly, Runnable notConfirmed) {
         BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
                 .setTitle(askTitle())
-                .setAllowedAuthenticators(authenticators(biometricsOnly));
+                .setAllowedAuthenticators(authenticators(biometricsOnly))
+                .setConfirmationRequired(false);
         // A prompt without the phone's lock must have a button to say no with.
         if (biometricsOnly) builder.setNegativeButton(L10n.t("Cancel"), activity.getMainExecutor(), (dialog, which) -> notConfirmed.run());
         return builder.build();
@@ -1511,7 +1516,35 @@ public final class MessagesLock {
         }
     }
 
+    /**
+     * Asks the phone's lock (fingerprint, face, or its PIN, pattern or password) to open HushGram's
+     * locked settings (discussion #1085), the same ask Lock your messages makes, under its own title.
+     * Answers false, asking nothing, when the phone has no screen lock, since then nothing would.
+     */
+    public static boolean askForSettings(Activity activity, Runnable confirmed, Runnable notConfirmed) {
+        KeyguardManager keyguard = activity.getSystemService(KeyguardManager.class);
+        if (keyguard == null || !keyguard.isDeviceSecure()) return false;
+        lockAsking = true;
+        try {
+            askPhone(activity, () -> {
+                lockAsking = false;
+                confirmed.run();
+            }, () -> {
+                lockAsking = false;
+                notConfirmed.run();
+            });
+        } catch (RuntimeException failure) {
+            lockAsking = false;
+            throw failure;
+        }
+        return true;
+    }
+
+    /** While Lock these settings asks the phone's lock, which titles the ask. */
+    private static volatile boolean lockAsking;
+
     static String askTitle() {
+        if (lockAsking) return L10n.t("Unlock HushGram settings");
         if (collectionAsked) return L10n.t("Unlock this collection");
         if (wholeApp()) return L10n.t("Unlock Instagram");
         if (collectionCovered) return L10n.t("Unlock this collection");

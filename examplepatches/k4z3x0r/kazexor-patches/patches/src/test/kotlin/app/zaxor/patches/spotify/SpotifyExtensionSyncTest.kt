@@ -32,6 +32,8 @@ import app.zaxor.patches.spotify.privacy.disableHapticsPatch
 import app.zaxor.patches.spotify.privacy.earHealthGuardPatch
 import app.zaxor.patches.spotify.privacy.localListeningStatsPatch
 import app.zaxor.patches.spotify.privacy.sanitizeSharingLinksPatch
+import app.zaxor.patches.spotify.privacy.spotifyPerAppProxyRouterPatch
+import app.zaxor.patches.spotify.privacy.trackNotesVaultPatch
 import app.zaxor.patches.spotify.privacy.volumeKeyTrackSkipPatch
 import app.zaxor.patches.spotify.settings.spotifySettingsMenuPatch
 import app.zaxor.patches.spotify.shared.SpotifyConstants
@@ -43,6 +45,7 @@ import app.zaxor.patches.spotify.system.disablePlayAutoUpdatesPatch
 import app.zaxor.patches.spotify.system.fixThirdPartyWidgetsPatch
 import app.zaxor.patches.spotify.system.orientationCarModePatch
 import app.zaxor.patches.spotify.system.spotifyChangePackageNamePatch
+import app.zaxor.patches.spotify.system.spotifyStorageCacheCleanerPatch
 import app.zaxor.patches.spotify.ui.audioOnlyModePatch
 import app.zaxor.patches.spotify.ui.blockCoverImagesPatch
 import app.zaxor.patches.spotify.ui.customFontStudioPatch
@@ -50,6 +53,7 @@ import app.zaxor.patches.spotify.ui.customThemePalettePatch
 import app.zaxor.patches.spotify.ui.darkAmoledPlayerPatch
 import app.zaxor.patches.spotify.ui.enableLyricsTranslationPatch
 import app.zaxor.patches.spotify.ui.floatingSettingsPillPatch
+import app.zaxor.patches.spotify.ui.grayscaleFocusModePatch
 import app.zaxor.patches.spotify.ui.hdCoverArtSaverPatch
 import app.zaxor.patches.spotify.ui.hideCampfireNudgesPatch
 import app.zaxor.patches.spotify.ui.hideClipsMerchMiniChatPatch
@@ -64,6 +68,12 @@ import app.zaxor.patches.spotify.ui.lyricsStudioComfortPatch
 import app.zaxor.patches.spotify.ui.nowPlayingScrollLockPatch
 import app.zaxor.patches.spotify.ui.restoreHomeScrollPatch
 import app.zaxor.patches.spotify.ui.screenComfortDimmerPatch
+import app.zaxor.patches.spotify.ui.pinHomeShortcutsPatch
+import app.zaxor.patches.spotify.ui.meteredDataArtworkGuardPatch
+import app.zaxor.patches.spotify.ui.sleepTimerGentleFadeoutPatch
+import app.zaxor.patches.spotify.ui.queueSnapshotExportPatch
+import app.zaxor.patches.spotify.ui.highContrastNowPlayingPatch
+import app.zaxor.patches.spotify.ui.bluetoothAutoResumeGuardPatch
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -100,7 +110,9 @@ class SpotifyExtensionSyncTest {
         queueTimeCalculatorPatch,
         playNextQueuePatch,
         focusPomodoroTimerPatch,
-        // Interface & Themes (21)
+        sleepTimerGentleFadeoutPatch,
+        queueSnapshotExportPatch,
+        // Interface & Themes (25)
         restoreHomeScrollPatch,
         homePullToRefreshPatch,
         nowPlayingScrollLockPatch,
@@ -122,7 +134,11 @@ class SpotifyExtensionSyncTest {
         hideNpvCommentsPollsPatch,
         hideClipsMerchMiniChatPatch,
         hdCoverArtSaverPatch,
-        // Privacy & Input (7)
+        grayscaleFocusModePatch,
+        pinHomeShortcutsPatch,
+        meteredDataArtworkGuardPatch,
+        highContrastNowPlayingPatch,
+        // Privacy & Input (9)
         sanitizeSharingLinksPatch,
         localListeningStatsPatch,
         biometricAppLockPatch,
@@ -130,7 +146,9 @@ class SpotifyExtensionSyncTest {
         disableHapticsPatch,
         volumeKeyTrackSkipPatch,
         earHealthGuardPatch,
-        // Car, Widgets & System (6)
+        trackNotesVaultPatch,
+        spotifyPerAppProxyRouterPatch,
+        // Car, Widgets & System (8)
         fixThirdPartyWidgetsPatch,
         androidAutoSupportPatch,
         orientationCarModePatch,
@@ -138,6 +156,8 @@ class SpotifyExtensionSyncTest {
         spotifyChangePackageNamePatch,
         disablePlayAutoUpdatesPatch,
         diagnoseSpotifyClientPatch,
+        spotifyStorageCacheCleanerPatch,
+        bluetoothAutoResumeGuardPatch,
     )
 
     private val optInPatches = setOf(
@@ -158,16 +178,22 @@ class SpotifyExtensionSyncTest {
         hideCampfireNudgesPatch,
         hideNpvCommentsPollsPatch,
         hideClipsMerchMiniChatPatch,
+        grayscaleFocusModePatch,
         biometricAppLockPatch,
         disableHapticsPatch,
         volumeKeyTrackSkipPatch,
         earHealthGuardPatch,
+        spotifyPerAppProxyRouterPatch,
         androidAutoSupportPatch,
         orientationCarModePatch,
         customSpotifyAppNamePatch,
         spotifyChangePackageNamePatch,
         disablePlayAutoUpdatesPatch,
         diagnoseSpotifyClientPatch,
+        pinHomeShortcutsPatch,
+        meteredDataArtworkGuardPatch,
+        highContrastNowPlayingPatch,
+        bluetoothAutoResumeGuardPatch,
     )
 
     @Test
@@ -179,9 +205,9 @@ class SpotifyExtensionSyncTest {
             SpotifyConstants.CATEGORY_PRIVACY,
             SpotifyConstants.CATEGORY_SYSTEM,
         )
-        assertEquals(59, allPatches.size, "Expected 59 Spotify patches (1 base + 58 features).")
+        assertEquals(69, allPatches.size, "Expected 69 Spotify patches (1 base + 68 features).")
         val names = allPatches.mapNotNull { it.name }
-        assertEquals(59, names.toSet().size, "All Spotify patch names must be unique.")
+        assertEquals(69, names.toSet().size, "All Spotify patch names must be unique.")
 
         for (patch in allPatches) {
             assertFalse(patch.name.isNullOrBlank(), "Patch name must not be blank.")
@@ -220,14 +246,14 @@ class SpotifyExtensionSyncTest {
             }
             .map { it.name to it.readText() }
             .toList()
-        assertEquals(59, patchSources.size, "Expected 59 Kotlin Spotify patch files.")
+        assertEquals(64, patchSources.size, "Expected 64 Kotlin Spotify patch files (69 patches total).")
 
         val enumEntryRegex = Regex(
             """[A-Z0-9_]+\(\s*"([^"]+)",\s*"([^"]+)",\s*(true|false),\s*Section\.""",
             RegexOption.DOT_MATCHES_ALL,
         )
         val javaFeatureIds = enumEntryRegex.findAll(featureJava).map { it.groupValues[1] }.toSet()
-        assertEquals(58, javaFeatureIds.size, "Expected 58 enum entries in SpotifyPatchFeature.java.")
+        assertEquals(68, javaFeatureIds.size, "Expected 68 enum entries in SpotifyPatchFeature.java.")
 
         val kotlinFeatureIds = setOf(
             SpotifyFeatureId.SHUFFLE_PLUS,
@@ -274,6 +300,7 @@ class SpotifyExtensionSyncTest {
             SpotifyFeatureId.HIDE_NPV_COMMENTS_POLLS,
             SpotifyFeatureId.HIDE_CLIPS_MERCH_MINICHAT,
             SpotifyFeatureId.HD_COVER_ART_SAVER,
+            SpotifyFeatureId.GRAYSCALE_FOCUS_MODE,
             SpotifyFeatureId.SANITIZE_SHARING_LINKS,
             SpotifyFeatureId.LOCAL_LISTENING_STATS,
             SpotifyFeatureId.BIOMETRIC_APP_LOCK,
@@ -281,6 +308,8 @@ class SpotifyExtensionSyncTest {
             SpotifyFeatureId.DISABLE_HAPTICS,
             SpotifyFeatureId.VOLUME_KEY_TRACK_SKIP,
             SpotifyFeatureId.EAR_HEALTH_GUARD,
+            SpotifyFeatureId.TRACK_NOTES_VAULT,
+            SpotifyFeatureId.PER_APP_PROXY_ROUTER,
             SpotifyFeatureId.FIX_THIRD_PARTY_WIDGETS,
             SpotifyFeatureId.ANDROID_AUTO_SUPPORT,
             SpotifyFeatureId.ORIENTATION_CAR_MODE,
@@ -288,13 +317,20 @@ class SpotifyExtensionSyncTest {
             SpotifyFeatureId.CHANGE_PACKAGE_NAME,
             SpotifyFeatureId.DISABLE_PLAY_AUTO_UPDATES,
             SpotifyFeatureId.DIAGNOSE_CLIENT,
+            SpotifyFeatureId.STORAGE_CACHE_CLEANER,
+            SpotifyFeatureId.PIN_HOME_SHORTCUTS,
+            SpotifyFeatureId.METERED_DATA_ARTWORK_GUARD,
+            SpotifyFeatureId.SLEEP_TIMER_GENTLE_FADEOUT,
+            SpotifyFeatureId.QUEUE_SNAPSHOT_EXPORT,
+            SpotifyFeatureId.HIGH_CONTRAST_NOW_PLAYING,
+            SpotifyFeatureId.BLUETOOTH_AUTO_RESUME_GUARD,
         )
         assertEquals(javaFeatureIds, kotlinFeatureIds, "Kotlin SpotifyFeatureId must match Java enum 1:1.")
 
         val combinedKotlin = patchSources.joinToString("\n") { it.second }
         val markRegex = Regex("""markSpotifyFeatureApplied\(SpotifyFeatureId\.([A-Z0-9_]+)\)""")
         val markedConsts = markRegex.findAll(combinedKotlin).map { it.groupValues[1] }.toSet()
-        assertEquals(58, markedConsts.size, "All 58 feature patches must call markSpotifyFeatureApplied(...).")
+        assertEquals(68, markedConsts.size, "All 68 feature patches must call markSpotifyFeatureApplied(...).")
     }
 
     @Test
@@ -338,8 +374,8 @@ class SpotifyExtensionSyncTest {
 
         val javaFiles = extRoot.walkTopDown().filter { it.isFile && it.extension == "java" }.toList()
         val ktFiles = patchesRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        assertTrue(javaFiles.size >= 22, "Expected >= 22 Spotify Java extension files.")
-        assertEquals(61, ktFiles.size, "Expected 61 Spotify Kotlin files (2 shared + 59 patches).")
+        assertTrue(javaFiles.size >= 23, "Expected >= 23 Spotify Java extension files.")
+        assertEquals(66, ktFiles.size, "Expected 66 Spotify Kotlin files (2 shared + 64 patch files = 69 patches).")
 
         for (file in javaFiles + ktFiles) {
             val content = file.readText()
@@ -441,6 +477,7 @@ class SpotifyExtensionSyncTest {
             "ui/SpotifyHomeListBridge.java" to listOf(
                 "childPosition(View",
                 "scrollToPositionWithOffset(View",
+                "applyPinnedShortcuts(java.util.List",
             ),
             "ui/SpotifyHomeScrollRestore.java" to listOf(
                 "carouselStates()",

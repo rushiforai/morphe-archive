@@ -12,6 +12,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x111111,
         targets = listOf(
+            AppTarget("7.21.1", versionCode = 2284),
             AppTarget("7.19.0 (3221)", versionCode = 2277),
             AppTarget("7.18.4"),
             AppTarget("7.18.3"),
@@ -19,8 +20,8 @@ object Constants {
         )
     )
 
-    // Hide paywall sheet and Skip age check errors match 7.19.0's obfuscated
-    // names, so they are offered only for that version.
+    // Hide paywall sheet and Skip age check errors are tested only on these
+    // versions, so they are offered only for them.
     val V7_19_COMPATIBILITY = Compatibility(
         name = "The Washington Post",
         packageName = "com.washingtonpost.android",
@@ -28,6 +29,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x111111,
         targets = listOf(
+            AppTarget("7.21.1", versionCode = 2284),
             AppTarget("7.19.0 (3221)", versionCode = 2277),
         )
     )

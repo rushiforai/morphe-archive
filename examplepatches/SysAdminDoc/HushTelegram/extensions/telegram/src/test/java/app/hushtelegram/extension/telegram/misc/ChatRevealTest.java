@@ -211,7 +211,8 @@ public class ChatRevealTest {
         Chat chat = new Chat();
         Message quoted = new Message().quote(0, 10);
         chat.messages.add(quoted);
-        for (int id : new int[] {0, 1, 13, 0x48545408, 0x4854540B, 0x4854540E}) {
+        // 12 and 13 are Telegram's delete and self-destruct timer, where the old numbers landed (#156).
+        for (int id : new int[] {-1, 0, 1, 12, 13, MyMessages.ITEM, TextDirection.CONTROL, ReadsMenu.ITEM}) {
             assertFalse(ChatReveal.headerClick(chat, id));
         }
         assertNull(quoted.expanded);

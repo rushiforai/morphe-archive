@@ -1,3 +1,53 @@
+## [0.28.1](https://github.com/stivencop-lab/PatchLab/compare/v0.28.0...v0.28.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **youtube:** native inline RYD counters in Like/Dislike pill (Yoga + ComponentHost + RollingNumber) and remove AI assistant hooks ([85e4007](https://github.com/stivencop-lab/PatchLab/commit/85e4007b8cc43400e613cb4642aa5c556e96e043))
+
+## [0.28.0](https://github.com/stivencop-lab/PatchLab/compare/v0.27.0...v0.28.0) (2026-12-08)
+
+### ✨ New Features
+
+* **tools,diag:** add Crash Diagnostics, maintenance tooling suite and reproducible Colab notebook ([3e21696](https://github.com/stivencop-lab/PatchLab/commit/3e216960da5080af6622179e0012d5d0434e7275))
+* **youtube/feed,ai:** add Smart Feed, AMOLED Personalization and Keystore-backed AI Video Assistant ([c8d5dd2](https://github.com/stivencop-lab/PatchLab/commit/c8d5dd23319408b633e6892d6cbbb5188995127b))
+* **youtube/perf:** add PatchLab Performance Engine (Memory, CPU/Battery, Network/QUIC, Smart Buffer) ([73943bc](https://github.com/stivencop-lab/PatchLab/commit/73943bc013b03b06fdaf0a88933506930a1d5522))
+* **youtube/player,audio:** add PatchLab Advanced Player and native Advanced Audio Engine ([e35b0bc](https://github.com/stivencop-lab/PatchLab/commit/e35b0bc32a7f7adee7c0faf5904f01ebc8a67ab2))
+* **youtube/ryd:** add Return YouTube Dislike advanced counters and fix SponsorBlock SSL transport ([5d2dd1a](https://github.com/stivencop-lab/PatchLab/commit/5d2dd1a29b274e263e83307f103f59e61cbc9d7b))
+* **youtube/settings:** add redesigned native 15-category PatchLabMenu UI ([189b875](https://github.com/stivencop-lab/PatchLab/commit/189b8757dc204d9f5939f8dbd222d0ab802eff4a))
+* **youtube/settings:** redesign native 15-category PatchLab Settings UI & extension DEX pipeline ([d914326](https://github.com/stivencop-lab/PatchLab/commit/d914326294277c5057f44ce519c99269e8a5f1c2))
+* **youtube:** update compatibility and fingerprints for YouTube 21.49.124 ([78bd88b](https://github.com/stivencop-lab/PatchLab/commit/78bd88baa8bba27c469331a091c8f2984c9e8b0c))
+
+## [Unreleased] — YouTube 21.49.124 Major Update
+
+### ✨ New Features
+
+* **youtube:** full compatibility update for YouTube `21.49.124` (`versionCode 1561319576`, `minSdk 32`) while preserving `21.46.523` / `21.46.524` support.
+* **youtube/settings:** redesigned 100% native Android 15-category PatchLab Settings UI (`PatchLabMenu`, `PatchLabIcons`, `PatchLabPrefs`) with Dark/Light/AMOLED themes, accent personalization, live search, dynamic installed-patch filtering, safe preference migration, credential-free JSON backup export/import, and About/Diagnostics screen.
+* **youtube/ryd:** added independent `Return YouTube Dislike — Advanced Counters` patch using the public RYD API with full/abbreviated numbers, approval percentage, optional rating bar, local TTL caching, stale-request cancellation, HTTP 400/404/429 handling, and visible RYD attribution.
+* **youtube/performance:** added centralized PatchLab Performance Engine with four independent patches (`Memory optimization`, `CPU and battery optimization`, `Network optimization`, `Smart Buffer`) and Battery Saver / Balanced / Maximum Performance / Custom profiles.
+* **youtube/player:** added `PatchLab Advanced Player` (Wi-Fi/Mobile quality memory, custom playback speeds, brightness/volume gestures, configurable seek steps, A-B loop, touch lock, timestamped bookmarks, position resume, miniplayer modes, sleep timer, Skip Silence, and technical stats HUD).
+* **youtube/audio:** added `PatchLab Advanced Audio Engine` binding native Android `Equalizer`, `BassBoost`, and anti-clipping `LoudnessEnhancer` directly to ExoPlayer `AudioSessionId` with pure zero-overhead bypass when disabled.
+* **youtube/feed:** added `PatchLab Smart Feed` and `PatchLab Theme and Personalization` (keyword/channel/category filtering, hide watched/repeated cards, advanced Shorts controls, AMOLED `#000000` mode).
+* **youtube/ai:** added opt-in `PatchLab AI Video Assistant` supporting Gemini, OpenAI, OpenRouter, OpenAI-compatible and custom servers with Android Keystore AES-256-GCM API key encryption and strict transcript grounding.
+* **tools:** added internal maintenance suite (`fingerprint_validator.py`, `regression_test_engine.py`, `patch_dependency_manager.py`, `crash_diagnostics.py`, `performance_benchmark.py`, `build_recovery.py`) and reproducible Google Colab notebook.
+
+### 🐛 Bug Fixes
+
+* **youtube/compat:** guarded removed legacy views (`ClingTutorialView`, `ClingView`, `CompactYpcOfferModuleView`) and updated `BehaviorProcessorFingerprint` for YouTube `21.49.124`.
+* **youtube/sponsorblock:** routed SponsorBlock HTTP connections through `PatchLabHttp` (Cronet BoringSSL + system TLS fallback) to fix `Blocked unpatched use of SSL stack` on non-GMS Android 15 environments.
+
+## [0.27.0](https://github.com/stivencop-lab/PatchLab/compare/v0.26.2...v0.27.0) (2026-12-08)
+
+### ✨ New Features
+
+* **music:** Slate+Mint DJ UI redesign, strict ES lock, energetic Deepgram & studio DSP cabin ([#41](https://github.com/stivencop-lab/PatchLab/issues/41)) ([0d1a486](https://github.com/stivencop-lab/PatchLab/commit/0d1a48656877da4b33b45faa39d24915436557ac))
+
+## [0.26.2](https://github.com/stivencop-lab/PatchLab/compare/v0.26.1...v0.26.2) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **music:** ambient host AI DJ, Deepgram Aura-2 voices & AV switch position preservation ([#40](https://github.com/stivencop-lab/PatchLab/issues/40)) ([2b6dc8e](https://github.com/stivencop-lab/PatchLab/commit/2b6dc8ef247c8ce35dc585a68d9cbd889ac6b233))
+
 ## [0.26.1](https://github.com/stivencop-lab/PatchLab/compare/v0.26.0...v0.26.1) (2026-12-08)
 
 ### 🐛 Bug Fixes
@@ -19,7 +69,7 @@
 * **ai-dj:** update DjBrainContract with pre-transition intro prompt support ([8464c95](https://github.com/stivencop-lab/PatchLab/commit/8464c95d9f1bcc496ec5cbca60bafff0c22506b8))
 * **ai-dj:** update DjConsoleSheet with studio dark theme, DJ On-Air art & live script quote ([f59fa4a](https://github.com/stivencop-lab/PatchLab/commit/f59fa4af1f346bdb6bc8ef34c147ecedb80bdb01))
 * **ai-dj:** update DjOrchestrator with early pre-transition speech & live script state ([285666a](https://github.com/stivencop-lab/PatchLab/commit/285666a0f9e7c079ad333bdda1b15a9b3e18dee4))
-* **ai-dj:** update DjUiController capsule with studio dark branding & signature DJ logo ([bdab854](https://github.com/stivencop-lab/PatchLab/commit/bdab854fe2ec0a222c3bae181b80b00db0a5d197))
+* **ai-dj:** update DjUiController capsule with studio dark branding & signature DJ logo ([bdab854](https://github.com/stivencop-lab/PatchLab/commit/bdab854fe2ec0a222c3bae181b0b00db0a5d197))
 
 ## [0.24.0](https://github.com/stivencop-lab/PatchLab/compare/v0.23.0...v0.24.0) (2026-12-08)
 

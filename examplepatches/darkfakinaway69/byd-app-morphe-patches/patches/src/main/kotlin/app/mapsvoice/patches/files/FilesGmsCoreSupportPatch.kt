@@ -1,0 +1,124 @@
+package app.mapsvoice.patches.files
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.replaceStrings
+import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.string
+import app.morphe.patcher.util.returnEarly
+import com.android.tools.smali.dexlib2.AccessFlags
+import java.util.logging.Logger
+
+// Files by Google on a head unit without Google Play services: it stops at start-up because Play services are
+// missing. This patch makes it use MicroG-RE (app.revanced.android.gms) instead, like Morphe's "GmsCore support" for
+// YouTube, but keeps the app's own package name (no second copy; it replaces the installed Files app).
+//
+// - The "are Play services available?" check always answers "yes", and the "make sure they are" check passes.
+// - Every place that names Play services (its package, permissions, intent actions, content authorities) gets
+//   MicroG-RE's names ("app.revanced" in place of "com.google").
+// - The manifest tells MicroG-RE the app's original package and signature, so Google sign-in works with the
+//   re-signed app.
+
+internal const val FILES_PACKAGE = "com.google.android.apps.nbu.files"
+
+/** SHA-1 of the certificate Google signs Files with, lowercase hex, as MicroG-RE expects it. */
+private const val FILES_SIGNATURE_SHA1 = "9f591218c092ce2ae72aeb71c2ea00a7cbf20030"
+
+private const val GMS_PACKAGE = "com.google.android.gms"
+private const val MICROG_PACKAGE = "app.revanced.android.gms"
+private const val MICROG_PREFIX = "app.revanced"
+
+private val gmsLogger = Logger.getLogger("app.mapsvoice.patches.files.FilesGmsCoreSupportPatch")
+
+internal val COMPATIBILITY_FILES = Compatibility(
+    name = "Files by Google",
+    packageName = FILES_PACKAGE,
+    apkFileType = ApkFileType.APK_REQUIRED,
+    appIconColor = 0x1A73E8,
+    signatures = setOf(
+        "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14",
+    ),
+    targets = listOf(AppTarget(version = null, minSdk = 26)),
+)
+
+/** GoogleApiAvailability's "is Play services available" check: (Context, int) -> status code. */
+internal object PlayServicesAvailableFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "I",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    filters = listOf(
+        // In this order in the app (Morphe checks the order).
+        string("MetadataValueReader"),
+        string("This should never happen."),
+    ),
+)
+
+/** The "make sure Play services are available" check, which throws when they aren't. */
+internal object PlayServicesEnsureFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    filters = listOf(
+        string("Google Play Services not available"),
+    ),
+)
+
+private fun toMicroG(name: String) = MICROG_PREFIX + name.removePrefix("com.google")
+
+@Suppress("unused")
+val filesGmsCoreSupportPatch = patch(
+    name = "MicroG-RE support",
+    description = "Lets Files by Google run without Google Play services, using MicroG-RE " +
+        "(app.revanced.android.gms) instead. MicroG-RE must be installed.",
+) {
+    compatibleWith(COMPATIBILITY_FILES)
+
+    execute {
+        PlayServicesAvailableFingerprint.method.returnEarly(0)
+        PlayServicesEnsureFingerprint.method.returnEarly()
+
+        // Exact names: Play services' package, permissions, actions and authorities.
+        val exact = (GMS_NAMES + GMS_AUTHORITIES + GMS_PACKAGE).toSet()
+        val names = replaceStrings(exact.map { string(it) }) { _, _, s -> toMicroG(s) }
+        // content://<authority>/... links to Play services' providers.
+        val links = replaceStrings(listOf(string("content://com.google", StringComparisonType.STARTS_WITH))) { _, _, s ->
+            val authority = GMS_AUTHORITIES.firstOrNull { s == "content://$it" || s.startsWith("content://$it/") }
+            if (authority == null) s else "content://" + toMicroG(authority) + s.removePrefix("content://$authority")
+        }
+
+        resourceXml("AndroidManifest.xml").use { manifest ->
+            val root = manifest.root
+            // Cloud messaging permissions and actions in the manifest.
+            for (element in manifest.elements()) {
+                for (attribute in element.attributeNames.toList()) {
+                    val value = element.attribute(attribute) ?: continue
+                    if (value.contains("com.google.android.c2dm")) {
+                        element.setAttribute(attribute, value.replace("com.google.android.c2dm", "app.revanced.android.c2dm"))
+                    }
+                }
+            }
+            // Android 11+ only shows an app the packages it declares.
+            val queries = manifest.elements("queries").firstOrNull() ?: root.appendChild("queries")
+            if (queries.children("package").none { it.attribute("android:name") == MICROG_PACKAGE }) {
+                queries.appendChild("package") { setAttribute("android:name", MICROG_PACKAGE) }
+            }
+            // Tells MicroG-RE who the app really is, so it signs in as the original Files app.
+            val application = manifest.elements("application").first()
+            fun metaData(name: String, value: String) {
+                application.appendChild("meta-data") {
+                    setAttribute("android:name", name)
+                    setAttribute("android:value", value)
+                }
+            }
+            metaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", FILES_PACKAGE)
+            metaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", FILES_SIGNATURE_SHA1)
+            metaData("$MICROG_PREFIX.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
+        }
+
+        gmsLogger.info("MicroG-RE support: $names names and $links links now point to $MICROG_PACKAGE")
+    }
+}

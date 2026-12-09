@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T16:54:49Z",
+  "rtlScripts": [
+    "Adlm",
+    "Arab",
+    "Hebr",
+    "Mand",
+    "Mend",
+    "Nkoo",
+    "Rohg",
+    "Samr",
+    "Syrc",
+    "Thaa",
+    "Yezi"
+  ],
+  "totalRtlLocalesDiscovered": 64,
+  "verifiedRtlLocalesInXor": [
+    "ar",
+    "ckb",
+    "fa",
+    "he",
+    "ps",
+    "sd",
+    "ug",
+    "ur",
+    "yi"
+  ],
+  "locales": [
+    {
+      "bcp47": "ar",
+      "script": "Arab",
+      "status": "VERIFIED",
+      "rtlDeclaredInXor": true,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-AE",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-BH",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-DJ",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-DZ",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-EG",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-EH",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-ER",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-IL",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-IQ",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-JO",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-KM",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-KW",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-LB",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-LY",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-MA",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-MR",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-OM",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-PS",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-QA",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-SA",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-SD",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-SO",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-SS",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-SY",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-TD",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-TN",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ar-YE",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ckb",
+      "script": "Arab",
+      "status": "VERIFIED",
+      "rtlDeclaredInXor": true,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ckb-IR",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "fa",
+      "script": "Arab",
+      "status": "VERIFIED",
+      "rtlDeclaredInXor": true,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "fa-AF",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-BF",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-CM",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-GH",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-GM",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-GW",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-LR",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-MR",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-NE",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-NG",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-SL",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ff-Adlm-SN",
+      "script": "Adlm",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "he",
+      "script": "Hebr",
+      "status": "VERIFIED",
+      "rtlDeclaredInXor": true,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "kk-Arab",
+      "script": "Arab",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ks",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ks-Arab",
+      "script": "Arab",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "lrc",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "lrc-IQ",
+      "script": "Arab",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "mzn",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "nqo",
+      "script": "Nkoo",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "pa-Arab",
+      "script": "Arab",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ps",
+      "script": "Arab",
+      "status": "VERIFIED",
+      "rtlDeclaredInXor": true,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ps-PK",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "sd",
+      "script": "Arab",
+      "status": "VERIFIED",
+      "rtlDeclaredInXor": true,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "sd-Arab",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "syr",
+      "script": "Syrc",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "syr-SY",
+      "script": "Syrc",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ug",
+      "script": "Arab",
+      "status": "VERIFIED",
+      "rtlDeclaredInXor": true,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ur",
+      "script": "Arab",
+      "status": "VERIFIED",
+      "rtlDeclaredInXor": true,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "ur-IN",
+      "script": "Arab",
+      "status": "PARTIALLY_SUPPORTED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "uz-Arab",
+      "script": "Arab",
+      "status": "DISCOVERED",
+      "rtlDeclaredInXor": false,
+      "bidiIsolationRequired": true
+    },
+    {
+      "bcp47": "yi",
+      "script": "Hebr",
+      "status": "VERIFIED",
+      "rtlDeclaredInXor": true,
+      "bidiIsolationRequired": true
+    }
+  ]
+}

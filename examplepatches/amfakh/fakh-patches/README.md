@@ -20,11 +20,11 @@ Each app has its own README with the full patch list.
 | DoDo Music | `com.dundunstudio.autoplay` | `2.0.14`, `2.0.17`, `2.0.18`, `2.0.20`, `2.0.24` | XAPK from APKPure | [apps/dodo](apps/dodo/README.md) |
 | DopamineTV | `com.dopaminetv` | `1.0.9` | APK | [apps/dopaminetv](apps/dopaminetv/README.md) |
 | Facer | `com.jeremysteckling.facerrel` | `7.0.83_11172773_mobile_receiver.phone` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
-| Facer (Wear OS) | `com.jeremysteckling.facerrel` | `7.0.82_11172254_wear_receiver.watch`, `7.0.83_11172774_wear_receiver.watch` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
+| Facer (Wear OS) | `com.jeremysteckling.facerrel` | `7.0.83_11172774_wear_receiver.watch` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
 | FlipSide | `com.dinoster.flipside` | `1.6`, `1.7.1`, `2.0`, `2.1.1` | APKS from APKCube | [apps/flipside](apps/flipside/README.md) |
 | FOMO Indonesia | `id.anon.android` | `9.0.64` | XAPK from APKPure | [apps/fomo](apps/fomo/README.md) |
 | Genius | `com.genius.android` | `8.2.3.5414` | APK from APKMirror | [apps/genius](apps/genius/README.md) |
-| GitHub | `com.github.android` | `1.286.0` | APKM from APKMirror | [apps/github](apps/github/README.md) |
+| GitHub | `com.github.android` | `1.287.0` | APKM from APKMirror | [apps/github](apps/github/README.md) |
 | Goodreads | `com.goodreads` | `2.78.0 Build 4` | APKM from APKMirror | [apps/goodreads](apps/goodreads/README.md) |
 | IDN | `com.idntimes.idntimes` | `6.69.1`, `6.70.0`, `6.70.1` | XAPK or APKS from APKPure or APKCube | [apps/idn](apps/idn/README.md) |
 | Ion TV | `com.ion.tv` | `1.1.11` | APK | [apps/iontv](apps/iontv/README.md) |
@@ -34,6 +34,7 @@ Each app has its own README with the full patch list.
 | Mazii: Japanese Dictionary | `com.mazii.dictionary` | `6.8.64` | XAPK from APKPure | [apps/mazii](apps/mazii/README.md) |
 | Muslim Pro | `com.bitsmedia.android.muslimpro` | `17.12` | APKS from APKCube | [apps/muslimpro](apps/muslimpro/README.md) |
 | Radio Indonesia | `com.appmind.radios.id` | `4.4.0` | APKS from APKCube | [apps/radio](apps/radio/README.md) |
+| RBTV+ | `com.rblive.app` | `3.0.324` | APK | [apps/rbtv](apps/rbtv/README.md) |
 | Smart Life | `com.tuya.smartlife` | `7.12.3-877`, `7.12.6-880`, `7.13.3-887` | XAPK from APKPure, APKM from APKMirror | [apps/smartlife](apps/smartlife/README.md) |
 | SYNC by Krisbow | `com.kawanlama.smartklic` | `3.1.2` | XAPK from APKPure | [apps/smartlife](apps/smartlife/README.md) |
 | Todaii Super | `com.eup.todaiisuper` | `1.1.6` | APKS from APKCube | [apps/todaiisuper](apps/todaiisuper/README.md) |

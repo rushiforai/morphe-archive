@@ -165,6 +165,15 @@ public final class RamblerMuseStatsBridge {
             return "";
         }
         String value = activeBackend.readCustomInstruction(context);
+        if (value != null && !value.trim().isEmpty()) {
+            return value;
+        }
+        if (activeBackend == REFLECTIVE_BACKEND) {
+            String fallback = RamblerEnhancementsSettings.readCustomInstructionFallback(context);
+            if (!fallback.isEmpty()) {
+                return fallback;
+            }
+        }
         return value == null ? "" : value;
     }
 
@@ -173,7 +182,13 @@ public final class RamblerMuseStatsBridge {
             return false;
         }
         String normalized = value == null ? "" : value.trim();
-        return activeBackend.writeCustomInstruction(context, normalized);
+        boolean nativeOk = activeBackend.writeCustomInstruction(context, normalized);
+        if (activeBackend == REFLECTIVE_BACKEND) {
+            boolean fallbackOk =
+                    RamblerEnhancementsSettings.writeCustomInstructionFallback(context, normalized);
+            return nativeOk || fallbackOk;
+        }
+        return nativeOk;
     }
 
     public static LinkedHashSet<String> parseWordList(String rawText) {

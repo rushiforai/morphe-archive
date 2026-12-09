@@ -1,5 +1,8 @@
 package io.github.sabopura.violatv.chat;
 
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -19,6 +22,10 @@ final class RowPaint {
     static final int HIGHLIGHT = 0x339147FF;
     /** Green, faint: a viewer's first message in the channel (feature E8). */
     static final int FIRST = 0x4D00C853;
+    /** Twitch's red, faint, and its line on the row's left: a message that mentions the viewer (chat.mentions). */
+    static final int MENTION = 0x29E91916, MENTION_LINE = 0xFFE91916;
+    /** The width of a mention's line, in dp. */
+    static final float LINE_DP = 3f;
     private static final Map<View, State> ROWS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private RowPaint() {
@@ -32,6 +39,7 @@ final class RowPaint {
         int stripeColor;
         boolean highlight;
         boolean first;
+        boolean mention;
         /** The background ViolaTV set, and its color. */
         Drawable ours;
         int oursColor;
@@ -56,6 +64,13 @@ final class RowPaint {
     static void first(View row, boolean on) {
         State state = state(row);
         state.first = on;
+        apply(row, state);
+    }
+
+    /** Lays the mention's tint and line over [row], or takes them away. */
+    static void mention(View row, boolean on) {
+        State state = state(row);
+        state.mention = on;
         apply(row, state);
     }
 
@@ -86,18 +101,37 @@ final class RowPaint {
 
     private static void apply(View row, State state) {
         boolean plain = state.twitch == null || state.twitch instanceof ColorDrawable;
-        if (!plain || !(state.highlight || state.first || state.stripe)) {
+        if (!plain || !(state.mention || state.highlight || state.first || state.stripe)) {
             if (state.ours != null) row.setBackground(state.twitch);
             state.ours = null;
             return;
         }
         int base = state.twitch == null ? 0 : ((ColorDrawable) state.twitch).getColor();
-        int color = over(state.highlight ? HIGHLIGHT : state.first ? FIRST : state.stripeColor, base);
-        if (state.ours != null && state.oursColor == color) return;
-        Drawable ours = new ColorDrawable(color);
+        int color = over(state.mention ? MENTION : state.highlight ? HIGHLIGHT : state.first ? FIRST : state.stripeColor, base);
+        if (state.ours != null && state.oursColor == color && state.ours instanceof Marked == state.mention) return;
+        Drawable ours = state.mention ? new Marked(color, Math.round(LINE_DP * row.getResources().getDisplayMetrics().density)) : new ColorDrawable(color);
         row.setBackground(ours);
         state.ours = ours;
         state.oursColor = color;
+    }
+
+    /** A mention's background: its color, and the line on its left [line] pixels wide. */
+    static final class Marked extends ColorDrawable {
+        final int line;
+        private final Paint paint = new Paint();
+
+        Marked(int color, int line) {
+            super(color);
+            this.line = line;
+            paint.setColor(MENTION_LINE);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            super.draw(canvas);
+            Rect bounds = getBounds();
+            canvas.drawRect(bounds.left, bounds.top, bounds.left + line, bounds.bottom, paint);
+        }
     }
 
     /** [top] laid over [base], both ARGB, as a view draws one color over another. */

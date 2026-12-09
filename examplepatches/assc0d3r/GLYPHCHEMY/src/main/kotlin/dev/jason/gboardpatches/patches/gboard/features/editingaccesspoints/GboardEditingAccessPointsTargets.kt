@@ -10,7 +10,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 
 /** Reviewed target shape. No editor policy belongs in this version adapter. */
 internal object GboardEditingAccessPointsTargets {
-    // 18.6.3's IME was Lpbk;, which on 18.8.1 is an unrelated class: the service is Lafae;. It is the
+    // 18.6.3's IME was Lpbk;, which on 18.8.3 is an unrelated class: the service is Lpki;. It is the
     // only InputMethodService subclass carrying both input callbacks, which is how the field
     // adaptation patch finds it too.
     private const val OWNER = "Lpki;"

@@ -4,7 +4,6 @@
 package io.github.ryuuseiakira.locket.patches.locket.misc
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -18,7 +17,10 @@ import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCK
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_REMOTE_CONFIG_STORE_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.containsCallToMethod
+import io.github.ryuuseiakira.locket.patches.shared.delegateOriginalBodyToSyntheticHelper
 import io.github.ryuuseiakira.locket.patches.shared.findRNFBGetAllValuesForAppMethod
+import io.github.ryuuseiakira.locket.patches.shared.hookBeforeAllReturns
+import io.github.ryuuseiakira.locket.patches.shared.hookBeforeInstructionPreservingLabels
 import io.github.ryuuseiakira.locket.patches.shared.hookRNFBGetAllValuesForRemoteConfigOverrides
 import io.github.ryuuseiakira.locket.patches.shared.indexAfterSettingsInitOrSuper
 import io.github.ryuuseiakira.locket.patches.shared.localRegisterCount
@@ -74,11 +76,18 @@ val remoteConfigExplorerPatch = patch(
             "Could not locate RemoteConfigValue -> Bundle converter on $universalModuleType.",
         )
         val rcValueClass = mutableClassDefBy(rcValueType)
-        val getSourceName = rcValueClass.methods.firstOrNull { method ->
-            method.returnType == "I" && method.parameterTypes.isEmpty()
-        }?.name ?: throw PatchException(
-            "Could not resolve getSource()I method on $rcValueType.",
-        )
+        val getSourceCandidates = rcValueClass.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.returnType == "I" &&
+                method.parameterTypes.isEmpty() &&
+                method.name != "hashCode"
+        }
+        if (getSourceCandidates.size != 1) {
+            throw PatchException(
+                "Expected 1 non-static ()I getSource method on $rcValueType, found ${getSourceCandidates.size} (${getSourceCandidates.map { it.name }}).",
+            )
+        }
+        val getSourceName = getSourceCandidates.single().name
 
         // 4. Register fingerprinted method names in MainApplication.onCreate (uses 1 local register `v0`).
         val onCreate = mainApplicationOnCreateFingerprint.method
@@ -100,7 +109,7 @@ val remoteConfigExplorerPatch = patch(
             !targetValuesMethod.containsCallToMethod(LOCKET_REMOTE_CONFIG_STORE_CLASS, "captureInstance")
         ) {
             val rcRegName = targetValuesMethod.smaliRegisterName(captureInstRawReg)
-            targetValuesMethod.addInstructions(
+            targetValuesMethod.hookBeforeInstructionPreservingLabels(
                 captureInstIndex,
                 "invoke-static/range {$rcRegName .. $rcRegName}, $LOCKET_REMOTE_CONFIG_STORE_CLASS->captureInstance(Ljava/lang/Object;)V",
             )
@@ -124,30 +133,32 @@ val remoteConfigExplorerPatch = patch(
             if (getInstanceMethod.containsCallToMethod(LOCKET_REMOTE_CONFIG_STORE_CLASS, "captureInstance")) {
                 continue
             }
-            val returnIndices = getInstanceMethod.instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
-                .map { it.index }
-                .reversed()
-            for (retIdx in returnIndices) {
-                val reg = (getInstanceMethod.instructions[retIdx] as? OneRegisterInstruction)?.registerA ?: continue
+            getInstanceMethod.hookBeforeAllReturns(Opcode.RETURN_OBJECT) { _, retInsn ->
+                val reg = (retInsn as? OneRegisterInstruction)?.registerA
+                    ?: throw PatchException("Unable to inspect return register in $rcClassType->${getInstanceMethod.name}.")
                 val regName = getInstanceMethod.smaliRegisterName(reg)
-                getInstanceMethod.addInstructions(
-                    retIdx,
-                    "invoke-static/range {$regName .. $regName}, $LOCKET_REMOTE_CONFIG_STORE_CLASS->captureInstance(Ljava/lang/Object;)V",
-                )
+                "invoke-static/range {$regName .. $regName}, $LOCKET_REMOTE_CONFIG_STORE_CLASS->captureInstance(Ljava/lang/Object;)V"
             }
         }
 
         // 6b. `getBoolean(String)Z`
-        val getBoolMethod = rcClass.methods.firstOrNull { method ->
+        val getBoolCandidates = rcClass.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) &&
                 method.returnType == "Z" &&
                 method.parameterTypes.size == 1 &&
                 method.parameterTypes[0].toString() == STRING_TYPE &&
                 method.implementation != null
-        } ?: throw PatchException("Could not locate getBoolean(String)Z on $rcClassType.")
-        if (getBoolMethod.localRegisterCount() < 1) {
-            throw PatchException("$rcClassType->${getBoolMethod.name}(String)Z needs >= 1 local register.")
+        }
+        if (getBoolCandidates.size != 1) {
+            throw PatchException(
+                "Expected 1 getBoolean(String)Z on $rcClassType, found ${getBoolCandidates.size} (${getBoolCandidates.map { it.name }}).",
+            )
+        }
+        val rawGetBoolMethod = getBoolCandidates.single()
+        val getBoolMethod = if (rawGetBoolMethod.localRegisterCount() < 1) {
+            rawGetBoolMethod.delegateOriginalBodyToSyntheticHelper(1)
+        } else {
+            rawGetBoolMethod
         }
         getBoolMethod.addInstructions(
             0,
@@ -163,15 +174,23 @@ val remoteConfigExplorerPatch = patch(
         )
 
         // 6c. `getString(String)String`
-        val getStringMethod = rcClass.methods.firstOrNull { method ->
+        val getStringCandidates = rcClass.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) &&
                 method.returnType == STRING_TYPE &&
                 method.parameterTypes.size == 1 &&
                 method.parameterTypes[0].toString() == STRING_TYPE &&
                 method.implementation != null
-        } ?: throw PatchException("Could not locate getString(String)String on $rcClassType.")
-        if (getStringMethod.localRegisterCount() < 1) {
-            throw PatchException("$rcClassType->${getStringMethod.name}(String)String needs >= 1 local register.")
+        }
+        if (getStringCandidates.size != 1) {
+            throw PatchException(
+                "Expected 1 getString(String)String on $rcClassType, found ${getStringCandidates.size} (${getStringCandidates.map { it.name }}).",
+            )
+        }
+        val rawGetStringMethod = getStringCandidates.single()
+        val getStringMethod = if (rawGetStringMethod.localRegisterCount() < 1) {
+            rawGetStringMethod.delegateOriginalBodyToSyntheticHelper(1)
+        } else {
+            rawGetStringMethod
         }
         getStringMethod.addInstructions(
             0,
@@ -185,15 +204,23 @@ val remoteConfigExplorerPatch = patch(
         )
 
         // 6d. `getLong(String)J`
-        val getLongMethod = rcClass.methods.firstOrNull { method ->
+        val getLongCandidates = rcClass.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) &&
                 method.returnType == "J" &&
                 method.parameterTypes.size == 1 &&
                 method.parameterTypes[0].toString() == STRING_TYPE &&
                 method.implementation != null
-        } ?: throw PatchException("Could not locate getLong(String)J on $rcClassType.")
-        if (getLongMethod.localRegisterCount() < 2) {
-            throw PatchException("$rcClassType->${getLongMethod.name}(String)J needs >= 2 local registers.")
+        }
+        if (getLongCandidates.size != 1) {
+            throw PatchException(
+                "Expected 1 getLong(String)J on $rcClassType, found ${getLongCandidates.size} (${getLongCandidates.map { it.name }}).",
+            )
+        }
+        val rawGetLongMethod = getLongCandidates.single()
+        val getLongMethod = if (rawGetLongMethod.localRegisterCount() < 2) {
+            rawGetLongMethod.delegateOriginalBodyToSyntheticHelper(2)
+        } else {
+            rawGetLongMethod
         }
         getLongMethod.addInstructions(
             0,

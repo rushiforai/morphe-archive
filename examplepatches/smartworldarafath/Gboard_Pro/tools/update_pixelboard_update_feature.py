@@ -1,6 +1,6 @@
 import os
 
-path = r'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java'
+path = r'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java'
 with open(path, 'r', encoding='utf-8') as f:
     content = f.read()
 

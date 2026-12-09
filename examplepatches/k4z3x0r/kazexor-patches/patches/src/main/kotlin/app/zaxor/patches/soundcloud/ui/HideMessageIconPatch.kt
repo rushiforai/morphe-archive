@@ -73,6 +73,9 @@ val hideMessageIconPatch = patch(
             returnType = "V",
             parameters = listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;", "I"),
         )?.apply {
+            if (app.zaxor.patches.shared.isParamRegisterClobbered(this, 0)) {
+                throw PatchException("SoundCloud TitleBarInboxView.<init> clobbers p0")
+            }
             val end = indexOfLastOrThrow(what = "return-void") { it.opcode == Opcode.RETURN_VOID }
             addInstructionsWithLabels(
                 end,

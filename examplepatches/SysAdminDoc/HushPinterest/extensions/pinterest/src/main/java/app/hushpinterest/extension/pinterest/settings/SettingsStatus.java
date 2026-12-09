@@ -39,6 +39,7 @@ public final class SettingsStatus {
     public static boolean hideAiPins() { return false; }
     public static boolean feedAiPins() { return false; }
     public static boolean aiLabel() { return false; }
+    public static boolean aiLabelFirst() { return false; }
 
     public static boolean hideShopping() { return false; }
     public static boolean feedShopping() { return false; }
@@ -52,6 +53,7 @@ public final class SettingsStatus {
     public static boolean feedSavedRelated() { return false; }
     public static boolean feedSeenPins() { return false; }
     public static boolean feedHomeSuggestions() { return false; }
+    public static boolean feedBlockedPeople() { return false; }
     public static boolean feedbackFlyout() { return false; }
     public static boolean keepHomeFeed() { return false; }
     public static boolean homeFeed() { return false; }
@@ -122,6 +124,7 @@ public final class SettingsStatus {
     public static boolean blackSettingsCard() { return false; }
     public static boolean blackSearchBubbles() { return false; }
     public static boolean transparentGestureBar() { return false; }
+    public static boolean transparentStatusBar() { return false; }
     public static boolean hideCloseupButtons() { return false; }
     public static boolean closeupButtons() { return false; }
     public static boolean closeupSearchLabel() { return false; }

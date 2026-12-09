@@ -533,10 +533,12 @@ public final class LocketLiveMusicReader {
     private static final Pattern CHANNEL_SUFFIX = Pattern.compile(
             "(?i)\\b(?:official|vevo|music|channel|entertainment|records|studio|media|tv|vietnam|vn)\\b");
     private static final String[] EXCLUDED_DERIVATIVE_TAGS = {
-            "karaoke", "instrumental", "tribute", "ringtone", "8 bit", "8bit", "music box", "lullaby"
+            "karaoke", "instrumental", "tribute", "ringtone", "8 bit", "8bit", "music box", "lullaby",
+            "cover", "piano version", "guitar version"
     };
     private static final String[] VERSION_MODIFIER_TAGS = {
-            "remix", "sped up", "speed up", "slowed", "nightcore", "acoustic", "cover", "mashup", "lofi", "lo fi"
+            "remix", "sped up", "speed up", "slowed", "nightcore", "acoustic", "cover", "mashup",
+            "lofi", "lo fi", "live"
     };
 
     private static ItunesLookupResult queryItunesSearch(String title, String artist) {
@@ -659,9 +661,17 @@ public final class LocketLiveMusicReader {
             String effTitleRaw = wantedTitle == null ? "" : wantedTitle;
             String effArtistRaw = isGenericPlatformArtist(wantedArtist) ? "" : (wantedArtist == null ? "" : wantedArtist);
 
-            // Handle YouTube Music uploads formatted as "Artist - Song Title (Official MV)"
-            int dashIdx = effTitleRaw.indexOf(" - ");
-            if (dashIdx > 1 && dashIdx + 3 < effTitleRaw.length()) {
+            // Handle YouTube Music uploads formatted as "Artist - Song Title (Official MV)" (hyphen, en-dash, em-dash)
+            String[] dashSeps = { " - ", " \u2013 ", " \u2014 " };
+            int dashIdx = -1;
+            for (String sep : dashSeps) {
+                int idx = effTitleRaw.indexOf(sep);
+                if (idx > 1 && idx + sep.length() < effTitleRaw.length()) {
+                    dashIdx = idx;
+                    break;
+                }
+            }
+            if (dashIdx > 1) {
                 String left = effTitleRaw.substring(0, dashIdx).trim();
                 String right = effTitleRaw.substring(dashIdx + 3).trim();
                 if (effArtistRaw.isEmpty() || artistTokensOverlap(normalizeMatchToken(left), normalizeMatchToken(effArtistRaw))) {
@@ -704,11 +714,14 @@ public final class LocketLiveMusicReader {
                     continue;
                 }
 
-                // 2. HARD DERIVATIVE GUARD — reject karaoke / instrumental / tribute / ringtone mismatches
+                // 2. HARD DERIVATIVE & VERSION GUARD — reject karaoke/instrumental/tribute/cover/remix/live mismatches
                 if (hasUnwantedDerivativeTag(wantFullFold, candFullFold, candArtist)) {
                     continue;
                 }
-                int versionPenalty = computeVersionModifierPenalty(wantFullFold, candFullFold);
+                if (hasVersionModifierMismatch(wantFullFold, candFullFold)) {
+                    continue;
+                }
+                int versionPenalty = 0;
 
                 // 3. HARD ARTIST VERIFICATION GATE — prevent playing a different artist's song with the same title
                 int artistScore = scoreArtistMatch(wantArtist, wantPrimaryArtist, candArtist, candFullFold);
@@ -836,26 +849,34 @@ public final class LocketLiveMusicReader {
         return shared > 0 && ((double) shared / (double) Math.min(ta.size(), tb.size())) >= 0.5;
     }
 
+    private static boolean containsWordPhrase(String normalizedText, String phrase) {
+        if (normalizedText == null || phrase == null || normalizedText.isEmpty() || phrase.isEmpty()) {
+            return false;
+        }
+        String paddedText = " " + normalizedText + " ";
+        String paddedPhrase = " " + phrase + " ";
+        return paddedText.contains(paddedPhrase);
+    }
+
     private static boolean hasUnwantedDerivativeTag(String wantFull, String candFull, String candArtist) {
         for (String tag : EXCLUDED_DERIVATIVE_TAGS) {
-            boolean candHas = candFull.contains(tag) || candArtist.contains(tag);
-            if (candHas && !wantFull.contains(tag)) {
+            boolean candHas = containsWordPhrase(candFull, tag) || containsWordPhrase(candArtist, tag);
+            if (candHas && !containsWordPhrase(wantFull, tag)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static int computeVersionModifierPenalty(String wantFull, String candFull) {
-        int penalty = 0;
+    private static boolean hasVersionModifierMismatch(String wantFull, String candFull) {
         for (String tag : VERSION_MODIFIER_TAGS) {
-            boolean w = wantFull.contains(tag);
-            boolean c = candFull.contains(tag);
+            boolean w = containsWordPhrase(wantFull, tag);
+            boolean c = containsWordPhrase(candFull, tag);
             if (w != c) {
-                penalty -= 35;
+                return true;
             }
         }
-        return penalty;
+        return false;
     }
 
     private static boolean looksLikeUploaderChannel(String rawArtist) {

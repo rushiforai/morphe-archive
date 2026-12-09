@@ -28,7 +28,8 @@ import app.hushtelegram.extension.telegram.settings.Settings;
 /**
  * Auto-forwarding rules. A new message someone else sends in a rule's first chat is forwarded to
  * its second chat on the same account, the way Forward sends it, and a rule can take only photos,
- * videos and files. Your own messages stay, scheduled ones included. A forward one of your signed-in
+ * videos and files, and hide the sender's name or drop captions as Forward's options do. Your own
+ * messages stay, scheduled ones included. A forward one of your signed-in
  * accounts sent, or one that came from the destination, isn't forwarded, and neither is a copy of a
  * message a rule already sent into its chat or its destination, so rules pointing at each other
  * don't loop, on one account or across two, channels included. A message that comes in twice goes
@@ -57,12 +58,13 @@ public final class AutoForwarding {
      * again is known by them even when its sender is a channel and its header names a third chat.
      * Unless the original was a forward from a hidden author, its date and photo, file or text are
      * kept on their own too: a copy that comes back naming its author by a hidden name is known by
-     * those. That's two for each forward, so twice as many are kept.
+     * those. A forward without the sender's name keeps what it holds as well, since its copy has no
+     * header. That's up to three for each forward, so three times as many are kept.
      */
     private static final Map<String, Boolean> copies = new LinkedHashMap<String, Boolean>() {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
-            return size() > 2 * REMEMBERED;
+            return size() > 3 * REMEMBERED;
         }
     };
     private static final Map<Integer, ArrayDeque<Long>> sentAt = new HashMap<>();
@@ -70,23 +72,44 @@ public final class AutoForwarding {
     private AutoForwarding() {
     }
 
-    /** On the account signed in as [user], new messages in [source] go to [destination]. */
+    /**
+     * On the account signed in as [user], new messages in [source] go to [destination]. A rule can
+     * hide the sender's name and drop captions, the two choices Telegram's own forward offers (#115).
+     * As there, a forward without captions also goes without the sender's name.
+     */
     public static final class Rule {
         public final long user;
         public final long source;
         public final long destination;
         /** Only messages with a photo, video, file, voice message or sticker. */
         public final boolean mediaOnly;
+        /** Forwards arrive as your own messages, with no "Forwarded from" header. */
+        public final boolean hideSender;
+        /** Photos, videos and files arrive without their captions. */
+        public final boolean hideCaption;
 
         public Rule(long user, long source, long destination, boolean mediaOnly) {
+            this(user, source, destination, mediaOnly, false, false);
+        }
+
+        public Rule(long user, long source, long destination, boolean mediaOnly, boolean hideSender, boolean hideCaption) {
             this.user = user;
             this.source = source;
             this.destination = destination;
             this.mediaOnly = mediaOnly;
+            this.hideSender = hideSender || hideCaption;
+            this.hideCaption = hideCaption;
         }
 
+        /** This rule with the sender's name and captions hidden or shown as asked. */
+        public Rule with(boolean hideSender, boolean hideCaption) {
+            return new Rule(user, source, destination, mediaOnly, hideSender, hideCaption);
+        }
+
+        /** Saved as 0.0.28 saved it while both are off, so a rule from then reads back the same. */
         String line() {
-            return user + " " + source + " " + destination + " " + (mediaOnly ? 1 : 0);
+            String line = user + " " + source + " " + destination + " " + (mediaOnly ? 1 : 0);
+            return hideSender ? line + " 1 " + (hideCaption ? 1 : 0) : line;
         }
 
         /** The same pair of chats on the same account, whatever it takes. */
@@ -96,13 +119,15 @@ public final class AutoForwarding {
 
         @Override
         public boolean equals(Object other) {
-            return other instanceof Rule && samePair((Rule) other) && mediaOnly == ((Rule) other).mediaOnly;
+            if (!(other instanceof Rule) || !samePair((Rule) other)) return false;
+            Rule rule = (Rule) other;
+            return mediaOnly == rule.mediaOnly && hideSender == rule.hideSender && hideCaption == rule.hideCaption;
         }
 
         @Override
         public int hashCode() {
             return Long.valueOf(user).hashCode() * 31 * 31 + Long.valueOf(source).hashCode() * 31
-                    + Long.valueOf(destination).hashCode() + (mediaOnly ? 1 : 0);
+                    + Long.valueOf(destination).hashCode() + (mediaOnly ? 1 : 0) + (hideSender ? 2 : 0) + (hideCaption ? 4 : 0);
         }
     }
 
@@ -158,26 +183,36 @@ public final class AutoForwarding {
         }
     }
 
-    /** The saved rules, one a line: user, source, destination, then 1 for media only. Lines that don't read are left out. */
+    /**
+     * The saved rules, one a line: user, source, destination, then 1 for media only, and after that 1
+     * for the sender's name hidden and 1 for captions dropped. A line from 0.0.28 stops after media
+     * only and hides nothing. Lines that don't read are left out.
+     */
     static List<Rule> parse(@Nullable String saved) {
         List<Rule> rules = new ArrayList<>();
         if (saved == null) return rules;
         for (String line : saved.split("\n")) {
             String[] parts = line.trim().split(" ");
-            if (parts.length != 4) continue;
+            if (parts.length != 4 && parts.length != 6) continue;
             try {
                 long user = Long.parseLong(parts[0]);
                 long source = Long.parseLong(parts[1]);
                 long destination = Long.parseLong(parts[2]);
                 if (user == 0 || source == 0 || destination == 0 || source == destination) continue;
-                if (!parts[3].equals("0") && !parts[3].equals("1")) continue;
-                Rule rule = new Rule(user, source, destination, parts[3].equals("1"));
+                if (!flag(parts[3]) || parts.length == 6 && (!flag(parts[4]) || !flag(parts[5]))) continue;
+                boolean hideSender = parts.length == 6 && parts[4].equals("1");
+                boolean hideCaption = parts.length == 6 && parts[5].equals("1");
+                Rule rule = new Rule(user, source, destination, parts[3].equals("1"), hideSender, hideCaption);
                 if (!holdsPair(rules, rule)) rules.add(rule);
             } catch (NumberFormatException unreadable) {
                 // Left out, like any other line that doesn't read.
             }
         }
         return rules;
+    }
+
+    private static boolean flag(String part) {
+        return part.equals("0") || part.equals("1");
     }
 
     static String format(List<Rule> rules) {
@@ -217,6 +252,21 @@ public final class AutoForwarding {
     public static synchronized boolean remove(Rule rule) {
         List<Rule> rules = rules();
         return !rules.remove(rule) || Settings.AUTO_FORWARDING_RULES.save(format(rules));
+    }
+
+    /**
+     * Saves [changed] in place of the rule for the same pair of chats, keeping its spot on the list.
+     * The answer is whether the saved list holds [changed] now; with no rule for that pair left, it doesn't.
+     */
+    public static synchronized boolean change(Rule changed) {
+        List<Rule> rules = rules();
+        for (int i = 0; i < rules.size(); i++) {
+            if (!rules.get(i).samePair(changed)) continue;
+            if (rules.get(i).equals(changed)) return true;
+            rules.set(i, changed);
+            return Settings.AUTO_FORWARDING_RULES.save(format(rules));
+        }
+        return false;
     }
 
     /**
@@ -281,15 +331,19 @@ public final class AutoForwarding {
         }
     }
 
-    /** One account's messages for one destination, in the order they came. */
+    /** One account's messages for one destination, sent one way, in the order they came. */
     static final class Batch {
         final int account;
         final long destination;
+        final boolean hideSender;
+        final boolean hideCaption;
         final ArrayList<Object> messages = new ArrayList<>();
 
-        Batch(int account, long destination) {
+        Batch(int account, Rule rule) {
             this.account = account;
-            this.destination = destination;
+            this.destination = rule.destination;
+            this.hideSender = rule.hideSender;
+            this.hideCaption = rule.hideCaption;
         }
     }
 
@@ -332,6 +386,12 @@ public final class AutoForwarding {
                         || copies.containsKey(original + "@" + rule.destination)
                         || hidden && (copies.containsKey(moment + "@" + dialog)
                         || copies.containsKey(moment + "@" + rule.destination)))) continue;
+                // A copy a rule sent without the sender's name arrives as a new message from you, or
+                // from the channel it went to, with no header to know it by. One of those holding what
+                // such a copy into this chat held is that copy.
+                String kept = "h" + content(message);
+                if (!telegram.forwarded(message) && (owners.contains(telegram.sender(message)) || telegram.sender(message) == dialog)
+                        && copies.containsKey(kept + "@" + dialog)) continue;
                 String key = account + ":" + dialog + ":" + id + ":" + rule.destination;
                 if (forwarded.containsKey(key)) continue;
                 if (!allowed(account)) {
@@ -342,10 +402,12 @@ public final class AutoForwarding {
                 sending.add(original + "@" + rule.destination);
                 // Two hidden authors can post in the same second, so a hidden one's moment isn't kept.
                 if (!hidden) sending.add(moment + "@" + rule.destination);
-                String to = account + ":" + rule.destination;
+                if (rule.hideSender) sending.add(kept + "@" + rule.destination);
+                // Rules into one chat that hide different things go as separate forwards.
+                String to = account + ":" + rule.destination + ":" + rule.hideSender + ":" + rule.hideCaption;
                 Batch batch = batches.get(to);
                 if (batch == null) {
-                    batch = new Batch(account, rule.destination);
+                    batch = new Batch(account, rule);
                     batches.put(to, batch);
                 }
                 batch.messages.add(message);
@@ -379,6 +441,20 @@ public final class AutoForwarding {
         if (held != null) return date + "/" + held;
         String text = telegram.text(message);
         return date + "/t" + (text == null ? 0 : text.hashCode());
+    }
+
+    /**
+     * What a copy without the sender's name keeps of [message], with no date: Telegram gives the copy
+     * a new one. Its photo or file, or what else it holds, or its text. A copy without captions
+     * keeps the photo or file, so it's known by that.
+     */
+    private static String content(Object message) {
+        long media = telegram.mediaId(message);
+        if (media != 0) return "f" + media;
+        String held = held(message);
+        if (held != null) return held;
+        String text = telegram.text(message);
+        return "t" + (text == null ? 0 : text.hashCode());
     }
 
     /**
@@ -433,7 +509,7 @@ public final class AutoForwarding {
 
     private static void send(Batch batch) {
         try {
-            int result = telegram.forward(batch.account, batch.messages, batch.destination);
+            int result = telegram.forward(batch.account, batch.messages, batch.destination, batch.hideSender, batch.hideCaption);
             HookStatus.counted(FamilyNames.AUTO_FORWARDING, result == 0 ? "messages forwarded" : "forwards Telegram refused");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.AUTO_FORWARDING, "forward", failure);
@@ -536,7 +612,7 @@ public final class AutoForwarding {
         @Nullable
         String peerName(int account, long id);
 
-        int forward(int account, ArrayList<Object> messages, long destination);
+        int forward(int account, ArrayList<Object> messages, long destination, boolean hideSender, boolean hideCaption);
 
         long now();
     }
@@ -581,8 +657,8 @@ public final class AutoForwarding {
         @Override public boolean folder(long dialog) { return AutoForwarding.folder(dialog); }
         @Override public boolean canPost(int account, long id) { return AutoForwarding.canPost(account, id); }
         @Override public String peerName(int account, long id) { return AutoForwarding.peerName(account, id); }
-        @Override public int forward(int account, ArrayList<Object> messages, long destination) {
-            return AutoForwarding.forward(account, messages, destination);
+        @Override public int forward(int account, ArrayList<Object> messages, long destination, boolean hideSender, boolean hideCaption) {
+            return AutoForwarding.forward(account, messages, destination, hideSender, hideCaption);
         }
         @Override public long now() { return SystemClock.elapsedRealtime(); }
     }
@@ -721,7 +797,8 @@ public final class AutoForwarding {
 
     /**
      * {@code SendMessagesHelper.getInstance(account).sendMessage(messages, destination, ...)}, the
-     * send Forward makes, with the sender shown and notifying. 0 when Telegram took it.
+     * send Forward makes, notifying, with the sender's name hidden (its "forward from my name"
+     * argument) and captions dropped as the rule asks. 0 when Telegram took it.
      */
-    public static int forward(int account, ArrayList<Object> messages, long destination) { return 1; }
+    public static int forward(int account, ArrayList<Object> messages, long destination, boolean hideSender, boolean hideCaption) { return 1; }
 }

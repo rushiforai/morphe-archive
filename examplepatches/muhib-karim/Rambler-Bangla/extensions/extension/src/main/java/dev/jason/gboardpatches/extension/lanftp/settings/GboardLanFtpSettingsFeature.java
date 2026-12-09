@@ -51,7 +51,7 @@ public final class GboardLanFtpSettingsFeature
     @Override
     public String getEntrySummary() {
         return text(R.string.gboard_patches_lan_ftp_summary,
-                "Transfer files with an FTP client on the local network");
+                "Share phone files over local Wi-Fi FTP.");
     }
 
     @Override

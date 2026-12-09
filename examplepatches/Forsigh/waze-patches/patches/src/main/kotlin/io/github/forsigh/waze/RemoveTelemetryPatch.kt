@@ -98,6 +98,7 @@ val removeTelemetryPatch = bytecodePatch(
     dependsOn(firebaseOffPatch)
 
     execute {
+    markPresent("remove-telemetry")
         CrashlyticsInitFingerprint.method.addInstruction(0, "return-void")
         println("removeTelemetryPatch: crash init silenced, Firebase flags set")
     }

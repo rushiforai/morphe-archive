@@ -16,6 +16,7 @@ extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/download/Anima
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/download/AnimatedWebpGifConverter.java|LIZIZ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/download/AnimatedWebpMp4Converter.java|LIZ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/download/AnimatedWebpMp4Converter.java|LIZIZ
+extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/featurecontrols/CaptchaGate.java|LJIIJ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxFilter.java|huh
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxFilter.java|m07
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxFilter.java|p03
@@ -31,7 +32,6 @@ extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxFil
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxFilter.java|lgt
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxNativeRequests.java|LIZ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryNative.java|LIZ
-extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryNative.java|LJ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryNative.java|LJFF
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryOwners.java|LJIILLIIL
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryOwners.java|LLIILII
@@ -39,6 +39,7 @@ extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQue
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryOwners.java|LLIIIJ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryOwners.java|LJIIJ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryOwners.java|LJLL
+extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryOwners.java|LJ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxRenderedModels.java|LIZIZ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxRenderedModels.java|LJ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxRenderedModels.java|LJLL
@@ -60,6 +61,7 @@ extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxRen
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxRenderedModels.java|LLFF
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/translation/CommentBatchTranslator.java|LIZ
 extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/translation/CommentBatchTranslator.java|LIZIZ
+patches/src/main/kotlin/app/morphe/patches/pinedrama/captchapopup/HideCaptchaPopupsPatch.kt|LIZJ
 patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/sharesheet/ShareModelHooks.kt|LJFF
 patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/featuregatelab/FeatureGateLabPatch.kt|LIZ
 patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/featuregatelab/FeatureGateLabPatch.kt|LIZIZ
@@ -71,6 +73,19 @@ patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/featuregatelab/Feature
 patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/featuregatelab/FeatureGateLabPatch.kt|LJII
 patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/featuregatelab/FeatureGateLabPatch.kt|LJIIIIZZ
 patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/InboxQueryPublicationHooks.kt|LIZ
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R6X;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R71;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R76;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R7B;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R7J;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R7R;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R8g;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R90;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R91;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0R9o;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0Re6;
+patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/PushDeliveryDiagnosticsPatch.kt|LX/0kNb;
 patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/settings/SettingsPatch.kt|LIZ
 patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/settings/SettingsPatch.kt|LX/
 patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/settings/SettingsPatch.kt|l0

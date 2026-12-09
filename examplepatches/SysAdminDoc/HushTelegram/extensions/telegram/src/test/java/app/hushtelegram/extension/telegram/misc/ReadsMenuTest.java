@@ -179,7 +179,7 @@ public class ReadsMenuTest {
         on();
         heldRead(5);
         Chat chat = new Chat(5);
-        for (int id : new int[] {0, 1, 13, 0x48545408, 0x4854540C, 0x4854540D}) {
+        for (int id : new int[] {-1, 0, 1, 13, 14, MyMessages.ITEM, ChatReveal.SPOILERS_ITEM, ChatReveal.QUOTES_ITEM}) {
             assertFalse(ReadsMenu.headerClick(chat, id));
         }
         assertTrue(sent.isEmpty());

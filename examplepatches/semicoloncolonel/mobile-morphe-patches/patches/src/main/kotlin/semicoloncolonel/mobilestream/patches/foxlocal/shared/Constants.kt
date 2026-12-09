@@ -11,6 +11,6 @@ object Constants {
         description = "The FOX LOCAL app for local Fox stations.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x003366,
-        targets = listOf(AppTarget("7.22.0"))
+        targets = listOf(AppTarget("7.24.0", versionCode = 202611271), AppTarget("7.22.0"))
     )
 }

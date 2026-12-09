@@ -1,6 +1,6 @@
 import os
 
-path = r'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java'
+path = r'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java'
 with open(path, 'r', encoding='utf-8') as f:
     content = f.read()
 

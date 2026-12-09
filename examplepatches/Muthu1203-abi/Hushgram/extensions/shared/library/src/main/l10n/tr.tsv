@@ -19,7 +19,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	Videonun kare hızına uy
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Bir video oynarken kare hızını Android'e bildirir ve bu hızın katı olan bir yenileme hızı ister, örneğin 30 fps bir reels videosu için 60 Hz. En yüksek yenileme hızını kullan açıkken uyan en yüksek hızı ister.
 Back	Geri
-Before you sign in	Giriş yapmadan önce
 Cancel	İptal
 Chat saved in Downloads/HushGram.	Sohbet İndirilenler/HushGram klasörüne kaydedildi.
 Chat saved in the app's Download folder.	Sohbet uygulamanın İndirme klasörüne kaydedildi.
@@ -112,7 +111,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	Görüntü ve ses birleştiriliyor
 Licenses	Lisanslar
 Link expired. Reopen the item and try again.	Bağlantının süresi doldu. Öğeyi yeniden açıp tekrar dene.
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	Meta dışında kimse bir hesabın neden askıya alındığını bilmiyor. Yamalı bir Instagram, Google'ın Play Store'dan geldiğini doğrulayan kontrolünü geçemez ve hiçbir yama bunu değiştirmez. Hesabını riske atmak istemiyorsan önce yedek bir hesapla dene. Güncellemeleri aynı imza anahtarıyla üzerine kurmak Instagram'ın verilerini ve oturumunu korur. Root'lu bir telefonda Root Mount kurulumu mevcut oturumunu korur.
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	Bu bağlantıyı açabilecek uygulama yok.
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -148,8 +146,6 @@ Hide Instagram Plus prompts	Instagram Plus önerilerini gizle
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Instagram'ın Plus'ı denemeni isteyen tekliflerini sohbetlerden, hikayelerden ve menülerden kaldırır. Plus ile gelen hiçbir şey açılmaz.
 Stays in while paused	Duraklatılsa da devrede kalır
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Kopyaladığın veya paylaştığın bağlantılardan izleme etiketlerini kaldırır ve biyografideki bağlantıları Instagram'ın tıklama izleyicisi olmadan açar. Bağlantı yine aynı gönderiyi, reels'i veya profili açar.
-Tap to hide this.	Gizlemek için dokun.
-Couldn't hide this notice. Try again.	Bu bildirim gizlenemedi. Tekrar dene.
 Tap to turn it back on.	Yeniden açmak için dokun.
 The report isn't saved yet. Try again in a moment.	Rapor henüz kaydedilmedi. Birazdan tekrar dene.
 Couldn't save the diagnostic report. Try again.	Tanılama raporu kaydedilemedi. Tekrar dene.
@@ -526,8 +522,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	Profil gönderilerini liste olarak göster
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	Birinin profilini açtığında doğrudan gönderilerine, tam gönderilerden oluşan kaydırılabilir bir listeye geçersin. Izgara için Geri'ye dön. Kendi profilin ızgara olarak kalır.
 Jump a profile's posts to a date	Profil gönderilerinde bir tarihe git
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	Profilin üst çubuğuna bir takvim ekler. Bir gün seçtiğinde gönderi ızgarası o güne döner. En yenileri için aşağı çek.
-Open the profile's posts first	Önce profilin gönderilerini aç
 Still loading, try again	Hâlâ yükleniyor, tekrar dene
 Going to that date	O tarihe gidiliyor
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -819,7 +813,7 @@ Tap a category to show or hide its settings on this page.	Bir kategorinin ayarla
 Categories on their own page	Kategoriler kendi sayfasında
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	Genişletilebilir kategoriler açıkken bir kategoriye dokunmak onu kendi sayfasında açar. Geri, listeye döndürür.
 Descriptions behind an info button	Açıklamalar bilgi düğmesinin arkasında
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Her anahtarı yalnızca adıyla gösterir. Ne yaptığını okumak için adın yanındaki i'ye dokun.
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Her anahtarı yalnızca adıyla gösterir. Ne yaptığını okumak için adın yanındaki soru işaretine dokun.
 Expanded	Genişletildi
 Collapsed	Daraltıldı
 Hide the HushGram row in Instagram's menu	Instagram menüsündeki HushGram satırını gizle
@@ -1008,9 +1002,9 @@ Turn on Show if a profile follows you to use this choice.	Bu seçimi kullanmak i
 Show it as an icon at the top	Üstte simge olarak göster
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	Hesap seni takip ediyorsa profilin üstündeki menünün yanına yeşil bir onay işareti, etmiyorsa kırmızı bir çarpı koyar, yazının ya da çipin yerine. Instagram'ın ikiniz hakkında söylediği diğer her şeyi görmek için ona dokun.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Bir profilin yeniden paylaşımlarından açtığın reels'in altındaki Yorum ekle çubuğu. Yorum düğmesi yorumları açmaya devam eder.
+Hides the Add a comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Bir profilin yeniden paylaşımlarından açtığın reels'in altındaki Yorum ekle çubuğunu gizler. Yorum düğmesi yorumları açmaya devam eder.
 Hide the comment bar on all reels	Tüm reels'te yorum çubuğunu gizle
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Reels sekmesindekiler dahil her reels'in altındaki Yorum ekle çubuğu. Yorum düğmesi yorumları açmaya devam eder.
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Reels sekmesindekiler dahil her reels'in altındaki Yorum ekle çubuğunu gizler. Yorum düğmesi yorumları açmaya devam eder.
 Keep the comment bar's space	Yorum çubuğunun yerini koru
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	Reels sekmesi dışındaki reels'lerde, örneğin Keşfet'ten veya bir profilden açtıklarında, gizlenen yorum çubuğunun yerinde boş siyah bir şerit bırakır, böylece reels, düğmeleri ve ilerleme çubuğu aşağı kaymaz.
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	Birinin profilindeki menüye Kullanıcı adını kopyala, Tam adı kopyala ve Biyografiyi kopyala seçeneklerini ekler. Her biri metni hesapta olduğu gibi kopyalar.
@@ -1126,16 +1120,12 @@ Takes the pencil button for a new message off the top of your messages.	Mesajlar
 # context: switch right after it; Suggested is the header Instagram puts over the people listed on the New message screen before you type, and new group is the screen for starting a group chat (#762)
 Hide suggestions in New message	Yeni mesajdaki önerileri gizle
 Takes the Suggested people off the New message and new group screens. Search still finds anyone.	Önerilen kişileri Yeni mesaj ve yeni grup ekranlarından kaldırır. Arama yine herkesi bulur.
-A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	Vurgu bir sekmenin üzerinden her geçtiğinde hafif bir titreşim verir; ekranlar arasında dokunurken veya kaydırırken çubuğu takip eder.
 Blur behind the tab bar	Sekme çubuğunun arkasında bulanıklık
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	Android 12 ve üzerinde hapın arkasındaki görüntüyü bulanıklaştırır. Kapalıyken hap, buzlu bir renk tonudur.
-Slide across the tabs	Sekmeler arasında kaydır
-Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Parmağını sekme çubuğuna koyup yana kaydır. Bir vurgu parmağını takip eder ve bıraktığında altındaki sekme açılır. Sekmeye dokunmak ve basılı tutmak eskisi gibi çalışır. Cam sekme çubuğu açık da kapalı da çalışır. Değiştirdikten sonra Instagram'ı yeniden başlatın.
 Liquid glass look	Sıvı cam görünümü
 Rounds the pill and its highlight and puts Search in a glass circle of its own. Scrolling a list down shrinks the bar to the tab you're on and Search, unless Hide the tab bar as you scroll is on. Restart Instagram after changing it.	Çubuğu ve vurgusunu tamamen yuvarlar, Ara'yı kendi cam dairesine koyar. Bir listeyi aşağı kaydırınca çubuk, bulunduğun sekme ile Ara'ya küçülür. Kaydırırken sekme çubuğunu gizle açıksa küçülmez. Değiştirdikten sonra Instagram'ı yeniden başlatın.
 Draws Instagram's tab bar as a floating, rounded glass pill with a highlight on the tab you're on. Restart Instagram after changing it.	Instagram'ın sekme çubuğunu, bulunduğun sekmeyi vurgulayan yüzen, yuvarlak bir cam hap olarak çizer. Değiştirdikten sonra Instagram'ı yeniden başlat.
 Glass tab bar	Cam sekme çubuğu
-Haptics on the tab bar	Sekme çubuğunda titreşim
 Home, Reels and the other tabs run down behind the pill, so the glass has real content to blur.	Ana Sayfa, Reels ve diğer sekmeler hapın arkasından devam eder, böylece cam bulanıklaştıracak gerçek içeriğe sahip olur.
 Show content behind the tab bar	İçeriği sekme çubuğunun arkasında göster
 # context: Layout: Glass tab bar's switch that runs the Reels video behind the pill and lifts its caption, buttons and seek bar above it (#372)
@@ -1164,8 +1154,8 @@ Takes the Saved bookmark off the top of the Search tab. Restart Instagram after 
 Battery	Pil
 Stop the background heartbeat	Arka plandaki kalp atışını durdur
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	Instagram, ekran kapalıyken bile her bir iki dakikada bir telefonunu yalnızca hâlâ çalıştığını not etmek için uyandırır. Bu, bunu durdurur. Mesajlar, bildirimler ve gördüğün her şey etkilenmez.
-Stop the analytics upload alarm	Analiz yükleme alarmını durdur
-Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	Instagram, kullanım verilerini beş dakika sonra göndermek için telefonunu uyandıran bir alarm kurar. Bu, o alarmı durdurur. Veriler uygulamayı bir sonraki kullanışında gider.
+Skip the upload wake-up	Yükleme için uyandırmayı atla
+Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.	Instagram, kullanım verilerini göndermek için telefonunu beş dakika sonra uyandıran bir alarm kurar. Bu yalnızca o uyandırmayı atlar. Instagram aynı verileri uygulamayı bir sonraki kullanışında yine gönderir.
 Stop background feed refresh	Arka planda akış yenilemeyi durdur
 About every half hour, Instagram wakes your phone to download your feed ahead of time. This stops that. The feed loads when you open the app instead, and messages and notifications still arrive.	Instagram yaklaşık yarım saatte bir, akışını önceden indirmek için telefonunu uyandırır. Bu, bunu durdurur. Akış bunun yerine uygulamayı açtığında yüklenir, mesajlar ve bildirimler gelmeye devam eder.
 Stop background photo scans	Arka planda fotoğraf taramayı durdur
@@ -1321,8 +1311,6 @@ Fully round	Tam yuvarlak
 Space under the tab bar	Sekme çubuğunun altındaki boşluk
 A little more	Biraz daha
 More	Daha fazla
-Hide the tab bar as you scroll	Kaydırırken sekme çubuğunu gizle
-Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	Bir listeyi aşağı kaydırmak sekme çubuğunu yoldan çeker. Yukarı kaydırmak, en üste ulaşmak veya sekme değiştirmek onu geri getirir. Cam sekme çubuğu açık da kapalı da çalışır. Değiştirdikten sonra Instagram'ı yeniden başlatın.
 Hide the tab bar on Reels	Reels'te sekme çubuğunu gizle
 # context: a choice in the Hide the tab bar on Reels list; the bar is never hidden there
 Never	Hiçbir zaman
@@ -1464,7 +1452,6 @@ Pinch for clear mode	İki parmakla temiz mod
 Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.	Temiz modu açmak için bir reel'i iki parmakla sıkıştır, çıkmak için tekrar sıkıştır. İki parmakla yakınlaştır açıkken iki parmak yakınlaştırır.
 # context: Reels settings: a switch under Pinch for clear mode (#744). It hides the round exit button a reel shows in clear mode, the button that leaves clear mode; Pinch to zoom is the Reels switch of that name
 Hide the exit button in clear mode	Temiz modda çıkış düğmesini gizle
-Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	Bir reel'in temiz modda gösterdiği yuvarlak düğmeyi kaldırır, böylece iki parmakla sıkıştırarak çıkarsın. İki parmakla yakınlaştır açıkken düğme kalır.
 Unlock with	Kilidi şununla aç
 Phone lock	Telefon kilidi
 HushGram PIN	HushGram PIN'i
@@ -1528,7 +1515,7 @@ Turn it back on in HushGram settings.	HushGram ayarlarından yeniden aç.
 Download failed. Check your connection and try again.	İndirme başarısız oldu. Bağlantını kontrol edip tekrar dene.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	İndirme tamamlanmadı. Bağlantını ve boş depolama alanını kontrol edip tekrar dene.
-Some changes apply when Instagram restarts. Tap to restart it now.	Bazı değişiklikler Instagram yeniden başladığında uygulanır. Şimdi yeniden başlatmak için dokun.
+Tap to apply changes	Değişiklikleri uygulamak için dokun
 Still saving or exporting. Restart once it's done.	Kayıt ya da aktarım sürüyor. Bitince yeniden başlat.
 Couldn't restart Instagram. Close it and open it again.	Instagram yeniden başlamadı. Kapatıp yeniden aç.
 Already saved. Download again within 30 seconds for a copy.	Zaten kaydedildi. Kopya için 30 saniye içinde yeniden indir.
@@ -1571,7 +1558,7 @@ Hide AI-labeled reels	Yapay zeka etiketli reel'leri gizle
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	Instagram'ın kendi yapay zeka etiketini taşıyan reel'leri dışarıda bırakır. Bu etiketi olmayan bir reel, yapay zekayla yapılmış olsa bile kalır.
 # context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
 Hide AI labels under names	İsimlerin altındaki yapay zeka etiketlerini gizle
-Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	Reels ve gönderilerde ismin altındaki satırdan yapay zeka bilgisini, yapay zekayla oluşturulmuş profil etiketini, Yapay zekayla çevrildi ibaresini ve Meta AI notlarını kaldırır. Şarkı ve konum kalır.
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts, and the Translate with AI offer off captions. The song and the place stay.	Reels ve gönderilerde ismin altındaki satırdan yapay zeka bilgisini, yapay zekayla oluşturulmuş profil etiketini, Yapay zekayla çevrildi ibaresini ve Meta AI notlarını, açıklamalardan da Yapay zekayla çevir önerisini kaldırır. Şarkı ve konum kalır.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	Tüm sayfaları sormadan kaydet
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	Karuselde indirme simgesi sormak yerine tüm sayfaları tek seferde kaydeder. Müzikli bir fotoğraf, fotoğraf olarak kaydedilir.
@@ -1942,8 +1929,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	Hikayelerde Metni kopyala düğmesi
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Bir hikayenin üstüne, üç noktanın yanına Lens simgesi koyar. Dokunduğunda Google Lens ekranda görünenle açılır, böylece metni seçip kopyalayabilirsin.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	Hikaye düğmeleri altta
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	Görüldü olarak işaretle ve İndir düğmelerini hikayenin sağ altına, Beğen ve Paylaş'ın yanına, başparmağının olduğu yere taşır. Beğen ve Paylaş olmayan hikayeler onları üstte tutar.
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	Metni kopyala
@@ -2038,7 +2023,7 @@ AMOLED black	AMOLED siyahı
 The glass takes Instagram's own colors, dark or light with its theme.	Cam, Instagram'ın kendi renklerini alır ve Instagram nasılsa koyu ya da açık olur.
 Frosted white glass whatever Instagram's theme, with the tab icons dark on it.	Instagram koyu da olsa açık da olsa buzlu beyaz cam, üzerinde koyu sekme simgeleriyle.
 Dark gray glass whatever Instagram's theme, with the tab icons white on it.	Instagram koyu da olsa açık da olsa koyu gri cam, üzerinde beyaz sekme simgeleriyle.
-A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.	AMOLED ekranlar için parlaklığı olmayan siyah bir hap. Renk tonu yoğunluğu düşükken arkasındakiler görünür.
+A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.	AMOLED ekranlar için parlaklığı olmayan siyah bir hap. Instagram açık temadayken buzlu beyaz cama döner. Renk tonu yoğunluğu düşükken arkasındakiler görünür.
 The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. Older phones keep Instagram's colors.	Cam, Android'in duvar kâğıdınızdan seçtiği vurgu rengini alır. Android 12 ve üzeri. Eski telefonlar Instagram renklerinde kalır.
 The glass takes the color you type under Custom tint color.	Cam, Özel cam rengi alanına yazdığınız rengi alır.
 Custom tint color	Özel cam rengi
@@ -2452,9 +2437,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	İsimlerin altındaki satırı gizle
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	Akışındaki gönderilerde ismin altındaki satırdan şarkıyı, konumu ve diğer etiketleri kaldırır. "Sponsorlu" ve "Ücretli ortaklık" kalır. Ekranda olan gönderiler yeniden yüklendiğinde değişir.
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	Konumu koru
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	Konumu ismin altındaki satırda tek başına bırakır, böylece şarkıyla sırayla değişmek yerine sabit kalır.
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Reels'te isimlerin altındaki satırı gizle
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Reels'te ismin altındaki satırdan şarkıyı, konumu ve diğer etiketleri kaldırır. "Sponsorlu" ve "Ücretli ortaklık" kalır. Ekranda olan reels videoları yeniden yüklendiğinde değişir.
@@ -2778,8 +2760,6 @@ The bar sits in the space under the Send message box. Where there's no room unde
 Launch screen in the accent color	Vurgu renginde açılış ekranı
 Fills that screen with the accent color, or Instagram's blue while Accent color is off. A custom color shows as the closest one in the list. It shows from the next start.	O ekranı vurgu rengiyle, Vurgu rengi kapalıyken de Instagram'ın mavisiyle doldurur. Özel bir renk, listedeki en yakın renk olarak görünür. Bir sonraki açılıştan itibaren görünür.
 Haptic strength	Haptik gücü
-Tap sound on the tab bar	Sekme çubuğunda dokunma sesi
-A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	Vurgu başka bir sekmeye geçtiğinde bir tık sesi çalar, telefonun dokunma sesleri kapalı olsa bile. Sessiz ve titreşim modunda çalmaz.
 Tap sound volume	Dokunma sesi seviyesi
 Auto scroll in Home	Ana Sayfa'da otomatik kaydırma
 Moves Home on to the next post by itself. A video moves on when it ends, a photo or carousel after Time on each post. Touch the screen to hold it.	Ana Sayfa kendiliğinden sonraki gönderiye geçer. Video bitince, fotoğraf veya çoklu gönderi Gönderi başına süre dolunca geçer. Durdurmak için ekrana dokun.
@@ -2806,7 +2786,7 @@ With comments open on a landscape reel, the comments move up to meet the video, 
 # context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
 Keep the reel above other sheets	Reel'i diğer panellerin üstünde tut
 # context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
-Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	Beğeniler ve oynatmalar, Paylaş ve Diğer menüsü bir reel'de yorumlar gibi yarıya kadar açılır ve reel üstte oynamaya devam eder.
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel above them. With Likes and plays or Share open, the reel keeps playing.	Beğeniler ve oynatmalar, Paylaş ve Diğer menüsü bir reel'de yorumlar gibi yarıya kadar açılır ve reel üstte kalır. Beğeniler ve oynatmalar ya da Paylaş açıkken reel oynamaya devam eder.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	Hız kilidi mesajını gizle
 # context: Summary of Hide the speed lock message (#702)
@@ -2865,13 +2845,13 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 # context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
 Show the pause button first	Önce duraklatma düğmesini göster
 # context: Summary of Show the pause button first (#706)
-A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Oynayan videoya dokunmak bir duraklatma düğmesi gösterir ve video oynamaya devam eder. Duraklatmak için düğmeye dokun. Düğme görünürken başka bir yere dokunmak videoyu Reels'te açar, Akış videolarına dokunmak akışta kalır açık değilse.
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	Oynayan videoya dokunmak bir duraklatma düğmesi gösterir ve video oynamaya devam eder. Duraklatmak için düğmeye dokun. Düğme görünürken başka bir yere dokunmak videoyu Reels'te açar, Akış videolarına dokunmak akışta kalır açık olsa bile.
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	Oynayan bir reel'e dokunmak bir duraklatma düğmesi gösterir ve reel oynamaya devam eder. Duraklatmak için düğmeye dokun. Düğme görünürken başka bir yere dokunmak onu kaldırır. Reel'e dokunma Sessize al olarak ayarlıysa dokunmak bunun yerine sesi kapatır.
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	Uzun basınca yüzen düğmeler
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	Bir reel'e uzun basmak, Instagram'ın menüsü yerine parmağının çevresinde yuvarlak düğmeler gösterir. Kullanmak için birine dokun. Kapatmak için başka bir yere dokun veya Geri'ye bas. Düğmelerin gösterebileceğinden fazlasını içeren bir menü eskisi gibi açılır.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Bir reel'e uzun basmak onu duraklatır ve Instagram'ın menüsü yerine parmağının çevresinde yuvarlak düğmeler gösterir. Kullanmak için birine dokun ya da basılı tutup parmağını birinin üzerine kaydır ve bırak. Kapatmak için başka bir yere dokun veya Geri'ye bas ya da bırakmadan önce parmağını düğmelerin dışına kaydır. Düğmeler kapanınca reel yeniden oynar, önceden duraklattıysan duraklatılmış kalır. Düğmelerin gösterebileceğinden fazlasını içeren bir menü eskisi gibi açılır.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Şikayet et
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3292,8 +3272,6 @@ Puts HushGram's logo and name back at the top of this page.	HushGram logosunu ve
 Settings page header reset.	Ayarlar başlığı sıfırlandı.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Ayarlar logosu ayarlandı.
-# context: Settings entry > summary of Settings page name while no name is typed (#872)
-The top of HushGram's main page says HushGram.	HushGram'ın ana sayfasının üstünde HushGram yazıyor.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
 The top of HushGram's main page says %1$s.	HushGram'ın ana sayfasının üstünde %1$s yazıyor.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
@@ -3509,9 +3487,8 @@ Turn on Move story controls off the story to use this choice.	Bu seçimi kullanm
 Vibrate when you tap Download	İndir'e dokununca titreşim
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	HushGram'ın indirme simgelerinden birine, bir gönderinin ya da reel'in yanında, bir hikayede veya bir şarkının sayfasında dokunduğunda kısa bir titreşim. Hissedip hissetmeyeceğine yine telefonunun dokunma geri bildirimi ayarı karar verir.
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	Emoji dosyası bu telefonda yok, bu yüzden telefonunun emojileri görünüyor. Ayar yedekleri bu dosyayı içermez, burada yeniden seç.
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	Bu telefonda Instagram'a emoji yazı tipini veren bir sistem uygulaması yok, bu yüzden metinler telefonunun emojilerini korur. Çoğu telefonda bu uygulama Google Play Hizmetleri'dir.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	Bu bir resim ya da video değil.
 Android can't play that video.	Android bu videoyu oynatamıyor.
@@ -3600,21 +3577,304 @@ Open Saved with a tab long press	Sekmeye uzun basarak Kaydedilenler'i aç
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine kaydettiğin gönderileri ve reels videolarını açmak için bir sekme seç.
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
 Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Sekmenin normal işlemi yerine kaydettiğin gönderileri ve reels videolarını açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri veya Favoriler'i açıyorsa o öncelikli olur.
-# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Keep it short, like Instagram's own menu rows such as Hide chat
-Set as the shortcut chat	Kısayol sohbeti yap
-# context: The same chat menu row (#988) on the chat that is already the shortcut chat: tapping it clears the shortcut chat
-Remove the shortcut chat	Kısayol sohbetini kaldır
-# context: Toast (two short lines at most) after Set as the shortcut chat is tapped (#988)
+# context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	Kısayol sohbeti ayarlandı
-# context: Toast (two short lines at most) after Remove the shortcut chat is tapped (#988)
+# context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
 Shortcut chat removed	Kısayol sohbeti kaldırıldı
 # context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
 Couldn't open the chat.	Sohbet açılamadı.
-# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with Set as the shortcut chat); matches the Open Saved with a tab long press row
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with the chat menu's Shortcut row); matches the Open Saved with a tab long press row
 Open the shortcut chat with a tab long press	Sekmeye uzun basarak kısayol sohbetini aç
-# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Set as the shortcut chat is the chat menu row above, use its exact translation
-Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.	Önce bir sohbet seç. Gelen kutunda ona uzun bas ve Kısayol sohbeti yap'a dokun.
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine kısayol sohbetini açmak için bir sekme seç.
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
 Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Sekmenin normal işlemi yerine kısayol sohbetini açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri, Favoriler'i veya Kaydedilenler'i açıyorsa o öncelikli olur.
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+Shortcut	Kısayol
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
+✓ Shortcut	✓ Kısayol
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Shortcut.	Önce bir sohbet seç. Gelen kutunda ona uzun bas ve Kısayol'a dokun.
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Bu telefonda Instagram'a emoji yazı tipini veren bir sistem uygulaması yok, bu yüzden bazı metinler telefonunun emojilerini korur. Çoğu telefonda bu uygulama Google Play Hizmetleri'dir.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Your account could get banned	Hesabın kapatılabilir
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram, bunun gibi değiştirilmiş uygulama sürümlerine izin vermez ve bunları kullanan hesapları askıya alabilir ya da kapatabilir, bazen kalıcı olarak. Kırmızı ! işaretli anahtarlar uygulamanın Instagram'ın sahibi Meta'ya gönderdiklerini değiştirir, bu yüzden Meta onların açık olduğunu görebilir. Endişeleniyorsan onları kapalı bırak. Hesabın senin için gerçekten önemliyse HushGram'ı önce yedek bir hesapta dene.
+If your account gets suspended	Hesabın askıya alınırsa
+What to do and how to appeal	Ne yapmalı ve nasıl itiraz edilir
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Instagram'ı ya da bir tarayıcıda instagram.com'u aç, giriş yap ve askıya alma ekranındaki adımları izle. Bildirim, itiraz için ne kadar süren olduğunu söyler, genellikle 180 gün.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Senden bir video selfie ya da kimliğinin fotoğrafı istenebilir. Bu, Meta'nın olağan kontrolüdür.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Beklerken yeni hesap açma ve hesabını para karşılığında geri getirmeyi teklif eden herkesi görmezden gel.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Tekrar girdiğinde, yeniden risk almak istemiyorsan kırmızı ! ile işaretli anahtarları kapat.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Riski baştan azaltmak için önce yedek bir hesapla dene. Güncellemeleri aynı imza anahtarıyla üzerine kurmak Instagram'ın verilerini ve oturumunu korur, root'lu bir telefonda ise Root Mount kurulumu mevcut oturumunu korur.
+Open Instagram's help page	Instagram'ın yardım sayfasını aç
+Meta can see this. Using it can get your account suspended.	Meta bunu görebilir. Kullanmak hesabının askıya alınmasına yol açabilir.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
+Got it	Anladım
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+Reset to defaults	Varsayılanlara sıfırla
+# context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
+Undo	Geri al
+# context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
+This page is back to its defaults.	Bu sayfa varsayılanlarına döndü.
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+This page is already at its defaults.	Bu sayfa zaten varsayılanlarında.
+# context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
+Restored. Your newer changes stay.	Geri yüklendi. Daha yeni değişiklikleriniz kalıyor.
+# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
+Read the warning from the top of these settings again	Bu ayarların en üstündeki uyarıyı yeniden oku
+# context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
+Stop Instagram's background helpers	Instagram'ın arka plan yardımcılarını durdur
+# context: Settings, Battery: the line under Stop Instagram's background helpers (#341). Android may close an app sooner when nothing keeps it running; the first open after a while away may take a little longer. Notifications are unaffected.
+Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.	Instagram'ın, sen çıktıktan sonra da çalışmaya devam etmek için kullandığı iki yardımcıyı kapatır. Android de onu daha erken kapatabilir. Bir süre kullanılmadıktan sonra Instagram biraz daha yavaş açılabilir, bildirimler gelmeye devam eder.
+# context: Settings help sheet: the label under the second of two small phone pictures, the one with the setting turned on. Pairs with the existing Off.
+On	Açık
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
+# context: Reels settings: a switch under Speed button on reels; the speed icon then shows the speed as text, such as 1.5x (#990)
+Show the speed on the button	Hızı düğmede göster
+# context: Summary of Show the speed on the button; the dial is the speed icon's own picture
+The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its dial.	Hız simgesi, kadranı yerine reel'in oynadığı hızı gösterir, örneğin 1x veya 1.5x.
+# context: Reels settings: a switch under Speed button on reels; a tap on the speed icon then goes to the next picked speed (#990)
+Tap to step through speeds	Dokunarak hızlar arasında geç
+# context: Summary of Tap to step through speeds; below is the row Speeds to step through
+A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	Hız simgesine dokunmak, aşağıda seçtiğin hızlardan sıradakine geçer. Uzun basmak tüm hızları açar.
+# context: Reels settings: a row and its dialog title listing the speeds a tap on the speed icon goes through (#990)
+Speeds to step through	Geçilecek hızlar
+# context: Summary of Speeds to step through; %1$s is the picked speeds with commas between, such as 1x, 1.5x, 2x
+A tap goes through %1$s, then starts over.	Dokunuş %1$s arasında geçer, sonra baştan başlar.
+# context: Toast when someone unticks one of the last two speeds in Speeds to step through
+Keep at least two speeds.	En az iki hız seçili kalmalı.
+# context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
+Play and pause button on reels	Reels'te oynat ve duraklat düğmesi
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Bir reel'in yanına duraklatma simgesi koyar. Reel'i duraklatmak ya da yeniden oynatmak için dokun. Reels'te izlenme sayısını göster açıkken izlenme sayısı altında durur.
+# context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
+Playback didn't change	Oynatma değişmedi
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	Basılı tutma hızını kaydırarak değiştir
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Bir reel'in kenarını 2x'te basılı tutarken yukarı kaydırırsan hızlanır, en fazla 3x. Sonra aşağı kaydırırsan yavaşlar, en az 1,25x. 2x'i eskisi gibi kilitlemek için önce aşağı kaydır. Normal hız için bırak.
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	İsimlerin altında gizlenecekler
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	Şarkı
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	Senin için önerilenler ve benzerleri
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	Diğer etiketler
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Hiçbir şey seçilmedi. Satırda tek bir etiket tek başına kalır, "Sponsorlu" ve "Ücretli ortaklık" da kalır.
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Kaldırılanlar: %1$s. Bıraktığın etiket tek başına görünür, "Sponsorlu" ve "Ücretli ortaklık" da kalır.
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	Açıklamalardaki hashtag'leri gizle
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Akışındaki gönderilerin açıklamalarından #etiketleri kaldırır. Bahsetmeler ve bağlantılar kalır, bir gönderiyi kopyalamak veya paylaşmak açıklamanın tamamını verir.
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Reels açıklamalarından #etiketleri kaldırır. Bahsetmeler ve bağlantılar kalır, bir reel'i kopyalamak veya paylaşmak açıklamanın tamamını verir.
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	"Devamı" öncesi satırlar
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	Bu seçimi kullanmak için Reel açıklamalarını genişlet seçeneğini açın.
+# context: Feed settings: the Endless carousel switch, under Carousel arrows (#1009). On, a swipe past a carousel post's last page goes to its first page, and back from the first goes to the last.
+Endless carousel	Sonsuz çoklu gönderi
+# context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
+Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Karusel gönderisinin son sayfasından ileri kaydırınca ilk sayfaya, ilk sayfadan geri kaydırınca son sayfaya gidersiniz.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	Aramada son hikayeleri gizle
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Yazmaya başlamadan önce Arama'daki Son hikaye daireleri satırını başlığıyla birlikte kaldırır. Liste olarak gösterilen son aramalar kalır.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	Hikaye düğmelerinin yeri
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	Başlıkta
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	Başparmağının yanında
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	Hikaye menüsünde
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	Görüldü olarak işaretle ve İndir, hikayenin üstünde üç noktanın yanında durur.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Görüldü olarak işaretle ve İndir hikayeden çıkar ve üç nokta menüsünün satırları olur, Görüldü olarak işaretle en üstte.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	Bu seçimi kullanmak için Görüldü olarak işaretle düğmesini veya Hikayelerde indirme düğmesini aç.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	Görüldü işaretini geri al
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	Görüldü olarak işaretlendi
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	Artık görüldü olarak işaretli değil
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	Hikaye menüsü, @1 bahsetme
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Etiket hikayeden çıkar. Sayısı hikayenin üç nokta menüsünün ilk satırı olur, @1 bahsetme gibi, ve listesi ekranın altından açılır. Kimseden bahsetmeyen bir hikayede bu satır olmaz.
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	Menü sırası
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	Üç nokta menülerindeki öğeleri kendi sırana koy. Şu anda her menü Instagram'ın sırasını koruyor.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	Gönderiler ve reels %1$s ile başlar.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	Hikayeler %1$s ile başlar.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	Gönderiler ve reels
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	Sonra Instagram'ın sırasıyla
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	%1$s öğesini yukarı taşı
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	%1$s öğesini aşağı taşı
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	Bir öğeyi başa almak için yukarı taşı. Taşımadığın öğeler ardından Instagram'ın sırasıyla gelir.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	Önce profilin gönderilerini ya da reel'lerini aç
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	Profilin üst çubuğuna bir takvim ekler. Bir gün seçtiğinde gönderi ızgarası o güne döner ya da Reels sekmesi o güne kadar kayar. En yenileri için gönderilerde aşağı çek.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	Bu profilde reel yok
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	Bu en eski reel'leri
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	Burada durdu, çok uzun sürdü
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
+Save chat photos and videos	Sohbet fotoğraf ve videolarını kaydet
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Bir sohbette fotoğrafa veya videoya basılı tuttuğunda açılan menüye Kaydet ekler. Tek seferlik veya tekrar oynatılabilir gönderilenlerde, Sohbette tut açık olsa bile hiç görünmez.
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	Arama reel'lerinde sekme çubuğunu koru
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	Arama veya Keşfet'ten açtığın bir reel, altında sekme çubuğuyla oynar ve ilerleme çubuğu bu çubuğun üstünde durur.
+# context: Reels settings: a switch, a long press on a reel no longer opens Instagram's long press menu (#187)
+No menu on a long press	Uzun basınca menü açılmasın
+# context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
+Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	Bir reel'e uzun basmak artık Instagram'ın menüsünü açmaz. Kenarını basılı tutmak onu yine 2x oynatır, Uzun basınca yüzen düğmeler de açıksa düğmelerini yine gösterir.
+# context: Layout page, title of the switch that plays reels and feed videos on a SurfaceView so frames are timed by the screen (#868)
+Smoother video playback	Daha akıcı video oynatma
+# context: Layout page, description under Smoother video playback. Rounded corners on posts is the Feed page's switch of that name and Turn off HDR brightness boosts the Playback page's; use their translated titles
+Plays reels and feed videos on a layer the screen times itself, so fewer frames are dropped or shown twice. HDR videos may look brighter. Switches that change how the video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off HDR brightness boosts, need the usual view, so while one is on, videos stay on it.	Reels videolarını ve akıştaki videoları, zamanlamasını ekranın kendisinin ayarladığı bir katmanda oynatır, böylece daha az kare atlanır ya da iki kez gösterilir. HDR videolar daha parlak görünebilir. Videonun görünüşünü değiştiren anahtarlar, örneğin cam, bulanıklık, ortam ışığı, Gönderilerde yuvarlak köşeler ve HDR parlaklık artışını kapat, her zamanki görünüme ihtiyaç duyar, bu yüzden biri açıkken videolar orada kalır.
+# context: Settings > Stories, switch right under Your story fonts (#275): its title
+Your font on stickers	Çıkartmalarda yazı tipin
+# context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
+Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	Eklediğin konum, bahsetme ve hashtag çıkartmaları Hikaye yazı tiplerin içindeki ilk yazı tipini kullanır. Telefonun bunları hikayeye çizer, bu yüzden izleyenler de o yazı tipini görür.
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	Öne çıkan halkalarını gizle
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	Profillerdeki öne çıkanları halkasız gösterir, böylece birine eklenen yeni hikaye onu renklendirmez. Kapaklar kalır.
+# context: An item in the three-dot menu picker (#1017): Instagram's AI info row on posts and reels
+AI info	Yapay zeka bilgisi
+# context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
+Meta AI rows	Meta AI satırları
+# context: Stories: a slider under iOS look for shared posts (#968), shown with a percent, for how dark the soft shadows under a shared post's card and under its name are. 100 is the iPhone look, 0 is no shadow.
+Shadow strength	Gölge gücü
+# context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
+Your font on shared posts	Paylaşılan gönderilerde yazı tipin
+# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Hikayende paylaştığın bir gönderideki ad, Hikaye yazı tiplerin içindeki ilk yazı tipini kullanır. Telefonun onu hikayeye çizer, bu yüzden izleyenler de o yazı tipini görür.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	Arama sonuçlarında önce Hesaplar'ı aç
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	Arama sonuçları Senin için yerine Hesaplar sekmesinde açılır. Diğer sekmeler bir dokunuş uzakta kalır.
+# context: Playback switch title (#1089): a reel playing in Instagram's picture in picture window for reels keeps playing when the window opens full screen again
+Keep reels playing out of the window	Pencereden çıkınca reels oynamaya devam etsin
+# context: Description of the Keep reels playing out of the window switch (#1089)
+A reel playing in Instagram's small window keeps playing when you open it full screen again. One you paused in the window stays paused.	Instagram'ın küçük penceresinde oynayan bir reel, tam ekran yeniden açtığında oynamaya devam eder. Pencerede duraklattığın reel duraklatılmış kalır.
+# context: Notifications settings row under Chat bubbles (#1072): opens Android's own page where Instagram is allowed to show bubbles
+Android bubble settings	Android baloncuk ayarları
+# context: Description of the Android bubble settings row (#1072)
+Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	Instagram için Android'in baloncuk sayfasını açar. Bir sohbetin baloncuğu, baloncuklara orada izin verildikten sonra görünür.
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	Harita tanıtımını atla
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram harita tanıtımını görülmüş sayar, böylece Mesajlar'ı ya da haritayı açtığında çıkmaz. Harita yine açılır.
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Akışınızı Ana sayfanın üst çubuğunun altında buzlu cam gibi bulanık gösterir. Mesajlar, Keşfet ve profiller de üst çubuklarının hemen altında hafifçe bulanıklaşır.
+# context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
+See-through status bar on Reels	Reels'te saydam durum çubuğu
+# context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
+A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides the status bar, that comes first.	Reel siyah bir şeridin altında kalmak yerine saatin arkasına kadar uzanır, saat kolay okunsun diye üstte hafif bir gölge olur. Reels'in üst çubuğu saatin altında kalır. "Tam ekran Reels" durum çubuğunu gizlediğinde o önceliklidir.
+# context: Liquid glass settings, chats: switch that draws a clear rim round a chat's glass message bar (discussion #966). Message bar is the row Message bar tint names
+Rim around the message bar	Mesaj çubuğunun çevresinde kenarlık
+# context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
+Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	Bir sohbetin mesaj çubuğunun çevresine belirgin bir çizgi çizer, böylece kalabalık bir sohbet temasında ya da parlak bir fotoğrafın üstünde öne çıkar.
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	Cam menülerde daha parlak kenar
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Cam menülere daha parlak ve geniş bir kenar verir, böylece koyu bir menü siyah ekranda kaybolmaz.
+# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+Glass dialogs	Cam iletişim kutuları
+# context: Liquid glass settings: description of Glass dialogs (discussion #1075)
+HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	HushGram'ın kendi iletişim kutuları, örneğin bir listeyi yenilemeden ya da arama başlatmadan önce soranlar, menülerle aynı yuvarlak köşeli camın üzerinde açılır.
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
+Keep hidden accounts' reels	Gizli hesapların reels'lerini tut
+# context: Feed: help for Keep hidden accounts' reels (#1056)
+Reels and videos from your hidden accounts still show in Home, and their photos and carousels stay hidden. Pull down on Home to refresh after changing it.	Gizli hesaplarının reels'leri ve videoları Ana Sayfa'da görünmeye devam eder, fotoğrafları ve çoklu gönderileri gizli kalır. Değiştirdikten sonra yenilemek için Ana Sayfa'yı aşağı çek.
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's photos and carousels stay in Home
+Keep hidden accounts' photos and carousels	Gizli hesapların fotoğraflarını ve çoklu gönderilerini tut
+# context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
+Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	Gizli hesaplarının fotoğrafları ve çoklu gönderileri Ana Sayfa'da görünmeye devam eder, reels'leri ve videoları gizli kalır. Değiştirdikten sonra yenilemek için Ana Sayfa'yı aşağı çek.
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	Reels'te İlgileniyorum düğmesi
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	Bir reel'in yanında İlgilenmiyorum'un üstüne İlgileniyorum simgesi koyar, böylece tek dokunuş menüsündeki İlgileniyorum ile aynı işi yapar.
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	Reels'i Takip Edilenler ile aç
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	Reels sekmesi, Instagram seçimini hatırladığında yaptığı gibi Takip Edilenler ile açılır. Önce orada bir kez Takip Edilenler'i seç. Üstten yine geri geçebilirsin.
+# context: Layout: switch under Accent color that paints a reel's author name and caption in the picked color (#1005)
+Reel names and captions in the accent color	Reels adları ve açıklamaları vurgu renginde
+# context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Bir reel'deki yazar adı ve açıklama beyaz yerine seçtiğin rengi alır. İstediğin renk için yukarıdan Özel'i seç. Değişikliği görmek için Instagram'ı yeniden başlat.
+# context: Explore > title of the switch below the To row that puts a calendar button on the top bar of search results (#898); search results are the posts Instagram shows for a search
+Date button on search results	Arama sonuçlarında tarih düğmesi
+# context: Explore > summary of Date button on search results (#898); From and To are the rows above it and Filter search results by date the switch above them, so use the same words as their titles; Any date is the calendar's button that turns the filter off, use the same words as that row
+Puts a calendar button at the top of search results. Pick the From and To days there to turn on Filter search results by date, or Any date to turn it off.	Arama sonuçlarının üstüne bir takvim düğmesi ekler. Arama sonuçlarını tarihe göre filtrele'yi açmak için oradan Başlangıç ve Bitiş günlerini seç, kapatmak için Herhangi bir tarih'i seç.
+# context: Explore > the From calendar's button, opened from the calendar button on search results, that turns Filter search results by date off so posts from every day show (#898)
+Any date	Herhangi bir tarih
+# context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
+Search again to see the change.	Değişikliği görmek için yeniden ara.
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	Sonda tekrar oynat düğmesi
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	Son karesinde duran bir akış videosu ya da reels, ortasında yuvarlak bir tekrar oynat düğmesi gösterir. Baştan yeniden izlemek için ona dokun.
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	Tekrar oynat
+# context: Reels > title of the switch below Whole reel in the reel menu that adds a Don't suggest posts from this account row to the menu a reel's three dots open (#1077); use the same words as Speed in the reel menu and Whole reel in the reel menu for the reel menu
+Don't suggest in the reel menu	Reel menüsünde önerme
+# context: Reels > summary of Don't suggest in the reel menu (#1077); Don't suggest posts from this account is the menu row it adds and Not interested is Instagram's own menu row, so use the same words as those rows; the questions are the sheet Instagram shows after Not interested
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Bir reel'in üç noktasının açtığı menüde İlgilenmiyorum'un üstüne Bu hesaptan gönderi önerme'yi ekler. Dokunmak İlgilenmiyorum'u yapar, ardından gelen sorularda o hesabı önermeyi durdurmak için Instagram'ın kendi seçeneğini seçer.
+# context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
+Don't suggest posts from this account	Bu hesaptan gönderi önerme
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Bu ayarlar kilitli. Parmak izi, yüz veya telefon kilidiyle açmak için dokun.
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	Bu ayarlar kilitli. PIN'inle açmak için dokun.
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	HushGram ayarlarının kilidini aç
+# Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
+Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	Liquid Glass hapının arkasında görünen içeriği, Reels dahil, bulanıklaştırır. Net kalması için kapatın.
+Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	Instagram'ın id_name_mapping JSON dosyasını seçin. Adların MetaConfig'de görünmesi için yükledikten sonra Instagram'ı yeniden başlatın.
+Choose the Ghost mode button tint. Restart Instagram to see a change.	Hayalet mod düğmesinin rengini seçin. Değişikliği görmek için Instagram'ı yeniden başlatın.
+Continue through liked Reels	Beğenilen Reels'te devam et
+Developer options	Geliştirici seçenekleri
+Directly open MetaConfig	MetaConfig'i doğrudan aç
+Ghost mode button color	Hayalet mod düğmesi rengi
+Glass ring on the chat's avatar	Sohbet fotoğrafında cam halka
+Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	Metin içeren bir mesaja basılı tutun ve Çevir'e dokunun. Google Çeviri'nin açılır penceresi sohbetin üzerinde açılır ya da Çeviri uygulaması yoksa web'deki Google Çeviri onu Tamilceye çevirir.
+Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	%1$d eşleme girdisi içe aktarıldı. Adların MetaConfig'de görünmesi için Instagram'ı yeniden başlatın.
+Instagram	Instagram
+Invisible Share touch area	Görünmez Paylaş dokunma alanı
+Liquid Glass navigation bar	Liquid Glass gezinme çubuğu
+No app can translate this	Bunu çevirebilecek uygulama yok
+Open MetaConfig directly when long pressing Home.	Ana Sayfa'ya uzun basınca MetaConfig'i doğrudan açar.
+Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	Hareketlerin > Beğeniler'den bir reel açın; yukarı kaydırınca Reels akışı yerine beğendiğiniz reel'ler arasında devam edersiniz. Bir değişiklikten sonra reel'i yeniden açın.
+Puts a ring of glass round the profile picture in a chat's top bar.	Sohbetin üst çubuğundaki profil fotoğrafının çevresine cam bir halka ekler.
+Takes away the round button a reel shows in clear mode. Leave clear mode from the reel's menu, or with a pinch when Pinch for clear mode is on.	Reel'in temiz modda gösterdiği yuvarlak düğmeyi kaldırır. Temiz moddan reel'in menüsüyle ya da Temiz mod için kıstır açıksa kıstırarak çıkın.
+That mapping file couldn't be read. No changes were made.	Bu eşleme dosyası okunamadı. Hiçbir şey değiştirilmedi.
+The name, status and icons in a chat's top bar turn white over a dark, colourful or photo theme, so they read on the glass. Over a light chat they keep Instagram's colour.	Sohbetin üst çubuğundaki ad, durum ve simgeler koyu, renkli ya da fotoğraflı bir temada beyaza döner, böylece camın üzerinde okunur. Açık bir sohbette Instagram'ın rengini korurlar.
+There's no file picker. Try again.	Dosya seçici yok. Tekrar deneyin.
+Translate chat messages	Sohbet mesajlarını çevir
+Unlocks Instagram's developer options by long pressing the Home tab.	Ana Sayfa sekmesine uzun basarak Instagram'ın geliştirici seçeneklerinin kilidini açar.
+Upload developer names mapping	Geliştirici adları eşlemesini yükle
+Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	Kaydırırken küçülen ve sürüklenerek sekme seçilebilen Liquid Glass çubuğunu kullanır. Stilini, camını, şeklini ve seçimini özelleştirmek için profilinizdeki kaydırıcılar düğmesini açın.
+White text over dark chat themes	Koyu sohbet temalarında beyaz metin

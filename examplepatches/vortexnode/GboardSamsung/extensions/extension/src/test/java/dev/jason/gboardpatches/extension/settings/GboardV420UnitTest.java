@@ -14,28 +14,31 @@ public final class GboardV420UnitTest {
     public void whatsNewResolvesAllMissedReleasesWhenSkippingVersions() {
         List<GboardWhatsNewSheet.ReleaseEntry> from417 =
                 GboardWhatsNewSheet.resolveReleasesToDisplay("4.17.1");
-        Assert.assertEquals(4, from417.size());
-        Assert.assertEquals("4.21.0", from417.get(0).version);
-        Assert.assertEquals("4.20.0", from417.get(1).version);
-        Assert.assertEquals("4.19.0", from417.get(2).version);
-        Assert.assertEquals("4.18.0", from417.get(3).version);
+        Assert.assertEquals(5, from417.size());
+        Assert.assertEquals("4.22.0", from417.get(0).version);
+        Assert.assertEquals("4.21.0", from417.get(1).version);
+        Assert.assertEquals("4.20.0", from417.get(2).version);
+        Assert.assertEquals("4.19.0", from417.get(3).version);
+        Assert.assertEquals("4.18.0", from417.get(4).version);
 
         List<GboardWhatsNewSheet.ReleaseEntry> from418 =
                 GboardWhatsNewSheet.resolveReleasesToDisplay("4.18.1");
-        Assert.assertEquals(3, from418.size());
-        Assert.assertEquals("4.21.0", from418.get(0).version);
-        Assert.assertEquals("4.20.0", from418.get(1).version);
-        Assert.assertEquals("4.19.0", from418.get(2).version);
+        Assert.assertEquals(4, from418.size());
+        Assert.assertEquals("4.22.0", from418.get(0).version);
+        Assert.assertEquals("4.21.0", from418.get(1).version);
+        Assert.assertEquals("4.20.0", from418.get(2).version);
+        Assert.assertEquals("4.19.0", from418.get(3).version);
 
         List<GboardWhatsNewSheet.ReleaseEntry> from420 =
                 GboardWhatsNewSheet.resolveReleasesToDisplay("4.20.0");
-        Assert.assertEquals(1, from420.size());
-        Assert.assertEquals("4.21.0", from420.get(0).version);
+        Assert.assertEquals(2, from420.size());
+        Assert.assertEquals("4.22.0", from420.get(0).version);
+        Assert.assertEquals("4.21.0", from420.get(1).version);
 
         List<GboardWhatsNewSheet.ReleaseEntry> fresh =
                 GboardWhatsNewSheet.resolveReleasesToDisplay(null);
         Assert.assertEquals(1, fresh.size());
-        Assert.assertEquals("4.21.0", fresh.get(0).version);
+        Assert.assertEquals("4.22.0", fresh.get(0).version);
     }
 
     @Test

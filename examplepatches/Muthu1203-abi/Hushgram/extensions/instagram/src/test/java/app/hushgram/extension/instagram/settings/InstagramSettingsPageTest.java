@@ -72,7 +72,7 @@ public class InstagramSettingsPageTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.CATEGORY_PAGES.save(true);
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         Settings.SETTINGS_LIGHT_LOOK.resetToDefault();
@@ -98,7 +98,7 @@ public class InstagramSettingsPageTest {
             Settings.SETTINGS_LIGHT_LOOK.resetToDefault();
             Settings.SETTINGS_BLACK_LOOK.resetToDefault();
             Settings.CATEGORY_PAGES.resetToDefault();
-            Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+            HushgramPreferenceFragment.riskNoticeOffForTests = false;
             SettingsEntry.onClosedByUser();
         }
     }
@@ -297,7 +297,8 @@ public class InstagramSettingsPageTest {
         Rect edges = new Rect();
         ((RippleDrawable) card.view.getBackground()).getDrawable(0).getPadding(edges);
         assertNotEquals("the black look keeps its cards", 0, edges.left);
-        assertEquals(px(card.view, 40), card.toggle.getTrackDrawable().getIntrinsicWidth());
+        assertEquals("#970: its round knob rides the same 52 pill", px(card.view, 52),
+                card.toggle.getTrackDrawable().getIntrinsicWidth());
     }
 
     /**

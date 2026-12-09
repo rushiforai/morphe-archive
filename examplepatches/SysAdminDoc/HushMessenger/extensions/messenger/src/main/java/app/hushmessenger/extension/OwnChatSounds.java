@@ -18,27 +18,41 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /**
- * #224: Your own chat sounds. Messenger plays its send, sent and in-app message sounds through one method of its sound
- * player, which opens the sound's raw resource as a file descriptor and hands that to a MediaPlayer. The patch sends the
- * open here. A sound picked in settings answers with a descriptor of its copy in Messenger's files, and every other sound
- * gets Messenger's own open, so the player and everything that decides when a sound plays stay Messenger's.
+ * #224: Your own chat sounds. Messenger plays its send, sent, in-app message, seen and typing sounds through one method
+ * of its sound player, which opens the sound's raw resource as a file descriptor and hands that to a MediaPlayer. The
+ * patch sends the open here. A sound picked in settings answers with a descriptor of its copy in Messenger's files, and
+ * every other sound gets Messenger's own open, so the player and everything that decides when a sound plays stay
+ * Messenger's. No sound is a copy too: a tenth of a second of quiet, so Messenger's player runs as it always does.
  *
  * <p>A sound is known by its resource's name, or by the stock file's SHA-256 in a build that renames it, so a sound
  * swapped in by Custom chat sounds at patch time is still known by its name. Off, Pause, safe mode, a sound with nothing
  * picked and every failure play Messenger's own. Public, since the call comes from Messenger's sound code.
+ *
+ * <p>The player takes the stream to play on from its callers, and Messenger's chat sounds pass the system stream as a
+ * constant, so which volume they follow can't be changed from here.
  */
 public final class OwnChatSounds {
     static final String KEY = "own_chat_sounds";
-    /** The sounds the settings page offers, in the order a message goes: out, through, and one coming in. */
-    static final String[] SOUNDS = {"send", "sent", "in_app"};
-    /** Each sound's raw resource in Messenger, in the order of {@link #SOUNDS}. */
-    private static final String[] RESOURCES = {"sound_send", "sound_sent", "in_app_notification"};
-    /** Each stock sound file's SHA-256, in the order of {@link #SOUNDS}. Tests put their own in. */
+    /**
+     * The sounds the settings page offers: out, through, one coming in, then the two Messenger plays in the open chat,
+     * your message seen and the other person typing. New ones go at the end, since a sound's place is how it's known.
+     */
+    static final String[] SOUNDS = {"send", "sent", "in_app", "seen", "typing"};
+    /** Messenger's raw resources these sounds are, Seen's two being the one-to-one and the group chat one. */
+    private static final String[] RESOURCES = {"sound_send", "sound_sent", "in_app_notification", "sound_seen", "group_read", "sound_typing"};
+    /** Which of {@link #SOUNDS} each of {@link #RESOURCES} is. */
+    private static final int[] RESOURCE_SOUND = {0, 1, 2, 3, 3, 4};
+    /** Each stock sound file's SHA-256, in the order of {@link #RESOURCES}, read from Messenger 588. Tests put their own in. */
     static String[] stockHashes = {
         "f4751c0839ad07327aec9c097221e4a3fcbdd461bc6b303a2522051366498c9c",
         "e765cf8d429db8aa6e24cfea5ecb7a147b940ebf837523ca0161df63365524f7",
         "dfcdabe221fe3b72b3d052d446b5249cf0470af8defc1ac316c5d68a3704f60f",
+        "41935f4db4d82631fd172e38caa427418d698b4da7e152a55552636546a11af0",
+        "fa8b2c9f98d45cba8c106772a21d21c591b01eb8ceead16f0ac87fabbf6082c2",
+        "238b366b969d692493de1dccbf968eec86b77572bb2e05161bc4dd65ff410e64",
     };
+    /** No sound: a tenth of a second of quiet as a mono 16-bit .wav at 8 kHz, a file every Android player takes. */
+    private static final byte[] SILENCE = wave(8000, 800);
     /** The largest file taken, the same limit Custom chat sounds has at patch time. */
     static final int MAX_MEGABYTES = 1;
     static final long MAX_BYTES = MAX_MEGABYTES * 1024L * 1024L;
@@ -110,7 +124,7 @@ public final class OwnChatSounds {
         try {
             if (!"raw".equals(resources.getResourceTypeName(id))) return -1;
             String name = resources.getResourceEntryName(id);
-            for (int i = 0; i < RESOURCES.length; i++) if (RESOURCES[i].equals(name)) return i;
+            for (int i = 0; i < RESOURCES.length; i++) if (RESOURCES[i].equals(name)) return RESOURCE_SOUND[i];
         } catch (Resources.NotFoundException unnamed) {
             // An id the table has no name for is matched by its file below.
         }
@@ -126,7 +140,8 @@ public final class OwnChatSounds {
             return -1;
         }
         if (hash == null) return -1;
-        for (int i = 0; i < stockHashes.length; i++) if (stockHashes[i].equals(hash)) return i;
+        for (int i = 0; i < stockHashes.length && i < RESOURCE_SOUND.length; i++)
+            if (stockHashes[i].equals(hash)) return RESOURCE_SOUND[i];
         return -1;
     }
 
@@ -157,6 +172,34 @@ public final class OwnChatSounds {
     /** The copy of the file picked for [sound]. */
     static File file(Context context, String sound) {
         return new File(context.getFilesDir(), FILE + sound);
+    }
+
+    /** Makes [sound] quiet, in place of any copy it had. False when the quiet copy couldn't be written. */
+    static boolean silence(Context context, String sound) {
+        return HomeHeaderPicture.restore(SILENCE, file(context, sound), () -> { });
+    }
+
+    /** Whether [sound]'s copy is the quiet one. */
+    static boolean silent(Context context, String sound) {
+        File copy = file(context, sound);
+        if (copy.length() != SILENCE.length) return false;
+        try {
+            return java.util.Arrays.equals(SILENCE, Files.readAllBytes(copy.toPath()));
+        } catch (IOException | RuntimeException unreadable) {
+            return false;
+        }
+    }
+
+    /** A .wav of [samples] quiet mono 16-bit samples at [rate] a second. */
+    private static byte[] wave(int rate, int samples) {
+        int data = samples * 2;
+        java.nio.ByteBuffer out = java.nio.ByteBuffer.allocate(44 + data).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + data).put("WAVE".getBytes(StandardCharsets.US_ASCII));
+        out.put("fmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16).putShort((short) 1).putShort((short) 1)
+            .putInt(rate).putInt(rate * 2).putShort((short) 2).putShort((short) 16);
+        out.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(data);
+        // The samples are the buffer's zeros.
+        return out.array();
     }
 
     /** Whether any sound has a copy, so Save to a file makes a zip. */

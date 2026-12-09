@@ -70,6 +70,68 @@ public final class GboardSplitKeyboardRuntimeTest {
         Assert.assertEquals(1, controller.restoreCalls);
     }
 
+    @Test
+    public void autoSplitUsesNativeEligibilityWhileManualSplitStaysAdmitted() {
+        PhoneModeController controller = new PhoneModeController();
+        controller.nativeDeviceEligible = false;
+        controller.nativeWidthEligible = false;
+        controller.currentMode = 1;
+        GboardSplitKeyboardSettings.writeAutoSplitEnabled(preferences, true);
+
+        GboardSplitKeyboardRuntime.afterModeEnvironmentChanged(controller);
+        Assert.assertEquals(0, controller.switchCalls);
+        // Outside Auto split, manual Split remains admitted.
+        Assert.assertTrue(controller.au());
+
+        // Landscape / wide screen: native eligibility accepts Split so Auto split switches.
+        controller.nativeDeviceEligible = true;
+        controller.nativeWidthEligible = true;
+        GboardSplitKeyboardRuntime.afterModeEnvironmentChanged(controller);
+        Assert.assertEquals(1, controller.switchCalls);
+        Assert.assertEquals(GboardSplitKeyboardPolicy.SPLIT_KEYBOARD_MODE, controller.currentMode);
+    }
+
+    @Test
+    public void autoSplitDecisionClearsThreadLocalEvenOnError() {
+        ThrowingModeController controller = new ThrowingModeController();
+        GboardSplitKeyboardSettings.writeAutoSplitEnabled(preferences, true);
+        GboardSplitKeyboardRuntime.afterModeEnvironmentChanged(controller);
+        Assert.assertTrue(GboardSplitKeyboardRuntime.applyDeviceEligibility(false));
+    }
+
+    private static final class PhoneModeController {
+        boolean nativeDeviceEligible;
+        boolean nativeWidthEligible;
+        int currentMode;
+        int switchCalls;
+
+        @SuppressWarnings("unused")
+        private boolean au() {
+            boolean admitted = GboardSplitKeyboardRuntime.applyDeviceEligibility(nativeDeviceEligible);
+            return admitted && GboardSplitKeyboardRuntime.applyWidthEligibility(
+                    nativeWidthEligible, nativeDeviceEligible, admitted, 1080);
+        }
+
+        @SuppressWarnings("unused")
+        public int G() {
+            return currentMode;
+        }
+
+        @SuppressWarnings("unused")
+        public boolean ag(int mode, boolean persist, boolean temporary) {
+            switchCalls++;
+            currentMode = mode;
+            return true;
+        }
+    }
+
+    private static final class ThrowingModeController {
+        @SuppressWarnings("unused")
+        private boolean au() {
+            throw new IllegalStateException("boom");
+        }
+    }
+
     private static final class FakeModeController {
         boolean stockEligible;
         int currentMode;

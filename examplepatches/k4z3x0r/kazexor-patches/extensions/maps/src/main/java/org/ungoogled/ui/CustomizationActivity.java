@@ -553,6 +553,11 @@ public final class CustomizationActivity extends Activity {
                 app.zaxor.extension.maps.ZaxorMapsPrefs.cockpitNightVisionPatched(), t("Lọc đêm buồng lái & tự tối vào hầm", "Cockpit night-vision & tunnel auto-dimmer"),
                 app.zaxor.extension.maps.ZaxorMapsPrefs.compassRadarPatched(), t("La bàn số & radar tìm xe đỗ", "Digital compass & parked-car radar"),
                 app.zaxor.extension.maps.ZaxorMapsPrefs.gpxWaypointImporterPatched(), t("Nhập tọa độ GPX ngoại tuyến", "Offline GPX waypoint importer"),
+                app.zaxor.extension.maps.ZaxorMapsPrefs.nightDashboardDimmerPatched(), t("Lọc dịu OLED HUD lái xe đêm", "Night driving OLED HUD dimmer"),
+                app.zaxor.extension.maps.ZaxorMapsPrefs.navThermalGovernorPatched(), t("Ổn định khung hình theo nhiệt độ", "Thermal-aware nav frame governor"),
+                app.zaxor.extension.maps.ZaxorMapsPrefs.batterySaverGpsNoticePatched(), t("Cảnh báo GPS khi Tiết kiệm pin", "Battery-saver GPS accuracy pill"),
+                app.zaxor.extension.maps.ZaxorMapsPrefs.offlineTripNotesPatched(), t("Sổ ghi chú tuyến & điểm dừng offline", "Offline route & stop notes vault"),
+                app.zaxor.extension.maps.ZaxorMapsPrefs.highContrastTurnCardsPatched(), t("Thẻ chỉ đường tương phản cao (WCAG AA)", "High-contrast turn cards (WCAG AA)"),
                 app.zaxor.extension.maps.ZaxorMapsPrefs.gpxRecorderPatched(), t("Ghi hành trình GPX & tọa độ", "GPX trip recorder"),
                 app.zaxor.extension.maps.ZaxorMapsPrefs.showNavIconsPatched(), t("Hiện đủ biểu tượng khi dẫn đường", "Show all map icons"),
                 app.zaxor.extension.maps.ZaxorMapsPrefs.navatarAllModesPatched(), t("Xe 3D mọi chế độ", "3D vehicle all modes"),
@@ -1467,6 +1472,61 @@ public final class CustomizationActivity extends Activity {
             gpxImpRow.setOnClickListener(v -> app.zaxor.extension.maps.MapsGpxImporter.showImportDialog(this));
             body.addView(gpxImpRow);
         }
+
+        if (app.zaxor.extension.maps.ZaxorMapsPrefs.nightDashboardDimmerPatched()) {
+            Switch ndSw = new Switch(this);
+            ndSw.setChecked(app.zaxor.extension.maps.ZaxorMapsPrefs.getBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_NIGHT_DASHBOARD_DIMMER, false));
+            body.addView(toggleRow(t("Lọc dịu OLED HUD lái xe ban đêm", "Night driving OLED HUD comfort dimmer"),
+                    t("Phủ lớp làm dịu ánh sáng xanh ban đêm trên màn hình dẫn đường và gỡ sạch khi tắt",
+                            "Applies a touch-passthrough OLED night-driving comfort veil and removes cleanly when OFF"), ndSw));
+            ndSw.setOnCheckedChangeListener((CompoundButton b, boolean on) ->
+                    app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_NIGHT_DASHBOARD_DIMMER, on));
+        }
+
+        if (app.zaxor.extension.maps.ZaxorMapsPrefs.navThermalGovernorPatched()) {
+            Switch tgSw = new Switch(this);
+            tgSw.setChecked(app.zaxor.extension.maps.ZaxorMapsPrefs.getBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_NAV_THERMAL_GOVERNOR, true));
+            body.addView(toggleRow(t("Điều tiết khung hình dẫn đường theo nhiệt độ", "Thermal-aware navigation frame pacing guard"),
+                    t("Tự hạ tần số quét về 60Hz khi máy nóng mức trung bình trở lên để chống tụt hiệu năng",
+                            "Caps display refresh to 60Hz under moderate+ thermal pressure and restores when cool"), tgSw));
+            tgSw.setOnCheckedChangeListener((CompoundButton b, boolean on) ->
+                    app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_NAV_THERMAL_GOVERNOR, on));
+        }
+
+        if (app.zaxor.extension.maps.ZaxorMapsPrefs.batterySaverGpsNoticePatched()) {
+            Switch gpsSw = new Switch(this);
+            gpsSw.setChecked(app.zaxor.extension.maps.ZaxorMapsPrefs.getBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_BATTERY_SAVER_GPS_NOTICE, true));
+            body.addView(toggleRow(t("Nhãn chẩn đoán GPS khi Tiết kiệm pin", "Battery-saver GPS accuracy diagnostic pill"),
+                    t("Hiển thị nhãn cảnh báo khi Tiết kiệm pin Android hoặc pin yếu có thể làm trễ tín hiệu GPS",
+                            "Shows a diagnostic pill whenever Android Battery Saver or low battery may throttle GNSS"), gpsSw));
+            gpsSw.setOnCheckedChangeListener((CompoundButton b, boolean on) ->
+                    app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_BATTERY_SAVER_GPS_NOTICE, on));
+        }
+
+        if (app.zaxor.extension.maps.ZaxorMapsPrefs.offlineTripNotesPatched()) {
+            Switch tnSw = new Switch(this);
+            tnSw.setChecked(app.zaxor.extension.maps.ZaxorMapsPrefs.getBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_OFFLINE_TRIP_NOTES, true));
+            body.addView(toggleRow(t("Sổ ghi chú tuyến đường & điểm dừng offline", "Local offline route & stop notes vault"),
+                    t("Bật sổ ghi chú tuyến đường, mã cổng và trạm dừng hoàn toàn trên máy (không đồng bộ mạng)",
+                            "Enables the device-only offline route & stop notes vault with zero cloud upload"), tnSw));
+            tnSw.setOnCheckedChangeListener((CompoundButton b, boolean on) ->
+                    app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_OFFLINE_TRIP_NOTES, on));
+
+            LinearLayout tnRow = rowBase(t("Mở sổ ghi chú tuyến & điểm dừng (Offline)", "Open Offline Route & Stop Notes Vault"),
+                    t("Thêm và xem ghi chú hành trình ngoại tuyến", "Create and review local route & stop notes"));
+            tnRow.setOnClickListener(v -> app.zaxor.extension.maps.MapsWaveVController.showTripNotesDialog(this));
+            body.addView(tnRow);
+        }
+
+        if (app.zaxor.extension.maps.ZaxorMapsPrefs.highContrastTurnCardsPatched()) {
+            Switch hcSw = new Switch(this);
+            hcSw.setChecked(app.zaxor.extension.maps.ZaxorMapsPrefs.getBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_HIGH_CONTRAST_TURN_CARDS, false));
+            body.addView(toggleRow(t("Tăng tương phản thẻ chỉ đường từng ngã rẽ (WCAG AA)", "High-contrast turn-by-turn accessibility boost"),
+                    t("Tăng độ tương phản chữ và nền bảng rẽ hướng dưới trời nắng gắt, tự trả nguyên bản khi tắt",
+                            "Boosts turn-by-turn card contrast to WCAG AAA for bright glare and restores cleanly when OFF"), hcSw));
+            hcSw.setOnCheckedChangeListener((CompoundButton b, boolean on) ->
+                    app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_HIGH_CONTRAST_TURN_CARDS, on));
+        }
     }
 
     /** Backup, Language, Reset & Live Diagnostics. */
@@ -1586,7 +1646,8 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.hideAdsPatched()) {
             Switch ads = new Switch(this);
             ads.setChecked(Shapes.hideAdsEnabled(this));
-            body.addView(toggleRow("Hide sponsored content", "Removes promoted pins & sponsored search results", ads));
+            body.addView(toggleRow(t("Ẩn nội dung tài trợ & quảng cáo", "Hide sponsored content"),
+                    t("Gỡ ghim quảng cáo trên bản đồ và kết quả tìm kiếm được tài trợ", "Removes promoted pins & sponsored search results"), ads));
             ads.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setHideAdsEnabled(this, on);
                 restartSoon(b);
@@ -1596,7 +1657,8 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.hideExplorePatched()) {
             Switch explore = new Switch(this);
             explore.setChecked(Shapes.hideExploreEnabled(this));
-            body.addView(toggleRow("Hide explore sheet", null, explore));
+            body.addView(toggleRow(t("Ẩn bảng Khám phá (Explore)", "Hide explore sheet"),
+                    t("Giữ bảng Khám phá dưới màn hình chính luôn ẩn khi khởi chạy", "Starts the home screen with the Explore feed sheet hidden"), explore));
             explore.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setHideExploreEnabled(this, on);
                 restartSoon(b);
@@ -1606,7 +1668,8 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.hideTabsPatched()) {
             Switch tabs = new Switch(this);
             tabs.setChecked(Shapes.hideTabsEnabled(this));
-            body.addView(toggleRow("Hide bottom tabs", null, tabs));
+            body.addView(toggleRow(t("Ẩn thanh tab phía dưới", "Hide bottom tabs"),
+                    t("Ẩn dải tab Khám phá / Đóng góp / Bạn ở đáy màn hình chính", "Hides the Explore / Contribute / You bottom tab strip"), tabs));
             tabs.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setHideTabsEnabled(this, on);
                 restartSoon(b);
@@ -1616,7 +1679,8 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.hideDirectoryPatched()) {
             Switch directory = new Switch(this);
             directory.setChecked(Shapes.hideDirectoryEnabled(this));
-            body.addView(toggleRow("Hide suggestions", null, directory));
+            body.addView(toggleRow(t("Ẩn gợi ý danh mục địa điểm", "Hide suggestions"),
+                    t("Ẩn hàng doanh nghiệp gợi ý (Directory carousel) dưới phần đầu trang địa điểm", "Hides the Directory business carousel under a place sheet header"), directory));
             // read each time a place sheet opens, so no restart
             directory.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setHideDirectoryEnabled(this, on));
         }

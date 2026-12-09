@@ -28,10 +28,13 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.IntegerSetting;
+import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.shared.settings.StringSetting;
+
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
@@ -54,11 +57,56 @@ import java.util.regex.Pattern;
 @SuppressWarnings({"unused", "deprecation"})
 public final class AudioStreamInfoFilter {
 
+    /**
+     * Patch interface attached to YouTube Music's FormatStreamModel to read wrapped protobuf
+     * bytes directly without runtime reflection.
+     */
+    public interface FormatStreamBridge {
+        @Nullable
+        byte[] patch_audioStreamInfoGetProtoBytes();
+    }
+
+    // Exportable Morphe Settings (placed in Morphe -> Player -> Audio stream info)
+    public static final BooleanSetting ENABLED =
+            new BooleanSetting("morphe_music_audio_stream_info_enabled", true, false);
+    public static final BooleanSetting SHOW_CODEC =
+            new BooleanSetting("morphe_music_audio_info_show_codec", true, false, Setting.parent(ENABLED));
+    public static final BooleanSetting SHOW_BITRATE =
+            new BooleanSetting("morphe_music_audio_info_show_bitrate", true, false, Setting.parent(ENABLED));
+    public static final BooleanSetting SHOW_SAMPLE_RATE =
+            new BooleanSetting("morphe_music_audio_info_show_sample_rate", true, false, Setting.parent(ENABLED));
+    public static final BooleanSetting SHOW_CHANNELS =
+            new BooleanSetting("morphe_music_audio_info_show_channels", true, false, Setting.parent(ENABLED));
+    public static final BooleanSetting SHOW_STEREO_LABEL =
+            new BooleanSetting("morphe_music_audio_info_show_stereo", false, false,
+                    Setting.parentsAll(ENABLED, SHOW_CHANNELS));
+    public static final BooleanSetting UPPERCASE_TEXT =
+            new BooleanSetting("morphe_music_audio_info_uppercase", false, false, Setting.parent(ENABLED));
+    public static final StringSetting SEPARATOR_STYLE =
+            new StringSetting("morphe_music_audio_info_separator", "DOT", false, Setting.parent(ENABLED));
+    public static final IntegerSetting TEXT_SIZE_SP =
+            new IntegerSetting("morphe_music_audio_info_text_size_sp", 12, false, Setting.parent(ENABLED));
+    public static final IntegerSetting TEXT_OPACITY_PCT =
+            new IntegerSetting("morphe_music_audio_info_opacity_pct", 78, false, Setting.parent(ENABLED));
+    public static final IntegerSetting TOP_MARGIN_DP =
+            new IntegerSetting("morphe_music_audio_info_top_margin_dp", 3, false, Setting.parent(ENABLED));
+
     private static final String INFO_VIEW_TAG = "morphe_audio_stream_info";
     private static final int MAX_TREE_DEPTH = 20;
     private static final long LAYOUT_RESCAN_DEBOUNCE_MS = 160L;
     private static final long AUTHORITATIVE_FRESH_MS = 4000L;
     private static final int MAX_ENTRY_NAME_CACHE = 256;
+
+    private static final int MIN_VALID_BITRATE_BPS = 8_000;
+    private static final int MAX_VALID_BITRATE_BPS = 10_000_000;
+    private static final long MAX_PROTO_BITRATE_BPS = 20_000_000L;
+    private static final int MIN_VALID_SAMPLE_RATE_HZ = 8_000;
+    private static final int MAX_VALID_SAMPLE_RATE_HZ = 384_000;
+    private static final int MAX_VALID_CHANNELS = 16;
+    private static final int AAC_PROFILE_XHE = 42;
+    private static final float SUBTITLE_ALPHA_SCALE = 0.78f;
+    private static final int MIN_SUBTITLE_ALPHA = 135;
+    private static final int MAX_SUBTITLE_ALPHA = 220;
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final Object STATE_LOCK = new Object();
@@ -87,10 +135,6 @@ public final class AudioStreamInfoFilter {
     private static final Map<View, WeakReference<TextView>> overlayAnchorByInfoView = new WeakHashMap<>();
     private static final Map<View, WeakReference<TextView>> colorRefByInfoView = new WeakHashMap<>();
 
-    // Reflection caches for zero repeated reflection overhead
-    private static final Map<Class<?>, ProtoAccessor> protoAccessorCache =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final ProtoAccessor NO_PROTO_ACCESSOR = new ProtoAccessor(null, null);
     private static final Map<Integer, String> entryNameCache = new HashMap<>(64);
     private static final Map<Class<?>, Map<String, Boolean>> classHierarchyCache = new WeakHashMap<>();
 
@@ -114,6 +158,7 @@ public final class AudioStreamInfoFilter {
      * Called when YouTube Music builds its player/miniplayer UI.
      */
     public static void onAttach(@Nullable View anchorView) {
+        if (!ENABLED.get()) return;
         if (anchorView == null) return;
         try {
             ensureIdsResolved(anchorView.getContext());
@@ -122,15 +167,17 @@ public final class AudioStreamInfoFilter {
             activeActivityRef = new WeakReference<>(activity);
             registerActivityLifecycle(activity);
             attachToActivity(activity);
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "onAttach failure", ex);
+        }
     }
 
     /**
      * Called with the active playing FormatStreamModel (e.g. from QoE "afmt" / playback format
-     * switch events). Reads the embedded FormatStream protobuf wire fields directly so it stays
-     * immune to R8 field/method renaming.
+     * switch events).
      */
     public static void onActiveFormatStreamModel(@Nullable Object formatStreamModel) {
+        if (!ENABLED.get()) return;
         if (formatStreamModel == null) return;
         try {
             ParsedStream parsed = extractFromFormatStreamModel(formatStreamModel);
@@ -142,15 +189,17 @@ public final class AudioStreamInfoFilter {
                     parsed.sampleRateHz,
                     parsed.channels
             );
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "onActiveFormatStreamModel failure", ex);
+        }
     }
 
     /**
      * Called with ExoPlayer / Media3's active audio Format object right when an audio decoder
-     * (MediaCodecAudioRenderer or LibopusAudioRenderer / DecoderAudioRenderer) initializes for
-     * the stream actually being played.
+     * initializes for the stream actually being played.
      */
     public static void onExoAudioFormat(@Nullable Object exoFormat) {
+        if (!ENABLED.get()) return;
         if (exoFormat == null) return;
         try {
             String str = exoFormat.toString();
@@ -164,15 +213,16 @@ public final class AudioStreamInfoFilter {
                     parsed.sampleRateHz,
                     parsed.channels
             );
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "onExoAudioFormat failure", ex);
+        }
     }
 
     /**
      * Called right before android.media.MediaCodec.configure(MediaFormat, ...).
-     * Captures exact codec/profile, sample rate, channel count, and bitrate (when present)
-     * for every hardware/MediaCodec audio stream.
      */
     public static void onMediaCodecConfigure(@Nullable MediaFormat mediaFormat) {
+        if (!ENABLED.get()) return;
         if (mediaFormat == null) return;
         try {
             String mime = mediaFormat.containsKey(MediaFormat.KEY_MIME)
@@ -198,20 +248,21 @@ public final class AudioStreamInfoFilter {
             String codec = resolveCodecName(mimeLower, null, aacProfile);
             String family = resolveCodecFamily(mimeLower, null);
             commitMediaCodecStream(codec, family, bitrate, sampleRate, channels);
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "onMediaCodecConfigure failure", ex);
+        }
     }
 
     /**
      * Called right before android.media.AudioTrack.play().
-     * Always captures the exact live PCM sample rate and channel count actually playing on
-     * hardware (including software libopus streams that bypass MediaCodec).
      */
     public static void onAudioTrackPlay(@Nullable AudioTrack audioTrack) {
+        if (!ENABLED.get()) return;
         if (audioTrack == null) return;
         try {
             int sampleRate = audioTrack.getSampleRate();
             int channels = audioTrack.getChannelCount();
-            if (sampleRate < 8000 || sampleRate > 384000) return;
+            if (sampleRate < MIN_VALID_SAMPLE_RATE_HZ || sampleRate > MAX_VALID_SAMPLE_RATE_HZ) return;
 
             boolean changed = false;
             synchronized (STATE_LOCK) {
@@ -219,7 +270,7 @@ public final class AudioStreamInfoFilter {
                     currentSampleRateHz = sampleRate;
                     changed = true;
                 }
-                if (channels > 0 && channels <= 16 && channels != currentChannels) {
+                if (channels > 0 && channels <= MAX_VALID_CHANNELS && channels != currentChannels) {
                     currentChannels = channels;
                     changed = true;
                 }
@@ -230,7 +281,31 @@ public final class AudioStreamInfoFilter {
             if (changed) {
                 postUiRefresh();
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "onAudioTrackPlay failure", ex);
+        }
+    }
+
+    public static void refreshFromSettings() {
+        synchronized (STATE_LOCK) {
+            lastFormattedLine = buildDisplayLineLocked();
+        }
+        postUiRefresh();
+    }
+
+    public static void resetSettings() {
+        ENABLED.save(ENABLED.defaultValue);
+        SHOW_CODEC.save(SHOW_CODEC.defaultValue);
+        SHOW_BITRATE.save(SHOW_BITRATE.defaultValue);
+        SHOW_SAMPLE_RATE.save(SHOW_SAMPLE_RATE.defaultValue);
+        SHOW_CHANNELS.save(SHOW_CHANNELS.defaultValue);
+        SHOW_STEREO_LABEL.save(SHOW_STEREO_LABEL.defaultValue);
+        UPPERCASE_TEXT.save(UPPERCASE_TEXT.defaultValue);
+        SEPARATOR_STYLE.save(SEPARATOR_STYLE.defaultValue);
+        TEXT_SIZE_SP.save(TEXT_SIZE_SP.defaultValue);
+        TEXT_OPACITY_PCT.save(TEXT_OPACITY_PCT.defaultValue);
+        TOP_MARGIN_DP.save(TOP_MARGIN_DP.defaultValue);
+        refreshFromSettings();
     }
 
     // =========================================================================
@@ -259,7 +334,7 @@ public final class AudioStreamInfoFilter {
                 currentCodecFamily = codecFamily;
             }
 
-            if (bitrateBps >= 8000 && bitrateBps <= 10_000_000) {
+            if (bitrateBps >= MIN_VALID_BITRATE_BPS && bitrateBps <= MAX_VALID_BITRATE_BPS) {
                 if (bitrateBps != currentBitrateBps) {
                     currentBitrateBps = bitrateBps;
                     changed = true;
@@ -272,7 +347,7 @@ public final class AudioStreamInfoFilter {
                 }
             }
 
-            if (sampleRateHz >= 8000 && sampleRateHz <= 384000) {
+            if (sampleRateHz >= MIN_VALID_SAMPLE_RATE_HZ && sampleRateHz <= MAX_VALID_SAMPLE_RATE_HZ) {
                 if (sampleRateHz != currentSampleRateHz) {
                     currentSampleRateHz = sampleRateHz;
                     changed = true;
@@ -282,7 +357,7 @@ public final class AudioStreamInfoFilter {
                 changed = true;
             }
 
-            if (channels >= 1 && channels <= 16) {
+            if (channels >= 1 && channels <= MAX_VALID_CHANNELS) {
                 if (channels != currentChannels) {
                     currentChannels = channels;
                     changed = true;
@@ -323,7 +398,7 @@ public final class AudioStreamInfoFilter {
                 }
             }
 
-            if (bitrateBps >= 8000 && bitrateBps <= 10_000_000) {
+            if (bitrateBps >= MIN_VALID_BITRATE_BPS && bitrateBps <= MAX_VALID_BITRATE_BPS) {
                 if (!freshAuthoritative || currentBitrateBps <= 0 || familySwitched) {
                     if (bitrateBps != currentBitrateBps) {
                         currentBitrateBps = bitrateBps;
@@ -337,14 +412,14 @@ public final class AudioStreamInfoFilter {
                 }
             }
 
-            if (sampleRateHz >= 8000 && sampleRateHz <= 384000) {
+            if (sampleRateHz >= MIN_VALID_SAMPLE_RATE_HZ && sampleRateHz <= MAX_VALID_SAMPLE_RATE_HZ) {
                 if (sampleRateHz != currentSampleRateHz) {
                     currentSampleRateHz = sampleRateHz;
                     changed = true;
                 }
             }
 
-            if (channels >= 1 && channels <= 16 && channels != currentChannels) {
+            if (channels >= 1 && channels <= MAX_VALID_CHANNELS && channels != currentChannels) {
                 currentChannels = channels;
                 changed = true;
             }
@@ -373,33 +448,49 @@ public final class AudioStreamInfoFilter {
         return "AAC".equals(existing) && candidate.contains("AAC") && !candidate.equals("AAC");
     }
 
+    private static String resolveSeparator() {
+        String style = SEPARATOR_STYLE.get();
+        if ("PIPE".equals(style)) return " | ";
+        if ("BULLET".equals(style)) return " \u2022 ";
+        if ("SLASH".equals(style)) return " / ";
+        if ("SPACE".equals(style)) return "  ";
+        return " \u00B7 ";
+    }
+
     private static String buildDisplayLineLocked() {
-        StringBuilder sb = new StringBuilder(40);
-        if (!TextUtils.isEmpty(currentCodec)) {
+        String sep = resolveSeparator();
+        StringBuilder sb = new StringBuilder(48);
+        if (SHOW_CODEC.get() && !TextUtils.isEmpty(currentCodec)) {
             sb.append(currentCodec);
         }
-        if (currentBitrateBps >= 8000) {
+        if (SHOW_BITRATE.get() && currentBitrateBps >= MIN_VALID_BITRATE_BPS) {
             int kbps = Math.round(currentBitrateBps / 1000f);
             if (kbps > 0) {
-                if (sb.length() > 0) sb.append(" · ");
+                if (sb.length() > 0) sb.append(sep);
                 sb.append(kbps).append(" kbps");
             }
         }
-        if (currentSampleRateHz >= 8000) {
-            if (sb.length() > 0) sb.append(" · ");
+        if (SHOW_SAMPLE_RATE.get() && currentSampleRateHz >= MIN_VALID_SAMPLE_RATE_HZ) {
+            if (sb.length() > 0) sb.append(sep);
             sb.append(formatSampleRate(currentSampleRateHz));
         }
-        if (currentChannels == 1) {
-            if (sb.length() > 0) sb.append(" · ");
-            sb.append("Mono");
-        } else if (currentChannels == 6) {
-            if (sb.length() > 0) sb.append(" · ");
-            sb.append("5.1");
-        } else if (currentChannels == 8) {
-            if (sb.length() > 0) sb.append(" · ");
-            sb.append("7.1");
+        if (SHOW_CHANNELS.get()) {
+            if (currentChannels == 1) {
+                if (sb.length() > 0) sb.append(sep);
+                sb.append("Mono");
+            } else if (currentChannels == 2 && SHOW_STEREO_LABEL.get()) {
+                if (sb.length() > 0) sb.append(sep);
+                sb.append("Stereo");
+            } else if (currentChannels == 6) {
+                if (sb.length() > 0) sb.append(sep);
+                sb.append("5.1");
+            } else if (currentChannels == 8) {
+                if (sb.length() > 0) sb.append(sep);
+                sb.append("7.1");
+            }
         }
-        return sb.toString();
+        String result = sb.toString();
+        return UPPERCASE_TEXT.get() ? result.toUpperCase(Locale.US) : result;
     }
 
     private static String formatSampleRate(int hz) {
@@ -438,40 +529,10 @@ public final class AudioStreamInfoFilter {
 
     @Nullable
     private static byte[] readWrappedProtoBytes(Object model) {
-        Class<?> cls = model.getClass();
-        ProtoAccessor accessor = protoAccessorCache.get(cls);
-        if (accessor == null) {
-            accessor = discoverProtoAccessor(cls);
-            protoAccessorCache.put(cls, accessor);
+        if (model instanceof FormatStreamBridge bridge) {
+            return bridge.patch_audioStreamInfoGetProtoBytes();
         }
-        if (accessor == NO_PROTO_ACCESSOR || accessor.field == null || accessor.toByteArray == null) {
-            return null;
-        }
-        try {
-            Object protoObj = accessor.field.get(model);
-            if (protoObj == null) return null;
-            Object res = accessor.toByteArray.invoke(protoObj);
-            if (res instanceof byte[] bytes) return bytes;
-        } catch (Throwable ignored) {}
         return null;
-    }
-
-    private static ProtoAccessor discoverProtoAccessor(Class<?> cls) {
-        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Field f : c.getDeclaredFields()) {
-                if (Modifier.isStatic(f.getModifiers())) continue;
-                Class<?> fType = f.getType();
-                if (fType.isPrimitive() || fType == String.class || fType.isArray()) continue;
-                try {
-                    Method toByteArray = fType.getMethod("toByteArray");
-                    if (toByteArray.getReturnType() == byte[].class) {
-                        f.setAccessible(true);
-                        return new ProtoAccessor(f, toByteArray);
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }
-        return NO_PROTO_ACCESSOR;
     }
 
     /**
@@ -506,14 +567,14 @@ public final class AudioStreamInfoFilter {
                     long val = readVarint(data, pos, len);
                     pos = nextVarintPos(data, pos, len);
                     if (pos < 0 || pos > len) return null;
-                    if (fieldNumber == 6 && val > 0 && val <= 20_000_000L) {
+                    if (fieldNumber == 6 && val > 0 && val <= MAX_PROTO_BITRATE_BPS) {
                         peakBitrate = (int) val;
-                    } else if (fieldNumber == 31 && val > 0 && val <= 20_000_000L) {
+                    } else if (fieldNumber == 31 && val > 0 && val <= MAX_PROTO_BITRATE_BPS) {
                         avgBitrate = (int) val;
                     } else if (fieldNumber == 45 || fieldNumber == 46) {
-                        if (val >= 8000L && val <= 384000L) {
+                        if (val >= MIN_VALID_SAMPLE_RATE_HZ && val <= MAX_VALID_SAMPLE_RATE_HZ) {
                             sampleRate = (int) val;
-                        } else if (val >= 1L && val <= 16L) {
+                        } else if (val >= 1L && val <= MAX_VALID_CHANNELS) {
                             channels = (int) val;
                         }
                     }
@@ -530,7 +591,7 @@ public final class AudioStreamInfoFilter {
                         mimeType = new String(data, pos, strLen, StandardCharsets.UTF_8);
                     } else if ((fieldNumber == 45 || fieldNumber == 46) && strLen >= 4 && strLen <= 8) {
                         int parsedSr = parsePositiveIntAscii(data, pos, strLen);
-                        if (parsedSr >= 8000 && parsedSr <= 384000) {
+                        if (parsedSr >= MIN_VALID_SAMPLE_RATE_HZ && parsedSr <= MAX_VALID_SAMPLE_RATE_HZ) {
                             sampleRate = parsedSr;
                         }
                     }
@@ -552,7 +613,7 @@ public final class AudioStreamInfoFilter {
         String codecsParam = extractCodecsParam(mimeType);
         String codec = resolveCodecName(mimeLower, codecsParam, -1);
         String family = resolveCodecFamily(mimeLower, codecsParam);
-        int bitrate = (avgBitrate >= 8000) ? avgBitrate : peakBitrate;
+        int bitrate = (avgBitrate >= MIN_VALID_BITRATE_BPS) ? avgBitrate : peakBitrate;
         return new ParsedStream(true, codec, family, bitrate, sampleRate, channels);
     }
 
@@ -580,10 +641,10 @@ public final class AudioStreamInfoFilter {
             String key = m.group(0).toLowerCase(Locale.US);
             int val = safeParseInt(m.group(1));
             if (key.contains("sample")) {
-                if (val >= 8000 && val <= 384000) sampleRate = val;
+                if (val >= MIN_VALID_SAMPLE_RATE_HZ && val <= MAX_VALID_SAMPLE_RATE_HZ) sampleRate = val;
             } else if (key.contains("average")) {
-                if (val >= 8000 && val <= 10_000_000) bitrate = val;
-            } else if (bitrate <= 0 && val >= 8000 && val <= 10_000_000) {
+                if (val >= MIN_VALID_BITRATE_BPS && val <= MAX_VALID_BITRATE_BPS) bitrate = val;
+            } else if (bitrate <= 0 && val >= MIN_VALID_BITRATE_BPS && val <= MAX_VALID_BITRATE_BPS) {
                 bitrate = val;
             }
         }
@@ -623,7 +684,7 @@ public final class AudioStreamInfoFilter {
             String next = parts[mimeIdx + 1].trim();
             if (!next.isEmpty() && !"null".equalsIgnoreCase(next)) {
                 int asInt = safeParseInt(next);
-                if (asInt >= 8000 && asInt <= 10_000_000) {
+                if (asInt >= MIN_VALID_BITRATE_BPS && asInt <= MAX_VALID_BITRATE_BPS) {
                     bitrate = asInt;
                 } else {
                     codecs = next;
@@ -632,7 +693,7 @@ public final class AudioStreamInfoFilter {
         }
         if (bitrate <= 0 && mimeIdx + 2 < parts.length) {
             int br = safeParseInt(parts[mimeIdx + 2].trim());
-            if (br >= 8000 && br <= 10_000_000) {
+            if (br >= MIN_VALID_BITRATE_BPS && br <= MAX_VALID_BITRATE_BPS) {
                 bitrate = br;
             }
         }
@@ -646,8 +707,8 @@ public final class AudioStreamInfoFilter {
             if (audioBracket.length >= 2) {
                 int ch = safeParseInt(audioBracket[0].trim());
                 int sr = safeParseInt(audioBracket[1].trim());
-                if (ch >= 1 && ch <= 16) channels = ch;
-                if (sr >= 8000 && sr <= 384000) sampleRate = sr;
+                if (ch >= 1 && ch <= MAX_VALID_CHANNELS) channels = ch;
+                if (sr >= MIN_VALID_SAMPLE_RATE_HZ && sr <= MAX_VALID_SAMPLE_RATE_HZ) sampleRate = sr;
             }
         }
 
@@ -693,7 +754,7 @@ public final class AudioStreamInfoFilter {
             if (codecs.equals("mp4a.40.29") || aacProfile == MediaCodecInfo.CodecProfileLevel.AACObjectHE_PS) {
                 return "HE-AACv2";
             }
-            if (codecs.equals("mp4a.40.42") || aacProfile == 42) {
+            if (codecs.equals("mp4a.40.42") || aacProfile == AAC_PROFILE_XHE) {
                 return "xHE-AAC";
             }
             return "AAC";
@@ -765,12 +826,23 @@ public final class AudioStreamInfoFilter {
         return val;
     }
 
-    private static int safeParseInt(String s) {
-        try {
-            return Integer.parseInt(s);
-        } catch (Throwable ignored) {
-            return -1;
+    private static int safeParseInt(@Nullable String s) {
+        if (s == null || s.isEmpty()) return -1;
+        int start = 0;
+        boolean negative = false;
+        if (s.charAt(0) == '-') {
+            negative = true;
+            start = 1;
+            if (s.length() == 1) return -1;
         }
+        long val = 0L;
+        for (int i = start; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch < '0' || ch > '9') return -1;
+            val = val * 10L + (ch - '0');
+            if (val > Integer.MAX_VALUE) return -1;
+        }
+        return negative ? (int) -val : (int) val;
     }
 
     // =========================================================================
@@ -788,7 +860,9 @@ public final class AudioStreamInfoFilter {
                 pivotBarId = res.getIdentifier("pivot_bar", "id", pkg);
                 idsResolved = true;
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "ensureIdsResolved failure", ex);
+        }
     }
 
     private static void registerActivityLifecycle(Activity activity) {
@@ -802,7 +876,9 @@ public final class AudioStreamInfoFilter {
                 public void onActivityCreated(@NonNull Activity act, @Nullable Bundle savedInstanceState) {
                     try {
                         attachToActivity(act);
-                    } catch (Throwable ignored) {}
+                    } catch (Exception ex) {
+                        Logger.printException(() -> "onActivityCreated failure", ex);
+                    }
                 }
 
                 @Override public void onActivityStarted(@NonNull Activity act) {}
@@ -813,7 +889,9 @@ public final class AudioStreamInfoFilter {
                         activeActivityRef = new WeakReference<>(act);
                         attachToActivity(act);
                         postUiRefresh();
-                    } catch (Throwable ignored) {}
+                    } catch (Exception ex) {
+                        Logger.printException(() -> "onActivityResumed failure", ex);
+                    }
                 }
 
                 @Override public void onActivityPaused(@NonNull Activity act) {}
@@ -821,7 +899,9 @@ public final class AudioStreamInfoFilter {
                 @Override public void onActivitySaveInstanceState(@NonNull Activity act, @NonNull Bundle outState) {}
                 @Override public void onActivityDestroyed(@NonNull Activity act) {}
             });
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "registerActivityLifecycle failure", ex);
+        }
     }
 
     private static void attachToActivity(@Nullable Activity activity) {
@@ -834,7 +914,7 @@ public final class AudioStreamInfoFilter {
         ensureIdsResolved(activity);
         if (!hookedDecorViews.add(decorView)) return;
 
-        final WeakReference<View> decorRef = new WeakReference<>(decorView);
+        WeakReference<View> decorRef = new WeakReference<>(decorView);
         decorView.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             View dv = decorRef.get();
             if (dv == null || !dv.isAttachedToWindow()) return;
@@ -844,7 +924,9 @@ public final class AudioStreamInfoFilter {
         decorView.post(() -> {
             try {
                 syncPlayerStreamInfoUi(decorView);
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "attachToActivity sync failure", ex);
+            }
         });
     }
 
@@ -857,7 +939,9 @@ public final class AudioStreamInfoFilter {
             pendingAttachByDecor.remove(decorView);
             try {
                 syncPlayerStreamInfoUi(decorView);
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "schedulePlayerUiSync failure", ex);
+            }
         };
         pendingAttachByDecor.put(decorView, task);
         decorView.postDelayed(task, LAYOUT_RESCAN_DEBOUNCE_MS);
@@ -876,13 +960,24 @@ public final class AudioStreamInfoFilter {
             View decorView = (w != null) ? w.getDecorView() : null;
             if (decorView == null || !decorView.isAttachedToWindow()) return;
             syncPlayerStreamInfoUi(decorView);
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "UI refresh failure", ex);
+        }
     };
 
     private static void syncPlayerStreamInfoUi(View decorView) {
         if (!decorView.isAttachedToWindow()) return;
         View playerPage = (playerPageId != 0) ? decorView.findViewById(playerPageId) : null;
-        if (!(playerPage instanceof ViewGroup playerRoot) || !playerRoot.isShown()) return;
+        if (!(playerPage instanceof ViewGroup playerRoot)) return;
+
+        if (!ENABLED.get()) {
+            TextView existing = getAttachedInfoView(playerRoot);
+            if (existing != null && existing.getVisibility() != View.GONE) {
+                existing.setVisibility(View.GONE);
+            }
+            return;
+        }
+        if (!playerRoot.isShown()) return;
 
         View miniPlayer = (miniPlayerId != 0) ? playerRoot.findViewById(miniPlayerId) : null;
         View pivotBar = (pivotBarId != 0) ? decorView.findViewById(pivotBarId) : null;
@@ -896,14 +991,31 @@ public final class AudioStreamInfoFilter {
         }
         if (infoTv == null) return;
 
-        // Sync color with Now Playing subtitle/title so it blends naturally with every theme & album palette
+        // Apply live text size & top margin from user settings
+        float targetSp = Math.max(9, Math.min(18, TEXT_SIZE_SP.get()));
+        float targetPx = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, targetSp, infoTv.getResources().getDisplayMetrics()
+        );
+        if (Math.abs(infoTv.getTextSize() - targetPx) > 0.5f) {
+            infoTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, targetSp);
+        }
+        int targetMarginPx = Math.round(dpToPx(Math.max(0, Math.min(12, TOP_MARGIN_DP.get()))));
+        if (infoTv.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                && mlp.topMargin != targetMarginPx
+                && !overlayAnchorByInfoView.containsKey(infoTv)) {
+            mlp.topMargin = targetMarginPx;
+            infoTv.setLayoutParams(mlp);
+        }
+
+        // Sync color and opacity with Now Playing subtitle/title
+        float opacityScale = Math.max(35, Math.min(100, TEXT_OPACITY_PCT.get())) / 100f;
         WeakReference<TextView> colorRef = colorRefByInfoView.get(infoTv);
         TextView refTv = (colorRef != null) ? colorRef.get() : null;
         if (refTv != null && refTv.isAttachedToWindow()) {
             int baseColor = refTv.getCurrentTextColor();
-            int alpha = Math.round(Color.alpha(baseColor) * 0.78f);
+            int alpha = Math.round(Color.alpha(baseColor) * opacityScale);
             int targetColor = Color.argb(
-                    Math.max(135, Math.min(220, alpha)),
+                    Math.max(75, Math.min(255, alpha)),
                     Color.red(baseColor),
                     Color.green(baseColor),
                     Color.blue(baseColor)
@@ -927,7 +1039,6 @@ public final class AudioStreamInfoFilter {
             }
         }
 
-        // Keep overlay fallback aligned if attached to a non-LinearLayout/non-RelativeLayout container
         WeakReference<TextView> overlayAnchorRef = overlayAnchorByInfoView.get(infoTv);
         TextView overlayAnchor = (overlayAnchorRef != null) ? overlayAnchorRef.get() : null;
         if (overlayAnchor != null && overlayAnchor.isAttachedToWindow()) {
@@ -1135,7 +1246,7 @@ public final class AudioStreamInfoFilter {
             );
             parent.addView(infoTv, lp);
             overlayAnchorByInfoView.put(infoTv, new WeakReference<>(anchorTv));
-            final WeakReference<TextView> infoRef = new WeakReference<>(infoTv);
+            WeakReference<TextView> infoRef = new WeakReference<>(infoTv);
             anchorTv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or_, ob) -> {
                 TextView tv = infoRef.get();
                 if (tv != null && tv.isAttachedToWindow()) {
@@ -1219,7 +1330,11 @@ public final class AudioStreamInfoFilter {
         String resolved = "";
         try {
             resolved = view.getResources().getResourceEntryName(id).toLowerCase(Locale.US);
-        } catch (Throwable ignored) {}
+        } catch (Resources.NotFoundException ex) {
+            Logger.printDebug(() -> "No resource entry name for view id: " + id);
+        } catch (Exception ex) {
+            Logger.printException(() -> "getEntryNameLower failure", ex);
+        }
         if (entryNameCache.size() < MAX_ENTRY_NAME_CACHE) {
             entryNameCache.put(id, resolved);
         }
@@ -1261,16 +1376,6 @@ public final class AudioStreamInfoFilter {
             this.bitrateBps = bitrateBps;
             this.sampleRateHz = sampleRateHz;
             this.channels = channels;
-        }
-    }
-
-    private static final class ProtoAccessor {
-        @Nullable final Field field;
-        @Nullable final Method toByteArray;
-
-        ProtoAccessor(@Nullable Field field, @Nullable Method toByteArray) {
-            this.field = field;
-            this.toByteArray = toByteArray;
         }
     }
 

@@ -80,6 +80,8 @@ public final class AffiliateLinkCleaner {
             {"avantlink.com", "url"},
             // eBay Partner Network rover links
             {"rover.ebay.com", "mpre"},
+            // DrawNames' outbound redirect, which adds its Amazon tag
+            {"drawnames.com", "uri"},
             // Deal sites' own click trackers
             {"slickdeals.net", "u2"},
             {"dealnews.com", "u", "url"},
@@ -88,6 +90,8 @@ public final class AffiliateLinkCleaner {
     /** Click trackers that hide the destination: {host, path prefix}. */
     private static final String[][] OPAQUE_TRACKERS = {
             {"dealnews.com", "/lw/click.html"},
+            // DrawNames gift finder: the link carries only a gift ID
+            {"gf-details.drawnames.com", "/api/GiftDetail"},
     };
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -108,8 +112,29 @@ public final class AffiliateLinkCleaner {
             "ranMID", "ranEAID", "ranSiteID", "cjevent", "cjdata",
             // Awin, Partnerize, Skimlinks
             "awc", "clickref", "sv1", "sv_campaign_id", "skimlinks_id",
+            // DrawNames, added to the store URL
+            "dn_platform",
             // Ad click IDs
             "gclid", "gbraid", "wbraid", "fbclid", "msclkid", "dclid",
+    };
+
+    /**
+     * Share-tracking parameters that are dropped on one site's own links only,
+     * because the names are too generic to drop everywhere: {host, parameter...}.
+     */
+    private static final String[][] HOST_PARAMS = {
+            // Fandango at Home: ?cid=share&scid=android&kwid=…
+            {"fandangoathome.com", "cid", "scid", "kwid"},
+            {"vudu.com", "cid", "scid", "kwid"},
+            // Prime Video sports pages: &ref_=…
+            {"primevideo.com", "ref_"},
+            // Netflix title links
+            {"netflix.com", "trkid", "trg"},
+            // ESPN campaign tag
+            {"espn.com", "ex_cid"},
+            // YouTube share identifier
+            {"youtube.com", "si"},
+            {"youtu.be", "si"},
     };
 
     private AffiliateLinkCleaner() {
@@ -157,6 +182,63 @@ public final class AffiliateLinkCleaner {
                         new Class<?>[]{Intent.class, int.class, Bundle.class}, intent, requestCode, options);
             }
         });
+    }
+
+    // ── Share-only call-site replacements ───────────────────────────────────
+    //
+    // Used by the "Strip tracking from shared links" patches: only a shared
+    // link (ACTION_SEND, directly or in a chooser) is cleaned, and every other
+    // intent starts exactly as the app built it.
+
+    public static void startShare(Object receiver, Intent intent) {
+        dispatchShare(intent, () -> {
+            if (receiver instanceof Context) {
+                ((Context) receiver).startActivity(intent);
+            } else {
+                invoke(receiver, "startActivity", new Class<?>[]{Intent.class}, intent);
+            }
+        });
+    }
+
+    public static void startShare(Object receiver, Intent intent, Bundle options) {
+        dispatchShare(intent, () -> {
+            if (receiver instanceof Context) {
+                ((Context) receiver).startActivity(intent, options);
+            } else {
+                invoke(receiver, "startActivity", new Class<?>[]{Intent.class, Bundle.class}, intent, options);
+            }
+        });
+    }
+
+    public static void startShareForResult(Object receiver, Intent intent, int requestCode) {
+        dispatchShare(intent, () -> {
+            if (receiver instanceof Activity) {
+                ((Activity) receiver).startActivityForResult(intent, requestCode);
+            } else {
+                invoke(receiver, "startActivityForResult", new Class<?>[]{Intent.class, int.class},
+                        intent, requestCode);
+            }
+        });
+    }
+
+    public static void startShareForResult(Object receiver, Intent intent, int requestCode, Bundle options) {
+        dispatchShare(intent, () -> {
+            if (receiver instanceof Activity) {
+                ((Activity) receiver).startActivityForResult(intent, requestCode, options);
+            } else {
+                invoke(receiver, "startActivityForResult",
+                        new Class<?>[]{Intent.class, int.class, Bundle.class}, intent, requestCode, options);
+            }
+        });
+    }
+
+    private static void dispatchShare(Intent intent, Runnable start) {
+        Intent share = shareIntent(intent);
+        if (share == null) {
+            start.run();
+            return;
+        }
+        cleanShare(share, share == intent ? null : intent, start);
     }
 
     /** Replaces WebView.loadUrl(String). */
@@ -449,7 +531,18 @@ public final class AffiliateLinkCleaner {
 
         boolean amazon = host.equals("amazon.com") || host.contains(".amazon.") || host.startsWith("amazon.")
                 || host.equals("amzn.to");
-        return stripParams(uri, amazon);
+        return stripParams(uri, amazon, hostParams(host));
+    }
+
+    private static String[] hostParams(String host) {
+        for (String[] entry : HOST_PARAMS) {
+            if (matches(host, entry[0])) {
+                String[] names = new String[entry.length - 1];
+                System.arraycopy(entry, 1, names, 0, names.length);
+                return names;
+            }
+        }
+        return null;
     }
 
     private static Uri dealSeek(Uri uri) {
@@ -464,14 +557,15 @@ public final class AffiliateLinkCleaner {
         return null;
     }
 
-    private static Uri stripParams(Uri uri, boolean amazon) {
+    private static Uri stripParams(Uri uri, boolean amazon, String[] hostParams) {
         if (uri.getEncodedQuery() == null) {
             return uri;
         }
         boolean changed = false;
         Uri.Builder builder = uri.buildUpon().clearQuery();
         for (String name : uri.getQueryParameterNames()) {
-            if (isStripped(name) || (amazon && contains(AMAZON_PARAMS, name))) {
+            if (isStripped(name) || (amazon && contains(AMAZON_PARAMS, name))
+                    || (hostParams != null && contains(hostParams, name))) {
                 changed = true;
                 continue;
             }

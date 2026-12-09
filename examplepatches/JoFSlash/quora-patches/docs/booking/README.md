@@ -18,7 +18,7 @@ Patches for the [Booking.com](https://play.google.com/store/apps/details?id=com.
 - block analytics and marketing trackers, remove permissions the app doesn't need, and open links to other sites in
   your browser.
 
-Works with Booking.com <!-- VERSIONS_START -->71.1<!-- VERSIONS_END --> on Android 12L or newer. No root needed.
+Works with Booking.com <!-- VERSIONS_START -->71.6 and 71.1<!-- VERSIONS_END --> on Android 12L or newer. No root needed.
 All patches but Hide insurance offers, Stays only and Remove microphone access are on by default; you can switch any of them on or off when you
 patch.
 
@@ -79,7 +79,7 @@ patch.
 ## Patches
 
 <!-- PATCHES_START -->
-25 patches, all on by default except Hide insurance offers, Remove microphone access and Stays only. Supported Booking.com versions: 71.1.
+25 patches, all on by default except Hide insurance offers, Remove microphone access and Stays only. Supported Booking.com versions: 71.6, 71.1.
 
 <details open>
 <summary><b>Price</b> (5)</summary>

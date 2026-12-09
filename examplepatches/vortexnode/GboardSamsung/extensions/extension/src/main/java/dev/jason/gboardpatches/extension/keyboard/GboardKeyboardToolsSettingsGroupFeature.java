@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.autofill.GboardAutofillSettingsFeature;
 import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointsSettingsFeature;
 import dev.jason.gboardpatches.extension.calculator.GboardCalculatorSettingsFeature;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardLongPressQuickActionsSettingsFeature;
@@ -48,7 +49,8 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                         new GboardSwipeDismissSettingsFeature(context),
                         new GboardKeypressHapticsSettingsFeature(context),
                         new GboardTextShortcutsSettingsFeature(context),
-                        new GboardWhatsAppEnterSettingsFeature(context)));
+                        new GboardWhatsAppEnterSettingsFeature(context),
+                        new GboardAutofillSettingsFeature(context)));
     }
 
     @Override

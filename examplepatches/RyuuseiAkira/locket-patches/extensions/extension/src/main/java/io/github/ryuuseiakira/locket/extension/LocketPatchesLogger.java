@@ -175,6 +175,10 @@ public final class LocketPatchesLogger {
         return currentMode == LogMode.DETAILED;
     }
 
+    static boolean isInitialized() {
+        return initialized;
+    }
+
     public static void init(Context context) {
         if (context == null) {
             return;
@@ -185,15 +189,25 @@ public final class LocketPatchesLogger {
         LogMode mode = LocketPatchesSettings.getLogMode();
         currentMode = mode;
 
+        boolean shouldWipe = false;
         synchronized (RING_LOCK) {
+            boolean wasInitialized = initialized;
             if (!initialized) {
                 initialized = true;
             }
             if (mode == LogMode.OFF) {
                 // Do not create directories, files, or crash hooks when logging is disabled.
-                return;
+                // If already initialized earlier, tear down and wipe accumulated logs immediately.
+                shouldWipe = wasInitialized || logFile != null;
+            } else {
+                ensureFileAndCrashRecorderLocked();
             }
-            ensureFileAndCrashRecorderLocked();
+        }
+        if (mode == LogMode.OFF) {
+            if (shouldWipe) {
+                wipeLogsInternal(null, false);
+            }
+            return;
         }
 
         final File initFile = logFile;
@@ -308,22 +322,32 @@ public final class LocketPatchesLogger {
         }
 
         final String safeMessage = sanitizeLogText(message);
-        String ts = formatTimestamp(System.currentTimeMillis());
-        StringBuilder entry = new StringBuilder(128);
-        entry.append(ts).append(" [").append(level).append('/').append(component).append("] ").append(safeMessage);
+        final String sanitizedStack;
         if (throwable != null) {
             StringWriter sw = new StringWriter();
             throwable.printStackTrace(new PrintWriter(sw));
-            entry.append('\n').append(sanitizeLogText(sw.toString().trim()));
+            sanitizedStack = sanitizeLogText(sw.toString().trim());
+        } else {
+            sanitizedStack = null;
+        }
+        String ts = formatTimestamp(System.currentTimeMillis());
+        StringBuilder entry = new StringBuilder(128);
+        entry.append(ts).append(" [").append(level).append('/').append(component).append("] ").append(safeMessage);
+        if (sanitizedStack != null && !sanitizedStack.isEmpty()) {
+            entry.append('\n').append(sanitizedStack);
         }
         final String line = entry.toString();
 
+        String logcatLine = "[" + component + "] " + safeMessage;
+        if (sanitizedStack != null && !sanitizedStack.isEmpty()) {
+            logcatLine = logcatLine + '\n' + sanitizedStack;
+        }
         switch (level) {
             case "E":
-                Log.e(LOGCAT_TAG, "[" + component + "] " + safeMessage, throwable);
+                Log.e(LOGCAT_TAG, logcatLine);
                 break;
             case "W":
-                Log.w(LOGCAT_TAG, "[" + component + "] " + safeMessage, throwable);
+                Log.w(LOGCAT_TAG, logcatLine);
                 break;
             case "D":
                 Log.d(LOGCAT_TAG, "[" + component + "] " + safeMessage);
@@ -611,12 +635,14 @@ public final class LocketPatchesLogger {
             return null;
         }
         boolean committed = false;
-        try (OutputStream out = resolver.openOutputStream(uri)) {
-            if (out == null) {
-                return null;
+        try {
+            try (OutputStream out = resolver.openOutputStream(uri)) {
+                if (out == null) {
+                    return null;
+                }
+                out.write(content.getBytes(StandardCharsets.UTF_8));
+                out.flush();
             }
-            out.write(content.getBytes(StandardCharsets.UTF_8));
-            out.flush();
             ContentValues done = new ContentValues();
             done.put(MediaStore.MediaColumns.IS_PENDING, 0);
             resolver.update(uri, done, null, null);

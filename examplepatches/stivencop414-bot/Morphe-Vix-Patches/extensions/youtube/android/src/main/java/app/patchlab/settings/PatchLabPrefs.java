@@ -1,0 +1,492 @@
+package app.patchlab.settings;
+
+import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.view.View;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Centralized PatchLab YouTube preferences, safe schema migration, backup export/import
+ * (strictly excluding credentials/API keys by default), and installed-patch registry.
+ *
+ * Preserves 100% of legacy static method signatures used by existing PatchLab YouTube patches.
+ */
+public final class PatchLabPrefs {
+    public static final String PREFS_NAME = "patchlab_prefs";
+    public static final String BUNDLE_VERSION = "0.28.0";
+    public static final String REPO_URL = "https://github.com/stivencop-lab/PatchLab";
+    public static final int SCHEMA_VERSION = 2;
+
+    private static volatile Context appContext;
+    private static volatile SharedPreferences prefs;
+    private static volatile String[] customFilters;
+    private static volatile HashMap<String, String> englishText;
+    private static final Set<String> INSTALLED_PATCHES =
+            Collections.synchronizedSet(new LinkedHashSet<String>());
+
+    static {
+        // Core patches present when PatchLab Settings is installed.
+        INSTALLED_PATCHES.add("patchlab_settings");
+    }
+
+    private PatchLabPrefs() {}
+
+    public static void init(Context ctx) {
+        if (ctx == null) return;
+        Context ac = ctx.getApplicationContext();
+        if (ac == null) ac = ctx;
+        appContext = ac;
+        if (prefs == null) {
+            prefs = ac.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            migrateIfNeeded(prefs);
+        }
+    }
+
+    public static Context getAppContext() {
+        ensurePrefs();
+        return appContext;
+    }
+
+    private static SharedPreferences ensurePrefs() {
+        SharedPreferences p = prefs;
+        if (p != null) return p;
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Method cur = at.getMethod("currentApplication");
+            Application app = (Application) cur.invoke(null);
+            if (app != null) {
+                init(app);
+                return prefs;
+            }
+        } catch (Throwable ignored) {
+        }
+        return prefs;
+    }
+
+    private static void migrateIfNeeded(SharedPreferences p) {
+        if (p == null) return;
+        try {
+            int ver = p.getInt("pl_schema_version", 1);
+            if (ver < SCHEMA_VERSION) {
+                SharedPreferences.Editor ed = p.edit();
+                // Preserve all legacy booleans/strings untouched; set sensible defaults for new v2 settings.
+                if (!p.contains("perf_profile")) ed.putString("perf_profile", "balanced");
+                if (!p.contains("theme_mode")) ed.putString("theme_mode", "system");
+                if (!p.contains("ryd_cache_ttl_min")) ed.putInt("ryd_cache_ttl_min", 10);
+                if (!p.contains("player_seek_step_sec")) ed.putInt("player_seek_step_sec", 10);
+                ed.putInt("pl_schema_version", SCHEMA_VERSION);
+                ed.apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- Installed-patch registry (allows menu to show only installed patch options) ----
+
+    public static void registerPatch(String patchKey) {
+        if (patchKey != null && !patchKey.isEmpty()) {
+            INSTALLED_PATCHES.add(patchKey);
+        }
+    }
+
+    public static boolean isPatchInstalled(String patchKey) {
+        if (patchKey == null || patchKey.isEmpty()) return true;
+        if (INSTALLED_PATCHES.contains(patchKey)) return true;
+        // Dynamically detect legacy YouTube patches via their injected extension helper classes.
+        String probeClass = null;
+        if ("remove_ads".equals(patchKey)) probeClass = "app.patchlab.ads.AdsBlockHelper";
+        else if ("sponsorblock".equals(patchKey)) probeClass = "app.patchlab.sponsorblock.SponsorBlockHelper";
+        else if ("spoof_streams".equals(patchKey)) probeClass = "app.patchlab.video.SpoofVideoStreamsHelper";
+        else if ("player_enhancements".equals(patchKey)) probeClass = "app.patchlab.player.PlayerEnhancementsHelper";
+        else if ("bottom_bar".equals(patchKey)) probeClass = "app.patchlab.layout.BottomBarHelper";
+        else if ("hide_shorts".equals(patchKey)) probeClass = "app.patchlab.shorts.ShortsBlockHelper";
+        else if ("privacy".equals(patchKey)) probeClass = "app.patchlab.privacy.SharePrivacyHelper";
+        if (probeClass != null) {
+            try {
+                Class.forName(probeClass);
+                INSTALLED_PATCHES.add(patchKey);
+                return true;
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+        // Lightweight bytecode-only legacy patches without separate helper DEX classes:
+        if ("premium_header_logo".equals(patchKey) || "hide_promos".equals(patchKey)
+                || "hide_cinematic".equals(patchKey) || "hide_cast".equals(patchKey)
+                || "hide_live_chat".equals(patchKey) || "custom_filter".equals(patchKey)) {
+            return true;
+        }
+        SharedPreferences p = ensurePrefs();
+        return p != null && p.getBoolean("installed_" + patchKey, false);
+    }
+
+    public static void markPatchInstalled(String patchKey) {
+        if (patchKey == null || patchKey.isEmpty()) return;
+        INSTALLED_PATCHES.add(patchKey);
+        SharedPreferences p = ensurePrefs();
+        if (p != null) {
+            p.edit().putBoolean("installed_" + patchKey, true).apply();
+        }
+    }
+
+    public static List<String> getInstalledPatches() {
+        List<String> out = new ArrayList<String>(INSTALLED_PATCHES);
+        SharedPreferences p = ensurePrefs();
+        if (p != null) {
+            for (String k : p.getAll().keySet()) {
+                if (k.startsWith("installed_") && p.getBoolean(k, false)) {
+                    String name = k.substring("installed_".length());
+                    if (!out.contains(name)) out.add(name);
+                }
+            }
+        }
+        return out;
+    }
+
+    // ---- Core preference getters/setters (100% legacy-compatible signatures) ----
+
+    public static boolean isEnabled(String key, boolean defaultValue) {
+        SharedPreferences p = ensurePrefs();
+        return p != null ? p.getBoolean(key, defaultValue) : defaultValue;
+    }
+
+    public static void setEnabled(String key, boolean value) {
+        SharedPreferences p = ensurePrefs();
+        if (p != null) {
+            p.edit().putBoolean(key, value).apply();
+        }
+    }
+
+    public static String getString(String key, String defaultValue) {
+        SharedPreferences p = ensurePrefs();
+        if (p == null) return defaultValue;
+        String val = p.getString(key, defaultValue);
+        return val != null ? val : defaultValue;
+    }
+
+    public static void setString(String key, String value) {
+        SharedPreferences p = ensurePrefs();
+        if (p != null) {
+            p.edit().putString(key, value == null ? "" : value).apply();
+        }
+    }
+
+    public static int getInt(String key, int defaultValue) {
+        SharedPreferences p = ensurePrefs();
+        return p != null ? p.getInt(key, defaultValue) : defaultValue;
+    }
+
+    public static void setInt(String key, int value) {
+        SharedPreferences p = ensurePrefs();
+        if (p != null) {
+            p.edit().putInt(key, value).apply();
+        }
+    }
+
+    public static long getLong(String key, long defaultValue) {
+        SharedPreferences p = ensurePrefs();
+        return p != null ? p.getLong(key, defaultValue) : defaultValue;
+    }
+
+    public static void setLong(String key, long value) {
+        SharedPreferences p = ensurePrefs();
+        if (p != null) {
+            p.edit().putLong(key, value).apply();
+        }
+    }
+
+    public static float getFloat(String key, float defaultValue) {
+        SharedPreferences p = ensurePrefs();
+        return p != null ? p.getFloat(key, defaultValue) : defaultValue;
+    }
+
+    public static void setFloat(String key, float value) {
+        SharedPreferences p = ensurePrefs();
+        if (p != null) {
+            p.edit().putFloat(key, value).apply();
+        }
+    }
+
+    // ---- Legacy YouTube patch toggles (exact bytecode contract preserved!) ----
+
+    public static boolean isBlockAds() { return isEnabled("block_ads", true); }
+    public static boolean isBypassRedirect() { return isEnabled("bypass_redirect", true); }
+    public static boolean isCleanShareLinks() { return isEnabled("clean_share_links", true); }
+    public static boolean isDisableAutoplay() { return isEnabled("disable_autoplay", false); }
+    public static boolean isHideCast() { return isEnabled("hide_cast", true); }
+    public static boolean isHideCinematic() { return isEnabled("hide_cinematic", true); }
+    public static boolean isHideCreateButton() { return isEnabled("hide_create_button", true); }
+    public static boolean isHideEndscreen() { return isEnabled("hide_endscreen", true); }
+    public static boolean isHideLiveChat() { return isEnabled("hide_live_chat", true); }
+    public static boolean isHidePromos() { return isEnabled("hide_promos", true); }
+    public static boolean isHideShorts() { return isEnabled("hide_shorts", true); }
+    public static boolean isHideShortsTab() { return isEnabled("hide_shorts_tab", true); }
+    public static boolean isHideWatermark() { return isEnabled("hide_watermark", true); }
+    public static boolean isLoopVideo() { return isEnabled("loop_video", false); }
+    public static boolean isPremiumHeaderLogo() { return isEnabled("premium_header_logo", true); }
+    public static boolean isSpoofStreams() { return isEnabled("spoof_streams", true); }
+
+    public static boolean maybeForcePremiumLogo(boolean original) {
+        return isPremiumHeaderLogo() || original;
+    }
+
+    public static int visBlockAds(int vis) { return isBlockAds() ? View.GONE : vis; }
+    public static int visHideCast(int vis) { return isHideCast() ? View.GONE : vis; }
+    public static int visHideCinematic(int vis) { return isHideCinematic() ? View.GONE : vis; }
+    public static int visHideLiveChat(int vis) { return isHideLiveChat() ? View.GONE : vis; }
+    public static int visHidePromos(int vis) { return isHidePromos() ? View.GONE : vis; }
+    public static int visHideShorts(int vis) { return isHideShorts() ? View.GONE : vis; }
+
+    public static int getSpoofClient() { return getInt("spoof_client", 0); }
+
+    public static String spoofClientLabel(int idx) {
+        switch (idx) {
+            case 1: return "ANDROID_VR";
+            case 2: return "IOS";
+            case 3: return "VISIONOS";
+            default: return tr("Automático");
+        }
+    }
+
+    // ---- Custom Litho Filters (legacy contract preserved) ----
+
+    private static String[] parseFilters(String raw) {
+        if (raw == null || raw.isEmpty()) return new String[0];
+        String[] lines = raw.split("\\r?\\n");
+        ArrayList<String> out = new ArrayList<String>(lines.length);
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (!trimmed.isEmpty()) out.add(trimmed);
+        }
+        return out.toArray(new String[0]);
+    }
+
+    private static String[] getCustomFilters() {
+        String[] cached = customFilters;
+        if (cached != null) return cached;
+        String[] parsed = parseFilters(getString("custom_filters", ""));
+        customFilters = parsed;
+        return parsed;
+    }
+
+    public static void setCustomFilters(String raw) {
+        setString("custom_filters", raw == null ? "" : raw);
+        customFilters = parseFilters(raw);
+    }
+
+    public static boolean matchesCustomFilter(String identifier, StringBuilder path, String rootTemplate) {
+        String[] filters = getCustomFilters();
+        if (filters.length == 0) return false;
+        String pathStr = path != null ? path.toString() : null;
+        for (String needle : filters) {
+            if (identifier != null && identifier.contains(needle)) return true;
+            if (pathStr != null && pathStr.contains(needle)) return true;
+            if (rootTemplate != null && rootTemplate.contains(needle)) return true;
+        }
+        return false;
+    }
+
+    // ---- New v2 Feature Accessors (Performance, Player, Audio, RYD, Smart Feed, Theme, AI) ----
+
+    // Performance Engine
+    public static String getPerfProfile() { return getString("perf_profile", "balanced"); }
+    public static boolean isPerfMemoryEnabled() { return isEnabled("perf_memory_opt", true); }
+    public static boolean isPerfCpuBatteryEnabled() { return isEnabled("perf_cpu_battery_opt", true); }
+    public static boolean isPerfNetworkEnabled() { return isEnabled("perf_network_opt", true); }
+    public static boolean isPerfQuicEnabled() { return isEnabled("perf_quic_enabled", true); }
+    public static boolean isSmartBufferEnabled() { return isEnabled("perf_smart_buffer", true); }
+
+    // Return YouTube Dislike
+    public static boolean isRydEnabled() { return isEnabled("ryd_enabled", true); }
+    public static boolean isRydShowLikes() { return isEnabled("ryd_show_likes", true); }
+    public static boolean isRydShowDislikes() { return isEnabled("ryd_show_dislikes", true); }
+    public static boolean isRydFullNumbers() { return isEnabled("ryd_full_numbers", true); }
+    public static boolean isRydShowPercent() { return isEnabled("ryd_show_percent", false); }
+    public static boolean isRydShowRatioBar() { return isEnabled("ryd_show_ratio_bar", false); }
+    public static int getRydCacheTtlMin() { return Math.max(1, Math.min(1440, getInt("ryd_cache_ttl_min", 10))); }
+
+    // Advanced Player
+    public static boolean isPlayerMasterEnabled() { return isEnabled("player_adv_master", true); }
+    public static boolean isPlayerRememberQualityWifi() { return isPlayerMasterEnabled() && isEnabled("player_remember_quality_wifi", true); }
+    public static boolean isPlayerRememberQualityMobile() { return isPlayerMasterEnabled() && isEnabled("player_remember_quality_mobile", true); }
+    public static boolean isPlayerGesturesEnabled() { return isPlayerMasterEnabled() && isEnabled("player_gestures", false); }
+    public static boolean isPlayerRememberPosition() { return isPlayerMasterEnabled() && isEnabled("player_remember_position", true); }
+    public static boolean isPlayerSkipSilence() { return isPlayerMasterEnabled() && isEnabled("player_skip_silence", false); }
+    public static boolean isPlayerStatsOverlay() { return isPlayerMasterEnabled() && isEnabled("player_tech_stats", false); }
+    public static int getPlayerSeekStepSec() { return Math.max(2, Math.min(120, getInt("player_seek_step_sec", 10))); }
+
+    // Advanced Audio Engine
+    public static boolean isAudioEngineEnabled() { return isEnabled("audio_engine_enabled", false); }
+    public static String getAudioProfile() { return getString("audio_profile", "flat"); }
+    public static boolean isAudioNormalizeEnabled() { return isAudioEngineEnabled() && isEnabled("audio_normalize", false); }
+    public static int getAudioBassBoost() { return Math.max(0, Math.min(1000, getInt("audio_bass_boost", 0))); }
+    public static float getAudioStereoBalance() { return Math.max(-1f, Math.min(1f, getFloat("audio_stereo_balance", 0f))); }
+
+    // Smart Feed
+    public static boolean isSmartFeedEnabled() { return isEnabled("smart_feed_enabled", false); }
+    public static boolean isSmartFeedHideWatched() { return isSmartFeedEnabled() && isEnabled("smart_feed_hide_watched", false); }
+    public static boolean isSmartFeedHideRepeats() { return isSmartFeedEnabled() && isEnabled("smart_feed_hide_repeats", false); }
+
+    // Theme & Personalization
+    public static String getThemeMode() { return getString("theme_mode", "dark"); }
+    public static boolean isAmoledTheme() { return "amoled".equals(getThemeMode()) || isEnabled("theme_amoled", false); }
+    public static int getAccentColor() { return getInt("theme_accent_color", 0xFFA8C7FA); }
+
+    // ---- Backup Export / Import (strictly excludes credentials & API keys by default!) ----
+
+    public static String exportSettingsJson() {
+        SharedPreferences p = ensurePrefs();
+        JSONObject root = new JSONObject();
+        try {
+            root.put("format", "patchlab-youtube-backup-v2");
+            root.put("bundleVersion", BUNDLE_VERSION);
+            root.put("schemaVersion", SCHEMA_VERSION);
+            root.put("exportedAtMs", System.currentTimeMillis());
+            root.put("credentialsExcluded", true);
+            JSONObject entries = new JSONObject();
+            if (p != null) {
+                for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
+                    String k = e.getKey();
+                    if (isSensitiveKey(k)) continue;
+                    Object v = e.getValue();
+                    if (v instanceof Boolean || v instanceof Integer || v instanceof Long
+                            || v instanceof Float || v instanceof String) {
+                        entries.put(k, v);
+                    }
+                }
+            }
+            root.put("preferences", entries);
+        } catch (Throwable ignored) {
+        }
+        return root.toString();
+    }
+
+    public static int importSettingsJson(String rawJson) {
+        SharedPreferences p = ensurePrefs();
+        if (p == null || rawJson == null || rawJson.trim().isEmpty()) return -1;
+        try {
+            JSONObject root = new JSONObject(rawJson.trim());
+            JSONObject entries = root.optJSONObject("preferences");
+            if (entries == null) entries = root;
+            SharedPreferences.Editor ed = p.edit();
+            int count = 0;
+            Iterator<String> it = entries.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                if (isSensitiveKey(k)) continue;
+                Object v = entries.opt(k);
+                if (v instanceof Boolean) {
+                    ed.putBoolean(k, (Boolean) v);
+                    count++;
+                } else if (v instanceof Integer) {
+                    ed.putInt(k, (Integer) v);
+                    count++;
+                } else if (v instanceof Long) {
+                    ed.putLong(k, (Long) v);
+                    count++;
+                } else if (v instanceof Double) {
+                    ed.putFloat(k, ((Double) v).floatValue());
+                    count++;
+                } else if (v instanceof String) {
+                    ed.putString(k, (String) v);
+                    count++;
+                }
+            }
+            ed.apply();
+            customFilters = null;
+            return count;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    public static void resetAllToDefaults() {
+        SharedPreferences p = ensurePrefs();
+        if (p != null) {
+            p.edit().clear().apply();
+            customFilters = null;
+            migrateIfNeeded(p);
+        }
+    }
+
+    private static boolean isSensitiveKey(String key) {
+        if (key == null) return true;
+        String low = key.toLowerCase(Locale.ROOT);
+        return low.contains("api_key") || low.contains("apikey") || low.contains("secret")
+                || low.contains("token") || low.contains("password") || low.contains("credential")
+                || low.contains("cookie") || low.contains("auth");
+    }
+
+    public static String getHostAppVersion(Context ctx) {
+        try {
+            Context c = ctx != null ? ctx : getAppContext();
+            if (c == null) return "21.49.124";
+            PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return pi.versionName + " (" + pi.getLongVersionCode() + ")";
+        } catch (Throwable t) {
+            return "21.49.124";
+        }
+    }
+
+    // ---- Bilingual ES/EN helper (legacy signature preserved) ----
+
+    public static String tr(String spanish) {
+        if (spanish == null) return "";
+        Locale loc = Locale.getDefault();
+        if (loc != null && "es".equalsIgnoreCase(loc.getLanguage())) {
+            return spanish;
+        }
+        HashMap<String, String> map = englishText;
+        if (map == null) {
+            map = buildEnglishText();
+            englishText = map;
+        }
+        String translated = map.get(spanish);
+        return translated != null ? translated : spanish;
+    }
+
+    private static HashMap<String, String> buildEnglishText() {
+        HashMap<String, String> m = new HashMap<String, String>();
+        m.put("Automático", "Automatic");
+        m.put("CERRAR", "CLOSE");
+        m.put("Cancelar", "Cancel");
+        m.put("Guardar", "Save");
+        m.put("Restablecer", "Reset");
+        m.put("Buscar en los ajustes", "Search settings");
+        m.put("No se encontraron ajustes.", "No matching settings.");
+        m.put("Apariencia y navegación", "Appearance & navigation");
+        m.put("Reproductor", "Player");
+        m.put("Calidad de video", "Video quality");
+        m.put("Audio y ecualizador", "Audio & equalizer");
+        m.put("Rendimiento", "Performance");
+        m.put("Red y conectividad", "Network & connectivity");
+        m.put("Personalización del feed", "Feed customization");
+        m.put("Shorts", "Shorts");
+        m.put("Valoraciones y Return YouTube Dislike", "Ratings & Return YouTube Dislike");
+        m.put("SponsorBlock", "SponsorBlock");
+        m.put("Privacidad", "Privacy");
+        m.put("Copias de seguridad", "Backups & profiles");
+        m.put("Configuración avanzada", "Advanced settings");
+        m.put("Diagnóstico e información", "Diagnostics & about");
+        m.put("Ahorro de batería", "Battery saver");
+        m.put("Equilibrado", "Balanced");
+        m.put("Máximo rendimiento", "Maximum performance");
+        m.put("Personalizado", "Custom");
+        return m;
+    }
+}

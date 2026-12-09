@@ -430,6 +430,12 @@ public final class HexDotScopeRenderer {
             System.arraycopy(cr, 0, outCore, 0, 3);
             return 1.0f;
         }
+        String brandId = RamblerWaveformSettings.brandIdForColor(colorSpec);
+        if (brandId != null) {
+            RamblerAiBrandWaveformRenderer.resolveBrandPaletteById(
+                    brandId, isDark, isProcessingSlot, outBase, outCore);
+            return 1.0f;
+        }
 
         int argb;
         if (RamblerWaveformSettings.isThemeAuto(colorSpec)) {

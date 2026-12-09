@@ -40,6 +40,7 @@ public class SaveSoundVolumePreferenceTest {
 
     @After public void reset() {
         SaveSound.VOLUME.resetToDefault();
+        SaveSound.STREAM.resetToDefault();
     }
 
     private interface Check {
@@ -91,6 +92,51 @@ public class SaveSoundVolumePreferenceTest {
         onRow(row -> {
             assertEquals(100, SaveSound.volume());
             assertEquals("Full" + REST, row.getSummary());
+        });
+    }
+
+    private static final String FOLLOWS = ". Which of your phone's volumes the sounds you pick follow.";
+
+    private static void onStreamRow(Check check) throws Exception {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            check.run(new SaveSoundVolumePreference(controller.get(), true));
+        }
+    }
+
+    @Test public void soundsFollowTheMediaVolumeUntilYouPickNotification() throws Exception {
+        onStreamRow(row -> {
+            assertEquals("action_save_sound_stream", row.getKey());
+            assertEquals("Save sound follows", row.getTitle());
+            assertEquals("Media volume" + FOLLOWS, row.getSummary());
+            assertEquals(SaveSound.MEDIA, SaveSound.stream());
+            row.choose(SaveSound.NOTIFICATION);
+            assertEquals(SaveSound.NOTIFICATION, SaveSound.STREAM.get());
+            assertEquals("Notification volume" + FOLLOWS, row.getSummary());
+        });
+        onRow(row -> assertEquals("the volume row names the volume it's a share of",
+                "Full. How loud the sounds you pick play, as a share of your phone's notification volume.", row.getSummary()));
+    }
+
+    @Test public void aTapOffersMediaThenNotificationWithTheSavedOneChecked() throws Exception {
+        onStreamRow(row -> {
+            row.choose(SaveSound.NOTIFICATION);
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            ShadowLooper.idleMainLooper();
+            AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+            ListAdapter adapter = dialog.getListView().getAdapter();
+            List<String> shown = new ArrayList<>();
+            for (int index = 0; index < adapter.getCount(); index++) shown.add(String.valueOf(adapter.getItem(index)));
+            assertEquals(Arrays.asList("Media volume", "Notification volume"), shown);
+            assertEquals(1, dialog.getListView().getCheckedItemPosition());
+            dialog.dismiss();
+        });
+    }
+
+    @Test public void aSavedStreamItDoesNotOfferReadsAsMedia() throws Exception {
+        SaveSound.STREAM.save("alarm");
+        onStreamRow(row -> {
+            assertEquals(SaveSound.MEDIA, SaveSound.stream());
+            assertEquals("Media volume" + FOLLOWS, row.getSummary());
         });
     }
 }

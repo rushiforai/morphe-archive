@@ -242,7 +242,8 @@ public final class AuroraTokens {
             sysAccent2 = resolveSystemColor(context, "system_accent2_400");
             if (sysAccent2 == 0) sysAccent2 = resolveSystemColor(context, "system_accent3_400");
         }
-        return resolvePure(hostDarkMode, sysAccent1, sysAccent2, cfg, brand);
+        AuroraConfig effectiveCfg = AuroraPerformanceGovernor.adapt(context, cfg);
+        return resolvePure(hostDarkMode, sysAccent1, sysAccent2, effectiveCfg, brand);
     }
 
     /** Pure deterministic token resolver (unit-tested across all 14 themes & WCAG AA contrast). */
@@ -264,13 +265,22 @@ public final class AuroraTokens {
         switch (c.themePreset) {
             case AuroraConfig.THEME_SYSTEM_AURORA:
                 dark = osDark;
-                if (sysAccent1 != 0) accent = 0xFF000000 | sysAccent1;
-                if (sysAccent2 != 0) accent2 = 0xFF000000 | sysAccent2;
-                bgTop = dark ? 0xFF090D18 : 0xFFF2F5FC;
-                bgMid = dark ? 0xFF0D1322 : 0xFFF6F8FD;
-                bgBottom = dark ? 0xFF070A12 : 0xFFECEFF8;
-                cardBase = dark ? 0xFF141B2D : 0xFFFFFFFF;
-                cardElevated = dark ? 0xFF1B243B : 0xFFF8FAFF;
+                if (sysAccent1 != 0) {
+                    accent = 0xFF000000 | sysAccent1;
+                } else if (!dark) {
+                    accent = blend(b.primaryAccent, 0xFF0284C7, 0.30f);
+                }
+                if (sysAccent2 != 0) {
+                    accent2 = 0xFF000000 | sysAccent2;
+                } else {
+                    accent2 = dark ? blend(b.secondaryAccent, 0xFF818CF8, 0.35f) : 0xFF4F46E5;
+                }
+                // Aurora Frost Light (pearl-white/icy-blue) when OS Light; Midnight Aurora Dark when OS Dark.
+                bgTop = dark ? 0xFF070B16 : 0xFFF3F7FE;
+                bgMid = dark ? 0xFF0C1224 : 0xFFF8FAFF;
+                bgBottom = dark ? 0xFF060912 : 0xFFECF1FA;
+                cardBase = dark ? 0xFF131B2E : 0xFFFFFFFF;
+                cardElevated = dark ? 0xFF1B2540 : 0xFFF7FAFF;
                 break;
 
             case AuroraConfig.THEME_AURORA_COSMOS:

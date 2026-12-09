@@ -132,3 +132,11 @@ node_modules/
 # Ignore IDEA files
 .idea/
 local.properties
+
+# Graphify
+graphify-out/
+.graphify/
+.graphify_*.json
+.graphify_python
+.agents/rules/graphify.md
+.agents/workflows/graphify.md

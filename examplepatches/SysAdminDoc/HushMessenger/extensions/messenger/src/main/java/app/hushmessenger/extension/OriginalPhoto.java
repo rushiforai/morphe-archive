@@ -43,6 +43,8 @@ public final class OriginalPhoto {
     static final double MIN_TARGET = 1024;
     /** Messenger's Java transcoder asks decodeBitmap for 4096x4096 on an HD send and 2048x2048 on a normal one. */
     static final double HD_TARGET = 4096;
+    /** The JPEG quality an HD photo is re-encoded at when it can't go out as is, about what phone cameras save at. */
+    static final int HD_QUALITY = 95;
     /** Pixel memory a full-size decode may take, counting the upright copy Messenger makes of a turned photo. */
     static final long MAX_DECODE_BYTES = 400L << 20;
     static final int MAX_SAMPLE = 64;
@@ -297,6 +299,26 @@ public final class OriginalPhoto {
     public static double decodeHeight(String url, double width, double maxHeight) {
         Decode decode = DECODE.get();
         return decode != null && decode.width == width ? decode.height : maxHeight;
+    }
+
+    /**
+     * DefaultMediaTranscoder.getImageTranscodeQuality, on its HD return. msys asks it for the JPEG quality of the bitmap
+     * decodeBitmap made, and Messenger gives an HD photo 4032 pixels or more on its long side the server's lowest
+     * quality, so a full-size photo that took the Java transcoder came out smoothed (#324). With the switch on, an HD
+     * send gets {@link #HD_QUALITY} instead. A normal send, a preview and a thumbnail keep Messenger's.
+     */
+    public static int transcodeQuality(int quality, Bitmap bitmap, Map<?, ?> extras) {
+        try {
+            if (quality >= HD_QUALITY || bitmap == null || extras == null || !Boolean.TRUE.equals(extras.get("IS_HD"))
+                || Boolean.TRUE.equals(extras.get("IS_PREVIEW")) || Math.max(bitmap.getWidth(), bitmap.getHeight()) < MIN_TARGET
+                // Recorded only when the send really changes, so "Used" on the settings screen means a better photo.
+                || !Settings.enabled(KEY)) return quality;
+            Log.i("HushMessenger", "Original photo: quality " + quality + " raised to " + HD_QUALITY);
+            return HD_QUALITY;
+        } catch (RuntimeException error) {
+            Settings.hookFailedPrivately(KEY, "Original photo couldn't set a photo's quality", error);
+            return quality;
+        }
     }
 
     /** The full-size limit for an HD JPEG larger than Messenger's, or null to keep Messenger's. */

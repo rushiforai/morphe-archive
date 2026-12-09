@@ -40,7 +40,7 @@ val hideBusinessBoxPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -89,6 +89,9 @@ val hideBusinessBoxPatch = patch(
                 "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z")
         val returnIndex = (constructorIndex + 3 until instructions.size).first {
             instructions[it].opcode == Opcode.RETURN_VOID
+        }
+        check(!app.zaxor.patches.shared.isParamRegisterClobbered(method, 6)) {
+            "HideBusinessBox: p6 clobbered before guardIndex"
         }
         method.replaceInstruction(guardIndex,
             "invoke-static {}, Lcom/zing/zalo/MainApplication;->getAppContext()Landroid/content/Context;")

@@ -41,7 +41,8 @@ public final class MoreImages {
         }
     }
 
-    private static boolean on() {
+    /** Whether the switch is on and the patch put the limit in. {@link UploadSplitter} goes by it too. */
+    static boolean on() {
         if (!Utils.settingsReady() || !PatchFamily.Capability.IMAGE_LIMIT.installed()) return false;
         HookStatus.invoked(FamilyNames.MORE_IMAGES_PER_POST);
         return Settings.MORE_IMAGES_PER_POST.get();

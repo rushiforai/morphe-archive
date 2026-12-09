@@ -479,7 +479,13 @@ const val STOCK_PREFERENCE_ICON_SIZE_DP = 24
 private const val STOCK_PREFERENCE_ICON_STROKE_WIDTH = "36"
 private const val STOCK_PREFERENCE_ICON_SCALE = "1.04"
 
-private const val STOCK_PREFERENCE_LAYOUT = "res/layout/revanced_preference_stock_icon.xml"
+private const val STOCK_PREFERENCE_LAYOUT_NAME = "revanced_preference_stock_icon"
+private const val PREFERENCE_ROW_PATH = "res/layout/preference_material.xml"
+private const val PREFERENCE_ICON_FRAME_PATH = "res/layout/image_frame.xml"
+private const val PREFERENCE_IMAGE_TAG = "androidx.preference.internal.PreferenceImageView"
+private const val PREFERENCE_ICON_FRAME_INCLUDE = "@layout/image_frame"
+
+private fun preferenceLayoutPath(layoutName: String) = "res/layout/$layoutName.xml"
 
 /**
  * RVX uses framework preferences, whose material icon frame reserves 60 dp even for a 24 dp icon.
@@ -489,59 +495,17 @@ fun ResourcePatchContext.installStockPreferenceIconLayout(
     paddingStartDp: Int,
     titleInsetDp: Int,
 ) {
-    val rowPath = "res/layout/preference_material.xml"
-    val framePath = "res/layout/image_frame.xml"
-    if (!get(rowPath).exists() || !get(framePath).exists()) {
-        printWarn("Stock icon spacing: material preference layout not found; keeping the current spacing.")
-        return
-    }
+    val installed = installPreferenceIconLayout(
+        layoutName = STOCK_PREFERENCE_LAYOUT_NAME,
+        paddingStartDp = paddingStartDp,
+        titleInsetDp = titleInsetDp,
+        iconSizeDp = STOCK_PREFERENCE_ICON_SIZE_DP,
+    )
+    if (installed) addStockPreferenceIconSizeDimen()
+}
 
-    document(rowPath).use { row ->
-        val include = row.getElementsByTagName("include").asSequence()
-            .filterIsInstance<Element>()
-            .firstOrNull { it.getAttribute("layout") == "@layout/image_frame" }
-        if (include == null) {
-            printWarn("Stock icon spacing: material icon frame not found; keeping the current spacing.")
-            return
-        }
-
-        document(framePath).use { frameDocument ->
-            val image = frameDocument.getElementsByTagName("androidx.preference.internal.PreferenceImageView")
-                .item(0) as? Element
-            if (image == null) {
-                printWarn("Stock icon spacing: preference image not found; keeping the current spacing.")
-                return
-            }
-
-            get(rowPath).copyTo(get(STOCK_PREFERENCE_LAYOUT), overwrite = true)
-        }
-    }
-
-    document(STOCK_PREFERENCE_LAYOUT).use { row ->
-        val root = row.documentElement
-        root.setAttribute("android:paddingLeft", "${paddingStartDp}dp")
-        root.setAttribute("android:paddingStart", "${paddingStartDp}dp")
-        root.setAttribute("android:minHeight", "54dp")
-
-        val include = row.getElementsByTagName("include").item(0)
-        document(framePath).use { frameDocument ->
-            val frame = row.importNode(frameDocument.documentElement, true) as Element
-            frame.setAttribute("android:id", "@android:id/icon_frame")
-            frame.setAttribute("android:layout_width", "${titleInsetDp - paddingStartDp}dp")
-            frame.setAttribute("android:minWidth", "${titleInsetDp - paddingStartDp}dp")
-            frame.setAttribute("android:paddingRight", "0dp")
-            frame.setAttribute("android:paddingEnd", "0dp")
-
-            val oldImage = frame.getElementsByTagName("androidx.preference.internal.PreferenceImageView").item(0)
-            val image = row.createElement("ImageView")
-            image.setAttribute("android:id", "@android:id/icon")
-            image.setAttribute("android:layout_width", "${STOCK_PREFERENCE_ICON_SIZE_DP}dp")
-            image.setAttribute("android:layout_height", "${STOCK_PREFERENCE_ICON_SIZE_DP}dp")
-            frame.replaceChild(image, oldImage)
-            include.parentNode.replaceChild(frame, include)
-        }
-    }
-
+/** Defines the stock icon size; its presence switches the RVX settings icon drawable to that size. */
+fun ResourcePatchContext.addStockPreferenceIconSizeDimen() {
     document("res/values/dimens.xml").use { document ->
         document.documentElement.appendChild(document.createElement("dimen").apply {
             setAttribute("name", "revanced_stock_preference_icon_size")
@@ -550,15 +514,103 @@ fun ResourcePatchContext.installStockPreferenceIconLayout(
     }
 }
 
-/** Apply only to icon-bearing RVX rows; preserve categories and purpose-built preference layouts. */
-fun ResourcePatchContext.setStockPreferenceIconLayout(preference: Element) {
-    if (!get(STOCK_PREFERENCE_LAYOUT).exists() ||
+/**
+ * Copies the app's AndroidX material row to `res/layout/[layoutName].xml`: the icon box starts [paddingStartDp]
+ * from the row start and the label [titleInsetDp] from it. The icon view is fixed to [iconSizeDp], unless
+ * [keepAppIconView] keeps the app's own, which draws any icon up to the app's 48 dp limit at its own size.
+ * Returns false, after a warning, when the app has no such row, so callers keep the current spacing.
+ */
+fun ResourcePatchContext.installPreferenceIconLayout(
+    layoutName: String,
+    paddingStartDp: Int,
+    titleInsetDp: Int,
+    iconSizeDp: Int,
+    keepAppIconView: Boolean = false,
+): Boolean {
+    if (!get(PREFERENCE_ROW_PATH).exists() || !get(PREFERENCE_ICON_FRAME_PATH).exists()) {
+        printWarn("Icon spacing: material preference layout not found; keeping the current spacing.")
+        return false
+    }
+
+    document(PREFERENCE_ROW_PATH).use { row ->
+        val include = row.getElementsByTagName("include").asSequence()
+            .filterIsInstance<Element>()
+            .firstOrNull { it.getAttribute("layout") == PREFERENCE_ICON_FRAME_INCLUDE }
+        if (include == null) {
+            printWarn("Icon spacing: material icon frame not found; keeping the current spacing.")
+            return false
+        }
+
+        document(PREFERENCE_ICON_FRAME_PATH).use { frameDocument ->
+            if (frameDocument.getElementsByTagName(PREFERENCE_IMAGE_TAG).item(0) == null) {
+                printWarn("Icon spacing: preference image not found; keeping the current spacing.")
+                return false
+            }
+
+            get(PREFERENCE_ROW_PATH).copyTo(get(preferenceLayoutPath(layoutName)), overwrite = true)
+        }
+    }
+
+    document(preferenceLayoutPath(layoutName)).use { row ->
+        document(PREFERENCE_ICON_FRAME_PATH).use { frameDocument ->
+            buildPreferenceIconRow(row, frameDocument, paddingStartDp, titleInsetDp, iconSizeDp, keepAppIconView)
+        }
+    }
+
+    return true
+}
+
+/**
+ * Turns [row], a copy of the app's material row, into an icon row. The row padding places the icon box,
+ * and the icon frame, which replaces the row's include, is exactly wide enough to start the label at
+ * [titleInsetDp]. Start and end padding stay relative, so right-to-left layouts mirror the row.
+ */
+internal fun buildPreferenceIconRow(
+    row: org.w3c.dom.Document,
+    frameTemplate: org.w3c.dom.Document,
+    paddingStartDp: Int,
+    titleInsetDp: Int,
+    iconSizeDp: Int,
+    keepAppIconView: Boolean = false,
+) {
+    val frameWidthDp = titleInsetDp - paddingStartDp
+    require(frameWidthDp >= iconSizeDp) {
+        "The ${iconSizeDp}dp icon does not fit in the ${frameWidthDp}dp frame before the label"
+    }
+
+    val root = row.documentElement
+    root.setAttribute("android:paddingLeft", "${paddingStartDp}dp")
+    root.setAttribute("android:paddingStart", "${paddingStartDp}dp")
+    root.setAttribute("android:minHeight", "54dp")
+
+    val include = row.getElementsByTagName("include").item(0)
+    val frame = row.importNode(frameTemplate.documentElement, true) as Element
+    frame.setAttribute("android:id", "@android:id/icon_frame")
+    frame.setAttribute("android:layout_width", "${frameWidthDp}dp")
+    frame.setAttribute("android:minWidth", "${frameWidthDp}dp")
+    frame.setAttribute("android:paddingRight", "0dp")
+    frame.setAttribute("android:paddingEnd", "0dp")
+
+    if (!keepAppIconView) {
+        val oldImage = frame.getElementsByTagName(PREFERENCE_IMAGE_TAG).item(0)
+        val image = row.createElement("ImageView")
+        image.setAttribute("android:id", "@android:id/icon")
+        image.setAttribute("android:layout_width", "${iconSizeDp}dp")
+        image.setAttribute("android:layout_height", "${iconSizeDp}dp")
+        frame.replaceChild(image, oldImage)
+    }
+    include.parentNode.replaceChild(frame, include)
+}
+
+/** Apply only to icon-bearing rows; preserve categories and purpose-built preference layouts. */
+fun ResourcePatchContext.setPreferenceIconLayout(preference: Element, layoutName: String) {
+    if (!get(preferenceLayoutPath(layoutName)).exists() ||
         preference.tagName.endsWith("PreferenceCategory") ||
         !preference.hasAttribute("android:icon") ||
         preference.hasAttribute("android:layout")
     ) return
 
-    preference.setAttribute("android:layout", "@layout/revanced_preference_stock_icon")
+    preference.setAttribute("android:layout", "@layout/$layoutName")
 }
 
 /** Centers a larger, heavier glyph inside the native 24 dp slot, without Music's legacy left nudge. */

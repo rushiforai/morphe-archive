@@ -7860,6 +7860,26 @@ public final class L10nTranslations {
                 "C\u01b0\u1eddng \u0111\u1ed9 \u0111\u01a1n s\u1eafc");
         table.put("Grayscale monochrome reading mode",
                 "Ch\u1ebf \u0111\u1ed9 \u0111\u1ecdc \u0111\u01a1n s\u1eafc (\u0110en tr\u1eafng / E-ink)");
+        table.put("Anti-doomscroll session budget & break reminder",
+                "Gi\u1edbi h\u1ea1n phi\u00ean \u0111\u1ecdc & nh\u1eafc ngh\u1ec9 ch\u1ed1ng l\u01b0\u1edbt v\u00f4 th\u1ee9c");
+        table.put("Tracks continuous session reading time locally and prompts a mindful eye break when your budget is reached.",
+                "Theo d\u00f5i th\u1eddi l\u01b0\u1ee3ng l\u01b0\u1edbt li\u00ean t\u1ee5c tr\u00ean m\u00e1y v\u00e0 nh\u1eafc ngh\u1ec9 m\u1eaft nh\u1eb9 nh\u00e0ng khi ch\u1ea1m ng\u01b0\u1ee1ng phi\u00ean.");
+        table.put("Offline private post bookmark vault (JSON)",
+                "Kho l\u01b0u b\u00e0i vi\u1ebft ri\u00eang t\u01b0 ngo\u1ea1i tuy\u1ebfn (JSON)");
+        table.put("Saves up to 150 private post bookmarks strictly on-device in UTF-8 JSON with zero cloud sync.",
+                "L\u01b0u t\u1ed1i \u0111a 150 d\u1ea5u trang b\u00e0i vi\u1ebft ri\u00eang t\u01b0 d\u1ea1ng JSON ho\u00e0n to\u00e0n tr\u00ean m\u00e1y, kh\u00f4ng \u0111\u1ed3ng b\u1ed9 m\u1ea1ng.");
+        table.put("High-contrast post timestamps & replies (WCAG AA)",
+                "T\u0103ng t\u01b0\u01a1ng ph\u1ea3n gi\u1edd \u0111\u0103ng & s\u1ed1 tr\u1ea3 l\u1eddi (WCAG AA)");
+        table.put("Boosts post timestamp and reply metadata contrast to WCAG AA/AAA and restores original styling when OFF.",
+                "T\u0103ng \u0111\u1ed9 t\u01b0\u01a1ng ph\u1ea3n d\u1ea5u th\u1eddi gian v\u00e0 b\u00ecnh lu\u1eadn \u0111\u1ea1t chu\u1ea9n WCAG AA/AAA, t\u1ef1 tr\u1ea3 v\u1ec1 g\u1ed1c khi t\u1eaft.");
+        table.put("Metered cellular auto-mute & video preload guard",
+                "T\u1ef1 t\u1eaft ti\u1ebfng & ch\u1eb7n t\u1ea3i tr\u01b0\u1edbc video tr\u00ean 4G/5G");
+        table.put("Automatically mutes initial feed videos and skips prefetching on metered 4G/5G cellular connections.",
+                "T\u1ef1 t\u1eaft \u00e2m l\u01b0\u1ee3ng ban \u0111\u1ea7u v\u00e0 b\u1ecf t\u1ea3i tr\u01b0\u1edbc video khi \u0111ang d\u00f9ng m\u1ea1ng di \u0111\u1ed9ng gi\u1edbi h\u1ea1n dung l\u01b0\u1ee3ng.");
+        table.put("Pre-upload photo EXIF & GPS metadata stripper",
+                "X\u00f3a s\u1ea1ch EXIF & t\u1ecda \u0111\u1ed9 GPS tr\u01b0\u1edbc khi \u0111\u0103ng \u1ea3nh");
+        table.put("Strips EXIF camera tags, GPS coordinates, and motion-photo trailers from outgoing JPEG uploads.",
+                "T\u1ef1 \u0111\u1ed9ng g\u1ee1 b\u1ecf th\u00f4ng tin m\u00e1y \u1ea3nh EXIF, t\u1ecda \u0111\u1ed9 GPS v\u00e0 ph\u1ea7n \u0111u\u00f4i Motion Photo kh\u1ecfi \u1ea3nh JPEG t\u1ea3i l\u00ean.");
         table.put("HTTP / HTTPS (Tigon + JVM)",
                 "HTTP / HTTPS (Tigon + JVM)");
         table.put("Helps if WhatsApp, an editor like CapCut or InShot, or a gallery plays your saved video without sound. May lower quality.",

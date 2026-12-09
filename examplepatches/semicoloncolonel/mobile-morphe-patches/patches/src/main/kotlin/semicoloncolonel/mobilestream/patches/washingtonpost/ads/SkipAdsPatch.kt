@@ -22,12 +22,29 @@ import semicoloncolonel.mobilestream.patches.washingtonpost.shared.Constants
 // hands the view to AdSlotCollapser, which hides the slot and gives it no
 // height once it is on screen, so lists leave no gap.
 //
+// The section fronts (Top Stories, For You, Latest, and the section tabs) are
+// a RecyclerView grid that keeps a row for each ad, sized for the ad, with an
+// item decoration below it. FlagshipApplication.shouldSuppressAds() is the
+// app's own switch for running without ads: when it is on, the grid leaves ad
+// items out of the list, so no row, spacing, or grey band is drawn. Every
+// caller of it gates ads only (feed ad rows, ad refreshes, and the ad tags for
+// videos and audio), so it is forced on.
+//
 // Articles are drawn in Jetpack Compose, where each ad slot is the AdView
 // composable (an "Advertisement" label over a BannerAdView). It is found by
 // its Compose trace name and returns before drawing anything, so the slot
 // takes no space.
 private const val BANNER_AD_VIEW = "Lcom/wapo/adsinf/BannerAdView;"
 private const val COLLAPSER = "Lsemicoloncolonel/mobilestream/extension/washingtonpost/AdSlotCollapser;"
+
+private const val FLAGSHIP_APPLICATION = "Lcom/wapo/flagship/FlagshipApplication;"
+
+internal object ShouldSuppressAdsFingerprint : Fingerprint(
+    definingClass = FLAGSHIP_APPLICATION,
+    name = "shouldSuppressAds",
+    returnType = "Z",
+    parameters = listOf(),
+)
 
 internal object BannerAdLoadFingerprint : Fingerprint(
     returnType = "V",
@@ -66,6 +83,15 @@ val skipAdsPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // Run the section fronts without ad rows.
+        ShouldSuppressAdsFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """.trimIndent(),
+        )
+
         BannerAdLoadFingerprint.method.addInstructions(0, "return-void")
 
         // .locals 0, so only p0/p1 exist; p1 (the config) is not needed after.

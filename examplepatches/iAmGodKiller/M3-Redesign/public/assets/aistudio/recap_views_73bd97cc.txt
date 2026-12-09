@@ -1,0 +1,66 @@
+TASK 10506:com.mixplorer id=11098 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.mixplorer/.activities.BrowseActivity 62afa65 pid=(not running) userId=0 uid=10506 displayId=0(type=INTERNAL)
+
+TASK null id=11105 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.google.android.apps.labs.whisk/.MainActivity c98e62d pid=(not running) userId=0 uid=10375 displayId=0(type=INTERNAL)
+
+TASK 10442:in.amazon.mShop.android.shopping id=11121 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY in.amazon.mShop.android.shopping/com.amazon.mShop.navigation.MainActivity b3ea4e0 pid=(not running) userId=0 uid=10442 displayId=0(type=INTERNAL)
+
+TASK null id=11122 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.google.android.apps.youtube.music/.activities.MusicActivity ca00460 pid=(not running) userId=0 uid=10561 displayId=0(type=INTERNAL)
+
+TASK 10111:samsung.android.task.dialtacts id=11136 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.samsung.android.dialer/.DialtactsActivity 7709ffd pid=(not running) userId=0 uid=10111 displayId=0(type=INTERNAL)
+
+TASK 10466:in.org.npci.upiapp.UpiApp id=11138 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY in.org.npci.upiapp/.HomeActivity b848ad5 pid=(not running) userId=0 uid=10466 displayId=0(type=INTERNAL)
+
+TASK 10214:com.sec.android.daemonapp id=11140 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.sec.android.daemonapp/.app.MainActivity 3d04794 pid=(not running) userId=0 uid=10214 displayId=0(type=INTERNAL)
+
+TASK 10352:com.jio.myjio id=11148 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.jio.myjio/.dashboard.activities.SplashActivity 3d7bc5e pid=(not running) userId=0 uid=10352 displayId=0(type=INTERNAL)
+
+TASK 10407:com.google.earth id=11139 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.google.earth/com.google.android.apps.earth.flutter.EarthFlutterActivity b98c989 pid=(not running) userId=0 uid=10407 displayId=0(type=INTERNAL)
+
+TASK 10107:android.task.camera id=11142 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.sec.android.app.camera/.Camera 47f5a79 pid=(not running) userId=0 uid=10107 displayId=0(type=INTERNAL)
+
+TASK 10107:android.task.camera_qr_scanner id=11160 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.sec.android.app.camera/.QrScanner 1ec6790 pid=(not running) userId=0 uid=10107 displayId=0(type=INTERNAL)
+
+TASK 10572:com.music.bitchord id=11123 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.music.bitchord/.LauncherDefault 90d0027 pid=(not running) userId=0 uid=10572 displayId=0(type=INTERNAL)
+
+TASK null id=11163 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.google.android.googlequicksearchbox/com.google.android.apps.search.assistant.surfaces.voice.robin.main.MainActivity eb4eeea pid=(not running) userId=0 uid=10247 displayId=0(type=INTERNAL)
+
+TASK 10412:com.anthropic.claude id=11164 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.anthropic.claude/.mainactivity.MainActivity 33e581a pid=(not running) userId=0 uid=10412 displayId=0(type=INTERNAL)
+
+TASK 10546:com.reddit.frontpage id=11108 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.reddit.frontpage/com.reddit.launch.main.MainActivity 1d12e91 pid=(not running) userId=0 uid=10546 displayId=0(type=INTERNAL)
+
+TASK 10325:com.github.android id=11106 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.github.android/.main.MainActivity c1bd4cb pid=(not running) userId=0 uid=10325 displayId=0(type=INTERNAL)
+
+TASK 10459:app.morphe.manager id=11097 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY app.morphe.manager/.MainActivity_Dark_2 abfd3c1 pid=(not running) userId=0 uid=10459 displayId=0(type=INTERNAL)
+
+TASK 10119:com.sec.android.gallery3d id=11167 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.sec.android.gallery3d/com.samsung.android.gallery.app.activity.GalleryActivity 6bbeed9 pid=(not running) userId=0 uid=10119 displayId=0(type=INTERNAL)
+
+TASK 10570:com.instagram.android id=11117 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.instagram.android/com.instagram.mainactivity.InstagramMainActivity 1ed780b pid=26537 userId=0 uid=10570 displayId=0(type=INTERNAL)
+    Failure while dumping the activity: java.io.IOException: Timeout
+
+TASK 10333:com.whatsapp id=11144 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.whatsapp/.Conversation f5672c2 pid=19040 userId=0 uid=10333 displayId=0(type=INTERNAL)
+
+*** SERVICE 'activity' DUMP TIMEOUT (10000ms) EXPIRED ***
+
+
+*** SERVICE 'activity' DUMP TIMEOUT (10000ms) EXPIRED ***
+

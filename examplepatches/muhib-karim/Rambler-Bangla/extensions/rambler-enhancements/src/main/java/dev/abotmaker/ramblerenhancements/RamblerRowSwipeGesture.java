@@ -20,8 +20,11 @@ package dev.abotmaker.ramblerenhancements;
 public final class RamblerRowSwipeGesture {
     public static final float TRIGGER_MIN_DP = 38f;
     public static final float TRIGGER_KEY_WIDTHS = 1.15f;
+    public static final float SPACEBAR_TRIGGER_MIN_DP = 28f;
     public static final float HOLD_HORIZONTAL_RATIO = 1.8f;
     public static final float TRIGGER_HORIZONTAL_RATIO = 2.0f;
+    public static final float SPACEBAR_HOLD_HORIZONTAL_RATIO = 1.6f;
+    public static final float SPACEBAR_TRIGGER_HORIZONTAL_RATIO = 1.75f;
     public static final float MAX_VERTICAL_DRIFT_DP = 32f;
     public static final float MAX_VERTICAL_KEY_HEIGHTS = 0.9f;
     public static final long DEFAULT_LONG_PRESS_TIMEOUT_MS = 300L;
@@ -53,6 +56,7 @@ public final class RamblerRowSwipeGesture {
     private long downTimeMs;
     private float keyWidthPx;
     private float keyHeightPx;
+    private boolean spacebarMode;
     private boolean hasLeftTouchSlop;
 
     public void begin(int id, float x, float y, long downTime, float keyWidth, float keyHeight) {
@@ -65,7 +69,30 @@ public final class RamblerRowSwipeGesture {
             downTimeMs = downTime;
             keyWidthPx = Math.max(0f, keyWidth);
             keyHeightPx = Math.max(0f, keyHeight);
+            spacebarMode = false;
         }
+    }
+
+    /**
+     * Starts tracking a Ridmik-style horizontal Spacebar swipe using a fixed responsive trigger
+     * distance ({@value #SPACEBAR_TRIGGER_MIN_DP}dp) rather than scaling by the full Spacebar width.
+     */
+    public void beginSpacebar(int id, float x, float y, long downTime, float keyHeight) {
+        reset();
+        if (id >= 0) {
+            state = STATE_TRACKING;
+            pointerId = id;
+            startX = x;
+            startY = y;
+            downTimeMs = downTime;
+            keyWidthPx = 0f;
+            keyHeightPx = Math.max(0f, keyHeight);
+            spacebarMode = true;
+        }
+    }
+
+    public boolean isSpacebarMode() {
+        return spacebarMode;
     }
 
     public MoveOutcome onMove(
@@ -121,6 +148,11 @@ public final class RamblerRowSwipeGesture {
             hasLeftTouchSlop = true;
         }
 
+        float holdRatio = spacebarMode ? SPACEBAR_HOLD_HORIZONTAL_RATIO : HOLD_HORIZONTAL_RATIO;
+        float triggerRatio = spacebarMode
+                ? SPACEBAR_TRIGGER_HORIZONTAL_RATIO
+                : TRIGGER_HORIZONTAL_RATIO;
+
         // 2. Vertical drift guard: immediately hand diagonal / cross-row strokes back to Gboard.
         float maxVerticalDrift = Math.max(
                 MAX_VERTICAL_DRIFT_DP * safeDensity,
@@ -129,22 +161,22 @@ public final class RamblerRowSwipeGesture {
             disqualify();
             return MoveOutcome.PASS_THROUGH;
         }
-        if (absDy > safeSlop && absDx < absDy * HOLD_HORIZONTAL_RATIO) {
+        if (absDy > safeSlop && absDx < absDy * holdRatio) {
             disqualify();
             return MoveOutcome.PASS_THROUGH;
         }
 
-        // 3. Activation check: intentional horizontal flick across ~1.15+ keys.
-        float triggerDistance = Math.max(
-                TRIGGER_MIN_DP * safeDensity,
-                keyWidthPx * TRIGGER_KEY_WIDTHS);
-        if (absDx >= triggerDistance && absDx >= absDy * TRIGGER_HORIZONTAL_RATIO) {
+        // 3. Activation check: intentional horizontal flick across ~1.15+ keys (or 28dp on Spacebar).
+        float triggerDistance = spacebarMode
+                ? (SPACEBAR_TRIGGER_MIN_DP * safeDensity)
+                : Math.max(TRIGGER_MIN_DP * safeDensity, keyWidthPx * TRIGGER_KEY_WIDTHS);
+        if (absDx >= triggerDistance && absDx >= absDy * triggerRatio) {
             state = STATE_CONSUMED;
             return dx < 0f ? MoveOutcome.TRIGGER_LEFT : MoveOutcome.TRIGGER_RIGHT;
         }
 
-        // 4. Clean horizontal move past touchSlop: hold so Glide Typing doesn't flash a trail.
-        if (absDx > safeSlop && absDx >= absDy * HOLD_HORIZONTAL_RATIO) {
+        // 4. Clean horizontal move past touchSlop: hold so Glide Typing / cursor glide doesn't start.
+        if (absDx > safeSlop && absDx >= absDy * holdRatio) {
             state = STATE_HOLDING;
             return MoveOutcome.HOLD;
         }
@@ -177,6 +209,7 @@ public final class RamblerRowSwipeGesture {
         downTimeMs = 0L;
         keyWidthPx = 0f;
         keyHeightPx = 0f;
+        spacebarMode = false;
         hasLeftTouchSlop = false;
     }
 }

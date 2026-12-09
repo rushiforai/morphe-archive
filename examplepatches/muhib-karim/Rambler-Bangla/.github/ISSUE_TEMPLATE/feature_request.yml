@@ -1,0 +1,42 @@
+name: Feature Request
+description: Suggest a new keyboard patch, gesture, voice workflow, or usability enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea that would make **Rambler Bangla** even better? Tell us what problem it solves and how you'd like it to behave.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feature area
+      options:
+        - Voice Typing / Floating Orb / Radial Wheel
+        - Bangla & Banglish ML / Dictation Quality
+        - Typing Tools, Autocorrect & Gestures
+        - Clipboard & Sharing
+        - Themes, Layout & Toolbar
+        - Updater, Backup & Privacy
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      placeholder: Describe the friction or missing capability in your daily typing/dictation workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      placeholder: Explain how you would like the feature or setting to work.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples (optional)
+      placeholder: Input → desired output, app names, or reference screenshots/behaviors.

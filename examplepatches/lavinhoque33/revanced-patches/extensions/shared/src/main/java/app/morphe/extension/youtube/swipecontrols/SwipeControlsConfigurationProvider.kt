@@ -151,17 +151,13 @@ class SwipeControlsConfigurationProvider {
      * The action assigned to the top swipe zone.
      */
     val topZoneAction: SwipeZoneAction
-        get() = if (isShortsSurface) shortsAction(Settings.SWIPE_SHORTS_TOP_ZONE) else Settings.SWIPE_TOP_ZONE.get()
+        get() = if (isShortsSurface) shortsTopAction() else Settings.SWIPE_TOP_ZONE.get()
 
     /**
      * The action assigned to the bottom swipe zone.
      */
     val bottomZoneAction: SwipeZoneAction
-        get() = if (isShortsSurface) {
-            shortsAction(Settings.SWIPE_SHORTS_BOTTOM_ZONE)
-        } else {
-            Settings.SWIPE_BOTTOM_ZONE.get()
-        }
+        get() = if (isShortsSurface) shortsBottomAction() else Settings.SWIPE_BOTTOM_ZONE.get()
 
     /**
      * Indicates whether swipe controls for adjusting volume are enabled.
@@ -199,19 +195,8 @@ class SwipeControlsConfigurationProvider {
      */
     internal fun isActionAssignedOnAnySurface(action: SwipeZoneAction) =
         playerEdgeSettings().any { it.get() == action } ||
-            shortsAction(Settings.SWIPE_SHORTS_TOP_ZONE) == action ||
-            shortsAction(Settings.SWIPE_SHORTS_BOTTOM_ZONE) == action
-
-    /**
-     * A Shorts seek goes through the Shorts seekbar. If the patch could not hook it, the gesture
-     * is left to the native player instead of doing nothing.
-     */
-    private fun shortsAction(setting: EnumSetting<SwipeZoneAction>): SwipeZoneAction {
-        val action = setting.get()
-        if (action == SwipeZoneAction.SEEK && !ShortsSeekbar.isHookInstalled()) return SwipeZoneAction.OFF
-
-        return action
-    }
+            shortsTopAction() == action ||
+            shortsBottomAction() == action
 
     /**
      * Fix https://github.com/inotia00/ReVanced_Extended/issues/3052.
@@ -420,8 +405,8 @@ class SwipeControlsConfigurationProvider {
     private val shortsHorizontalZoneSize: Int by lazy {
         validateValue(
             Settings.SWIPE_SHORTS_HORIZONTAL_ZONE,
-            0,
-            50,
+            SHORTS_ZONE_SIZE_MIN,
+            SHORTS_ZONE_SIZE_MAX,
             "revanced_swipe_overlay_rect_size_invalid_toast"
         )
     }
@@ -539,8 +524,47 @@ class SwipeControlsConfigurationProvider {
 
     // endregion
 
-    private companion object {
-        const val SHORTS_HORIZONTAL_DOMINANCE = 1.5f
+    companion object {
+        private const val SHORTS_HORIZONTAL_DOMINANCE = 1.5f
+        private const val SHORTS_ZONE_SIZE_MIN = 0
+        private const val SHORTS_ZONE_SIZE_MAX = 50
+
+        /**
+         * The action assigned to the top swipe zone of a Short, which is what the gesture and the settings
+         * preview of the Shorts zones act on.
+         */
+        @JvmStatic
+        fun shortsTopAction(): SwipeZoneAction = shortsAction(Settings.SWIPE_SHORTS_TOP_ZONE)
+
+        /**
+         * The action assigned to the bottom swipe zone of a Short.
+         */
+        @JvmStatic
+        fun shortsBottomAction(): SwipeZoneAction = shortsAction(Settings.SWIPE_SHORTS_BOTTOM_ZONE)
+
+        /**
+         * A Shorts seek goes through the Shorts seekbar. If the patch could not hook it, the gesture
+         * is left to the native player instead of doing nothing.
+         */
+        private fun shortsAction(setting: EnumSetting<SwipeZoneAction>): SwipeZoneAction {
+            val action = setting.get()
+            if (action == SwipeZoneAction.SEEK && !ShortsSeekbar.isHookInstalled()) return SwipeZoneAction.OFF
+
+            return action
+        }
+
+        /**
+         * The percentage of the height of a Short that each horizontal zone takes. A stored value out of range
+         * counts as the default, which is what the gesture resets it to. It is read at every call, so
+         * the settings preview follows the slider without a restart.
+         */
+        @JvmStatic
+        fun shortsHorizontalZonePercent(): Int {
+            val setting = Settings.SWIPE_SHORTS_HORIZONTAL_ZONE
+            val percent = setting.get()
+
+            return if (percent in SHORTS_ZONE_SIZE_MIN..SHORTS_ZONE_SIZE_MAX) percent else setting.defaultValue
+        }
     }
 }
 

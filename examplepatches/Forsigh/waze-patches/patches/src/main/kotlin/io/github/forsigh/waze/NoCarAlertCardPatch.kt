@@ -34,9 +34,14 @@ val noCarAlertCardPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE_529)
+    dependsOn(featureFlagPatch("no_car_alert_card"))
     category("Android Auto")
 
+    // The row reads its own switch at runtime, so the settings extension has to be in the APK.
+    dependsOn(forsighSettingsPatch)
+
     execute {
+    markPresent("no-duplicate-car-alerts")
         val appManager = mutableClassDefBy("Landroidx/car/app/AppManager;")
         val showAlert: MutableMethod = appManager.methods.firstOrNull {
             it.name == "showAlert" &&
@@ -45,7 +50,33 @@ val noCarAlertCardPatch = bytecodePatch(
             "noCarAlertCardPatch: androidx/car/app/AppManager;->showAlert(Alert) is missing - " +
                 "refusing to leave the duplicate in place without saying so"
         )
-        showAlert.addInstructions(0, "return-void")
-        println("noCarAlertCardPatch: car alert card suppressed; only the alert Waze draws on its map remains")
+        // Off means the stock path runs untouched; on returns before Waze ever asks the host for a
+        // card. The switch is read on every call, so it flips without a restart.
+        //
+        // The radar wrap rides in this same block on purpose: two patches inserting at index 0 of one
+        // method leave the first block's label pointing into the middle of the second block, and the
+        // car class then fails verification. One insertion, one label.
+        if (showAlert.implementation == null || showAlert.implementation!!.registerCount < 2) {
+            throw PatchException(
+                "noCarAlertCardPatch: showAlert has no room for a local register - refusing to gate it"
+            )
+        }
+        showAlert.addInstructions(
+            0,
+            """
+                invoke-static {}, Lio/github/forsigh/waze/extension/audioapps/settings/ForsighSettings;->noCarAlertCardEnabled()Z
+                move-result v0
+                if-eqz v0, :keep
+                return-void
+                :keep
+                invoke-static {p1}, Lio/github/forsigh/waze/extension/audioapps/radars/CarCard;->alertShown(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object p1
+                check-cast p1, Landroidx/car/app/model/Alert;
+            """.trimIndent(),
+        )
+                println(
+            "noCarAlertCardPatch: car alert card gated on the Forsigh Waze Settings switch " +
+                "(default off, applies without a restart)"
+        )
     }
 }

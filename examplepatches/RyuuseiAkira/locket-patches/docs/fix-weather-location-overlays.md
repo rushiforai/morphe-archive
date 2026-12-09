@@ -1,16 +1,26 @@
-# Fix Weather & Location overlays
+# Fix & spoof Weather & Location overlays
 
-**Patch name:** `Fix Weather & Location overlays` · **Default:** `ON` · **In-App Settings:** `Live` (under **CAPTIONS**)
+**Patch name:** `Fix & spoof Weather & Location overlays` · **Default:** `ON` · **In-App Settings:** `Live` (under **CAPTIONS**)
 
-Restores live Weather temperature/condition badges and Location search overlays that break on re-signed APKs when Firebase App Check / Play Integrity rejects `getMomentOverlayData`.
+Restores live Weather temperature/condition badges and Location search overlays that break on re-signed APKs when Firebase App Check / Play Integrity rejects `getMomentOverlayData`, and includes live Weather & Location overlay spoofing (custom temperature, condition icons, day/night state, and custom city names).
 
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
 - **Confirmed versions:** `1.247.3`, `1.247.1`
 - **Runtime:**
-  - Dalvik: `ReactNativeFirebaseFunctionsModule.httpsCallable` & `httpsCallableFromUrl` -> `LocketOverlayFallback.tryHandleCallable`
-  - Hermes HBC v96 (`assets/index.android.bundle`): `androidLocationCaptionRecaptchaEnabled` (`GuardWithRNFBConfig` on `android_location_caption_recaptcha_enabled`)
+  - Dalvik: `ReactNativeFirebaseFunctionsModule.httpsCallable` & `httpsCallableFromUrl` -> `LocketOverlayFallback.tryHandleCallable`, plus `ReverseGeocodeResponse.<init>(Address)` -> `LocketOverlayFallback.onReverseGeocodeResponseCreated`
+  - Hermes HBC v96 (`assets/index.android.bundle`): `androidLocationCaptionRecaptchaEnabled` (`GuardWithRNFBConfig` on `android_location_caption_recaptcha_enabled`) & `InjectCaptionsPickerShortcuts`
+
+## Options
+
+| Option | Key | Default | Description |
+|---|---|---|---|
+| **Default spoof Weather enabled** | `spoofWeatherEnabled` | `true` | Initial state of Weather overlay spoofing when the spoofer toggle is ON |
+| **Default spoofed temperature (°C)** | `spoofWeatherTempC` | `22` | Initial Celsius temperature (`-30..50`) shown on spoofed Weather stickers |
+| **Default spoofed weather condition** | `spoofWeatherCondition` | `clear` | Initial weather condition icon (`clear`, `partly_cloudy`, `cloudy`, `rain`, `heavy_rain`, `thunderstorm`, `snow`, `fog`) |
+| **Default daytime weather icon** | `spoofWeatherDaylight` | `true` | ON shows daytime sun icons; OFF shows nighttime moon icons |
+| **Default spoof Location enabled** | `spoofLocationEnabled` | `false` | Initial state of custom Location search spoofing when the spoofer toggle is ON |
 
 ## How it works
 

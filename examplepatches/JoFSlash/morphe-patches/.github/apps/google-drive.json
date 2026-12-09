@@ -1,0 +1,74 @@
+{
+  "name": "Google Drive",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/googledrive",
+  "extension": "extensions/googledrive",
+  "docs": "docs/google-drive/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "App",
+      "Layout",
+      "Ads and promos",
+      "Privacy"
+    ],
+    "intro": {
+      "App": "Signing in, the tab Drive opens on and how it looks.",
+      "Layout": "Buttons and tabs you don't use.",
+      "Ads and promos": "Google One banners, pop-ups and Gemini.",
+      "Privacy": "A lock for the app and fewer permissions."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.google.android.apps.docs",
+  "package": "com.google.android.apps.docs",
+  "summary": "A second Drive next to the official one, signed in through MicroG-RE, that opens on your files, with an app lock, a pure black theme and fewer promos.",
+  "owners": [
+    "Google"
+  ],
+  "apk": {
+    "release": "google-drive",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "google-drive.apks"
+  },
+  "android": {
+    "note": "Google Drive needs Android 12L (minSdk 32). The bundle has arm64 libraries only, which the emulator's Google APIs images translate. The release tries the oldest supported version, the newest stable one and the next one; a pull request the oldest and the newest stable.",
+    "pull_request": [
+      {
+        "api": "32",
+        "android": "12L",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "32",
+        "android": "12L",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      },
+      {
+        "api": "37.0",
+        "android": "17",
+        "channel": "canary"
+      }
+    ]
+  },
+  "checks": {
+    "clone": {
+      "patch": "GmsCore support",
+      "package": "app.morphe.android.apps.docs"
+    }
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py google-drive \"$APK\" --cli \"$CLI\" --install --clone --adb adb"
+  ]
+}

@@ -1,30 +1,66 @@
 # Changelog
 
-## 1.1.1
+## 1.2.0 (2026-12-08)
 
-For Twitch 32.3.0 and 32.2.0, with every feature working on both. Twitch 32.1.0 is no longer in the declared versions (ViolaTV supports the latest Twitch and the one before it).
+### New Features
 
-## 1.1.0
+- **Translate chat:** Translate live chat messages on long-press or automatically, using Google Translate by default (no account needed), or on-device translation, DeepL, or MyMemory. Pick from five display formats with a preview in settings, and long-press a replaced message to switch back to the original.
+- **Search and history:** Search recent chat messages with the same look as live chat, or load messages sent just before you joined.
+- **Follow the conversation:** Pin the streamer's messages in a bar, gather reactions into a top strip in fast chats, and keep personal notes on chatters.
+- **Chat reading:** Highlight mentions, show full replies or hide reply headers, hide watch streak pop-ups and celebrations, resize emotes, badges, and GIFs, and keep the keyboard open after sending.
+- **Hide Follow button:** Hide the Follow button above chat.
 
-For Twitch 32.2.0, and now 32.1.0 too (without "Don't wait long at the start screen" and "Start videos at a set quality").
+### Bug Fixes
 
-- Ways to start: three rows at the top of the settings turn several features on in one tap: Quiet watching, Save data and battery, and Enjoy chat. Undo puts back only what the tap changed.
-- Look: a calmer dark theme with Inter type, also on Twitch's newer screens and buttons. Chat names made readable. Tint the screen around a stream with its colors, and put player tools by the chat's message box.
-- Ads: watch ads on channels you support, and hide the ad notice under the video while ads are avoided.
-- Third-party emotes: 7TV's animated emotes move, and zero-width emotes sit on the emote before them.
-- Danmaku: a strip at the top or bottom of the picture can be kept clear, for scores or subtitles.
-- Player: the sleep timer can stop at the end of the video and fades out over the last minute. Mute in the player's settings now presses Twitch's own mute button.
-- Home and layout: sort the live channels you follow, hide channels and categories from recommendations, tidy up Continue Watching, open channels from the app icon, notifications when channels you pick are worth watching and a morning card of last night's streams, hide bits above the chat and paid promotion banners, and stop Twitch's own vibrations.
-- Privacy: Comscore, Nielsen measurement pings, Sprig surveys and sharing what you watch with Google are stopped, experiments are fetched only at start, and the freeze watchdog no longer wakes the app every 5 seconds.
-- ViolaTV itself: feature health and a notification check at the top of the settings, a quiet line when a newer ViolaTV is out, Twitch's screen code no longer swapped over the air, and the settings work with large fonts and TalkBack.
-- Fixes: the hide switches for Turbo, Bits and gift leaderboards now also hide the profile menu's Turbo and Bits offers, the gift leaderboards above the chat and the Turbo offer after signing up, and restore them when turned off. The sleep timer keeps its time when the phone's clock changes. Side drags in landscape stay within the player area. Third-party emote images are fetched only over HTTPS from the hosts listed in the README.
+- **App name and icon:** Keep the ViolaTV icon throughout startup.
+- **Hide Twitch promotions:** Also hide the Try Ad-Free button on the new profile screen.
+- **Separate app:** Fix hide switches when installed alongside the official Twitch app.
 
-## 1.0.0
+### Updated App Support
 
-The first public release, for Twitch 32.2.0.
+- **Twitch:** Supports `32.3.0` and `32.2.0`, with every feature working on both.
 
-- Ads: stops the app's video and display ads, and replaces ads stitched into a stream with an ad-free copy of the stream (when there is none, the ad is muted and covered).
-- Danmaku: live chat and a video's chat replay fly across the player. A button in the player turns them on and off.
-- Chat, third-party emote, player, channel points and Drops, home and layout, and privacy features.
-- Reporting a problem: from the settings, a GitHub report comes with the versions, settings and log. Record a detailed log keeps 30 minutes of detail to attach.
-- Separate app, to install next to the official Twitch app, and App name and icon (both off by default).
+## 1.1.1 (2026-12-06)
+
+### Updated App Support
+
+- **Twitch:** Add support for `32.3.0` alongside `32.2.0`, with every feature working on both. `32.1.0` is no longer in the declared versions (ViolaTV supports the latest Twitch and the one before it).
+
+## 1.1.0 (2026-12-06)
+
+### New Features
+
+- **Ways to start:** Three rows at the top of settings turn several features on in one tap (Quiet watching, Save data and battery, and Enjoy chat), with Undo putting back only what the tap changed.
+- **Look:** Calmer dark theme with Inter type across newer screens and buttons, readable chat names, stream color tinting around the screen, and player tools placed by the chat box.
+- **Ads:** Watch ads on channels you support, and hide the ad notice under the video while ads are avoided.
+- **Third-party emotes:** Animated 7TV emotes move, and zero-width emotes layer onto the emote before them.
+- **Danmaku:** Keep a strip at the top or bottom of the picture clear for scores or subtitles.
+- **Player:** Sleep timer can stop at the end of a video and fades out over the last minute. Mute in player settings presses Twitch's own mute button.
+- **Home and layout:** Sort followed live channels, hide channels and categories from recommendations, tidy up Continue Watching, open channels from the app icon, get notifications when picked channels are worth watching plus a morning card of last night's streams, hide bits above chat and paid promotion banners, and stop Twitch's own vibrations.
+- **Privacy:** Stop Comscore, Nielsen measurement pings, Sprig surveys, and sharing watch activity with Google; fetch experiments only at start; stop the freeze watchdog from waking the app every 5 seconds.
+- **ViolaTV itself:** Feature health and notification check at the top of settings, a quiet update notice, stop over-the-air screen swaps, and full support for large fonts and TalkBack.
+
+### Bug Fixes
+
+- **Hide switches:** Also hide profile Turbo and Bits offers, gift leaderboards above chat, and post-signup Turbo offers, and restore them when turned off.
+- **Sleep timer:** Keep accurate time if the phone's clock changes.
+- **Landscape gestures:** Keep side drags inside the player area.
+- **Third-party emotes:** Fetch emote images only over HTTPS from the hosts listed in the README.
+
+### Updated App Support
+
+- **Twitch:** Supports `32.2.0` and `32.1.0` (without "Don't wait long at the start screen" and "Start videos at a set quality" on `32.1.0`).
+
+## 1.0.0 (2026-11-28)
+
+### New Features
+
+- **Ads:** Stop in-app video and display ads, and replace ads stitched into a stream with an ad-free copy (or mute and cover the ad when none is available).
+- **Danmaku:** Fly live chat and video chat replay across the player, with a toggle button in the player.
+- **Chat, emotes, player, rewards, layout, and privacy:** Initial release of ViolaTV's core feature set.
+- **Problem reporting:** Open a pre-filled GitHub report from settings with versions, settings, and log, plus an optional 30-minute detailed log.
+- **Separate app and App name and icon:** Optional patches to install alongside the official Twitch app with ViolaTV's name and icon.
+
+### Updated App Support
+
+- **Twitch:** First public release, for `32.2.0`.

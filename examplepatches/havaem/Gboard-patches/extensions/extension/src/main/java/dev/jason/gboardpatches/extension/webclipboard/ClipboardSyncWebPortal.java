@@ -21,7 +21,6 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -31,11 +30,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicLong;
-
-import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpLoginRateLimiter;
 
 public final class ClipboardSyncWebPortal {
     public static final int DEFAULT_PORT = 8080;
@@ -50,11 +46,6 @@ public final class ClipboardSyncWebPortal {
     /** Requests read at once; more connections are closed so they cannot use up memory. */
     private static final int MAX_CONCURRENT_REQUESTS = 16;
     private static final int MAX_HEADER_LINES = 100;
-    /** 10 wrong codes per 5 minutes in total: guessing all 10,000 codes takes days. */
-    private static final int MAX_PEER_PAIRING_FAILURES = 5;
-    private static final int MAX_GLOBAL_PAIRING_FAILURES = 10;
-    private static final long PAIRING_FAILURE_WINDOW_MS = 5 * 60_000L;
-    private static final int MAX_PAIRED_PEERS = 64;
     private static final AtomicLong NEXT_PORTAL_INSTANCE_SEQUENCE = new AtomicLong(1L);
 
     private final int requestedPort;
@@ -66,17 +57,11 @@ public final class ClipboardSyncWebPortal {
             "portal-" + System.currentTimeMillis()
                     + "-" + NEXT_PORTAL_INSTANCE_SEQUENCE.getAndIncrement();
     private final WebClipboardMediaStore mediaStore;
+    private final WebClipboardPairingGuard pairingGuard;
     private final Object clientsLock = new Object();
     private final List<EventClient> eventClients = new ArrayList<>();
     private final Set<String> revokedClientIds = new LinkedHashSet<>();
     private final Semaphore requestSlots = new Semaphore(MAX_CONCURRENT_REQUESTS);
-    private final LanFtpLoginRateLimiter pairingLimiter = new LanFtpLoginRateLimiter(
-            MAX_PEER_PAIRING_FAILURES, MAX_GLOBAL_PAIRING_FAILURES, PAIRING_FAILURE_WINDOW_MS);
-    /**
-     * Addresses that already entered the right code. They skip the failure limit, so a guessing
-     * device cannot lock out browsers that are already paired; only new pairings wait.
-     */
-    private final Set<String> pairedPeers = ConcurrentHashMap.newKeySet();
     private final WebClipboardEchoSuppressor webEchoSuppressor =
             new WebClipboardEchoSuppressor(WEB_ECHO_SUPPRESSION_WINDOW_MS);
     private final WebClipboardEchoSuppressor webImageEchoSuppressor =
@@ -129,6 +114,12 @@ public final class ClipboardSyncWebPortal {
 
     ClipboardSyncWebPortal(int port, int httpsPort, ClipboardBridge bridge, WebAssets webAssets,
             SecurityConfig securityConfig, File mediaCacheRoot) {
+        this(port, httpsPort, bridge, webAssets, securityConfig, mediaCacheRoot, null);
+    }
+
+    ClipboardSyncWebPortal(int port, int httpsPort, ClipboardBridge bridge, WebAssets webAssets,
+            SecurityConfig securityConfig, File mediaCacheRoot,
+            WebClipboardPairingGuard pairingGuard) {
         requestedPort = port;
         requestedHttpsPort = httpsPort;
         this.bridge = bridge;
@@ -136,6 +127,8 @@ public final class ClipboardSyncWebPortal {
         this.securityConfig = securityConfig == null ? SecurityConfig.disabled() : securityConfig;
         File instanceMediaDir = mediaCacheRoot == null ? null : new File(mediaCacheRoot, portalInstanceId);
         this.mediaStore = new WebClipboardMediaStore(instanceMediaDir);
+        // One guard per portal instance: restarting the portal clears every block.
+        this.pairingGuard = pairingGuard == null ? new WebClipboardPairingGuard() : pairingGuard;
     }
 
     interface ClipboardBridge {
@@ -186,7 +179,10 @@ public final class ClipboardSyncWebPortal {
         public SecurityConfig(boolean pairingRequired, String pairingCode,
                 String loopbackIngressToken) {
             this.pairingRequired = pairingRequired;
-            this.pairingCode = WebClipboardPreferences.sanitizePairingCode(pairingCode);
+            // A malformed code is kept empty so that nothing can match it.
+            this.pairingCode = WebClipboardPreferences.isValidPairingCode(pairingCode)
+                    ? pairingCode.trim()
+                    : "";
             this.loopbackIngressToken = loopbackIngressToken == null
                     ? WebClipboardPreferences.DEFAULT_LOOPBACK_INGRESS_TOKEN
                     : loopbackIngressToken;
@@ -223,7 +219,6 @@ public final class ClipboardSyncWebPortal {
         }
         synchronized (clientsLock) {
             revokedClientIds.clear();
-            pairedPeers.clear();
         }
         serverSocket = new ServerSocket();
         serverSocket.bind(new InetSocketAddress(requestedPort));
@@ -297,6 +292,14 @@ public final class ClipboardSyncWebPortal {
 
     String getPortalInstanceId() {
         return portalInstanceId;
+    }
+
+    public void setPairingBlockListener(WebClipboardPairingGuard.BlockListener listener) {
+        pairingGuard.setBlockListener(listener);
+    }
+
+    public List<WebClipboardPairingGuard.ActiveBlock> getActivePairingBlocks() {
+        return pairingGuard.activeBlocks();
     }
 
     public boolean kickClient(String id) {
@@ -730,10 +733,17 @@ public final class ClipboardSyncWebPortal {
                         buildStatusJson(request, socket));
                 return;
             }
-            if (requiresPairing(request, socket) && !isAuthorized(request)) {
-                writeResponse(socket, 401, "Unauthorized", "application/json; charset=utf-8",
-                        "{\"ok\":false,\"error\":\"pairing_required\"}");
-                return;
+            if (requiresPairing(request, socket)) {
+                WebClipboardPairingGuard.Decision decision = pairingDecision(request, socket);
+                if (decision.isBlocked()) {
+                    writePairingBlockedResponse(socket, decision);
+                    return;
+                }
+                if (!decision.isAuthorized()) {
+                    writeResponse(socket, 401, "Unauthorized", "application/json; charset=utf-8",
+                            "{\"ok\":false,\"error\":\"pairing_required\"}");
+                    return;
+                }
             }
             if ("GET".equals(request.method) && "/events".equals(request.path)) {
                 attachEventClient(socket, request.header("user-agent"), request.query("clientId"));
@@ -798,8 +808,6 @@ public final class ClipboardSyncWebPortal {
             request.query = parseQuery(request.path.substring(queryIndex + 1));
             request.path = request.path.substring(0, queryIndex);
         }
-        InetAddress peer = socket == null ? null : socket.getInetAddress();
-        request.peer = peer == null ? "" : peer.getHostAddress();
         long contentLength = 0L;
         String line;
         int headerLines = 0;
@@ -868,7 +876,7 @@ public final class ClipboardSyncWebPortal {
                     && socket.getInetAddress().isLoopbackAddress()
                     && isLoopbackIngressAuthorized(request);
         }
-        if (requiresPairing(request, socket) && !isAuthorized(request)) {
+        if (requiresPairing(request, socket) && !isAuthorized(request, socket)) {
             return false;
         }
         return !isRevokedClientId(requestClientId(request));
@@ -924,18 +932,28 @@ public final class ClipboardSyncWebPortal {
                 || request.path.startsWith("/media/");
     }
 
-    private boolean isAuthorized(Request request) {
-        if (!securityConfig.pairingRequired) {
-            return true;
-        }
-        // Checked once per request, so one wrong code counts as one failure.
-        if (request.authorized == null) {
-            request.authorized = checkPairingCode(request);
-        }
-        return request.authorized;
+    private boolean isAuthorized(Request request, Socket socket) {
+        return !securityConfig.pairingRequired
+                || pairingDecision(request, socket).isAuthorized();
     }
 
-    private boolean checkPairingCode(Request request) {
+    /**
+     * Evaluates the pairing code of a request once. The result is cached on the request so a
+     * request that is checked at several points still counts as a single attempt.
+     */
+    private WebClipboardPairingGuard.Decision pairingDecision(Request request, Socket socket) {
+        WebClipboardPairingGuard.Decision decision = request.pairingDecision;
+        if (decision == null) {
+            decision = pairingGuard.authorize(
+                    socket == null ? null : socket.getInetAddress(),
+                    securityConfig.pairingCode,
+                    suppliedPairingCode(request));
+            request.pairingDecision = decision;
+        }
+        return decision;
+    }
+
+    private String suppliedPairingCode(Request request) {
         String suppliedCode = request.query("code");
         if (suppliedCode.isBlank()) {
             suppliedCode = request.query("pairingCode");
@@ -949,27 +967,16 @@ public final class ClipboardSyncWebPortal {
         if (suppliedCode.isBlank()) {
             suppliedCode = extractField(request.body, "pairingCode");
         }
-        if (suppliedCode.isBlank()) {
-            return false;
-        }
-        long now = System.currentTimeMillis();
-        boolean paired = pairedPeers.contains(request.peer);
-        if (!paired && !pairingLimiter.isAllowed(request.peer, now)) {
-            return false;
-        }
-        boolean matches = MessageDigest.isEqual(
-                securityConfig.pairingCode.getBytes(StandardCharsets.UTF_8),
-                WebClipboardPreferences.sanitizePairingCode(suppliedCode)
-                        .getBytes(StandardCharsets.UTF_8));
-        if (matches) {
-            pairingLimiter.recordSuccess(request.peer);
-            if (pairedPeers.size() < MAX_PAIRED_PEERS) {
-                pairedPeers.add(request.peer);
-            }
-        } else if (!paired) {
-            pairingLimiter.recordFailure(request.peer, now);
-        }
-        return matches;
+        return suppliedCode;
+    }
+
+    private void writePairingBlockedResponse(Socket socket,
+            WebClipboardPairingGuard.Decision decision) throws Exception {
+        int retryAfterSeconds = Math.max(1, decision.retryAfterSeconds());
+        writeResponse(socket, 429, "Too Many Requests", "application/json; charset=utf-8",
+                ("{\"ok\":false,\"error\":\"pairing_blocked\",\"retryAfterSeconds\":"
+                        + retryAfterSeconds + "}").getBytes(StandardCharsets.UTF_8),
+                "Retry-After: " + retryAfterSeconds + "\r\n");
     }
 
     /**
@@ -1231,13 +1238,21 @@ public final class ClipboardSyncWebPortal {
 
     private String buildStatusJson(Request request, Socket socket) {
         JSONObject payload = new JSONObject();
-        boolean authorized = isAuthorized(request);
+        WebClipboardPairingGuard.Decision decision = securityConfig.pairingRequired
+                ? pairingDecision(request, socket)
+                : null;
+        boolean authorized = decision == null || decision.isAuthorized();
         synchronized (clientsLock) {
             try {
                 payload.put("ok", true);
                 payload.put("pairingRequired", securityConfig.pairingRequired);
                 payload.put("pairingVerified", authorized);
-                payload.put("codeLength", 4);
+                payload.put("codeLength",
+                        WebClipboardPairingCodePolicy.advertisedLength(securityConfig.pairingCode));
+                if (decision != null && decision.isBlocked()) {
+                    payload.put("pairingBlocked", true);
+                    payload.put("retryAfterSeconds", Math.max(1, decision.retryAfterSeconds()));
+                }
                 payload.put("httpPort", getPort());
                 payload.put("httpsPort", getHttpsPort());
                 payload.put("clients",
@@ -1633,6 +1648,11 @@ public final class ClipboardSyncWebPortal {
 
     private void writeResponse(Socket socket, int status, String reason, String contentType,
             byte[] bytes) throws Exception {
+        writeResponse(socket, status, reason, contentType, bytes, "");
+    }
+
+    private void writeResponse(Socket socket, int status, String reason, String contentType,
+            byte[] bytes, String extraHeaders) throws Exception {
         BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(
                 socket.getOutputStream(), StandardCharsets.UTF_8));
         writer.write("HTTP/1.1 " + status + " " + reason + "\r\n");
@@ -1642,6 +1662,7 @@ public final class ClipboardSyncWebPortal {
         writer.write("Cache-Control: no-store\r\n");
         writer.write("Pragma: no-cache\r\n");
         writer.write("Expires: 0\r\n");
+        writer.write(extraHeaders);
         writer.write("Connection: close\r\n");
         writer.write("\r\n");
         writer.flush();
@@ -1755,8 +1776,7 @@ public final class ClipboardSyncWebPortal {
         Map<String, String> query;
         boolean bodyTooLarge;
         boolean bodyIncomplete;
-        String peer = "";
-        Boolean authorized;
+        WebClipboardPairingGuard.Decision pairingDecision;
 
         String header(String name) {
             if (headers == null || name == null) {

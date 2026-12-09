@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T11:39:30Z",
+  "qualityGate": {
+    "command": "python scripts/localization_quality_gate.py --root . --strict",
+    "status": "PASS",
+    "verifiedLocales": 53,
+    "rtlLocales": ["ar", "fa", "he", "ur"],
+    "keysPerLocale": 192,
+    "verifiedStrings": 10176,
+    "universalDeliverables": "14/14",
+    "verifiedPacksSha256": 53,
+    "threadsTsvFiles": 11,
+    "errors": 0,
+    "warnings": 0
+  },
+  "unitTests": {
+    "command": "./gradlew :extensions:zalo:testDebugUnitTest",
+    "status": "PASS",
+    "includes": [
+      "AuroraDesignSystemTest.globalFiftyThreeLocaleCatalogRtlAndMultiScriptSearch",
+      "AuroraDesignSystemTest.universalLocaleRegistryRtlBidiAndLanguagePackOverride"
+    ]
+  },
+  "extensionCompilation": {
+    "status": "PASS",
+    "compiledExtensions": [
+      "capcut",
+      "chess",
+      "discord",
+      "facebook",
+      "instagram",
+      "locket",
+      "maps",
+      "messenger",
+      "netflix",
+      "photos",
+      "soundcloud",
+      "spotify",
+      "threads",
+      "tinder",
+      "zalo"
+    ]
+  }
+}

@@ -11,9 +11,9 @@ body:
     attributes:
       label: Before you submit
       options:
-        - label: "I read the README and the [Known issues](https://github.com/semicoloncolonel/tv-morphe-patches/blob/main/docs/known-issues.md)."
+        - label: "I read the README and the [Known issues](https://github.com/semicoloncolonel/tv-stream-patches/blob/main/docs/known-issues.md)."
           required: true
-        - label: "I searched the [open and closed issues](https://github.com/semicoloncolonel/tv-morphe-patches/issues?q=is%3Aissue) and did not find this topic."
+        - label: "I searched the [open and closed issues](https://github.com/semicoloncolonel/tv-stream-patches/issues?q=is%3Aissue) and did not find this topic."
           required: true
         - label: "I understand that the patches do not currently remove paywalls or unlock paid content."
           required: true

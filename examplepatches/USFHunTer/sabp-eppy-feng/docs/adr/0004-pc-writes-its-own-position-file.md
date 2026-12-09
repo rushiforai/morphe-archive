@@ -1,5 +1,5 @@
 ---
-status: accepted (not built yet)
+status: accepted (eppy 0.17.0, PC read along); the PC reading SABP's `position.sabp.dat` is superseded by ADR 0005
 ---
 
 # The PC writes its own position file; every device offers the most recently played other position

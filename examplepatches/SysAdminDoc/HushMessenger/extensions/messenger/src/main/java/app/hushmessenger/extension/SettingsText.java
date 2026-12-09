@@ -94,6 +94,15 @@ final class SettingsText {
 
     String number(int count) { return String.format(locale, "%d", count); }
 
+    /**
+     * [bytes] in megabytes with one decimal the way this language writes it ("12.5", "12,5"), counted like the phone's
+     * Storage screen counts them (a million bytes each). Anything kept at all shows at least 0.1.
+     */
+    String megabytes(long bytes) {
+        double megabytes = bytes / 1_000_000.0;
+        return String.format(locale, "%.1f", bytes > 0 ? Math.max(megabytes, 0.1) : 0);
+    }
+
     /** [percent] the way this language writes a percentage ("25%", "25 %", "%25"), for placing inside other text. */
     String percent(int percent) { return NumberFormat.getPercentInstance(locale).format(percent / 100.0); }
 
@@ -140,6 +149,8 @@ final class SettingsText {
         ENGLISH.put("open", "Open");
         ENGLISH.put("open_messenger", "Open Messenger");
         ENGLISH.put("back", "Back");
+        ENGLISH.put("page_up", "Page up");
+        ENGLISH.put("page_down", "Page down");
         ENGLISH.put("search_settings", "Search settings");
         // The list switch says what a tap shows.
         ENGLISH.put("show_as_list", "Show all settings as a list");
@@ -404,7 +415,7 @@ final class SettingsText {
         ENGLISH.put("invisible_buttons_group_ours", "HushMessenger's buttons");
         ENGLISH.put("invisible_buttons_group_other", "Other");
         ENGLISH.put("tab_bar_slide", "Slide along the tab bar");
-        ENGLISH.put("tab_bar_slide_help", "Slide your finger along the tab bar at the bottom and a highlight follows it from tab to tab. Let go to open the tab under it. A tap works as before, and this works with Swipe between tabs off too. Restart Messenger after you turn it on.");
+        ENGLISH.put("tab_bar_slide_help", "Slide your finger along the tab bar at the bottom and a highlight follows it from tab to tab. Each tab opens as the highlight reaches it. A tap works as before, and this works with Swipe between tabs off too. Restart Messenger after you turn it on.");
         ENGLISH.put("tab_swipe_follow", "Page follows your finger");
         ENGLISH.put("tab_swipe_follow_help", "While you swipe between tabs, the page moves with your finger, and when you let go the next tab slides in from the side. A short swipe springs back. The tab bar stays where it is.");
         ENGLISH.put("message_actions_hidden_label", "%1$s (hidden)");
@@ -522,7 +533,8 @@ final class SettingsText {
         ENGLISH.put("tab_icons_timeout", "The picture took too long. Try again.");
         ENGLISH.put("tab_icons_tab_inbox", "Chats");
         ENGLISH.put("tab_icons_tab_montage", "Stories");
-        ENGLISH.put("tab_icons_tab_people", "People");
+        ENGLISH.put("tab_icons_tab_people", "People or Stories");
+        ENGLISH.put("tab_icons_tab_closefriends", "Friends (Instants)");
         ENGLISH.put("tab_icons_tab_calls", "Calls");
         ENGLISH.put("tab_icons_tab_metaai", "Meta AI");
         ENGLISH.put("tab_icons_tab_jewel", "Facebook");
@@ -531,12 +543,15 @@ final class SettingsText {
         ENGLISH.put("tab_icons_size", "Icon size");
         ENGLISH.put("tab_icons_size_help", "Your pictures and the outlined icons both draw at this size. %1$s fills all the room Messenger gives an icon, and %2$s is about as big as Messenger's own. Restart Messenger to see the change.");
         ENGLISH.put("tab_icons_size_picked", "Tab icons at %1$s once Messenger restarts");
-        ENGLISH.put("own_chat_sounds_help", "Sending plays as your message goes out, Sent once it has gone through, and In-app message when one comes in while Messenger is open. Pick an .ogg, .mp3, .m4a or .wav file of up to %1$d MB for any of them.");
+        ENGLISH.put("own_chat_sounds_help", "Sending plays as your message goes out, Sent once it has gone through, and In-app message when one comes in while Messenger is open. Seen plays when someone sees your message and Typing when they start typing, both only in the chat you have open and only when Messenger would play its own. Pick an .ogg, .mp3, .m4a or .wav file of up to %1$d MB for any of them, or No sound to keep one quiet. Every one plays at your phone's system sound volume, as Messenger's do.");
         ENGLISH.put("own_chat_sounds_sound_send", "Sending");
         ENGLISH.put("own_chat_sounds_sound_sent", "Sent");
         ENGLISH.put("own_chat_sounds_sound_in_app", "In-app message");
+        ENGLISH.put("own_chat_sounds_sound_seen", "Seen");
+        ENGLISH.put("own_chat_sounds_sound_typing", "Typing");
         ENGLISH.put("own_chat_sounds_choose", "Choose");
         ENGLISH.put("own_chat_sounds_remove", "Remove");
+        ENGLISH.put("own_chat_sounds_silent", "No sound");
         ENGLISH.put("own_chat_sounds_stock", "Messenger's sound");
         ENGLISH.put("own_chat_sounds_yours", "Your sound");
         ENGLISH.put("own_chat_sounds_copying", "Copying...");
@@ -549,6 +564,8 @@ final class SettingsText {
         ENGLISH.put("own_chat_sounds_not_saved", "Couldn't save the sound.");
         ENGLISH.put("own_chat_sounds_busy", "Still copying the last one.");
         ENGLISH.put("own_chat_sounds_timeout", "The file took too long. Try again.");
+        ENGLISH.put("own_chat_sounds_silenced", "That sound is off now.");
+        ENGLISH.put("own_chat_sounds_silence_failed", "Couldn't turn that sound off.");
         ENGLISH.put("quiet_calls_chosen", "Only chosen chats");
         ENGLISH.put("quiet_calls_chosen_help", "Calls from the chats you turn on below come in quietly. Every other call rings as usual.");
         ENGLISH.put("quiet_calls_recent_empty", "Chats that call you show up here, newest first.");
@@ -903,6 +920,11 @@ final class SettingsText {
         ENGLISH.put("message_log_media_deleted", "Deleted from the log.");
         ENGLISH.put("message_log_media_delete_failed", "Couldn't delete it. Try again.");
         ENGLISH.put("message_log_media_restore_failed", "Couldn't put it back.");
+        ENGLISH.put("message_log_space", "Photos, videos and voice messages in the log use %s MB.");
+        ENGLISH.put("message_log_space_none", "The log isn't keeping any photos, videos or voice messages.");
+        ENGLISH.put("message_log_space_delete", "Delete kept media");
+        ENGLISH.put("message_log_space_freed", "Freed %s MB. The messages stay.");
+        ENGLISH.put("message_log_space_restored", "Kept media put back");
         ENGLISH.put("message_log_button", "Button at the top of Chats");
         ENGLISH.put("message_log_button_help", "Puts a clock next to the new message button. Tap it to open the log.");
         ENGLISH.put("message_log_menu_row", "Row in the Menu tab");
@@ -935,6 +957,14 @@ final class SettingsText {
         ENGLISH.put("auto_reply_wait_60", "Once an hour");
         ENGLISH.put("auto_reply_wait_picked", "Auto reply: %1$s");
         ENGLISH.put("auto_reply_wait_help", "Every answer ends in an invisible mark, so a message carrying one came from another auto reply and is never answered. Neither is a message that comes within 2 seconds of an answer, or one that repeats the last message answered there. A chat gets at most 5 answers a minute, so two phones can't keep answering each other.");
+        ENGLISH.put("auto_reply_pick_title", "When more than one reply matches");
+        ENGLISH.put("auto_reply_pick_first", "First match");
+        ENGLISH.put("auto_reply_pick_turns", "Take turns");
+        ENGLISH.put("auto_reply_pick_help", "First match sends the highest one on the list every time. Take turns gives each chat the next matching reply after the one it got last, so the same person doesn't keep getting the same words.");
+        ENGLISH.put("auto_reply_hint_turns", "Replies are tried from top to bottom, and each chat gets the next matching one in turn.");
+        ENGLISH.put("auto_reply_chats_title", "Chats it answers");
+        ENGLISH.put("auto_reply_chats_help", "With none turned on, Auto reply answers every chat. Turn chats on to answer only those. A group chat also needs Answer in group chats too, in Edit replies.");
+        ENGLISH.put("auto_reply_chats_empty", "A chat shows up here after it sends a message one of your replies would answer.");
         ENGLISH.put("auto_reply_full", "That's the most replies it keeps (%s)");
         ENGLISH.put("auto_reply_saved", "Replies saved: %s");
         ENGLISH.put("auto_reply_saved_none", "No replies saved, so nothing gets answered");
@@ -1025,6 +1055,10 @@ final class SettingsText {
         ENGLISH.put("chat_jump_none", "No messages on or after that day");
         ENGLISH.put("chat_jump_no_dates", "Can't read the dates in this chat");
         ENGLISH.put("chat_jump_no_list", "Can't find this chat's messages");
+        ENGLISH.put("chat_jump_unread", "The first unread message");
+        ENGLISH.put("chat_jump_unread_seeking", "Finding the first unread message");
+        ENGLISH.put("chat_jump_unread_found", "Here's your first unread message");
+        ENGLISH.put("chat_jump_unread_none", "Nothing unread in this chat");
         ENGLISH.put("chat_page_buttons", "Page up and page down buttons");
         ENGLISH.put("chat_page_buttons_help", "Puts two buttons over the arrow that move the chat a screen up or down at a time, for reading back through a long chat without swiping over and over.");
         ENGLISH.put("chat_page_up", "Page up");

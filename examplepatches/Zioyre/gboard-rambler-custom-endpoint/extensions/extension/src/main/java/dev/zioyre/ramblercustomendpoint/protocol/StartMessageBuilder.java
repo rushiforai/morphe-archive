@@ -14,7 +14,9 @@ import java.util.Set;
  * <ul>
  *   <li>{@code app_context} is {@code null} unless "Forward App Context" is on.</li>
  *   <li>{@code append_only=true} ⇒ {@code before_cursor}/{@code after_cursor} are empty strings.</li>
- *   <li>Password / no-personalized-learning fields never forward surrounding text.</li>
+ *   <li>{@code selected_text} is only sent for selected-text voice editing ("Edit selected text by
+ *       voice" on and a non-empty selection), and is the selection only.</li>
+ *   <li>Password / no-personalized-learning fields never forward surrounding or selected text.</li>
  *   <li>{@code dictionary_words} is {@code []} unless "Forward Personal Dictionary" is on.</li>
  * </ul>
  */
@@ -24,6 +26,8 @@ public final class StartMessageBuilder {
     public static final int MAX_CONTEXT_CHARS = 1000;
     public static final int MAX_DICTIONARY_WORDS = 500;
     public static final int MAX_INSTRUCTION_CHARS = 4000;
+    /** Selections longer than this are not voice-edited (see {@code isEditableSelection}). */
+    public static final int MAX_SELECTION_CHARS = 4000;
 
     private StartMessageBuilder() {
     }
@@ -49,6 +53,7 @@ public final class StartMessageBuilder {
         JSONObject context = new JSONObject();
         String instruction = resolveInstruction(settings, c);
         context.put("custom_instruction", instruction);
+        context.put("system_prompt", settings.systemPrompt == null ? "" : settings.systemPrompt);
         context.put("dictionary_words", settings.forwardDictionaryWords
                 ? sanitizeWords(c.dictionaryWords) : new JSONArray());
 
@@ -68,8 +73,9 @@ public final class StartMessageBuilder {
         boolean shareSurrounding = !settings.appendOnly && !c.sensitiveField;
         surrounding.put("before_cursor",
                 shareSurrounding ? clip(nullToEmpty(c.beforeCursor), MAX_CONTEXT_CHARS, true) : "");
+        boolean shareSelection = settings.editSelection && !c.sensitiveField;
         surrounding.put("selected_text",
-                shareSurrounding ? clip(nullToEmpty(c.selectedText), MAX_CONTEXT_CHARS, false) : "");
+                shareSelection ? clip(nullToEmpty(c.selectedText), MAX_SELECTION_CHARS, false) : "");
         surrounding.put("after_cursor",
                 shareSurrounding ? clip(nullToEmpty(c.afterCursor), MAX_CONTEXT_CHARS, false) : "");
         context.put("surrounding_text", surrounding);
@@ -80,6 +86,14 @@ public final class StartMessageBuilder {
         options.put("cleanup", settings.cleanup);
         start.put("options", options);
         return start;
+    }
+
+    /** True when {@code selection} qualifies for selected-text voice editing. */
+    public static boolean isEditableSelection(CustomEndpointSettings.Snapshot settings,
+            boolean sensitiveField, CharSequence selection) {
+        return settings.editSelection && !sensitiveField && selection != null
+                && selection.toString().trim().length() > 0
+                && selection.length() <= MAX_SELECTION_CHARS;
     }
 
     public static String buildStop(String sessionId) throws JSONException {

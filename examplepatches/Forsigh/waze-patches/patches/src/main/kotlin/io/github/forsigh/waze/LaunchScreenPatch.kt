@@ -51,6 +51,7 @@ val launchScreenPatch = resourcePatch(
     )
 
     execute {
+    markPresent("launch-screen-background-colour")
         val preset = splashPreset?.trim().orEmpty()
         val named = when {
             preset.startsWith("amoled", true) || preset == "black" -> "#FF000000"

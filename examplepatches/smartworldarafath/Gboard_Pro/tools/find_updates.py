@@ -1,6 +1,6 @@
 import os
 
-for root, dirs, files in os.walk(r'd:\Gemini Antigravity Project\Project 31 Gboard\pixelboard-patches\extensions'):
+for root, dirs, files in os.walk(r'd:\Gemini Antigravity Project\Project 31 Gboard\gboardpro-patches\extensions'):
     for f in files:
         if f.endswith('.java'):
             p = os.path.join(root, f)

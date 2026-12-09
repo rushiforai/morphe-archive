@@ -1,5 +1,5 @@
 {
-  "version": "4.5.0",
+  "version": "4.7.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -302,6 +302,18 @@
       "options": []
     },
     {
+      "name": "Hide Long-Press Accents",
+      "description": "Hide accented Latin letter variants in long-press popups while keeping symbols and editing shortcuts.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Incognito Mode Toggle",
       "description": "Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.",
       "use": true,
@@ -438,6 +450,18 @@
       "options": []
     },
     {
+      "name": "Second Toolbar Row",
+      "description": "Keep a persistent second row of Gboard toolbar buttons visible even while typing.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Settings Homepage Override",
       "description": "Allow switching between the new and legacy Gboard settings pages.",
       "use": true,
@@ -474,8 +498,8 @@
       "options": []
     },
     {
-      "name": "Swipe Down to Dismiss Keyboard",
-      "description": "Swipe down from the suggestions or toolbar to close the keyboard.",
+      "name": "Snippets & Scripts",
+      "description": "Insert saved text snippets or run JavaScript scripts from the toolbar floating panel.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -486,8 +510,8 @@
       "options": []
     },
     {
-      "name": "Swipeable Custom Top Row",
-      "description": "Swipe the keyboard top row to switch between the stock row and a customizable text/JavaScript row.",
+      "name": "Swipe Down to Dismiss Keyboard",
+      "description": "Swipe down from the suggestions or toolbar to close the keyboard.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

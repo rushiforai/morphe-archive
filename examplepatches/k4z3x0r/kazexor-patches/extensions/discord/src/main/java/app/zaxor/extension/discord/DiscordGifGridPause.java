@@ -57,6 +57,16 @@ public final class DiscordGifGridPause {
         }
     }
 
+    public static void onTransactionDeferred(Object manager, View view) {
+        if (view == null) return;
+        final WeakReference<Object> mgrRef = new WeakReference<>(manager);
+        final WeakReference<View> viewRef = new WeakReference<>(view);
+        view.post(() -> {
+            View v = viewRef.get();
+            if (v != null) onTransaction(mgrRef.get(), v);
+        });
+    }
+
     public static void onTransaction(Object manager, View view) {
         if (view == null) return;
         if (!DiscordSettings.isFeatureActive(DiscordPatchFeature.PAUSE_GIF_PICKER)) {

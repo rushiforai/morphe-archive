@@ -6,12 +6,15 @@ package app.morphe.extension.facebook.ads;
 
 import androidx.annotation.Nullable;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -70,6 +73,37 @@ final class MarketplaceSearchAds {
 
     /** Why a home feed listing was taken out, as the counter and the log tell it (#643). */
     static final String FEED_REMOVED = "feed listings hidden";
+
+    /** Why a listing that can only be shipped was taken out, as the counter and the log tell it (D#31). */
+    static final String SHIPS_ONLY = "listings that only ship";
+
+    /** Why a listing Facebook brought in from eBay was taken out, as the counter and the log tell it (#699). */
+    static final String FROM_EBAY = "eBay listings";
+
+    /**
+     * The label Facebook puts on eBay's listings: the web's Marketplace shows "Partner listing" on
+     * them, and buying one goes on to eBay (#699). Matched as a whole string, in any case.
+     */
+    static final String PARTNER_LISTING = "Partner listing";
+
+    /** Values {@link #fromEbay} looks through in one listing before it says no. */
+    static final int EBAY_LOOK = 4_000;
+
+    /** Strings longer than this, a description say, are never read as an eBay link. */
+    static final int EBAY_LINK_CHARS = 4_096;
+
+    /**
+     * A listing's ways to be had, as Facebook's delivery types: the S22's captures of 583's home and
+     * search answers (2026-10-20) carried this list on their listings.
+     */
+    static final String DELIVERY_TYPES = "delivery_types";
+
+    /**
+     * What a shipping delivery type starts with. 589's delivery type enum (LX/0tTn) holds SHIPPING_OFFSITE
+     * and SHIPPING_ONSITE beside the local ones: DOOR_DROPOFF, DOOR_PICKUP, DROP_OFF, IN_PERSON,
+     * IN_PERSON_HOLDS, LOCAL_DELIVERY, LOW_CONTACT_EXCHANGE, PUBLIC_MEETUP and STORE_PICKUP.
+     */
+    static final String SHIPPING = "SHIPPING";
 
     /** What an ad story's type name ends with in Facebook's schema. */
     static final String AD_STORY = "AdStory";
@@ -136,6 +170,16 @@ final class MarketplaceSearchAds {
          * listing says there's no next page.
          */
         private final boolean listings;
+        /**
+         * Whether listings that can only be shipped come out, wherever they are, with Hide listings
+         * that only ship on (D#31). The rest of the answer stays, its next pages too.
+         */
+        private final boolean shipping;
+        /**
+         * Whether the listings Facebook brings in from eBay come out, wherever they are, with Hide
+         * eBay listings in Marketplace on (#699). The rest of the answer stays, its next pages too.
+         */
+        private final boolean ebay;
 
         Answer(String query, boolean reading) {
             this(query, reading, null);
@@ -146,26 +190,57 @@ final class MarketplaceSearchAds {
         }
 
         Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean everything) {
-            this(query, ads, filter, everything, false);
+            this(query, ads, filter, everything, false, false, false);
         }
 
         private Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean everything,
-                boolean listings) {
+                boolean listings, boolean shipping, boolean ebay) {
             this.query = query;
             this.ads = ads;
             this.filter = filter;
             this.everything = everything;
             this.listings = listings;
-            this.reading = ads || filter != null || everything || listings;
+            this.shipping = shipping && !everything && !listings;
+            this.ebay = ebay && !everything && !listings;
+            this.reading = ads || filter != null || everything || listings || picks();
             if (!reading) log(query + " answer went on unread, the switch is off.");
             else if (everything) log(query + " answer: its listings come out, Hide the Marketplace feed is on.");
             else if (listings) log(query + " answer: its listings come out and the rest stays, Hide the Marketplace feed is on.");
             else if (filter != null) log(query + " answer: titles filtered by " + filter.describe() + (ads ? "" : ", ads left in") + ".");
+            if (this.shipping) log(query + " answer: listings that only ship come out.");
+            if (this.ebay) log(query + " answer: eBay's listings come out.");
         }
 
         /** A home answer's reading that takes out only its listings (#643). */
         static Answer listingsOnly(String query) {
-            return new Answer(query, false, null, false, true);
+            return new Answer(query, false, null, false, true, false, false);
+        }
+
+        /**
+         * A search answer's reading: its ads out with [ads], its titles held to [filter] when there
+         * is one, listings that only ship out with [shipping] and eBay's listings out with [ebay].
+         */
+        static Answer search(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter,
+                boolean shipping, boolean ebay) {
+            return new Answer(query, ads, filter, false, false, shipping, ebay);
+        }
+
+        /**
+         * A home answer's reading with the feed kept, that takes out only listings that only ship
+         * with [shipping] (D#31) and eBay's listings with [ebay] (#699).
+         */
+        static Answer homePicked(String query, boolean shipping, boolean ebay) {
+            return new Answer(query, false, null, false, false, shipping, ebay);
+        }
+
+        /** Whether listings are judged one by one and some stay: they only ship, or came from eBay. */
+        private boolean picks() {
+            return shipping || ebay;
+        }
+
+        /** Whether this answer's log lines speak of listings rather than ads: a home answer's. */
+        private boolean listingWords() {
+            return everything || listings || picks() && !ads && filter == null;
         }
 
         /**
@@ -180,6 +255,8 @@ final class MarketplaceSearchAds {
                 String ad = adReason(s, result);
                 if (ad != null) return ad;
             }
+            if (ebay && fromEbay(s, result)) return FROM_EBAY;
+            if (shipping && shipsOnly(s, result)) return SHIPS_ONLY;
             if (filter == null) return null;
             String title = MarketplaceSearchSyntax.title(s, result);
             if (title == null) return null;
@@ -188,7 +265,7 @@ final class MarketplaceSearchAds {
 
         /** What the counter says [why] took a result out for. */
         private String counted(String why) {
-            if (why.equals(FEED_REMOVED)) return FEED_REMOVED;
+            if (why.equals(FEED_REMOVED) || why.equals(SHIPS_ONLY) || why.equals(FROM_EBAY)) return why;
             return why.startsWith(MarketplaceSearchSyntax.RULE) ? MarketplaceSearchSyntax.REMOVED : REMOVED;
         }
 
@@ -348,7 +425,8 @@ final class MarketplaceSearchAds {
             // In a home answer, a bare product item streamed into a unit's array is a listing too (#643).
             if (path != null && at != null && !at.isEmpty() && at.get(at.size() - 1) instanceof Integer
                     && data != null && data.kind == '{'
-                    && (data.member(s, "node") != null || (listings || everything) && listingType(s, data) != null)) {
+                    && (data.member(s, "node") != null
+                            || (listings || everything || picks()) && listingType(s, data) != null)) {
                 String list = key(at, at.size() - 1);
                 int index = (Integer) at.get(at.size() - 1);
                 TreeSet<Integer> out = listOf(list);
@@ -373,12 +451,12 @@ final class MarketplaceSearchAds {
                 if (moved != index) path.items.get(at.size() - 1).replace(Integer.toString(moved));
                 if (removing) clean(s, data, at, part);
                 log(query + " answer, part " + parts + ": streamed listing " + index
-                        + (moved != index ? ", now " + moved : "") + part.said(false, everything || listings) + ".");
+                        + (moved != index ? ", now " + moved : "") + part.said(false, listingWords()) + ".");
                 return;
             }
             if (path != null && at != null) renumber(path, at);
             if (data != null && removing) clean(s, data, at, part);
-            log(query + " answer, part " + parts + ": " + (removing ? part.said(true, everything || listings) : "only its indices were read") + ".");
+            log(query + " answer, part " + parts + ": " + (removing ? part.said(true, listingWords()) : "only its indices were read") + ".");
         }
 
         /** Moves each index of [at], a deferred payload's path, the way its list's results moved. */
@@ -429,17 +507,16 @@ final class MarketplaceSearchAds {
                 int seen = 0;
                 int took = 0;
                 int titles = 0;
-                int feed = 0;
+                // Listings taken out for the feed (#643), for shipping (D#31) or as eBay's (#699), by counter.
+                Map<String, Integer> listed = new LinkedHashMap<>();
                 for (int i = 0; i < value.items.size(); i++) {
                     Value item = value.items.get(i);
                     if (item.kind != '{') continue;
                     seen++;
                     String why = why(s, item);
                     if (why == null) {
-                        if (!listings) continue;
-                        int inside = inside(s, item, at == null ? null : with(with(at, i), "node"), part);
-                        feed += inside;
-                        out += inside;
+                        if (!listings && !picks()) continue;
+                        out += inside(s, item, at == null ? null : with(with(at, i), "node"), part, listed);
                         if (item.gone && list != null) list.add(i);
                         continue;
                     }
@@ -448,16 +525,16 @@ final class MarketplaceSearchAds {
                     if (list != null) list.add(i);
                     String counter = counted(why);
                     if (REMOVED.equals(counter)) took++;
-                    else if (FEED_REMOVED.equals(counter)) feed++;
-                    else titles++;
+                    else if (MarketplaceSearchSyntax.REMOVED.equals(counter)) titles++;
+                    else tally(listed, counter);
                     part.took(why);
                 }
                 part.listings += seen;
                 FeedFilterCounters.sawList(ROUTE, seen);
                 FeedFilterCounters.removed(ROUTE, took, REMOVED);
                 if (titles > 0) FeedFilterCounters.removed(ROUTE, titles, MarketplaceSearchSyntax.REMOVED);
-                if (feed > 0) FeedFilterCounters.removed(ROUTE, feed, FEED_REMOVED);
-            } else if (everything || listings) {
+                counters(listed);
+            } else if (everything || listings || picks()) {
                 out += bare(s, value, at, part);
             }
             for (int i = 0; i < value.items.size(); i++) {
@@ -474,9 +551,11 @@ final class MarketplaceSearchAds {
          * bare product items with no node around them (S22, 2026-12-02: the home's one unit held
          * every pick under Today's picks). They come out of those arrays, and [result] leaves its
          * list too when every array that held a listing is left empty, so no heading stands over
-         * nothing. [at] is where the node lies, or null. Answers how many listings came out.
+         * nothing. With only listings that only ship (D#31) or eBay's (#699) coming out, the rest of
+         * the listings stay. [at] is where the node lies, or null. Each listing taken out goes into
+         * [counts] under its counter. Answers how many listings came out.
          */
-        private int inside(String s, Value result, @Nullable List<Object> at, Part part) {
+        private int inside(String s, Value result, @Nullable List<Object> at, Part part, Map<String, Integer> counts) {
             Value node = result.member(s, "node");
             if (node == null || node.kind != '{') return 0;
             int took = 0;
@@ -487,15 +566,19 @@ final class MarketplaceSearchAds {
                 TreeSet<Integer> list = null;
                 int listed = 0;
                 int kept = 0;
+                boolean held = false;
                 for (int j = 0; j < array.items.size(); j++) {
                     Value item = array.items.get(j);
-                    if (item.kind != '{' || listingType(s, item) == null) {
+                    if (item.kind == '{' && listingType(s, item) != null) held = true;
+                    String why = bareWhy(s, item);
+                    if (why == null) {
                         kept++;
                         continue;
                     }
                     listed++;
                     item.remove();
-                    part.took(FEED_REMOVED);
+                    part.took(why);
+                    tally(counts, why);
                     if (at == null) continue;
                     if (list == null) {
                         List<Object> where = with(at, s.substring(node.names.get(k)[0], node.names.get(k)[1]));
@@ -504,7 +587,7 @@ final class MarketplaceSearchAds {
                     list.add(j);
                 }
                 took += listed;
-                if (listed > 0 && kept > 0) left = true;
+                if (held && kept > 0) left = true;
             }
             if (took == 0) return 0;
             part.listings += took;
@@ -518,18 +601,22 @@ final class MarketplaceSearchAds {
          * product items with no edge or node around them, as the rows over Today's picks may (S22,
          * 2026-12-02: six tiles stood there after the home's own unit was emptied). Those listings
          * come out of [array], which lies at [at], or somewhere unknown when null, and the rest of
-         * it stays. Answers how many came out.
+         * it stays. With Hide listings that only ship (D#31) or Hide eBay listings in Marketplace
+         * (#699) on instead, only those listings come out. Answers how many came out.
          */
         private int bare(String s, Value array, @Nullable List<Object> at, Part part) {
             TreeSet<Integer> list = null;
             int took = 0;
+            Map<String, Integer> counts = new LinkedHashMap<>();
             for (int i = 0; i < array.items.size(); i++) {
                 Value item = array.items.get(i);
                 // A unit's array that inside() emptied comes here too, its listings already gone.
-                if (item.gone || item.kind != '{' || listingType(s, item) == null) continue;
+                String why = item.gone ? null : bareWhy(s, item);
+                if (why == null) continue;
                 item.remove();
                 took++;
-                part.took(FEED_REMOVED);
+                part.took(why);
+                tally(counts, why);
                 if (at == null) continue;
                 if (list == null) list = listOf(key(at, at.size()));
                 list.add(i);
@@ -537,8 +624,36 @@ final class MarketplaceSearchAds {
             if (took == 0) return 0;
             part.listings += took;
             FeedFilterCounters.sawList(ROUTE, took);
-            FeedFilterCounters.removed(ROUTE, took, FEED_REMOVED);
+            counters(counts);
             return took;
+        }
+
+        /**
+         * Why [item], a listing in an array with no edge or node around it, comes out, or null when
+         * it stays or isn't a listing: every listing with the feed hidden (#643), one Facebook
+         * brought in from eBay with Hide eBay listings in Marketplace on (#699), and one that only
+         * ships with Hide listings that only ship on (D#31). Each answer is its own counter's name.
+         */
+        @Nullable
+        private String bareWhy(String s, Value item) {
+            if (item.kind != '{' || listingType(s, item) == null) return null;
+            if (everything || listings) return FEED_REMOVED;
+            if (ebay && fromEbay(s, item)) return FROM_EBAY;
+            if (shipping && shipsOnly(s, item)) return SHIPS_ONLY;
+            return null;
+        }
+
+        /** One more listing taken out under [counter] in [counts]. */
+        private void tally(Map<String, Integer> counts, String counter) {
+            Integer count = counts.get(counter);
+            counts.put(counter, count == null ? 1 : count + 1);
+        }
+
+        /** Tells the route's counters what [counts] took out, counter by counter. */
+        private void counters(Map<String, Integer> counts) {
+            for (Map.Entry<String, Integer> each : counts.entrySet()) {
+                FeedFilterCounters.removed(ROUTE, each.getValue(), each.getKey());
+            }
         }
 
         /** [object]'s has_next_page, when it says true, turned to false. */
@@ -608,6 +723,185 @@ final class MarketplaceSearchAds {
         Value listing = item.member(s, "listing");
         String inner = listing != null && listing.kind == '{' ? typeName(s, listing) : null;
         return inner != null && LISTING_TYPES.contains(inner) ? inner : null;
+    }
+
+    /**
+     * Whether the listing of [result], an edge, its node or a bare listing, can only be shipped
+     * (D#31): its {@link #DELIVERY_TYPES} hold at least one shipping type and nothing else, no
+     * pickup or meetup. That's the listing Marketplace shows "Ships for" under the price of, where a
+     * listing near you shows its place. The list is found through objects only, so an edge that
+     * holds other listings is never judged by theirs. A listing with no delivery types, or with one
+     * that isn't a string, stays. No price is read.
+     */
+    static boolean shipsOnly(String s, Value result) {
+        Value types = deliveryTypes(s, result, 0);
+        if (types == null) return false;
+        boolean ships = false;
+        for (Value type : types.items) {
+            if (type.kind != '"' || !s.startsWith(SHIPPING, type.start + 1)) return false;
+            ships = true;
+        }
+        return ships;
+    }
+
+    /** The first {@link #DELIVERY_TYPES} list under [value], looking through objects only, or null. */
+    @Nullable
+    private static Value deliveryTypes(String s, Value value, int depth) {
+        if (value.kind != '{' || depth > 6) return null;
+        Value types = value.member(s, DELIVERY_TYPES);
+        if (types != null && types.kind == '[') return types;
+        for (Value child : value.items) {
+            Value found = deliveryTypes(s, child, depth + 1);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /**
+     * Whether the listing of [result], an edge, its node or a bare listing, is one Facebook brings
+     * in from eBay (#699). The web's Marketplace labels those "Partner listing", and buying one goes
+     * on to eBay, so the listing's own values are read for any of these: a string that's that label,
+     * eBay's name or partner_listing; a link to an eBay site ({@link #ebayLink}), straight or through
+     * Facebook's link shim; a member named for eBay that holds something, or one named for a
+     * partner listing that says true. A listing reached through a list inside this one is a tile of
+     * its own, as a unit holds its tiles, and never judges it, and the look gives up after
+     * {@link #EBAY_LOOK} values. No capture of 589's answers holds an eBay listing yet, so which of
+     * these Facebook sends is unseen.
+     */
+    static boolean fromEbay(String s, Value result) {
+        return ebayIn(s, result, 0, new int[] {EBAY_LOOK}, false);
+    }
+
+    private static boolean ebayIn(String s, Value value, int depth, int[] left, boolean listed) {
+        if (--left[0] < 0 || depth > MAX_PARSE_DEPTH) return false;
+        if (value.kind == '"') return ebayText(s, value);
+        if (value.kind == '[') {
+            for (Value item : value.items) {
+                if (ebayIn(s, item, depth + 1, left, true)) return true;
+            }
+            return false;
+        }
+        if (value.kind != '{') return false;
+        // A listing in a list is a tile of its own: what it carries says nothing of this one.
+        if (listed && listingType(s, value) != null) return false;
+        for (int i = 0; i < value.items.size(); i++) {
+            Value child = value.items.get(i);
+            int[] name = value.names.get(i);
+            if (named(s, name[0], name[1], "ebay") && holds(s, child)) return true;
+            if (named(s, name[0], name[1], "partner_listing") && child.kind == '0'
+                    && s.startsWith("true", child.start) && child.end - child.start == 4) {
+                return true;
+            }
+            if (ebayIn(s, child, depth + 1, left, false)) return true;
+        }
+        return false;
+    }
+
+    /** Whether the member name between [start] and [end] of [s] holds [word], in any case. */
+    private static boolean named(String s, int start, int end, String word) {
+        for (int i = start; i + word.length() <= end; i++) {
+            if (s.regionMatches(true, i, word, 0, word.length())) return true;
+        }
+        return false;
+    }
+
+    /** Whether [value] holds something: not null, false, zero, an empty string or an empty object or list. */
+    private static boolean holds(String s, Value value) {
+        if (value.kind == '{' || value.kind == '[') return !value.items.isEmpty();
+        if (value.kind == '"') return value.end - value.start > 2;
+        String literal = s.substring(value.start, value.end);
+        return !literal.equals("null") && !literal.equals("false") && !literal.equals("0");
+    }
+
+    /** Whether [text], a string, is eBay's name, the partner label or a link to eBay. */
+    private static boolean ebayText(String s, Value text) {
+        int start = text.start + 1;
+        int end = text.end - 1;
+        int length = end - start;
+        if (length < 4 || length > EBAY_LINK_CHARS) return false;
+        // Only a string that could be one of them is copied out.
+        boolean link = s.regionMatches(true, start, "http", 0, 4);
+        if (!link && length > PARTNER_LISTING.length() + 2) return false;
+        boolean escaped = false;
+        for (int i = start; i < end && !escaped; i++) escaped = s.charAt(i) == '\\';
+        String value = (escaped ? MarketplaceSearchSyntax.Json.unescape(s, start, end) : s.substring(start, end)).trim();
+        if (value.equalsIgnoreCase("eBay") || value.equalsIgnoreCase(PARTNER_LISTING)
+                || value.equalsIgnoreCase("partner_listing")) {
+            return true;
+        }
+        return link && ebayLink(value, true);
+    }
+
+    /**
+     * Whether [url] links to an eBay site ({@link #ebayHost}), or, with [shim], goes through
+     * Facebook's link shim (l.facebook.com and its kin) on to one, as its u parameter says.
+     */
+    static boolean ebayLink(String url, boolean shim) {
+        int scheme = url.indexOf("://");
+        if (scheme < 4 || scheme > 5 || !url.regionMatches(true, 0, "http", 0, 4)) return false;
+        int from = scheme + 3;
+        int to = from;
+        while (to < url.length() && "/?#".indexOf(url.charAt(to)) < 0) to++;
+        String host = url.substring(from, to).toLowerCase(Locale.ROOT);
+        host = host.substring(host.lastIndexOf('@') + 1);
+        int port = host.indexOf(':');
+        if (port >= 0) host = host.substring(0, port);
+        if (ebayHost(host)) return true;
+        if (!shim || !(host.equals("l.facebook.com") || host.equals("lm.facebook.com")
+                || host.equals("l.messenger.com"))) {
+            return false;
+        }
+        String sent = parameter(url, to, "u");
+        return sent != null && ebayLink(sent, false);
+    }
+
+    /**
+     * Whether [host] is one of eBay's: a part named ebay or ebayimg followed by a country's ending
+     * of one or two short parts (ebay.com, www.ebay.co.uk, ebay.com.au, i.ebayimg.com, ebay.us).
+     */
+    static boolean ebayHost(String host) {
+        List<String> parts = new ArrayList<>();
+        int from = 0;
+        while (true) {
+            int dot = host.indexOf('.', from);
+            parts.add(dot < 0 ? host.substring(from) : host.substring(from, dot));
+            if (dot < 0) break;
+            from = dot + 1;
+        }
+        for (int i = 0; i < parts.size(); i++) {
+            if (!parts.get(i).equals("ebay") && !parts.get(i).equals("ebayimg")) continue;
+            int ending = parts.size() - i - 1;
+            if (ending < 1 || ending > 2) return false;
+            for (int k = i + 1; k < parts.size(); k++) {
+                int letters = parts.get(k).length();
+                if (letters < 2 || letters > 3) return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** The decoded value of [url]'s query parameter [name], looking past [from], or null. */
+    @Nullable
+    private static String parameter(String url, int from, String name) {
+        int query = url.indexOf('?', from);
+        if (query < 0) return null;
+        int end = url.indexOf('#', query);
+        if (end < 0) end = url.length();
+        int at = query + 1;
+        while (at < end) {
+            int next = url.indexOf('&', at);
+            if (next < 0 || next > end) next = end;
+            if (next - at > name.length() && url.startsWith(name, at) && url.charAt(at + name.length()) == '=') {
+                try {
+                    return URLDecoder.decode(url.substring(at + name.length() + 1, next), "UTF-8");
+                } catch (UnsupportedEncodingException | IllegalArgumentException unreadable) {
+                    return null;
+                }
+            }
+            at = next + 1;
+        }
+        return null;
     }
 
     @Nullable

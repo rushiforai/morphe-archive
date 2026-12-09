@@ -49,6 +49,16 @@ internal const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
  * fragments, so a tab is the dashboard only while the dashboard's host holds it.
  */
 internal val ROOT_DASHBOARDS = listOf("Lcom/tumblr/ui/fragment/GraywaterDashboardFragment;", DASHBOARD_TAB)
+internal const val HUSH_FEED_TIMELINE = "$EXTENSION_PACKAGE/rootmute/HushFeedTimeline;"
+internal const val EXPLORE_HOST = "Lcom/tumblr/tabbedexplore/fragment/TabbedExploreHostFragment;"
+/**
+ * The feeds a community post only passes through, where the community post switches reach too (#29):
+ * Explore's tabs, Explore's own timeline, a tag's page and a search's results. A community's own page
+ * builds its tabs from Explore's tab class (CommunityTabFragment extends it), so a tab is a feed only
+ * while Explore's host holds it. The Communities tab and a post opened by itself are none of these.
+ */
+internal val FEED_TIMELINES = listOf(DASHBOARD_TAB, "Lcom/tumblr/ui/fragment/GraywaterExploreTimelineFragment;",
+    "Lcom/tumblr/communityhubs/HubTimelineFragment;", "Lcom/tumblr/ui/fragment/GraywaterSearchResultsFragment;")
 private const val PAGE_LINKS = "Lcom/tumblr/timeline/model/link/TimelinePaginationLink;"
 private const val LIST = "Ljava/util/List;"
 private const val MODE = "Ljam;"
@@ -61,7 +71,8 @@ internal data class DashboardPagePlan(val delivery: MutableMethod, val wrapperCo
  * Hide liked posts, Hide your own reblogs and Hide reblogs of your posts. A dashboard page, a post
  * you open, a review queue and a Blaze list all come from one response, so parsing can't tell them
  * apart. The fragment a page is delivered to can, so the page is filtered there, and each card's
- * wrapper notes what the filter needs from its post as it's built.
+ * wrapper notes what the filter needs from its post as it's built. The community post switches
+ * also filter the feeds in [FEED_TIMELINES], which carry a marker of their own.
  */
 internal val dashboardPagePatch = bytecodePatch {
     dependsOn(tumblrExtensionPatch)
@@ -88,6 +99,7 @@ internal fun BytecodePatchContext.resolveDashboardPage(): DashboardPagePlan {
     wrapperConstructor.requireParameterIntact(PATCH, 0, listOf(1))
     val factsScratch = wrapperConstructor.freeLocalsAt(PATCH, 1, 1, reads = listOf(7, 8)).single()
     requireDashboards()
+    requireFeeds()
     val delivery = pageDelivery()
     val data = pageMethod(ROOT_TIMELINE_OBJECT, "getData", emptyList(), TIMELINEABLE)
     requireShape(PATCH, !data.isStatic() && AccessFlags.PUBLIC.isSet(data.accessFlags), "the timeline payload getter changed")
@@ -131,6 +143,23 @@ private fun BytecodePatchContext.requireDashboards() {
     } == true, "the dashboard's tab host or a fragment's parent changed")
 }
 
+/** Each feed fragment is a local timeline that doesn't carry the feed marker yet, and Explore's tab host is there to ask about. */
+private fun BytecodePatchContext.requireFeeds() {
+    val marker = classDefByOrNull(HUSH_FEED_TIMELINE)
+    requireShape(PATCH, marker != null && AccessFlags.INTERFACE.isSet(marker.accessFlags) && marker.interfaces.isEmpty()
+        && marker.methods.count() == 1 && marker.methods.single().let { it.name == "hushFeed" && it.hasShape(emptyList(), "Z")
+            && AccessFlags.ABSTRACT.isSet(it.accessFlags) }, "the feed marker changed")
+    for (type in FEED_TIMELINES) {
+        val feed = classDefByOrNull(type)
+        var parent = feed?.superclass
+        repeat(8) { if (parent != LOCAL_TIMELINE) parent = parent?.let { classDefByOrNull(it)?.superclass } }
+        requireShape(PATCH, feed != null && parent == LOCAL_TIMELINE && HUSH_FEED_TIMELINE !in feed.interfaces
+            && feed.methods.none { it.name == "hushFeed" },
+            "a feed fragment is missing, already marked or no longer a local timeline")
+    }
+    requireShape(PATCH, classDefByOrNull(EXPLORE_HOST) != null, "Explore's tab host changed")
+}
+
 internal fun BytecodePatchContext.applyDashboardPage(plan: DashboardPagePlan) {
     // What the page filter asks of a card, noted from the post the card's wrapper is built from.
     val wrapper = mutableClassDefBy(ROOT_POST_WRAPPER)
@@ -154,6 +183,19 @@ internal fun BytecodePatchContext.applyDashboardPage(plan: DashboardPagePlan) {
                 invoke-virtual { p0 }, $FRAGMENT->getParentFragment()$FRAGMENT
                 move-result-object v0
                 instance-of v0, v0, $DASHBOARD_HOST
+                return v0
+            """)
+        })
+    }
+    // The feeds the community post switches reach besides the dashboard, the tab by its host again.
+    for (feed in FEED_TIMELINES) mutableClassDefBy(feed).apply {
+        interfaces.add(HUSH_FEED_TIMELINE)
+        methods.add(ImmutableMethod(feed, "hushFeed", emptyList(), "Z", AccessFlags.PUBLIC.value,
+            null, null, MutableMethodImplementation(2)).toMutable().apply {
+            addInstructions(0, if (feed != DASHBOARD_TAB) "const/4 v0, 0x1\nreturn v0" else """
+                invoke-virtual { p0 }, $FRAGMENT->getParentFragment()$FRAGMENT
+                move-result-object v0
+                instance-of v0, v0, $EXPLORE_HOST
                 return v0
             """)
         })

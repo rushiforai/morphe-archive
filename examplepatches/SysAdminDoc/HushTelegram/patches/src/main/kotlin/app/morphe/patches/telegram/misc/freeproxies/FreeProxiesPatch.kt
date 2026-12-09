@@ -104,7 +104,18 @@ val freeProxiesPatch = bytecodePatch(
             patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without proxy order.")
             null
         }
+        // So does Check all now on the proxy screen.
+        val check = try {
+            resolveProxyCheck()
+        } catch (unfit: PatchException) {
+            patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without Check all now.")
+            null
+        }
         writeProxyStubs(calls)
+        if (check != null) {
+            check.apply(this)
+            enableCapability("proxyCheckAll")
+        }
         val free = site.method.freeLocalsAt(PATCH, site.read, 1, listOf(site.show)).single()
         site.method.addInstructionsWithLabels(
             site.read,
@@ -317,6 +328,33 @@ private fun BytecodePatchContext.writeProxyStubs(calls: ProxyCalls) {
         new-array v3, v3, [Ljava/lang/Object;
         invoke-virtual { v0, v2, v3 }, $NOTIFICATIONS->postNotificationName(I[Ljava/lang/Object;)V
         return-void
+    """)
+    // What Telegram's own Use proxy switch does when it goes off: the setting off, the connection
+    // told with the same proxy, and the screens told. The current proxy stays as it is.
+    writeStub(TELEGRAM_PROXIES, "disable", 5, """
+        check-cast p0, ${calls.info}
+        invoke-static { }, $GLOBAL_SETTINGS
+        move-result-object v0
+        invoke-interface { v0 }, $PREFERENCES->edit()$EDITOR
+        move-result-object v0
+        const-string v1, "$PROXY_ENABLED"
+        const/4 v2, 0x0
+        invoke-interface { v0, v1, v2 }, $EDITOR->putBoolean(Ljava/lang/String;Z)$EDITOR
+        invoke-interface { v0 }, $EDITOR->commit()Z
+        iget-object v1, p0, ${calls.field}
+        invoke-static { v2, v1 }, $CONNECTIONS_MANAGER->setProxySettings(Z${calls.data})V
+        invoke-static { }, $NOTIFICATIONS->getGlobalInstance()$NOTIFICATIONS
+        move-result-object v0
+        sget v2, $NOTIFICATIONS->proxySettingsChanged:I
+        const/4 v3, 0x0
+        new-array v3, v3, [Ljava/lang/Object;
+        invoke-virtual { v0, v2, v3 }, $NOTIFICATIONS->postNotificationName(I[Ljava/lang/Object;)V
+        return-void
+    """)
+    writeStub(TELEGRAM_PROXIES, "settings", 1, """
+        invoke-static { }, $GLOBAL_SETTINGS
+        move-result-object v0
+        return-object v0
     """)
     writeStub(TELEGRAM_PROXIES, "enabled", 3, """
         invoke-static { }, $GLOBAL_SETTINGS

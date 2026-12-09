@@ -4,17 +4,20 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -342,20 +345,114 @@ internal val hideAdsPatch = bytecodePatch(
         )
         }
 
-        // Filter the unified row list at its typed getter. New Maps inlines the old row builder
-        // into a much larger fragment method; filtering here preserves the independent case-5 gate
-        // without borrowing registers from that fragment's unrelated view-model construction.
-        SearchRowsFingerprint.method.apply {
+        // Filter BOTH the search-model's placemark getter (M() -> List<Looi;>) AND its unified
+        // search-rows getter (N() -> List<Lchov;>) AND short-circuit its 2-arg sponsored-ads
+        // list builder (ar(Lcrbs;Lcfsp;) -> List<Lcfuj;>) on refactored builds (26.44/26.47/26.49).
+        //
+        // Previously on 26.49 (GitHub issue #28):
+        //   1. `ar(...)` was skipped when refactoredAds == true, so `al(...)` still injected
+        //      sponsored Lawnl placemarks into Lawms.ag -> Lawms.ae and stamped ad badges via as().
+        //   2. Only M() (List<Looi;>) was hooked, while Lawfr.aX() renders unified rows (including
+        //      case 5 ads & case 10 "Visit Site" sponsored cards) from N() (List<Lchov;>).
+        //   3. SearchAds.filter() checked `int c` on Looi (whose field `c` is boolean), silently
+        //      passing every sponsored placemark through.
+        fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.filterReturnedList() {
             val returns = implementation!!.instructions.withIndex()
                 .filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
-            if (returns.isEmpty()) throw PatchException("search row list has no return")
+            if (returns.isEmpty()) throw PatchException("$definingClass->$name has no return-object")
             for (index in returns.asReversed()) {
                 val register = (implementation!!.instructions[index] as OneRegisterInstruction).registerA
-                addInstructionsAtLabel(index, """
-                    invoke-static/range { v$register .. v$register }, Lorg/ungoogled/ui/SearchAds;->filter(Ljava/util/List;)Ljava/util/List;
-                    move-result-object v$register
-                """)
+                addInstructionsAtLabel(
+                    index,
+                    """
+                        invoke-static/range { v$register .. v$register }, Lorg/ungoogled/ui/SearchAds;->filter(Ljava/util/List;)Ljava/util/List;
+                        move-result-object v$register
+                    """,
+                )
             }
+        }
+
+        val searchModel = mutableClassDefBy(SearchRowsFingerprint.originalClassDef.type)
+
+        // 1. Resolve the placemark type (Looi;) from M()'s List.add(...) argument producer and
+        //    bind its unique `isSponsoredAd()Z` predicate (`this.b != null && this.b.b() == 1`,
+        //    `cG()` in 26.49) into SearchAds.placemarkIsAdMethod() for defense-in-depth filtering.
+        run {
+            val mInsns = SearchRowsFingerprint.method.implementation?.instructions?.toList().orEmpty()
+            val addIdx = mInsns.indexOfFirst { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                ref != null && ref.definingClass == "Ljava/util/List;" && ref.name == "add"
+            }
+            val placemarkType = if (addIdx > 0) {
+                (addIdx - 1 downTo maxOf(0, addIdx - 6)).firstNotNullOfOrNull { idx ->
+                    val ref = (mInsns[idx] as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.returnType?.takeIf { it.startsWith("L") && !it.startsWith("Ljava/") }
+                }
+            } else {
+                null
+            }
+            if (placemarkType != null) {
+                val isAdPredicate = classDefBy(placemarkType).methods.singleOrNull { m ->
+                    !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                        m.parameterTypes.isEmpty() &&
+                        m.returnType == "Z" &&
+                        m.implementation?.instructions?.toList()?.let { ins ->
+                            ins.size == 8 &&
+                                ins[0].opcode == Opcode.IGET_OBJECT &&
+                                ins[1].opcode == Opcode.IF_EQZ &&
+                                ins[2].opcode == Opcode.INVOKE_VIRTUAL &&
+                                (((ins[2] as ReferenceInstruction).reference as? MethodReference)?.let { r ->
+                                    r.parameterTypes.isEmpty() && r.returnType == "I"
+                                } == true) &&
+                                ins[3].opcode == Opcode.MOVE_RESULT &&
+                                ins[4].opcode == Opcode.CONST_4 &&
+                                (ins[4] as NarrowLiteralInstruction).narrowLiteral == 1 &&
+                                ins[5].opcode == Opcode.IF_EQ &&
+                                ins[6].opcode == Opcode.CONST_4 &&
+                                (ins[6] as NarrowLiteralInstruction).narrowLiteral == 0 &&
+                                ins[7].opcode == Opcode.RETURN
+                        } == true
+                }
+                if (isAdPredicate != null) {
+                    val marker = mutableClassDefBy("Lorg/ungoogled/ui/SearchAds;").methods.single {
+                        it.name == "placemarkIsAdMethod" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+                    }
+                    marker.replaceInstruction(0, """const-string v0, "${isAdPredicate.name}"""")
+                }
+            }
+        }
+
+        // 2. Hook M() (placemark list) with SearchAds.filter(List).
+        SearchRowsFingerprint.method.filterReturnedList()
+
+        // 3. On refactored builds (26.44/26.47/26.49), also hook:
+        //    (a) the unified search rows getter N() -> List<Lchov;> (case 5 & case 10 rows), and
+        //    (b) the 2-arg sponsored ads list builder ar(Lcrbs;Lcfsp;) -> List<Lcfuj;>.
+        if (refactoredAds) {
+            val unifiedRowsGetter = searchModel.methods.singleOrNull { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.name != SearchRowsFingerprint.method.name &&
+                    m.parameterTypes.isEmpty() &&
+                    m.returnType == "Ljava/util/List;" &&
+                    m.implementation?.instructions?.any { insn ->
+                        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                        ref != null && ref.definingClass == "Lcom/google/common/collect/ImmutableList;" && ref.name == "of"
+                    } == true
+            } ?: throw PatchException("unified search rows getter (List<Lchov;>) not found in ${searchModel.type}")
+            unifiedRowsGetter.filterReturnedList()
+
+            val sponsoredAdsBuilder = searchModel.methods.singleOrNull { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.parameterTypes.size == 2 &&
+                    m.returnType == "Ljava/util/List;" &&
+                    m.implementation?.instructions?.any { insn ->
+                        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                        ref != null && ref.definingClass == "Lcom/google/common/collect/ImmutableList;" && ref.name == "builder"
+                    } == true
+            } ?: throw PatchException("sponsored ads list builder not found in ${searchModel.type}")
+            sponsoredAdsBuilder.leaveEarlyWhenHidingAds(
+                "sget-object v0, Ljava/util/Collections;->EMPTY_LIST:Ljava/util/List;\nreturn-object v0",
+            )
         }
     }
 }

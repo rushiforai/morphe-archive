@@ -470,18 +470,20 @@ public final class RamblerCustomInstructionRules {
                 ? readDisabledApps(context)
                 : Collections.emptySet();
         String banglaInstr = buildActiveBanglaScriptInstruction(context);
-        if (rules.isEmpty() && disabled.isEmpty() && banglaInstr == null) {
-            // Fast path: untouched stock behavior when user has no per-app config and non-Bangla keyboard.
-            return;
-        }
-        String resolved = null;
+        String defaultInstruction = null;
         if (customInstrEnabled) {
-            String defaultInstruction = defaultInstructionOverrideForTesting != null
+            defaultInstruction = defaultInstructionOverrideForTesting != null
                     ? defaultInstructionOverrideForTesting
                     : RamblerMuseStatsBridge.readCustomInstruction(context);
-            resolved = resolveEffectiveInstruction(
-                    packageName, defaultInstruction, rules, disabled);
         }
+        boolean hasDefault = defaultInstruction != null && !defaultInstruction.trim().isEmpty();
+        if (rules.isEmpty() && disabled.isEmpty() && banglaInstr == null && !hasDefault) {
+            // Fast path: untouched stock behavior when user has no instructions and non-Bangla keyboard.
+            return;
+        }
+        String resolved = customInstrEnabled
+                ? resolveEffectiveInstruction(packageName, defaultInstruction, rules, disabled)
+                : null;
         String combined;
         if (banglaInstr != null && resolved != null && !resolved.isEmpty()) {
             combined = banglaInstr + "\n" + resolved;

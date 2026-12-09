@@ -1,3 +1,23 @@
+## [1.4.0](https://github.com/HellveticaStandard/HellveticaPatches/compare/v1.3.0...v1.4.0) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **sankaku:** correct rc107 TrendingTags byte literals missing .toByte() ([19aab53](https://github.com/HellveticaStandard/HellveticaPatches/commit/19aab530787105a2403767bef129315a762e8376))
+
+### ✨ New Features
+
+* **sankaku:** add support for 4.30-rc107 ([5957266](https://github.com/HellveticaStandard/HellveticaPatches/commit/595726690bcd0149ac5e2206d2a2ed1ece4d3467)), closes [#40066](https://github.com/HellveticaStandard/HellveticaPatches/issues/40066) [#20358](https://github.com/HellveticaStandard/HellveticaPatches/issues/20358) [#22644](https://github.com/HellveticaStandard/HellveticaPatches/issues/22644) [#20691](https://github.com/HellveticaStandard/HellveticaPatches/issues/20691)
+
+## [1.4.0-dev.1](https://github.com/HellveticaStandard/HellveticaPatches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **sankaku:** correct rc107 TrendingTags byte literals missing .toByte() ([19aab53](https://github.com/HellveticaStandard/HellveticaPatches/commit/19aab530787105a2403767bef129315a762e8376))
+
+### ✨ New Features
+
+* **sankaku:** add support for 4.30-rc107 ([5957266](https://github.com/HellveticaStandard/HellveticaPatches/commit/595726690bcd0149ac5e2206d2a2ed1ece4d3467)), closes [#40066](https://github.com/HellveticaStandard/HellveticaPatches/issues/40066) [#20358](https://github.com/HellveticaStandard/HellveticaPatches/issues/20358) [#22644](https://github.com/HellveticaStandard/HellveticaPatches/issues/22644) [#20691](https://github.com/HellveticaStandard/HellveticaPatches/issues/20691)
+
 ## [1.3.0](https://github.com/HellveticaStandard/HellveticaPatches/compare/v1.2.0...v1.3.0) (2026-11-10)
 
 ### ✨ New Features

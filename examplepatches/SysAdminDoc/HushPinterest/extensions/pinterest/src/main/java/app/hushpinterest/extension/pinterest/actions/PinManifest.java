@@ -44,6 +44,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.LongFunction;
 import java.util.regex.Pattern;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
@@ -60,6 +61,9 @@ import app.hushpinterest.extension.shared.settings.preference.LogBufferManager;
  * its {@code link} field when that link can be kept exactly as given. Nothing is fetched to fill
  * it in, and it holds no account, cookie or media address. It's separate from the settings file
  * and the diagnostic report.
+ *
+ * <p>Save results writes a finished download batch's {@link Results} through the same picker and
+ * file worker: each pin's id and title with what became of it.
  */
 public final class PinManifest {
     private PinManifest() {}
@@ -82,10 +86,13 @@ public final class PinManifest {
     }
     static final int REQUEST = 0x4850;
     static final String FORMAT = "hushpinterest-pin-list";
+    static final String RESULTS_FORMAT = "hushpinterest-batch-results";
     private static final String TAG = "hushpinterest-pin-list";
     private static final String TOKEN = "token";
     /** When the picker opened, by the wall clock a document app stamps files with. Kept with the fragment, so it outlives the process. */
     private static final String OPENED = "opened";
+    /** Whether the picker is saving a batch's results rather than a list. Kept with the fragment, so a new process can say which went. */
+    private static final String RESULTS = "results";
 
     /** How a pin's source link went into the list. */
     enum LinkStatus {
@@ -253,6 +260,68 @@ public final class PinManifest {
                 : L10n.t("This list has only the pins chosen from those on screen when it was saved.");
     }
 
+    /**
+     * How a download batch went, pin by pin: every pin it was given, in order, with what became of
+     * it. Only a pin's id and title are kept, never its media addresses, and nothing of the account.
+     */
+    static final class Results {
+        /** What became of one pin. Queued means Android's download manager took it, not that the file arrived. */
+        enum Outcome {
+            QUEUED, QUEUED_UNTRACKED, SKIPPED_KNOWN, STOPPED_UNSTARTED, UNSUPPORTED, FAILED;
+
+            String code() { return name().toLowerCase(Locale.ROOT); }
+        }
+
+        final List<Entry> pins;
+        final List<Outcome> outcomes;
+        /** Whether Stop or Back ended the batch before it reached every pin. */
+        final boolean stopped;
+
+        Results(List<Entry> pins, List<Outcome> outcomes, boolean stopped) {
+            if (pins.size() != outcomes.size()) throw new IllegalArgumentException("one outcome a pin");
+            this.pins = pins;
+            this.outcomes = outcomes;
+            this.stopped = stopped;
+        }
+
+        int count(Outcome outcome) {
+            int count = 0;
+            for (Outcome each : outcomes) if (each == outcome) count++;
+            return count;
+        }
+    }
+
+    /** [results] as JSON, made at [now]: the totals, then each pin with its outcome. */
+    static String resultsJson(Results results, long now) {
+        StringBuilder out = new StringBuilder("{\n");
+        out.append("  \"format\": ").append(quote(RESULTS_FORMAT)).append(",\n");
+        out.append("  \"version\": 1,\n");
+        out.append("  \"created\": ").append(quote(Instant.ofEpochMilli(now).truncatedTo(ChronoUnit.SECONDS).toString())).append(",\n");
+        out.append("  \"stopped\": ").append(results.stopped).append(",\n");
+        out.append("  \"note\": ").append(quote(L10n.t("Queued means Android's download manager took the download, "
+                + "not that the file finished. Download history shows how each one ended."))).append(",\n");
+        out.append("  \"outcomes_note\": ").append(quote(L10n.t("\"skipped_known\" pins were already in Download history. "
+                + "\"stopped_unstarted\" pins never started, because the batch was stopped or paused or the pin couldn't be read. "
+                + "\"queued_untracked\" downloads were queued, but Download history couldn't record them.")))
+                .append(",\n");
+        out.append("  \"totals\": {\"pins\": ").append(results.pins.size());
+        for (Results.Outcome outcome : Results.Outcome.values()) {
+            out.append(", ").append(quote(outcome.code())).append(": ").append(results.count(outcome));
+        }
+        out.append("},\n");
+        out.append("  \"pins\": [");
+        for (int i = 0; i < results.pins.size(); i++) {
+            Entry entry = results.pins.get(i);
+            out.append(i == 0 ? "\n" : ",\n").append("    {")
+                    .append("\"id\": ").append(quote(entry.id))
+                    .append(", \"url\": ").append(quote(entry.id == null ? null : "https://www.pinterest.com/pin/" + entry.id + "/"))
+                    .append(", \"title\": ").append(quote(entry.title))
+                    .append(", \"outcome\": ").append(quote(results.outcomes.get(i).code()))
+                    .append('}');
+        }
+        return out.append(results.pins.isEmpty() ? "]\n}\n" : "\n  ]\n}\n").toString();
+    }
+
     private static String linksNote() {
         return L10n.t("A source link is \"missing\" when the pin had none, and "
                 + "\"omitted\" when it couldn't be kept exactly as given, such as a link with tracking details "
@@ -373,28 +442,46 @@ public final class PinManifest {
      * Returns whether the picker opened.
      */
     static boolean export(Activity activity, List<Entry> entries, boolean board, Format format) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed() || entries.isEmpty()) return false;
+        if (entries.isEmpty()) return false;
+        return open(activity, now -> format == Format.BOOKMARKS ? bookmarks(entries, board, now) : json(entries, board, now),
+                entries.size(), format.mime, "hushpinterest-pins-", format.extension, false);
+    }
+
+    /**
+     * Makes the JSON file of a finished batch's [results] now and opens Android's picker to save it,
+     * the way {@link #export} saves a list. Returns whether the picker opened.
+     */
+    static boolean exportResults(Activity activity, Results results) {
+        if (results == null || results.pins.isEmpty()) return false;
+        return open(activity, now -> resultsJson(results, now), results.pins.size(), MIME_TYPE,
+                "hushpinterest-batch-results-", ".json", true);
+    }
+
+    /** Holds the file [made] writes for [count] pins and opens the picker for it. [results] says what kind of file it is. */
+    private static boolean open(Activity activity, LongFunction<String> made, int count, String mime,
+            String name, String extension, boolean results) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
         if (stillStalled()) return false;
         Picker picker = null;
         try {
             long now = System.currentTimeMillis();
-            byte[] bytes = (format == Format.BOOKMARKS ? bookmarks(entries, board, now) : json(entries, board, now))
-                    .getBytes(StandardCharsets.UTF_8);
+            byte[] bytes = made.apply(now).getBytes(StandardCharsets.UTF_8);
             String token = UUID.randomUUID().toString();
-            PENDING.set(new Pending(token, bytes, entries.size()));
+            PENDING.set(new Pending(token, bytes, count));
             FragmentManager fragments = activity.getFragmentManager();
             Fragment old = fragments.findFragmentByTag(TAG);
             picker = new Picker();
             Bundle arguments = new Bundle();
             arguments.putString(TOKEN, token);
             arguments.putLong(OPENED, now);
+            arguments.putBoolean(RESULTS, results);
             picker.setArguments(arguments);
             android.app.FragmentTransaction change = fragments.beginTransaction();
             if (old != null) change.remove(old);
             change.add(picker, TAG).commitNow();
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType(format.mime)
-                    .putExtra(Intent.EXTRA_TITLE, "hushpinterest-pins-" + LogBufferManager.fileTimestamp() + format.extension);
+                    .setType(mime)
+                    .putExtra(Intent.EXTRA_TITLE, name + LogBufferManager.fileTimestamp() + extension);
             try {
                 picker.startActivityForResult(intent, REQUEST);
                 return true;
@@ -434,6 +521,7 @@ public final class PinManifest {
             Bundle arguments = getArguments();
             String token = arguments == null ? null : arguments.getString(TOKEN);
             long opened = arguments == null ? -1 : arguments.getLong(OPENED, -1);
+            boolean results = arguments != null && arguments.getBoolean(RESULTS);
             Pending pending = PENDING.get();
             if (pending != null && pending.token.equals(token)) PENDING.compareAndSet(pending, null);
             else pending = null;
@@ -443,7 +531,9 @@ public final class PinManifest {
             Uri uri = result == Activity.RESULT_OK && data != null ? data.getData() : null;
             if (uri == null) return; // Cancelled: nothing written and nothing to say.
             if (pending == null || app == null) {
-                discardThenSay(app, uri, opened, L10n.t("HushPinterest closed with the picker open. Pick and save again."));
+                // A list can be chosen again. A batch's results lived only as long as HushPinterest did.
+                discardThenSay(app, uri, opened, results ? L10n.t("HushPinterest closed, so the batch results are gone.")
+                        : L10n.t("HushPinterest closed with the picker open. Pick and save again."));
                 return;
             }
             if (!PinDownloads.active()) {

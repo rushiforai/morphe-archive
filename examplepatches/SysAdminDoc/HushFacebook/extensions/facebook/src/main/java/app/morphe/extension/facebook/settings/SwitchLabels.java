@@ -49,6 +49,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_PEOPLE_YOU_MAY_KNOW) return L10n.t("Hide \"People you may know\"");
         if (setting == Settings.HIDE_SUGGESTED_GROUPS) return L10n.t("Hide suggested groups");
         if (setting == Settings.HIDE_GROUPS_DISCOVER) return L10n.t("Hide suggested groups in Discover");
+        if (setting == Settings.HIDE_GROUPS_DISCOVER_BUTTON) return L10n.t("Hide the Discover button in Groups");
         if (setting == Settings.HIDE_GROUP_POSTS_NOT_JOINED) return L10n.t("Hide posts from groups you're not in");
         if (setting == Settings.HIDE_GROUP_POSTS) return L10n.t("Hide all group posts");
         if (setting == Settings.HIDE_STORIES_YOU_MIGHT_LIKE) return L10n.t("Hide \"Stories you might like\"");
@@ -455,7 +456,9 @@ final class SwitchLabels {
         if (setting == Settings.CLOSE_WHEN_LEFT) return L10n.t("Close Facebook when you leave it");
         if (setting == Settings.OPENING_PAUSE) return L10n.t("Opening pause");
         if (setting == Settings.TAKE_BREAKS) return L10n.t("Take breaks");
-        if (setting == Settings.BREAK_AFTER_REELS) return L10n.t("Also after 20 reels");
+        if (setting == Settings.BREAK_AFTER_REELS) return L10n.t("Also break after reels");
+        if (setting == Settings.BREAK_SNOOZE) return L10n.t("Allow 5 more minutes");
+        if (setting == Settings.BREAK_REELS_LONGER) return L10n.t("Make each reels break longer");
         if (setting == Settings.HIDE_BLOCKED_LIST_PICTURES) return L10n.t("Hide pictures on the Blocked list");
         if (setting == Settings.HIDE_MENU_UPGRADES) return L10n.t("Hide Upgrades");
         if (setting == Settings.HIDE_MENU_ALSO_FROM_META) return L10n.t("Hide Also from Meta");
@@ -488,6 +491,8 @@ final class SwitchLabels {
         if (setting == Settings.MARKETPLACE_FILTERS_BUTTON) return L10n.t("Adv. Filters button");
         if (setting == Settings.MARKETPLACE_LISTING_DATE) return L10n.t("Show when listings went up");
         if (setting == Settings.HIDE_MARKETPLACE_FEED) return L10n.t("Hide the Marketplace feed");
+        if (setting == Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS) return L10n.t("Hide listings that only ship");
+        if (setting == Settings.HIDE_EBAY_MARKETPLACE_LISTINGS) return L10n.t("Hide eBay listings in Marketplace");
         if (setting == Settings.SHOW_SELLER_VIEW_PROFILE) return L10n.t("Show View profile on Marketplace sellers");
         if (setting == Settings.REMOVE_LISTING_GAP) return L10n.t("Remove the gap above Marketplace listings");
         if (setting == Settings.BLOCK_GAME_ADS) return L10n.t("Block Instant Games ads");

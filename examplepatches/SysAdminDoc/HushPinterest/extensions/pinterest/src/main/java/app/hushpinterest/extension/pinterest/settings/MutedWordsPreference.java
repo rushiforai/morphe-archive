@@ -102,7 +102,8 @@ public final class MutedWordsPreference extends Preference {
                 .setTitle(getTitle())
                 .setMessage(L10n.f("Put each word or phrase on its own line or after a comma. Up to %1$d, "
                         + "each up to %2$d characters. Capitals don't matter, and only whole words count.",
-                        MutedWordsSetting.MAX_ENTRIES, MutedWordsSetting.MAX_LENGTH))
+                        MutedWordsSetting.MAX_ENTRIES, MutedWordsSetting.MAX_LENGTH)
+                        + " " + L10n.t("Add @username to hide the pins that account saves or makes too."))
                 .setView(holder)
                 .setPositiveButton(L10n.t("Save"), (dialog, which) -> save(String.valueOf(field.getText())))
                 .setNegativeButton(L10n.t("Cancel"), null);

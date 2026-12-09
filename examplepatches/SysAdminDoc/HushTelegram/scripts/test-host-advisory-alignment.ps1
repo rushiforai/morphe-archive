@@ -72,17 +72,17 @@ allprojects { candidate ->
 '@, [Text.UTF8Encoding]::new($false))
     Invoke-Report $init
     $report = Read-BuildDependencyReport $reportPath
-    $listeners = @($report.Configurations | Where-Object {
-        $_.EndsWith(':_internal-unified-test-platform-android-test-plugin-result-listener-gradle')
-    })
-    if ($listeners.Count -eq 0) { throw 'The Android Gradle result-listener graph is missing.' }
-    foreach ($configuration in @('settings:classpath') + $listeners) {
+    # AGP 9.5.3 resolves lint through each Android module's androidLintTool graph, which asks for
+    # Lang 3.16.0 and HttpClient 4.5.6 (the older result listener graph that asked for them is gone).
+    $lintTools = @($report.Configurations | Where-Object { $_.EndsWith(':androidLintTool') })
+    if ($lintTools.Count -eq 0) { throw 'The Android lint tool graph is missing.' }
+    foreach ($configuration in @('settings:classpath') + $lintTools) {
         Assert-Version $report $configuration 'org.apache.commons' 'commons-lang3' '3.20.0'
         Assert-Version $report $configuration 'org.apache.httpcomponents' 'httpclient' '4.5.14'
     }
     Assert-Version $report ':patches:stub:runtimeClasspath' 'org.apache.commons' 'commons-lang3' '3.16.0'
     Assert-Version $report ':patches:stub:runtimeClasspath' 'org.apache.httpcomponents' 'httpclient' '4.5.6'
-    Write-Host "[host-advisories] settings and $($listeners.Count) result listeners aligned; both unrelated runtime requests unchanged"
+    Write-Host "[host-advisories] settings and $($lintTools.Count) lint tool graphs aligned; both unrelated runtime requests unchanged"
 } finally {
     try { Invoke-Report '' } finally {
         $cleanup = [IO.Path]::GetFullPath((Resolve-Path -LiteralPath $work).Path)

@@ -65,6 +65,7 @@ Auth:
   "language": "en",
   "context": {
     "custom_instruction": "Keep it concise and natural.",
+    "system_prompt": "You are the dictation cleanup step inside a phone keyboard. …",
     "dictionary_words": ["GboardWu", "Rambler", "Voxtral"],
     "app_context": {
       "package_name": "com.Slack",
@@ -92,6 +93,9 @@ Field rules:
   - When `app_context` is disabled on the client, omit it or send `null`.
   - When `append_only` is `true`, `surrounding_text.before_cursor` and `after_cursor` are empty strings (selected text may still be sent if selected-text-only editing is active).
   - `dictionary_words` is omitted or `[]` if disabled.
+- `context.system_prompt` (optional string): the LLM cleanup system prompt chosen on the device ("Cleanup prompt" setting; the Android client always sends its current value, the built-in default unless the user edited it). Servers that do not support it ignore it; when absent or empty the server uses its own default.
+- `context.custom_instruction` (optional string): additional style preferences on top of the cleanup prompt.
+- Selected-text voice editing: when `surrounding_text.selected_text` is non-empty, the audio is an instruction about that text (e.g. "make this more formal", "translate to Spanish") and `final.text` is the rewritten selection, which the client puts in place of the selection. Never sent for password / no-personalized-learning fields.
 
 #### Audio chunks (Binary)
 - Raw little-endian 16-bit signed mono PCM at 16,000 Hz (`pcm_s16le`).
@@ -174,6 +178,9 @@ Field rules:
   "retryable": true
 }
 ```
+- An `error` is **fatal** when the server closes the socket right after it. The client treats these codes as fatal on receipt: `unauthorized`, `unsupported_protocol_version`, `unsupported_audio`, `audio_too_long`, `backend_error`, `internal_error`, `timeout`, `edit_failed`. Any other code (e.g. a `bad_request` for an unknown control frame) is non-fatal unless the socket closes; the client logs it and keeps streaming.
+- `edit_failed`: selected-text voice editing could not produce a rewrite. The client leaves the selection untouched and shows `message`. Not retryable.
+- `retryable: true` on a fatal error lets the client retry the dictation: it opens a new WebSocket with a new `session_id` and the same `start` payload, replays the buffered audio (80 ms binary frames, as fast as the socket allows), then sends `stop` (up to 3 retries, 1 s / 2 s / 4 s back-off). The client does the same after a lost connection or a `final` timeout (30 s + ½ × audio duration, capped at 180 s, reset by every `partial` / `processing` frame).
 
 ---
 

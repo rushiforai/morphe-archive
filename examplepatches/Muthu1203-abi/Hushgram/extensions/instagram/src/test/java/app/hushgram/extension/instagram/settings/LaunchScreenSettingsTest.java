@@ -50,7 +50,7 @@ public class LaunchScreenSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -59,7 +59,7 @@ public class LaunchScreenSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.LAUNCH_SCREEN.resetToDefault();
         Settings.LAUNCH_SCREEN_ACCENT.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -95,7 +95,7 @@ public class LaunchScreenSettingsTest {
         String[] keys = new String[layout.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = layout.getPreference(i).getKey();
         assertEquals(Arrays.asList(Settings.NOTO_EMOJI.key, Settings.EMOJI_FONT.key, Settings.ACCENT_COLOR.key, Settings.ACCENT_HUE.key, Settings.ACCENT_CUSTOM.key, Settings.ACCENT_BADGES.key,
-                Settings.ACCENT_ICONS.key, Settings.ACCENT_TEXT.key, Settings.ACCENT_SUBTEXT.key, Settings.ACCENT_REELS.key, Settings.ACCENT_PILLS.key, Settings.ACCENT_RINGS.key, Settings.ACCENT_RINGS_SOLID.key, Settings.ACCENT_BACKGROUNDS.key,
+                Settings.ACCENT_ICONS.key, Settings.ACCENT_TEXT.key, Settings.ACCENT_SUBTEXT.key, Settings.ACCENT_REELS.key, Settings.ACCENT_REEL_TEXT.key, Settings.ACCENT_PILLS.key, Settings.ACCENT_RINGS.key, Settings.ACCENT_RINGS_SOLID.key, Settings.ACCENT_BACKGROUNDS.key,
                 Settings.CLASSIC_COLORS.key, LayoutCategory.PURE_BLACK_HINT_ROW, Settings.LAUNCH_SCREEN.key, Settings.LAUNCH_SCREEN_ACCENT.key), Arrays.asList(keys));
         assertFalse(row.isChecked());
         assertFalse(Settings.LAUNCH_SCREEN.get());

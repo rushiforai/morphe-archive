@@ -238,6 +238,7 @@ public final class LocketNowPlayingSync {
         String cover = LocketMusicSpoofer.sanitizeUrl(rawCoverUrl);
         LiveTrack next = new LiveTrack(title, artist, provider, sourcePackage, cover, isPlaying, System.currentTimeMillis());
         latestTrack = next;
+        LocketWaveVEngines.recordCaptionAndMusicHistory(null, artist, title);
         LocketPatchesLogger.debug("NowPlaying", "Updated live track [provider=" + provider + ", playing=" + isPlaying + "]");
         pushEffectiveMusicToJs();
     }

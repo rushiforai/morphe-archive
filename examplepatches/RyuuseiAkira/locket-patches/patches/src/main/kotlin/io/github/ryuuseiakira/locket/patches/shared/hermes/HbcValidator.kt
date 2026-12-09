@@ -37,6 +37,7 @@ internal object HbcValidator {
         }
         val validPcs = HashSet<Int>(code.size / 2 + 1)
         val jumpTargets = ArrayList<Pair<Int, Int>>()
+        val fixedCallChecks = ArrayList<Triple<Int, Int, IntArray>>() // (callPc, nextPc, writes)
         var maxReadCache = -1
         var maxWriteCache = -1
         var pos = 0
@@ -56,7 +57,7 @@ internal object HbcValidator {
                 "Truncated instruction 0x${opId.toString(16)} at +$pos (len=$len, size=${code.size})."
             }
 
-            val access = HbcOpcodes.instructionRegAccess(code, pos, code.size)
+            val access = HbcOpcodes.instructionRegAccess(code, pos, code.size, frameSize)
             for (r in access.writes) {
                 require(r in 0 until frameSize) {
                     "Write register r$r out of frameSize $frameSize at +$pos."
@@ -135,6 +136,7 @@ internal object HbcValidator {
                         "Call opcode 0x${opId.toString(16)} at +$pos writes r$r inside CallerExtraRegistersAtEnd [$safeResultLimit, $frameSize)."
                     }
                 }
+                fixedCallChecks.add(Triple(pos, pos + len, access.writes))
             }
 
             pos += len
@@ -159,6 +161,23 @@ internal object HbcValidator {
             }
             require(target in validPcs) {
                 "Exception handler #$idx target +$target is not on an instruction boundary."
+            }
+        }
+
+        for ((callPc, nextPc, writes) in fixedCallChecks) {
+            val outgoingSlots = HbcOpcodes.fixedCallOutgoingSlots(code[callPc])
+            val safeLocalLimit = frameSize - outgoingSlots
+            val postCallRoots = ArrayList<Int>(2)
+            if (nextPc < code.size) postCallRoots.add(nextPc)
+            for ((ehStart, ehEnd, ehTarget) in exceptionHandlers) {
+                if (callPc in ehStart until ehEnd) postCallRoots.add(ehTarget)
+            }
+            for (r in safeLocalLimit until frameSize) {
+                if (r in writes) continue
+                require(!HbcDecoder.canReadBeforeWrite(code, postCallRoots, r, frameSize)) {
+                    val opHex = (code[callPc].toInt() and 0xff).toString(16)
+                    "Register r$r is live across Call opcode 0x$opHex at +$callPc inside its outgoing StackFrameLayout [$safeLocalLimit, $frameSize)."
+                }
             }
         }
 

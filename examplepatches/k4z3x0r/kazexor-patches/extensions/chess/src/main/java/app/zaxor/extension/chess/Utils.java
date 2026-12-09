@@ -23,12 +23,15 @@ import java.util.List;
 
 import app.zaxor.extension.chess.crash.CrashHandler;
 import app.zaxor.extension.chess.discord.DiscordPresence;
+import app.zaxor.extension.chess.gamereview.GameReview;
 import app.zaxor.extension.chess.logs.AppLog;
 import app.zaxor.extension.chess.misc.KeepScreenOn;
 import app.zaxor.extension.chess.settings.GestureInterceptor;
 import app.zaxor.extension.chess.settings.Welcome;
 import app.zaxor.extension.chess.theme.Recolor;
 import app.zaxor.extension.chess.x0r.BiometricAppLock;
+import app.zaxor.extension.chess.x0r.ChessWaveRStudio;
+import app.zaxor.extension.chess.x0r.ChessWaveVStudio;
 import app.zaxor.extension.chess.x0r.DisplayControls;
 import app.zaxor.extension.chess.x0r.HighRefreshRate;
 import app.zaxor.extension.chess.x0r.NightDimmer;
@@ -68,6 +71,9 @@ public final class Utils {
                 DiscordPresence.install(app);
             }
         } catch (Throwable ignored) {}
+        try {
+            ChessWaveRStudio.installProxyRouter();
+        } catch (Throwable ignored) {}
         app.registerActivityLifecycleCallbacks(new ActivityTracker());
     }
 
@@ -99,6 +105,20 @@ public final class Utils {
             }
         }
         return null;
+    }
+
+    /** Returns true if any non-finishing Activity on the back stack is an active live/daily/puzzle match. */
+    public static boolean hasActiveLiveGameplayActivity() {
+        synchronized (LIVE_ACTIVITIES) {
+            for (WeakReference<Activity> reference : LIVE_ACTIVITIES) {
+                Activity activity = reference.get();
+                if (activity == null || activity.isFinishing() || activity.isDestroyed()) continue;
+                if (GameReview.isActiveLiveMatchActivity(activity.getClass().getName())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public static Activity activityOwning(Object fragmentManager) {
@@ -238,6 +258,9 @@ public final class Utils {
             safeRun("HighRefreshRate", () -> HighRefreshRate.apply(activity));
             safeRun("DisplayControls", () -> DisplayControls.apply(activity));
             safeRun("NightDimmer", () -> NightDimmer.apply(activity));
+            safeRun("WaveRMonochrome", () -> ChessWaveRStudio.applyMonochrome(activity));
+            safeRun("WaveRBrightness", () -> ChessWaveRStudio.applyOutdoorBrightness(activity));
+            safeRun("WaveVStudio", () -> ChessWaveVStudio.onActivityResumed(activity));
             safeRun("RecentsShield", () -> BiometricAppLock.applyRecentsShield(activity));
             safeRun("BiometricLock", () -> BiometricAppLock.onActivityResumed(activity));
             safeRun("ZenMode", () -> ZenMode.applyToActivity(activity));
@@ -263,6 +286,8 @@ public final class Utils {
             }
             safeRun("BiometricPause", () -> BiometricAppLock.onActivityPaused(activity));
             safeRun("SessionStatsPause", () -> SessionStats.onActivityPaused(activity));
+            safeRun("WaveRBrightnessPause", () -> ChessWaveRStudio.onActivityPaused(activity));
+            safeRun("WaveVStudioPause", ChessWaveVStudio::onActivityPaused);
         }
 
         @Override
@@ -284,6 +309,7 @@ public final class Utils {
 
         @Override
         public void onActivityDestroyed(Activity activity) {
+            safeRun("WaveVStudioDestroy", () -> ChessWaveVStudio.onActivityDestroyed(activity));
             synchronized (LIVE_ACTIVITIES) {
                 for (Iterator<WeakReference<Activity>> it = LIVE_ACTIVITIES.iterator(); it.hasNext(); ) {
                     Activity live = it.next().get();

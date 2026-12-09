@@ -24,13 +24,34 @@ class PantaPatchesTest {
     }
 
     @Test
-    fun `publishes three Panta patches with default enabled`() {
+    fun `publishes Panta patches, all on but Offline Mode`() {
         val names = pantaPublishedPatches.map { it.name }.toSet()
         assertEquals(
-            setOf("Mozkey Japanese Engine", "Panta Science Theme", "Panta Branding"),
+            setOf("Mozkey Japanese Engine", "Panta Science Theme", "Panta Branding", "Panta Offline Mode"),
             names,
         )
-        assertTrue(pantaPublishedPatches.all { it.default })
+        assertTrue(pantaPublishedPatches.filter { it.name != "Panta Offline Mode" }.all { it.default })
+        assertTrue(!pantaOfflinePatch.default)
+    }
+
+    @Test
+    fun `removeInternetPermission drops INTERNET and keeps the others`() {
+        val manifest = parseXml(
+            """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="x">
+                <uses-permission android:name="android.permission.INTERNET" />
+                <uses-permission android:name="android.permission.VIBRATE" />
+                <application />
+            </manifest>
+            """.trimIndent(),
+        )
+        assertEquals(1, dev.mozkey.panta.patches.offline.removeInternetPermission(manifest))
+        val perms = manifest.getElementsByTagName("uses-permission")
+        assertEquals(1, perms.length)
+        assertEquals(
+            "android.permission.VIBRATE",
+            (perms.item(0) as org.w3c.dom.Element).getAttributeNS("http://schemas.android.com/apk/res/android", "name"),
+        )
     }
 
     @Test
@@ -119,7 +140,7 @@ class PantaPatchesTest {
     fun `rebrandLabelText rebrands PixelBoard variants cleanly`() {
         assertEquals("Panta Settings", rebrandLabelText("PixelBoard Settings"))
         assertEquals("Panta", rebrandLabelText("PixelBoard Mozkey"))
-        assertNull(rebrandLabelText("Mozkey 設定"))
+        assertNull(rebrandLabelText("日本語入力"))
         assertNotNull(rebrandLabelText("PixelBoard Spell Checker"))
         assertEquals(
             "<string name=\"x\">文字から文字へ指を滑らせる</string>",

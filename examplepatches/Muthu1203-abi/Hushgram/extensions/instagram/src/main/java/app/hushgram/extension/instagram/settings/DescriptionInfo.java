@@ -8,6 +8,7 @@ import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
@@ -23,12 +24,12 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import app.hushgram.extension.shared.L10n;
-
 /**
- * A switch row's description behind a small "i" at the end of its title (#130), for a shorter
- * page. A tap on the "i" shows the description; the rest of the row still flips the switch. Off,
- * or with a screen reader exploring by touch, the description stays under the title as before.
+ * A switch row's description behind a small badge at the end of its title (#130), for a shorter
+ * page: a "?" in a round badge since the redesign (#970). A tap on it shows the description in the
+ * help sheet; the rest of the row still flips the switch. Off, or with a screen reader exploring by
+ * touch, the description stays under the title as before. The row keeps it as its summary
+ * throughout, for search and for a screen reader.
  */
 final class DescriptionInfo {
     /** The title's tag while it carries the "i", so a recycled row can be put back. */
@@ -40,12 +41,34 @@ final class DescriptionInfo {
     }
 
     /** Puts [description] behind the "i" on [row], or the row back as Android drew it. */
-    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
     static void bind(View row, @Nullable CharSequence description) {
+        bind(row, description, null);
+    }
+
+    /**
+     * Puts [description] behind the "?" on [row] whose setting is [key], or the row back as Android drew it. A
+     * row with a picture of what it changes keeps its "?" with descriptions shown under the titles too, and on
+     * a row of choices, which has no description, so the picture stays a tap away; the row's own text stays in
+     * sight then.
+     */
+    static void bind(View row, @Nullable CharSequence description, @Nullable String key) {
+        bind(row, description, description, key);
+    }
+
+    /**
+     * The same, with [sheet] as the text the help sheet shows under the picture. A greyed-out row passes no
+     * [description], so its line stays in sight to say why it rests, and still has its picture and that line
+     * a tap away: the picture is how a user learns what turning its parent off would give.
+     */
+    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
+    static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
+                     @Nullable String key) {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         if (title == null || summary == null) return;
-        if (!wanted(row.getContext(), description)) {
+        boolean behind = wanted(row.getContext(), description);
+        boolean pictured = pictured(row.getContext(), key);
+        if (!behind && !pictured) {
             if (TAG.equals(title.getTag())) {
                 title.setCompoundDrawablesRelative(null, null, null, null);
                 title.setTag(null);
@@ -56,11 +79,12 @@ final class DescriptionInfo {
             return;
         }
         // Android's own bind shows the summary again on the next bind, so hiding it here is undone
-        // for a row that no longer wants it.
-        summary.setVisibility(View.GONE);
+        // for a row that no longer wants it. A switch Meta can see keeps its red line in sight.
+        if (behind && !MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
         // As tall as the title's letters, so a larger font size grows it along with them.
         int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
-        Mark mark = new Mark(title.getCurrentTextColor(), size);
+        ScreenColors colors = ScreenColors.current();
+        Mark mark = new Mark(Mark.fill(colors), colors.heading, size);
         mark.setBounds(0, 0, size, size);
         Drawable dot = title.getCompoundDrawablesRelative()[2];
         if (dot != null && NewRowDots.TAG.equals(title.getTag())) {
@@ -71,11 +95,34 @@ final class DescriptionInfo {
             title.setCompoundDrawablePadding(dp(title, 6));
             title.setTag(TAG);
         }
+        if (pictured && !title.isEnabled()) keepTappable(title);
         title.setOnTouchListener((view, event) -> {
             if (!onMark((TextView) view, event.getX())) return false;
-            if (event.getActionMasked() == MotionEvent.ACTION_UP) show(view.getContext(), title.getText(), description);
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                show(view.getContext(), title.getText(), sheet, key);
+            }
             return true;
         });
+    }
+
+    /**
+     * A disabled view never hears its touch listener, and a greyed-out row's bind disables its title with it,
+     * so its "?" would open nothing. The title alone takes touches again, keeping the greyed color it has;
+     * a touch off the "?" still does nothing, as on the rest of the row. The row's next bind sets it back.
+     */
+    private static void keepTappable(TextView title) {
+        title.setTextColor(title.getTextColors().getColorForState(new int[0], title.getCurrentTextColor()));
+        title.setEnabled(true);
+    }
+
+    /**
+     * Whether a row for [key] shows its "?" for the picture alone. A screen reader exploring by touch reads
+     * the row's text instead, as with the descriptions, and a search shows the rows as Android drew them.
+     */
+    static boolean pictured(Context context, @Nullable String key) {
+        if (searching || !SettingPictures.has(key)) return false;
+        AccessibilityManager accessibility = context.getSystemService(AccessibilityManager.class);
+        return accessibility == null || !accessibility.isTouchExplorationEnabled();
     }
 
     /** Whether a row with [description] shows it behind the "i" now. */
@@ -97,14 +144,15 @@ final class DescriptionInfo {
         return rtl ? x <= title.getPaddingLeft() + reach : x >= title.getWidth() - title.getPaddingRight() - reach;
     }
 
+    /** The description in the help sheet from the bottom of the screen (#970). */
     static AlertDialog show(Context context, CharSequence title, CharSequence description) {
-        AlertDialog dialog = new AlertDialog.Builder(HushgramPreferenceFragment.themed(context))
-                .setTitle(title)
-                .setMessage(description)
-                .setPositiveButton(L10n.t("OK"), null)
-                .show();
-        ScreenColors.dialog(dialog);
-        return dialog;
+        return show(context, title, description, null);
+    }
+
+    /** The help sheet for [key]'s row: its picture, when it has one, over [description]. */
+    static AlertDialog show(Context context, CharSequence title, @Nullable CharSequence description,
+                            @Nullable String key) {
+        return HelpSheet.show(context, title, description, key);
     }
 
     private static int dp(View view, int value) {
@@ -178,19 +226,42 @@ final class DescriptionInfo {
         }
     }
 
-    /** A ring with an "i" in it, in the title's colour. */
+    /**
+     * A small round badge with a "?" in it (#970): the heading blue on a disc of that blue a quarter
+     * strength over the row's card, 5:1 or more in every look.
+     */
     static final class Mark extends Drawable {
-        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** The "?" it shows. */
+        static final String GLYPH = "?";
+        final int fill;
+        final int color;
+        private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint letter = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Mark(int color, int size) {
-            ring.setStyle(Paint.Style.STROKE);
-            ring.setStrokeWidth(size / 12f);
-            ring.setColor(color);
+        Mark(int fill, int color, int size) {
+            this.fill = fill;
+            this.color = color;
+            disc.setStyle(Paint.Style.FILL);
+            disc.setColor(fill);
             letter.setColor(color);
             letter.setTextAlign(Paint.Align.CENTER);
-            letter.setTextSize(size * 0.62f);
-            letter.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            letter.setTextSize(size * 0.66f);
+            letter.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        }
+
+        /**
+         * The disc's colour in [colors]: their heading blue at 20% over the card the rows sit on,
+         * faint enough that the ? on it reads at 4.5:1 or better in every look.
+         */
+        static int fill(ScreenColors colors) {
+            return blend(colors.heading, colors.rows, 0.2f);
+        }
+
+        static int blend(int over, int under, float amount) {
+            int r = Math.round(Color.red(over) * amount + Color.red(under) * (1 - amount));
+            int g = Math.round(Color.green(over) * amount + Color.green(under) * (1 - amount));
+            int b = Math.round(Color.blue(over) * amount + Color.blue(under) * (1 - amount));
+            return Color.rgb(r, g, b);
         }
 
         @Override
@@ -198,21 +269,21 @@ final class DescriptionInfo {
             Rect bounds = getBounds();
             float x = bounds.exactCenterX();
             float y = bounds.exactCenterY();
-            canvas.drawCircle(x, y, bounds.width() / 2f - ring.getStrokeWidth(), ring);
+            canvas.drawCircle(x, y, Math.min(bounds.width(), bounds.height()) / 2f, disc);
             Paint.FontMetrics metrics = letter.getFontMetrics();
-            canvas.drawText("i", x, y - (metrics.ascent + metrics.descent) / 2, letter);
+            canvas.drawText(GLYPH, x, y - (metrics.ascent + metrics.descent) / 2, letter);
         }
 
         @Override
         public void setAlpha(int alpha) {
-            ring.setAlpha(alpha);
+            disc.setAlpha(alpha);
             letter.setAlpha(alpha);
             invalidateSelf();
         }
 
         @Override
         public void setColorFilter(@Nullable ColorFilter filter) {
-            ring.setColorFilter(filter);
+            disc.setColorFilter(filter);
             letter.setColorFilter(filter);
             invalidateSelf();
         }

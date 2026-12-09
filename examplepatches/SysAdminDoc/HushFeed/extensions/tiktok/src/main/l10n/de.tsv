@@ -3582,6 +3582,9 @@ Removes Not interested from the share sheet, so a stray press can't change your 
 # context: Settings > Interface, a switch under Liquid glass look that lights the glass pill's rim from the top left
 Light the glass rim	Glasrand beleuchten
 Light the main feed's glass pill from the top left, so its rim shines on the curve facing the light and stays faint where it turns away, in place of the plain bright line along the top. Needs Liquid glass look and Android 13 and up.	Beleuchtet die Glaspille im Haupt-Feed von oben links: Ihr Rand glänzt an der Rundung zum Licht hin und bleibt schwach, wo er sich abwendet, statt der einfachen hellen Linie an der Oberkante. Braucht Liquid-Glass-Look und Android 13 oder neuer.
+# context: Settings > Interface, a switch under Liquid glass look that makes the glass pill swell and light up under a held finger and squish while the feed scrolls
+Glass bar motion	Bewegung der Glasleiste
+The main feed's glass pill swells a little when you press and hold anywhere on it, lighting up under your finger, and squishes while the feed scrolls, then springs back. Needs Liquid glass look and Android 13 and up.	Die Glaspille im Haupt-Feed wird ein wenig größer, wenn du irgendwo auf ihr gedrückt hältst, leuchtet unter deinem Finger auf und staucht sich, während der Feed scrollt, dann federt sie zurück. Braucht Liquid-Glass-Look und Android 13 oder neuer.
 # context: Settings > Playback, a switch under the hold speed rows that draws TikTok's pull-down lock prompt as a dark see-through pill like the Floating bottom bar
 See-through lock prompt	Durchsichtiger Sperrhinweis
 Draws the prompt to pull down and lock the hold speed like the floating bottom bar, a dark see-through pill, so the video shows behind it. It still turns white once letting go locks.	Zeichnet den Hinweis zum Herunterziehen und Sperren der Halte-Geschwindigkeit wie die schwebende untere Leiste, als dunkle, durchsichtige Pille, sodass das Video dahinter zu sehen ist. Er wird weiterhin weiß, sobald Loslassen sperrt.
@@ -3956,3 +3959,17 @@ The banner at the top of the Inbox that asks you to subscribe to emails about yo
 # context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
 Hide TikTok's sticker sets	TikToks Sticker-Sets ausblenden
 The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	Die Sticker-Sets, die TikTok dem Sticker-Bereich in Kommentaren und Chats hinzufügt und die du nicht entfernen kannst, werden nicht mehr angezeigt. Sets, die du erstellt oder hinzugefügt hast, bleiben.
+# context: Inbox page: switch that hides the full-page prompt to post your own story that TikTok can add after the last story in the full-screen story viewer (#449). Not the Create circle in the tray; follow the existing 'Hide the Create circle in story rows' wording for Create
+Hide the Create a story page	Seite „Story erstellen“ ausblenden
+# context: Inbox page: note under 'Hide the Create a story page' (#449). The last sentence matches the existing 'Restart TikTok to apply this' entry
+The page asking you to post a story that TikTok can add after the last story when you swipe through them full screen. Restart TikTok to apply this.	Die Seite, die dich zum Posten einer Story auffordert und die TikTok nach der letzten Story anhängen kann, wenn du die Storys im Vollbild durchwischst. TikTok neu starten, damit das gilt.
+# context: Feed screen page, Gestures section: one switch that shows a short are-you-sure sheet before Not interested, an unfollow or a block goes through (#639). Not interested follows the existing 'Not interested in this video' wording; Block follows 'Block this creator'
+Ask before Not interested, Unfollow and Block	Vor „Kein Interesse“, Entfolgen und Blockieren nachfragen
+# context: Feed screen page: note under 'Ask before Not interested, Unfollow and Block' (#639). Cancel is the sheet's existing 'Cancel' button; Following is TikTok's own label on the follow button for an account you follow
+A short sheet asks if you're sure before Not interested, unfollowing or blocking goes through. Cancel sends nothing. It covers Hushfeed's Not interested and Block buttons, Not interested in TikTok's share and long press menu, and the Following button TikTok shows for accounts you follow.	Ein kurzes Fenster fragt, ob du sicher bist, bevor „Kein Interesse“, Entfolgen oder Blockieren ausgeführt wird. „Abbrechen“ sendet nichts. Das gilt für die Hushfeed-Tasten „Kein Interesse“ und „Blockieren“, für „Kein Interesse“ im Teilen- und Lange-drücken-Menü von TikTok und für die Schaltfläche „Folge ich“, die TikTok bei Konten zeigt, denen du folgst.
+# context: Ask before sheet title, asked before Not interested is sent for the video on screen (#639). Same wording as 'Not interested in this video', as a question
+Not interested in this video?	Kein Interesse an diesem Video?
+# context: Ask before sheet title, asked before Hushfeed blocks a creator (#639). Same wording as 'Block this creator', as a question
+Block this creator?	Diesen Ersteller blockieren?
+# context: Ask before sheet title, asked before TikTok's Following button unfollows an account (#639)
+Unfollow this account?	Diesem Konto entfolgen?

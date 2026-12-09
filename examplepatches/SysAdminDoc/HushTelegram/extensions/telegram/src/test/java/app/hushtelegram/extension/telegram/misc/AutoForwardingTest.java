@@ -538,6 +538,107 @@ public class AutoForwardingTest {
         assertEquals("2000 11 13 1", Settings.AUTO_FORWARDING_RULES.get());
     }
 
+    @Test public void rulesSavedBy0028ReadBackUnchangedWithNothingHidden() {
+        // Exactly what 0.0.28 wrote: four fields a line.
+        Settings.AUTO_FORWARDING_RULES.save("1000 11 12 0\n2000 11 13 1");
+        List<AutoForwarding.Rule> rules = AutoForwarding.rules();
+        assertEquals(Arrays.asList(new AutoForwarding.Rule(1000, A, B, false), new AutoForwarding.Rule(2000, A, C, true)), rules);
+        for (AutoForwarding.Rule rule : rules) {
+            assertFalse(rule.hideSender);
+            assertFalse(rule.hideCaption);
+        }
+        assertEquals("written back the same", "1000 11 12 0\n2000 11 13 1", AutoForwarding.format(rules));
+        Settings.AUTO_FORWARDING.save(true);
+        arrive(message(A, 1));
+        assertEquals(Collections.singletonList("0: [11/1] to 12"), telegram.sent);
+    }
+
+    @Test public void aRulesChoicesSaveAndReadBack() {
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, A, B, false)));
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, B, C, true)));
+        assertTrue(AutoForwarding.change(new AutoForwarding.Rule(1000, A, B, false, true, false)));
+        assertEquals("1000 11 12 0 1 0\n1000 12 13 1", Settings.AUTO_FORWARDING_RULES.get());
+        // Captions dropped means the sender's name goes too, as in Telegram's Forward options.
+        assertTrue(AutoForwarding.change(new AutoForwarding.Rule(1000, B, C, true, false, true)));
+        assertEquals("1000 11 12 0 1 0\n1000 12 13 1 1 1", Settings.AUTO_FORWARDING_RULES.get());
+        AutoForwarding.Rule both = AutoForwarding.rules().get(1);
+        assertTrue(both.mediaOnly);
+        assertTrue(both.hideSender);
+        assertTrue(both.hideCaption);
+        assertEquals(AutoForwarding.rules(), AutoForwarding.parse(AutoForwarding.format(AutoForwarding.rules())));
+        // Back to nothing hidden, it's saved the way 0.0.28 reads it.
+        assertTrue(AutoForwarding.change(both.with(false, false)));
+        assertEquals("1000 11 12 0 1 0\n1000 12 13 1", Settings.AUTO_FORWARDING_RULES.get());
+        assertFalse("no rule for that pair", AutoForwarding.change(new AutoForwarding.Rule(1000, A, C, false, true, false)));
+        assertEquals("1000 11 12 0 1 0\n1000 12 13 1", Settings.AUTO_FORWARDING_RULES.get());
+        // Lines that don't read are left out: a fifth field alone, a flag that isn't 0 or 1, seven fields.
+        assertEquals(Collections.singletonList(new AutoForwarding.Rule(1, 2, 3, false, true, true)),
+                AutoForwarding.parse("1 2 3 0 1 1\n1 4 5 0 1\n1 6 7 0 2 0\n1 8 9 0 1 0 1"));
+    }
+
+    @Test public void aRuleForwardsWithoutTheSenderOrCaptionAsAsked() {
+        Settings.AUTO_FORWARDING.save(true);
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, A, B, false, true, false)));
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, C, B, false, false, true)));
+        AutoForwardingForTests.Message plain = message(A, 1);
+        plain.text = "hello";
+        AutoForwardingForTests.Message photo = message(C, 2);
+        photo.media = true;
+        photo.mediaId = 900;
+        arrive(plain, photo);
+        assertEquals(Arrays.asList("0: [11/1] to 12 without sender", "0: [13/2] to 12 without sender without caption"),
+                telegram.sent);
+    }
+
+    @Test public void rulesIntoOneChatThatHideDifferentThingsGoSeparately() {
+        Settings.AUTO_FORWARDING.save(true);
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, A, B, false)));
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, C, B, false, true, false)));
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, 14, B, false)));
+        arrive(message(A, 1), message(C, 2), message(14, 3));
+        assertEquals(Arrays.asList("0: [11/1, 14/3] to 12", "0: [13/2] to 12 without sender"), telegram.sent);
+    }
+
+    @Test public void copiesWithoutTheSenderOnTwoAccountsDontLoop() {
+        Settings.AUTO_FORWARDING.save(true);
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, A, B, false, true, false)));
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(2000, B, A, false, true, false)));
+        AutoForwardingForTests.Message first = message(A, 1);
+        first.sender = 5000;
+        first.text = "news";
+        arrive(first);
+        assertEquals(Collections.singletonList("0: [11/1] to 12 without sender"), telegram.sent);
+        // Account 1 sees account 0's copy come into B as account 0's own new message, with a new date.
+        AutoForwardingForTests.Message landed = new AutoForwardingForTests.Message(1, B, 2);
+        landed.sender = 1000;
+        landed.date = 40;
+        landed.text = "news";
+        arrive(landed);
+        assertEquals("it stays", 1, telegram.sent.size());
+        // Something else account 0 writes in B still goes.
+        AutoForwardingForTests.Message written = new AutoForwardingForTests.Message(1, B, 3);
+        written.sender = 1000;
+        written.text = "lunch?";
+        arrive(written);
+        assertEquals("1: [12/3] to 11 without sender", telegram.sent.get(1));
+        // A photo copy into a channel comes back with the channel as its sender, and stays too.
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, 14, -C, false, false, true)));
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(2000, -C, 14, false)));
+        AutoForwardingForTests.Message photo = message(14, 4);
+        photo.sender = 5000;
+        photo.media = true;
+        photo.mediaId = 77;
+        photo.text = "caption";
+        arrive(photo);
+        assertEquals("0: [14/4] to -13 without sender without caption", telegram.sent.get(2));
+        AutoForwardingForTests.Message post = new AutoForwardingForTests.Message(1, -C, 5);
+        post.sender = -C;
+        post.media = true;
+        post.mediaId = 77;
+        arrive(post);
+        assertEquals(3, telegram.sent.size());
+    }
+
     @Test public void theRulesPageSeesTheShownAccountOnly() {
         assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, A, B, false)));
         assertTrue(AutoForwarding.add(new AutoForwarding.Rule(2000, A, C, false)));

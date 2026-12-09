@@ -4,6 +4,7 @@
 package app.zaxor.extension.photos;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.VibrationAttributes;
@@ -209,6 +210,10 @@ public final class PhotosHooks {
 
         // 4. Memories & Creations launch nags
         if (PhotosSettings.isFeatureActive(PhotosPatchFeature.HIDE_MEMORIES_NAGS)) {
+            if (PhotosSettings.isFeatureActive(PhotosPatchFeature.RESTORE_MADE_FOR_YOU)
+                    && (lowerId.contains("made_for_you") || lowerId.contains("creation"))) {
+                return false;
+            }
             if ("GTM".equals(catName) || "FREE_FEATURES".equals(catName)) {
                 recordHit("hide_memories_nag");
                 return true;
@@ -297,6 +302,211 @@ public final class PhotosHooks {
         boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.INDEPENDENT_MEDIA_SCANNER);
         if (active) recordHit("independent_media_scanner");
         return active;
+    }
+
+    // ---- Auto-Download AI Models (MDD), Made for You, Upload Photos Only, Timeline Filter, Floating Bar, Story Fonts, Exynos, Phenotype ----
+
+    public static boolean shouldAutoSeedAiModels() {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_DOWNLOAD_AI_MODELS)) {
+            return false;
+        }
+        String mode = PhotosSettings.getAiModelsBypassMode();
+        boolean active = "auto_seed".equals(mode) || "bypass_mdd_wait".equals(mode);
+        if (active) recordHit("auto_download_ai_models");
+        return active;
+    }
+
+    public static boolean shouldBypassMddWait() {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_DOWNLOAD_AI_MODELS)) {
+            return false;
+        }
+        recordHit("mdd_wait_bypass");
+        return true;
+    }
+
+    public static boolean shouldRestoreMadeForYou() {
+        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.RESTORE_MADE_FOR_YOU);
+        if (active) recordHit("restore_made_for_you");
+        return active;
+    }
+
+    public static boolean shouldAllowLocalCreationDownload() {
+        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.RESTORE_MADE_FOR_YOU);
+        if (active) recordHit("creation_local_download");
+        return active;
+    }
+
+    public static boolean shouldUploadPhotosOnly() {
+        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.UPLOAD_PHOTOS_ONLY);
+        if (active) recordHit("upload_photos_only");
+        return active;
+    }
+
+    public static boolean shouldSkipVideoBackup(String mimeOrPath) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.UPLOAD_PHOTOS_ONLY)) {
+            return false;
+        }
+        if (mimeOrPath == null) return false;
+        String lower = mimeOrPath.toLowerCase(Locale.ROOT);
+        boolean isVideo = lower.startsWith("video/")
+                || lower.endsWith(".mp4")
+                || lower.endsWith(".mkv")
+                || lower.endsWith(".mov")
+                || lower.endsWith(".webm")
+                || lower.endsWith(".3gp")
+                || lower.endsWith(".avi");
+        if (isVideo) recordHit("upload_photos_only_skip_video");
+        return isVideo;
+    }
+
+    public static boolean shouldShowFolderInTimeline(String folderPathOrBucket) {
+        return PhotosTimelineFilter.shouldShowFolder(folderPathOrBucket);
+    }
+
+    public static String rewriteTimelineSql(String sql) {
+        return PhotosTimelineFilter.rewriteTimelineSql(sql);
+    }
+
+    public static int getFloatingTabBarStyleCode() {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.FLOATING_TAB_BAR)) {
+            return 0;
+        }
+        String style = PhotosSettings.getFloatingTabBarStyle();
+        recordHit("floating_tab_bar_" + style);
+        if ("compact".equals(style)) return 1;
+        if ("minimal".equals(style)) return 2;
+        return 0;
+    }
+
+    public static boolean shouldEnableStoryFontsAndCarousel() {
+        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.STORY_FONTS_MEMORY_CAROUSEL);
+        if (active) recordHit("story_fonts_memory_carousel");
+        return active;
+    }
+
+    public static boolean shouldApplyExynosVideoCompat() {
+        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.EXYNOS_VIDEO_COMPAT);
+        if (active) recordHit("exynos_video_compat");
+        return active;
+    }
+
+    public static boolean isExynosEncoderName(String codecName) {
+        if (codecName == null) return false;
+        String lower = codecName.toLowerCase(Locale.ROOT);
+        return lower.startsWith("omx.exynos.") || lower.startsWith("c2.exynos.");
+    }
+
+    public static boolean filterPhenotypeBool(String flagName, boolean original) {
+        return PhotosPhenotypeManager.resolveBooleanFlag(flagName, original);
+    }
+
+    public static long filterPhenotypeLong(String flagName, long original) {
+        return PhotosPhenotypeManager.resolveLongFlag(flagName, original);
+    }
+
+    public static String filterPhenotypeString(String flagName, String original) {
+        return PhotosPhenotypeManager.resolveStringFlag(flagName, original);
+    }
+
+    // ---- Spoof Features (Pixel XL / Pixel 5 / Pixel 9 Pro XL / Auto) ----
+
+    public static String resolveEffectiveSpoofProfile() {
+        String profile = PhotosSettings.getSpoofProfile();
+        if ("auto".equals(profile)) {
+            return "pixel_xl";
+        }
+        return profile;
+    }
+
+    public static String spoofBuildManufacturer(String original) { return spoofBuildField("MANUFACTURER", original); }
+    public static String spoofBuildBrand(String original) { return spoofBuildField("BRAND", original); }
+    public static String spoofBuildModel(String original) { return spoofBuildField("MODEL", original); }
+    public static String spoofBuildDevice(String original) { return spoofBuildField("DEVICE", original); }
+    public static String spoofBuildProduct(String original) { return spoofBuildField("PRODUCT", original); }
+    public static String spoofBuildFingerprint(String original) { return spoofBuildField("FINGERPRINT", original); }
+
+    public static String spoofBuildField(String fieldName, String original) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SPOOF_FEATURES) || fieldName == null) {
+            return original;
+        }
+        String profile = resolveEffectiveSpoofProfile();
+        recordHit("spoof_build_" + profile);
+        if ("MANUFACTURER".equals(fieldName) || "BRAND".equals(fieldName)) {
+            return "Google";
+        }
+        if ("pixel_5".equals(profile)) {
+            switch (fieldName) {
+                case "MODEL": return "Pixel 5";
+                case "DEVICE":
+                case "PRODUCT": return "redfin";
+                case "FINGERPRINT": return "google/redfin/redfin:14/UP1A.231105.001/10817346:user/release-keys";
+                default: return original;
+            }
+        } else if ("pixel_9_pro_xl".equals(profile)) {
+            switch (fieldName) {
+                case "MODEL": return "Pixel 9 Pro XL";
+                case "DEVICE":
+                case "PRODUCT": return "komodo";
+                case "FINGERPRINT": return "google/komodo/komodo:15/AP3A.241005.015/12366759:user/release-keys";
+                default: return original;
+            }
+        } else {
+            switch (fieldName) {
+                case "MODEL": return "Pixel XL";
+                case "DEVICE":
+                case "PRODUCT": return "marlin";
+                case "FINGERPRINT": return "google/marlin/marlin:10/QP1A.191005.007.A3/5972272:user/release-keys";
+                default: return original;
+            }
+        }
+    }
+
+    public static Boolean checkSpoofedSystemFeature(String featureName) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SPOOF_FEATURES) || featureName == null) {
+            return null;
+        }
+        String profile = resolveEffectiveSpoofProfile();
+        if ("com.google.android.feature.PIXEL_EXPERIENCE".equals(featureName)) {
+            recordHit("spoof_feature_hit");
+            return Boolean.TRUE;
+        }
+        if ("pixel_xl".equals(profile)) {
+            if ("com.google.android.apps.photos.NEXUS_PRELOAD".equals(featureName)
+                    || "com.google.android.apps.photos.PIXEL_2016_PRELOAD".equals(featureName)) {
+                recordHit("spoof_feature_hit");
+                return Boolean.TRUE;
+            }
+        } else if ("pixel_5".equals(profile)) {
+            if ("com.google.android.apps.photos.PIXEL_2020_MIDYEAR_EXPERIENCE".equals(featureName)
+                    || "com.google.android.apps.photos.PIXEL_2020_EXPERIENCE".equals(featureName)) {
+                recordHit("spoof_feature_hit");
+                return Boolean.TRUE;
+            }
+            if (featureName.startsWith("com.google.android.apps.photos.PIXEL_2021")
+                    || featureName.startsWith("com.google.android.apps.photos.PIXEL_2022")
+                    || featureName.startsWith("com.google.android.apps.photos.PIXEL_2023")
+                    || featureName.startsWith("com.google.android.apps.photos.PIXEL_2024")) {
+                return Boolean.FALSE;
+            }
+        } else if ("pixel_9_pro_xl".equals(profile)) {
+            if ("com.google.android.apps.photos.PIXEL_2024_EXPERIENCE".equals(featureName)) {
+                recordHit("spoof_feature_hit");
+                return Boolean.TRUE;
+            }
+        }
+        return null;
+    }
+
+    public static boolean filterHasSystemFeature(PackageManager pm, String featureName) {
+        Boolean override = checkSpoofedSystemFeature(featureName);
+        if (override != null) return override;
+        return pm != null && featureName != null && pm.hasSystemFeature(featureName);
+    }
+
+    public static boolean filterHasSystemFeature(PackageManager pm, String featureName, int version) {
+        Boolean override = checkSpoofedSystemFeature(featureName);
+        if (override != null) return override;
+        return pm != null && featureName != null && pm.hasSystemFeature(featureName, version);
     }
 
     public static boolean shouldFixSelectedAccount() {

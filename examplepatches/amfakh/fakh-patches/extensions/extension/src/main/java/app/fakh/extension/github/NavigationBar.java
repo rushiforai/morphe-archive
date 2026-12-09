@@ -62,8 +62,8 @@ public final class NavigationBar {
     private static final int LABELED_HEIGHT_DP = 56;
     /** Space the bar keeps between its tabs. */
     private static final int TAB_GAP_DP = 8;
-    /** How many tabs the bar shows, from the tab list; 0 until the app lists them. */
-    private static int tabCount;
+    /** The tabs the bar shows, in order; empty until the app lists them. */
+    private static List<Object> shownTabs = new ArrayList<>();
     /** How far the pill stays in from the capsule's edges, and how far past its tab it reaches on either side. */
     private static final int PILL_INSET_DP = 4;
     private static final int PILL_GROW_DP = 4;
@@ -71,10 +71,8 @@ public final class NavigationBar {
     private static final int RAIL_TAB_DP = 56;
     private static final int RAIL_GAP_DP = 4;
 
-    /** The icon composable of each tab of the portrait bar, in the order the tabs first appeared: it stays the same for a tab. */
-    private static final java.util.List<Object> tabIcons = new java.util.ArrayList<>();
-    /** The click lambda of each tab, at the index of its icon in {@link #tabIcons}. */
-    private static final java.util.List<Object> tabClicks = new java.util.ArrayList<>();
+    /** The click lambda each tab was last drawn with, by its position in {@link #shownTabs}. */
+    private static final java.util.Map<Integer, Object> tabClicks = new java.util.HashMap<>();
     /** Whether a tab was drawn since the last time the pill was placed. */
     private static boolean drawn;
     /** Which of the tabs of the portrait bar is selected. */
@@ -126,26 +124,16 @@ public final class NavigationBar {
     }
 
     /**
-     * Injected before each tab is drawn. A tab is told apart by its icon, the same object every time it is drawn, so
-     * the position of the selected one is known even when only some of the tabs are drawn again. The label is the
-     * accessibility action of the selected tab, not its text. The pill behind the selected tab is drawn by the
-     * capsule, which slides it between tabs.
+     * Injected before each tab is drawn. A tab is told apart by the tab of the list its click lambda holds, so the
+     * position of the selected one is known even when only some of the tabs are drawn again, or drawn with a new
+     * icon, as when a popup over a tab goes away. The label is the accessibility action of the selected tab, not its
+     * text. The pill behind the selected tab is drawn by the capsule, which slides it between tabs.
      */
     public static void tab(boolean selected, Object onClick, Object icon, Object modifier, Object onLongClick, String label) {
-        if (slider == null || pillBar == null || icon == null || !glass()) return;
-        int index = tabIcons.indexOf(icon);
-        if (index < 0) {
-            // A new icon once every tab is known means the bar was composed again with new icons, as on a start from
-            // a link: the old ones are gone, so the tabs are counted again from this one.
-            if (tabIcons.size() >= (tabCount > 0 ? tabCount : 8)) {
-                tabIcons.clear();
-                tabClicks.clear();
-            }
-            tabIcons.add(icon);
-            tabClicks.add(onClick);
-            index = tabIcons.indexOf(icon);
-        }
-        tabClicks.set(index, onClick);
+        if (slider == null || pillBar == null || onClick == null || !glass()) return;
+        int index = position(onClick);
+        if (index < 0) return;
+        tabClicks.put(index, onClick);
         if (!drawn) pillBar.post(NavigationBar::finishDraw);
         drawn = true;
         if (selected) selectedIndex = index;
@@ -154,6 +142,20 @@ public final class NavigationBar {
     /** Injected before each tab of the landscape rail is drawn, which takes no label. */
     public static void railTab(boolean selected, Object onClick, Object icon) {
         tab(selected, onClick, icon, null, null, null);
+    }
+
+    /** The position in {@link #shownTabs} of the tab the click lambda opens, or -1 when it holds none. */
+    private static int position(Object onClick) {
+        for (Field field : onClick.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            try {
+                field.setAccessible(true);
+                int index = shownTabs.indexOf(field.get(onClick));
+                if (index >= 0) return index;
+            } catch (IllegalAccessException ignored) {
+            }
+        }
+        return -1;
     }
 
     /** Places the pill once the tabs of a frame are drawn. */
@@ -212,7 +214,7 @@ public final class NavigationBar {
     /** Where tab {@code index} spans along the bar, or down the rail; null before the bar is laid out. */
     private static float[] span(int index) {
         View bar = pillBar;
-        int count = tabIcons.size();
+        int count = shownTabs.size();
         if (bar == null || count == 0 || index < 0) return null;
         float density = bar.getResources().getDisplayMetrics().density;
         if (vertical) {
@@ -232,7 +234,7 @@ public final class NavigationBar {
     private static final TabSlide.Tabs SLIDE_TABS = new TabSlide.Tabs() {
         @Override
         public int count() {
-            return tabIcons.size();
+            return shownTabs.size();
         }
 
         @Override
@@ -254,7 +256,7 @@ public final class NavigationBar {
 
         @Override
         public void open(int index) {
-            Object click = index < tabClicks.size() ? tabClicks.get(index) : null;
+            Object click = tabClicks.get(index);
             if (click == null) return;
             // A Kotlin () -> Unit, called as a tap on the tab would. R8 renames invoke() along with Kotlin's
             // Function0, so it is the lambda's one method that takes nothing and returns an Object.
@@ -507,7 +509,7 @@ public final class NavigationBar {
 
             @Override
             public boolean capsule(RectF out) {
-                int count = tabIcons.size();
+                int count = shownTabs.size();
                 float contentHeight = (count > 0 ? count * (RAIL_TAB_DP + RAIL_GAP_DP) - RAIL_GAP_DP : 236) * density;
                 float pad = (small ? 4 : 6) * density;
                 float height = Math.min(bar.getHeight() - 2 * VERTICAL_MARGIN_DP * density, contentHeight + 2 * pad);
@@ -545,7 +547,6 @@ public final class NavigationBar {
         Integer accent = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ? null : MaterialYou.system(bar.getContext(),
                 night ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600, night);
         if (accent != null) capsule.setAccent(accent);
-        tabIcons.clear();
         tabClicks.clear();
         drawn = false;
         selectedIndex = -1;
@@ -635,7 +636,7 @@ public final class NavigationBar {
             if (!hidden(labelName(tab))) shown.add(tab);
         }
         List<Object> result = shown.isEmpty() ? tabs : shown;
-        tabCount = result.size();
+        shownTabs = result;
         return result;
     }
 
@@ -645,7 +646,7 @@ public final class NavigationBar {
      * setting it lays the bar out again.
      */
     private static void fitWidth(View bar) {
-        int count = tabCount > 0 ? tabCount : tabIcons.size();
+        int count = shownTabs.size();
         if (count == 0 || bar.getWidth() == 0) return;
         float density = bar.getResources().getDisplayMetrics().density;
         int maxTab = Features.on(HIDE_NAV_BAR_LABELS) ? GlassTabs.MAX_ICON_TAB_DP : GlassTabs.MAX_TAB_DP;

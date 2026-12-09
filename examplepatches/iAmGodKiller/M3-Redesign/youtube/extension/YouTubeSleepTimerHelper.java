@@ -20,6 +20,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -37,6 +38,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import app.morphe.extension.shared.Logger;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -190,6 +193,7 @@ public final class YouTubeSleepTimerHelper {
 
     private static final WeakHashMap<View, Boolean> hookedSourceButtons = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> hookedLegacyContainers = new WeakHashMap<>();
+    private static final WeakHashMap<ImageView, Boolean> trackedOverlayButtons = new WeakHashMap<>();
 
     private static volatile boolean patchEnabled = false;
     private static volatile boolean lifecycleRegistered = false;
@@ -266,6 +270,48 @@ public final class YouTubeSleepTimerHelper {
         registerLifecycleOnce(activity);
     }
 
+    private static boolean isActive() {
+        return patchEnabled && YouTubeAddonSettings.SLEEP_TIMER_ENABLED.get();
+    }
+
+    private static boolean shouldShowButtonForView(@Nullable View view) {
+        if (!isActive()) {
+            return false;
+        }
+        boolean isLandscape = false;
+        if (view != null && view.getResources() != null) {
+            isLandscape = view.getResources().getConfiguration().orientation
+                    == Configuration.ORIENTATION_LANDSCAPE;
+        }
+        return isLandscape
+                ? YouTubeAddonSettings.SLEEP_TIMER_SHOW_FULLSCREEN.get()
+                : YouTubeAddonSettings.SLEEP_TIMER_SHOW_INLINE.get();
+    }
+
+    /**
+     * Live-updates sleep timer player button visibility when settings change in Morphe Settings.
+     */
+    public static void refreshFromSettings() {
+        MAIN_HANDLER.post(() -> {
+            if (!isActive()) {
+                cancelPendingNavigation(true);
+            }
+            for (ImageView btn : trackedOverlayButtons.keySet()) {
+                if (btn == null || !btn.isAttachedToWindow()) {
+                    continue;
+                }
+                boolean show = shouldShowButtonForView(btn);
+                btn.setVisibility(show ? View.VISIBLE : View.GONE);
+            }
+            if (isActive()) {
+                View src = lastPlayerSourceButtonRef.get();
+                if (src != null && src.isAttachedToWindow() && !hookedSourceButtons.containsKey(src)) {
+                    onFullscreenButtonLoaded(src);
+                }
+            }
+        });
+    }
+
     /**
      * Optional hook in official Morphe's AddOnManager.registerAddOns().
      */
@@ -290,7 +336,8 @@ public final class YouTubeSleepTimerHelper {
             );
             Consumer<View> legacyConsumer = YouTubeSleepTimerHelper::onLegacyControlsLoaded;
             addLegacyListener.invoke(null, legacyConsumer);
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logger.printDebug(() -> "Morphe AddOnApi not present; using standalone player hook: " + e.getMessage());
         }
     }
 
@@ -307,6 +354,10 @@ public final class YouTubeSleepTimerHelper {
             MAIN_HANDLER.post(() -> onFullscreenButtonLoaded(btn));
             return;
         }
+        lastPlayerSourceButtonRef = new WeakReference<>(sourceButton);
+        if (!isActive()) {
+            return;
+        }
         try {
             if (isMorpheLegacyButtonsForced()) {
                 return;
@@ -315,14 +366,14 @@ public final class YouTubeSleepTimerHelper {
                 return;
             }
             hookedSourceButtons.put(sourceButton, Boolean.TRUE);
-            lastPlayerSourceButtonRef = new WeakReference<>(sourceButton);
             resolveLocalizedLabelsOnce(sourceButton.getContext());
 
             if (tryAddViaMorphePlayerOverlayButton(sourceButton)) {
                 return;
             }
             attachStandaloneOverlayButton(sourceButton);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printException(() -> "Failed attaching sleep timer button to player overlay", e);
         }
     }
 
@@ -330,7 +381,7 @@ public final class YouTubeSleepTimerHelper {
      * Hooked right before every return-object in BaseBottomSheetDialogFragment.onCreateDialog(Bundle).
      */
     public static void onBottomSheetDialogCreated(@Nullable Dialog dialog) {
-        if (!patchEnabled || dialog == null) {
+        if (!isActive() || dialog == null) {
             return;
         }
         lastBottomSheetDialogRef = new WeakReference<>(dialog);
@@ -356,7 +407,7 @@ public final class YouTubeSleepTimerHelper {
      * Hooked right before PopupWindow.setOnDismissListener(...) for landscape / tablet flyouts.
      */
     public static void onPopupWindowFlyoutCreated(@Nullable PopupWindow popupWindow) {
-        if (!patchEnabled || popupWindow == null) {
+        if (!isActive() || popupWindow == null) {
             return;
         }
         lastPopupWindowRef = new WeakReference<>(popupWindow);
@@ -386,6 +437,9 @@ public final class YouTubeSleepTimerHelper {
      * Strictly O(1) zero-overhead no-op unless we are actively capturing the Sleep timer handler.
      */
     public static void onElementsTapHandlerCreated(@Nullable Object tapHandler) {
+        if (!isActive()) {
+            return;
+        }
         int state = navState;
         if (state == STATE_IDLE
                 || state == STATE_WAITING_FOR_SLEEP_SHEET
@@ -406,7 +460,8 @@ public final class YouTubeSleepTimerHelper {
                 capturedAdditionalSettingsHandlerRef = new WeakReference<>(tapHandler);
                 MAIN_HANDLER.post(YouTubeSleepTimerHelper::scheduleAdditionalSettingsHandlerTrigger);
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed inspecting ElementsTapHandler: " + e.getMessage());
         }
     }
 
@@ -419,7 +474,7 @@ public final class YouTubeSleepTimerHelper {
             @Nullable Object command,
             @Nullable Map<?, ?> context
     ) {
-        if (!captureNextSleepTimerCommand || router == null || command == null) {
+        if (!isActive() || !captureNextSleepTimerCommand || router == null || command == null) {
             return;
         }
         try {
@@ -434,7 +489,8 @@ public final class YouTubeSleepTimerHelper {
                 cachedRouterExecuteMethod = execMethod;
                 captureNextSleepTimerCommand = false;
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed capturing sleep timer command: " + e.getMessage());
         }
     }
 
@@ -449,7 +505,8 @@ public final class YouTubeSleepTimerHelper {
             );
             Field field = legacyClass.getField("RESTORE_OLD_PLAYER_BUTTONS");
             return Boolean.TRUE.equals(field.get(null));
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logger.printDebug(() -> "LegacyPlayerControlsPatch check skipped: " + e.getMessage());
             return false;
         }
     }
@@ -478,15 +535,30 @@ public final class YouTubeSleepTimerHelper {
             Object result = addButton.invoke(null, sourceButton, DRAWABLE_NAME, onClick, onLongClick);
             if (result instanceof ImageView button) {
                 button.setContentDescription(primarySleepTimerContentDesc);
+                trackedOverlayButtons.put(button, Boolean.TRUE);
+                final WeakReference<ImageView> btnRef = new WeakReference<>(button);
+                button.getViewTreeObserver().addOnPreDrawListener(() -> {
+                    ImageView b = btnRef.get();
+                    if (b != null && b.isAttachedToWindow() && !shouldShowButtonForView(b)) {
+                        if (b.getVisibility() != View.GONE) {
+                            b.setVisibility(View.GONE);
+                        }
+                    }
+                    return true;
+                });
+                if (!shouldShowButtonForView(button)) {
+                    button.setVisibility(View.GONE);
+                }
                 return true;
             }
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logger.printDebug(() -> "PlayerOverlayButton unavailable; falling back to standalone button: " + e.getMessage());
         }
         return false;
     }
 
     private static void onLegacyControlsLoaded(@Nullable View controlsView) {
-        if (!patchEnabled || controlsView == null) {
+        if (!isActive() || controlsView == null) {
             return;
         }
         try {
@@ -511,9 +583,10 @@ public final class YouTubeSleepTimerHelper {
                     slotView.setTag(slotId, "m3_sleep_timer");
                     hookedLegacyContainers.put(controlsView, Boolean.TRUE);
                     lastPlayerSourceButtonRef = new WeakReference<>(controlsView);
+                    trackedOverlayButtons.put(imageView, Boolean.TRUE);
                     applySleepTimerIcon(imageView);
                     imageView.setContentDescription(primarySleepTimerContentDesc);
-                    imageView.setVisibility(View.VISIBLE);
+                    imageView.setVisibility(shouldShowButtonForView(imageView) ? View.VISIBLE : View.GONE);
                     imageView.setOnClickListener(v -> {
                         pulseButton(v);
                         onSleepTimerButtonClicked(v);
@@ -525,7 +598,8 @@ public final class YouTubeSleepTimerHelper {
                     return;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed binding legacy sleep timer slot: " + e.getMessage());
         }
     }
 
@@ -544,6 +618,7 @@ public final class YouTubeSleepTimerHelper {
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         button.setContentDescription(primarySleepTimerContentDesc);
         applySleepTimerIcon(button);
+        trackedOverlayButtons.put(button, Boolean.TRUE);
 
         button.setOnClickListener(v -> {
             pulseButton(v);
@@ -579,6 +654,12 @@ public final class YouTubeSleepTimerHelper {
                     return true;
                 }
                 try {
+                    if (!shouldShowButtonForView(btn)) {
+                        if (btn.getVisibility() != View.GONE) {
+                            btn.setVisibility(View.GONE);
+                        }
+                        return true;
+                    }
                     int w = src.getWidth();
                     int h = src.getHeight();
                     if (w <= 0 || h <= 0) {
@@ -655,7 +736,8 @@ public final class YouTubeSleepTimerHelper {
                             }
                         }
                     }
-                } catch (Throwable ignored) {
+                } catch (RuntimeException e) {
+                    Logger.printDebug(() -> "Standalone sleep timer preDraw sync error: " + e.getMessage());
                 }
                 return true;
             }
@@ -680,7 +762,8 @@ public final class YouTubeSleepTimerHelper {
             view.setScaleX(0.88f);
             view.setScaleY(0.88f);
             view.animate().scaleX(1f).scaleY(1f).setDuration(140L).start();
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed pulsing sleep timer button: " + e.getMessage());
         }
     }
 
@@ -689,8 +772,14 @@ public final class YouTubeSleepTimerHelper {
     // -------------------------------------------------------------------------
 
     private static void onSleepTimerButtonClicked(View buttonView) {
+        if (!isActive()) {
+            return;
+        }
         try {
             if (buttonView != null) {
+                if (YouTubeAddonSettings.SLEEP_TIMER_HAPTIC.get()) {
+                    buttonView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                }
                 lastClickedButtonRef = new WeakReference<>(buttonView);
                 resolveLocalizedLabelsOnce(buttonView.getContext());
             }
@@ -701,13 +790,20 @@ public final class YouTubeSleepTimerHelper {
                 return;
             }
             openSleepTimerViaSettingsMenu(buttonView);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printException(() -> "Sleep timer button click failed", e);
         }
     }
 
     private static boolean onSleepTimerButtonLongClicked(View buttonView) {
+        if (!isActive()) {
+            return false;
+        }
         try {
             if (buttonView != null) {
+                if (YouTubeAddonSettings.SLEEP_TIMER_HAPTIC.get()) {
+                    buttonView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                }
                 lastClickedButtonRef = new WeakReference<>(buttonView);
             }
             // Long-press clears caches and recaptures fresh from YouTube's Settings sheet.
@@ -715,7 +811,8 @@ public final class YouTubeSleepTimerHelper {
             cachedSleepTimerCommand = null;
             openSleepTimerViaSettingsMenu(buttonView);
             return true;
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printException(() -> "Sleep timer button long-click failed", e);
             return false;
         }
     }
@@ -762,7 +859,8 @@ public final class YouTubeSleepTimerHelper {
                 openSleepTimerViaSettingsMenu(btnRef.get());
             }, DIRECT_EXEC_VERIFY_DELAY_MS);
             return true;
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logger.printDebug(() -> "Cached sleep timer command invocation failed: " + e.getMessage());
             cachedSleepTimerCommand = null;
             return false;
         }
@@ -1095,7 +1193,8 @@ public final class YouTubeSleepTimerHelper {
                     return m;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed resolving Elements command getter: " + e.getMessage());
         }
         return null;
     }
@@ -1126,7 +1225,8 @@ public final class YouTubeSleepTimerHelper {
                 return null;
             }
             return serializeCommand(commandObj);
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logger.printDebug(() -> "Failed extracting tap handler command bytes: " + e.getMessage());
             return null;
         }
     }
@@ -1141,7 +1241,7 @@ public final class YouTubeSleepTimerHelper {
             try {
                 tapMethod.invoke(tapHandler, new Object[]{null, null, null});
                 return true;
-            } catch (Throwable firstErr) {
+            } catch (ReflectiveOperationException | RuntimeException firstErr) {
                 // Retry with an attached anchor view in case a target YouTube build dereferences view.
                 View anchor = (fallbackAnchor != null && fallbackAnchor.isAttachedToWindow())
                         ? fallbackAnchor
@@ -1152,7 +1252,8 @@ public final class YouTubeSleepTimerHelper {
                 }
                 return false;
             }
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logger.printDebug(() -> "Failed invoking ElementsTapHandler: " + e.getMessage());
             return false;
         }
     }
@@ -1194,7 +1295,8 @@ public final class YouTubeSleepTimerHelper {
                     decor.setAlpha(0f);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed cloaking settings dialog: " + e.getMessage());
         }
     }
 
@@ -1212,7 +1314,8 @@ public final class YouTubeSleepTimerHelper {
             if (content != null) {
                 content.setAlpha(0f);
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed cloaking settings popup: " + e.getMessage());
         }
     }
 
@@ -1233,7 +1336,8 @@ public final class YouTubeSleepTimerHelper {
                     decor.setAlpha(1f);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed revealing dialog: " + e.getMessage());
         } finally {
             clearCloakedDialogRef(dialog);
         }
@@ -1248,7 +1352,8 @@ public final class YouTubeSleepTimerHelper {
             if (content != null && content.getAlpha() < 1f) {
                 content.setAlpha(1f);
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed revealing popup: " + e.getMessage());
         } finally {
             clearCloakedPopupRef(popup);
         }
@@ -1273,7 +1378,8 @@ public final class YouTubeSleepTimerHelper {
         }
         try {
             dialog.dismiss();
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed dismissing dialog quietly: " + e.getMessage());
         }
     }
 
@@ -1283,7 +1389,8 @@ public final class YouTubeSleepTimerHelper {
         }
         try {
             popup.dismiss();
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed dismissing popup quietly: " + e.getMessage());
         }
     }
 
@@ -1485,7 +1592,8 @@ public final class YouTubeSleepTimerHelper {
             found.clear();
             try {
                 root.findViewsWithText(found, query, flags);
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "findViewsWithText failed: " + e.getMessage());
                 continue;
             }
             for (int j = 0; j < found.size(); j++) {
@@ -1554,7 +1662,8 @@ public final class YouTubeSleepTimerHelper {
                         sb = appendSegment(sb, infoCd);
                     }
                 }
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "createAccessibilityNodeInfo failed: " + e.getMessage());
             } finally {
                 recycleQuietly(info);
             }
@@ -1598,7 +1707,8 @@ public final class YouTubeSleepTimerHelper {
                                             ));
                                         }
                                     }
-                                } catch (Throwable ignored) {
+                                } catch (RuntimeException e) {
+                                    Logger.printDebug(() -> "Virtual node inspection failed: " + e.getMessage());
                                 } finally {
                                     recycleQuietly(childInfo);
                                 }
@@ -1608,7 +1718,8 @@ public final class YouTubeSleepTimerHelper {
                         recycleQuietly(hostInfo);
                     }
                 }
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "AccessibilityNodeProvider inspection failed: " + e.getMessage());
             }
         }
 
@@ -1632,7 +1743,8 @@ public final class YouTubeSleepTimerHelper {
             Method getTextContent = null;
             try {
                 getTextContent = view.getClass().getMethod("getTextContent");
-            } catch (NoSuchMethodException ignored) {
+            } catch (NoSuchMethodException e) {
+                return null;
             }
             if (getTextContent != null) {
                 Object tc = getTextContent.invoke(view);
@@ -1655,7 +1767,8 @@ public final class YouTubeSleepTimerHelper {
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logger.printDebug(() -> "Litho host text extraction failed: " + e.getMessage());
         }
         return null;
     }
@@ -1664,7 +1777,8 @@ public final class YouTubeSleepTimerHelper {
         if (info != null) {
             try {
                 info.recycle();
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed recycling AccessibilityNodeInfo: " + e.getMessage());
             }
         }
     }
@@ -1784,7 +1898,8 @@ public final class YouTubeSleepTimerHelper {
 
             // Case 3: Litho / Elements touch-listener fallback.
             dispatchSyntheticTap(clickable != null ? clickable : target);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed clicking sleep timer menu row: " + e.getMessage());
         }
     }
 
@@ -1804,7 +1919,8 @@ public final class YouTubeSleepTimerHelper {
                 down.recycle();
                 up.recycle();
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed dispatching synthetic tap: " + e.getMessage());
         }
     }
 
@@ -1817,7 +1933,8 @@ public final class YouTubeSleepTimerHelper {
             int step = Math.max(scrollable.getHeight(), 400);
             scrollable.scrollBy(0, step);
             return true;
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed scrolling settings sheet container: " + e.getMessage());
             return false;
         }
     }
@@ -1907,7 +2024,8 @@ public final class YouTubeSleepTimerHelper {
             }
             Object result = m.invoke(command);
             return (result instanceof byte[] b) ? b : null;
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logger.printDebug(() -> "Failed serializing command proto: " + e.getMessage());
             return null;
         }
     }
@@ -1931,7 +2049,8 @@ public final class YouTubeSleepTimerHelper {
                 }
                 cur = cur.getSuperclass();
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed finding router execute method: " + e.getMessage());
         }
         return null;
     }
@@ -2002,7 +2121,8 @@ public final class YouTubeSleepTimerHelper {
                 for (String resName : FALLBACK_ADDITIONAL_SETTINGS_RES_NAMES) {
                     addStringByResName(res, pkg, resName, moreSet, false);
                 }
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed resolving localized sleep timer labels: " + e.getMessage());
             }
 
             for (String s : FALLBACK_SLEEP_TIMER_LABELS) {
@@ -2044,7 +2164,8 @@ public final class YouTubeSleepTimerHelper {
                 primarySleepTimerContentDesc = trimmed;
             }
             target.add(trimmed.toLowerCase(Locale.ROOT));
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed reading string resource " + resName + ": " + e.getMessage());
         }
     }
 

@@ -90,7 +90,7 @@ public final class AutoForwardingForTests {
         public final List<Long> folders = new ArrayList<>();
         /** Chats you can't post in. */
         public final List<Long> readOnly = new ArrayList<>();
-        /** Each forward as "account: messages to destination". */
+        /** Each forward as "account: messages to destination", then what it hides, if anything. */
         public final List<String> sent = new ArrayList<>();
         public long now = 1_000_000L;
         public int answer = 0;
@@ -143,8 +143,9 @@ public final class AutoForwardingForTests {
         @Override public String peerName(int account, long id) { return names.get(id); }
         @Override public long now() { return now; }
 
-        @Override public int forward(int account, ArrayList<Object> messages, long destination) {
-            sent.add(account + ": " + messages + " to " + destination);
+        @Override public int forward(int account, ArrayList<Object> messages, long destination, boolean hideSender, boolean hideCaption) {
+            sent.add(account + ": " + messages + " to " + destination
+                    + (hideSender ? " without sender" : "") + (hideCaption ? " without caption" : ""));
             return answer;
         }
     }

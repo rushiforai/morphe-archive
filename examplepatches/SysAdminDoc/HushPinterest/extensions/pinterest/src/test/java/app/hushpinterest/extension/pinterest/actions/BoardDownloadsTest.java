@@ -102,7 +102,10 @@ public class BoardDownloadsTest {
         BoardDownloads.forget();
     }
 
-    @After public void reset() {
+    @After public void reset() throws Exception {
+        java.lang.reflect.Field latest = GridDownloads.class.getDeclaredField("LATEST");
+        latest.setAccessible(true);
+        ((java.util.concurrent.atomic.AtomicReference<?>) latest.get(null)).set(null);
         BoardDownloads.forget();
         Settings.DOWNLOAD_BOARD.save(false);
         Settings.DOWNLOAD_PINS.save(false);
@@ -239,6 +242,12 @@ public class BoardDownloadsTest {
         assertTrue(summary, summary.contains("Skipped because they're already in Download history: 1"));
         List<DownloadLedger.Job> history = new DownloadLedger(activity).reconcile();
         assertEquals(Arrays.asList("103", "102"), history.stream().map(job -> job.pinId).collect(java.util.stream.Collectors.toList()));
+        // The pin skipped up front keeps its name in the results, beside the one the batch tried.
+        PinManifest.Results results = GridDownloads.latestResults();
+        assertEquals(Arrays.asList("102", "103"),
+                results.pins.stream().map(entry -> entry.id).collect(java.util.stream.Collectors.toList()));
+        assertEquals(Arrays.asList(PinManifest.Results.Outcome.SKIPPED_KNOWN, PinManifest.Results.Outcome.UNSUPPORTED),
+                results.outcomes);
     }
 
     /** With every loaded pin already in Download history there's nothing to queue, but Save list still works. */

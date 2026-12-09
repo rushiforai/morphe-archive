@@ -62,21 +62,25 @@ public final class TinderHooks {
         if (swipeTypeObj == null) return;
         boolean statsActive = TinderSettings.isFeatureActive(TinderPatchFeature.SWIPE_STATS);
         boolean guardActive = TinderSettings.isFeatureActive(TinderPatchFeature.DAILY_SWIPE_GUARD);
-        if (!statsActive && !guardActive) return;
+        boolean sessionBudgetActive = TinderWaveVController.isSessionSwipeBudgetActive();
+        if (!statsActive && !guardActive && !sessionBudgetActive) return;
         String name = String.valueOf(swipeTypeObj).toUpperCase(java.util.Locale.ROOT);
         boolean counted = false;
         if (name.contains("SUPER")) {
             if (statsActive) recordHit(TinderPatchFeature.SWIPE_STATS.featureId);
-            TinderSwipeStats.recordSuperLike();
+            if (statsActive || guardActive) TinderSwipeStats.recordSuperLike();
             counted = true;
         } else if (name.contains("LIKE")) {
             if (statsActive) recordHit(TinderPatchFeature.SWIPE_STATS.featureId);
-            TinderSwipeStats.recordLike();
+            if (statsActive || guardActive) TinderSwipeStats.recordLike();
             counted = true;
         } else if (name.contains("PASS")) {
             if (statsActive) recordHit(TinderPatchFeature.SWIPE_STATS.featureId);
-            TinderSwipeStats.recordPass();
+            if (statsActive || guardActive) TinderSwipeStats.recordPass();
             counted = true;
+        }
+        if (counted && sessionBudgetActive) {
+            TinderWaveVController.recordSessionSwipe(TinderRuntime.getTopHostActivity());
         }
         if (counted && guardActive) {
             int todayTotal = TinderSwipeStats.getTodayLikes()

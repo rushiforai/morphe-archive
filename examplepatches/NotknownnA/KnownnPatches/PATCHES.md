@@ -1,6 +1,18 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.3.0** (`main`) · **12 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.0** (`main`) · **19 patches** across **6 apps** · back to [README](README.md)
+
+---
+
+## AccuWeather (com.accuweather.android)
+
+**Supported versions:** `21.2.1-1-rc`
+
+| Patch | Details |
+|---|---|
+| **Disable ads** | Removes ads. |
+| **Enable Premium+** | Enables the Premium+ features locally. |
+| **Reduce telemetry** | Reduces analytics and crash reporting. |
 
 ---
 
@@ -25,6 +37,19 @@
 
 ---
 
+## Madrid Transit Planner & Times (com.oktransportemadrid)
+
+**Supported versions:** `1.51`
+
+| Patch | Details |
+|---|---|
+| **Disable ad consent** | Skips the ad consent prompt. |
+| **Disable ads** | Removes ads. |
+| **KnownnPatches backup** | Adds a KnownnPatches section to back up and restore favourites and recents. |
+| **Reduce telemetry** | Reduces analytics and crash reporting. |
+
+---
+
 ## Smart Launcher (ginlemon.flowerfree)
 
 **Supported versions:** `6.6 build 030`
@@ -45,9 +70,9 @@
 
 | Patch | Details |
 |---|---|
-| **Bypass native signature check** | Disables the anti-tamper gate inside libisvideoengine.so that kills the app when the APK is re-signed. |
-| **Disable ad consent prompt** | Skips the Google UMP consent wall: reports consent as already obtained and makes the form unavailable. |
-| **Disable telemetry** | Disables in-app analytics and Crashlytics collection. Remote Config, FCM, Installations and App Check keep working. |
-| **Enable pro** | Unlocks pro features, removes ads and the export watermark, and hides the Enhance and AI Trim entries that cannot work without the cloud backend. |
+| **Bypass native signature check** | Stops the app from closing itself after it is modified. |
+| **Disable ad consent prompt** | Skips the ad consent prompt. |
+| **Disable telemetry** | Disables analytics and crash reporting. |
+| **Enable pro** | Unlocks Pro features and removes ads and the export watermark. |
 
 ---

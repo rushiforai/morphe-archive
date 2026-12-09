@@ -89,18 +89,28 @@ public final class KeepDeleted {
         final boolean guarded;
         /** The stored message itself, for its photo or file, or null when it couldn't be read. */
         final Object message;
+        /**
+         * Whether the only timer is the photo's or video's own, view-once or self-destructing, with no
+         * chat auto-delete timer on the message: Keep view-once and timed media keeps those (#120).
+         */
+        final boolean timedMedia;
 
         Row(long dialog, int id, boolean mine, boolean timed, boolean guarded) {
-            this(dialog, id, mine, timed, guarded, null);
+            this(dialog, id, mine, timed, guarded, null, false);
         }
 
         Row(long dialog, int id, boolean mine, boolean timed, boolean guarded, Object message) {
+            this(dialog, id, mine, timed, guarded, message, false);
+        }
+
+        Row(long dialog, int id, boolean mine, boolean timed, boolean guarded, Object message, boolean timedMedia) {
             this.dialog = dialog;
             this.id = id;
             this.mine = mine;
             this.timed = timed;
             this.guarded = guarded;
             this.message = message;
+            this.timedMedia = timedMedia;
         }
     }
 
@@ -422,10 +432,14 @@ public final class KeepDeleted {
 
     /**
      * Someone else's plain message in a chat that allows saving, and with [own] set your own too.
-     * Anything else goes the stock way.
+     * View-once or timed media counts as plain while Keep view-once and timed media holds it (#120),
+     * and so does a secret chat's self-destructing message while Keep self-destructing secret chat
+     * messages holds those. Anything else goes the stock way.
      */
     static boolean keeps(Row row, long self, boolean own) {
-        return (own || !row.mine) && !row.timed && !row.guarded && row.dialog != self;
+        return (own || !row.mine)
+                && (!row.timed || row.timedMedia && KeepTimedMedia.on() || KeepSecretTimed.timerHeld(row.dialog))
+                && !row.guarded && row.dialog != self;
     }
 
     /**

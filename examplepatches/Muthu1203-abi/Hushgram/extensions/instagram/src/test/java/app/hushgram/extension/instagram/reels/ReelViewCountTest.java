@@ -17,6 +17,8 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import org.robolectric.shadows.ShadowLog;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,7 +34,7 @@ import app.hushgram.extension.shared.settings.PauseForTests;
  * What Show view counts on reels answers (#936): the state of the reel's play count for the comment
  * count's copy to build, with the play count first, then Instagram's play count, then the view count,
  * and nothing for a reel without one, a reel whose poster hid counts, the switch off, paused or
- * before the settings are read. The text gets a play sign, and a screen reader hears the views.
+ * before the settings are read. The text is the number alone (#990), and a screen reader hears the views.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
@@ -53,6 +55,7 @@ public class ReelViewCountTest {
         Integer plays;
         Integer igPlays;
         Integer views;
+        Long combined;
         Boolean hidden;
     }
 
@@ -89,6 +92,66 @@ public class ReelViewCountTest {
 
         @Override public Object countState(int count) {
             return new Count(count);
+        }
+
+        @Override public Long combinedViewCount(Object media) {
+            read.add("combined");
+            return ((Media) media).combined;
+        }
+    }
+
+    private static boolean logged(String text) {
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) return true;
+        }
+        return false;
+    }
+
+    private static int loggedTimes(String text) {
+        int times = 0;
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) times++;
+        }
+        return times;
+    }
+
+    /**
+     * Instagram 457 sends none of the first three counts with most Reels tab reels, the emulator's 49
+     * of 51 (#1006), so the combined view count comes last, and only when the others are missing.
+     */
+    @Test
+    public void theCombinedViewCountComesLast() {
+        Media reel = media(null, null, null);
+        reel.combined = 5400L;
+        assertEquals(5400, count(state(reel)));
+        assertEquals("the others are read first", java.util.Arrays.asList("media", "hidden", "plays", "ig plays", "views", "combined"), reads.read);
+
+        Media both = media(null, null, 40);
+        both.combined = 5400L;
+        assertEquals(40, count(state(both)));
+
+        Media huge = media(null, null, null);
+        huge.combined = 9_000_000_000L;
+        assertEquals("a count past an int's reach stays the largest one", Integer.MAX_VALUE, count(state(huge)));
+        assertTrue(report(), report().contains(ReelViewCount.SHOWN + " 3"));
+    }
+
+    /** The first reel without a count says why in the debug log, once for each reason, so a report shows it. */
+    @Test
+    public void aReelWithoutACountSaysWhyOnce() {
+        BaseSettings.DEBUG.save(true);
+        try {
+            assertNull(state(media(null, null, null)));
+            assertNull(state(media(null, null, null)));
+            Media hidden = media(5, null, null);
+            hidden.hidden = Boolean.TRUE;
+            assertNull(state(hidden));
+            assertNull(state(hidden));
+            assertEquals(1, loggedTimes("Reels: no view count on a reel, Instagram sent no play, view or combined view count with it"));
+            assertEquals(1, loggedTimes("Reels: no view count on a reel, its poster hid its counts"));
+            assertFalse(logged("Reels: showed a view count"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
         }
     }
 
@@ -201,12 +264,9 @@ public class ReelViewCountTest {
     }
 
     @Test
-    public void theTextGetsAPlaySignThatStaysOnItsLine() {
-        assertEquals(ReelViewCount.PLAY_SIGN + "1.2K", ReelViewCount.label("1.2K"));
-        assertEquals(3, ReelViewCount.PLAY_SIGN.length());
-        assertEquals(0x25B6, ReelViewCount.PLAY_SIGN.charAt(0));
-        assertEquals("drawn as text, not as an emoji", 0xFE0E, ReelViewCount.PLAY_SIGN.charAt(1));
-        assertEquals("no break before the number", 0x00A0, ReelViewCount.PLAY_SIGN.charAt(2));
+    public void theTextIsTheNumberWithoutAPlaySign() {
+        assertEquals("1.2K", ReelViewCount.label("1.2K"));
+        assertEquals("no triangle in front (#990)", -1, ReelViewCount.label("3M").indexOf((char) 0x25B6));
         assertNull(ReelViewCount.label(null));
     }
 

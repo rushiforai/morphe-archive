@@ -113,29 +113,36 @@ internal object Wave4HermesRewriter {
         }
 
         // Uses r0..r9 (10 regs) + Call2 (8 outgoing slots) = 18.
-        val nextZoomReloc = guardWithFallback(
+        val nextZoomReloc = RNFBConfigGuardRewriter.guardFunctionBodyWithFallback(
             doc = doc,
             stringIds = stringIds,
             orig = orig,
             configKey = mutation.configKey,
             siteLabel = mutation.label,
             minFrameSize = 10 + CALL2_OUTGOING_SLOTS,
-        ) { asm, lblOrig ->
-            // r1 holds RNFBConfigModule constants from guardWithFallback.
+        ) { asm, lblOrig, extraHandlers ->
+            // r1 holds RNFBConfigModule constants from guardFunctionBodyWithFallback.
             val lblUseDefault = asm.createLabel("useDefaultStops")
             val lblHaveStops = asm.createLabel("haveStops")
 
-            // Read raw = cfg[stopsKey]; if (typeof raw === "string") stops = JSON.parse(raw)
+            // Read raw = cfg[stopsKey]; if (typeof raw === "string") try { stops = JSON.parse(raw) } catch { useDefault }
             asm.loadConstString(2, stopsKeyId)
             asm.getByVal(3, 1, 2)
             asm.typeOf(0, 3)
             asm.loadConstString(2, stringWordId)
             asm.jStrictNotEqual(0, 2, lblUseDefault)
 
-            asm.getGlobalObject(0)
-            asm.getById(4, 0, jsonId)
-            asm.getById(5, 4, parseId)
-            asm.call2(3, 5, 4, 3)
+            extraHandlers.add(
+                asm.emitSafeJsonParse(
+                    rDst = 3,
+                    rInput = 3,
+                    rTmp0 = 4,
+                    rTmp1 = 5,
+                    jsonStrId = jsonId,
+                    parseStrId = parseId,
+                    onError = lblUseDefault,
+                ),
+            )
             asm.jmp(lblHaveStops)
 
             // Fallback: inline defaultStops array when RNFBConfigModule lacks a string entry.
@@ -300,6 +307,7 @@ internal object Wave4HermesRewriter {
             newHighestReadCacheIndex = orig.highestReadCacheIndex,
             siteLabel = "${mutation.label}:useZoomMaxMirror",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -471,19 +479,18 @@ internal object Wave4HermesRewriter {
         val (s0, s1, s2) = Triple(dead[0], dead[1], dead[2])
 
         val placeholderJmp = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        // Redirect existing jumps targeting PutById (e.g. single-message branch JmpFalse -> putPc)
+        // so BOTH 1-message and multi-message branches enter our trampoline before PutById.
         val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
             origCode = origCode,
             insertOff = putSite.pc,
             insertedBlock = placeholderJmp,
             label = "${mutation.label}:conversationsStateReducer",
+            redirectTargetsAtInsertOff = true,
         )
         val newBody = inserted.code
         val jmpSitePc = inserted.insertedAtPc
         val putMovedPc = inserted.origToNewPc.getValue(putSite.pc)
-
-        // Retarget any original jumps aimed at PutById (e.g. single-message branch JmpFalse -> putPc)
-        // so BOTH 1-message and multi-message branches enter our trampoline before PutById.
-        retargetJumpsInPlace(newBody, fromTarget = putMovedPc, toTarget = jmpSitePc, skipPc = jmpSitePc)
 
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(newBody)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = newBody.size + 160)
@@ -540,6 +547,7 @@ internal object Wave4HermesRewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:conversationsStateReducer",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -669,54 +677,14 @@ internal object Wave4HermesRewriter {
         siteLabel: String,
         minFrameSize: Int,
         emitStub: (asm: HbcAssembler, lblOrig: HbcAssembler.Label) -> Unit,
-    ): RelocationResult {
-        require(!orig.overflowed) {
-            "fn#${orig.index} ($siteLabel) unexpectedly uses overflowed header."
-        }
-        require((orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "fn#${orig.index} ($siteLabel) unexpectedly carries debug info."
-        }
-        val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
-        val keyStrId = stringIds.getValue(configKey)
-        val newFrameSize = maxOf(orig.frameSize, minFrameSize)
-        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
-            "Guarded fn#${orig.index} ($siteLabel) frameSize ($newFrameSize) exceeds SmallFuncHeader max."
-        }
-
-        val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 320)
-        val lblStub = asm.createLabel("stub")
-        val lblOrig = asm.createLabel("orig")
-
-        RNFBConfigGuardRewriter.emitCachedConfigCheck(
-            asm = asm,
-            doc = doc,
-            stringIds = stringIds,
-            r0 = 0,
-            r1 = 1,
-            r2 = 2,
-            configKeyId = keyStrId,
-            onTrue = lblStub,
-            onFalse = lblOrig,
-        )
-
-        asm.bind(lblOrig)
-        val prefixLen = asm.pc
-        asm.emitRaw(origCode)
-
-        asm.bind(lblStub)
-        emitStub(asm, lblOrig)
-
-        return HbcRelocator.relocateSmallFunction(
-            doc = doc,
-            orig = orig,
-            newCode = asm.finish(),
-            newFrameSize = newFrameSize,
-            newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
-            siteLabel = siteLabel,
-            exceptionHandlerDelta = prefixLen,
-        )
-    }
+    ): RelocationResult = RNFBConfigGuardRewriter.guardFunctionBodyWithFallback(
+        doc = doc,
+        stringIds = stringIds,
+        orig = orig,
+        configKey = configKey,
+        siteLabel = siteLabel,
+        minFrameSize = minFrameSize,
+    ) { asm, lblOrig, _ -> emitStub(asm, lblOrig) }
 
     private fun findDateTimeEnvSlot(code: ByteArray, dateTimeStrId: Int): Pair<Int, Int> {
         var pos = 0
@@ -794,27 +762,5 @@ internal object Wave4HermesRewriter {
             pos += len
         }
         return result
-    }
-
-    private fun retargetJumpsInPlace(code: ByteArray, fromTarget: Int, toTarget: Int, skipPc: Int) {
-        var pos = 0
-        while (pos < code.size) {
-            val len = HbcOpcodes.stepInstruction(code, pos, code.size)
-            if (pos != skipPc) {
-                val jmp = HbcDecoder.decodeJump(code, pos, code.size)
-                if (jmp != null && jmp.targetRelPc == fromTarget) {
-                    val newRel = toTarget - pos
-                    if (jmp.isLong) {
-                        HbcOpcodes.writeU32Le(code, pos + 1, newRel.toLong() and 0xffffffffL)
-                    } else {
-                        require(newRel in Byte.MIN_VALUE..Byte.MAX_VALUE) {
-                            "Short jump at +$pos cannot retarget from +$fromTarget to +$toTarget (rel=$newRel)."
-                        }
-                        code[pos + 1] = newRel.toByte()
-                    }
-                }
-            }
-            pos += len
-        }
     }
 }

@@ -23,6 +23,7 @@ public class MessengerExtensionTest {
         MessengerInboxAndChatHelpers.clearTestState();
         MessengerMediaAndMenusHelpers.clearTestState();
         MessengerAppearanceWave3Helpers.clearTestState();
+        MessengerWaveVHelpers.clearTestState();
     }
 
     @Test
@@ -560,7 +561,7 @@ public class MessengerExtensionTest {
 
     @Test
     public void wave3Suite160FeaturesPureViEnAndHelpersWorkCorrectly() {
-        assertEquals(166, MessengerPatchFeature.values().length);
+        assertEquals(174, MessengerPatchFeature.values().length);
         for (MessengerPatchFeature f : MessengerPatchFeature.values()) {
             assertFalse("Blank titleVi for " + f.id, f.titleVi == null || f.titleVi.trim().isEmpty());
             assertFalse("Blank titleEn for " + f.id, f.titleEn == null || f.titleEn.trim().isEmpty());
@@ -1044,5 +1045,442 @@ public class MessengerExtensionTest {
         assertFalse(MessengerPrivacyAndContactsHelpers.shouldSuppressModularMarkRead(now, "sdk_77777", onSuccess));
         assertEquals(-1, MessengerPrivacySafetyHelpers.evaluateLocalReadComparison(tk, new Object(), now, -1));
         assertEquals(4, MessengerPrivacySafetyHelpers.adjustUnreadBadgeCount(4));
+    }
+
+    @Test
+    public void chatHeadOverlaySanitizerPreventsUntrustedTouchOcclusionAndTouchModalLock() {
+        // Android 12+ passthrough Chat Head overlay caps alpha <= 0.8f so surrounding UI stays responsive
+        assertEquals(0.8f, MessengerVoiceAndStoryHelpers.computeSafeChatHeadAlpha(35, 1.0f, 0.8f, true, true), 0.001f);
+        assertEquals(0.65f, MessengerVoiceAndStoryHelpers.computeSafeChatHeadAlpha(35, 1.0f, 0.65f, true, true), 0.001f);
+        assertEquals(1.0f, MessengerVoiceAndStoryHelpers.computeSafeChatHeadAlpha(30, 1.0f, 0.8f, true, true), 0.001f);
+        // Active touchable Chat Head restores full 1.0f clarity
+        assertEquals(1.0f, MessengerVoiceAndStoryHelpers.computeSafeChatHeadAlpha(35, 0.8f, 0.8f, false, true), 0.001f);
+        // Hidden overlay drops alpha to 0.0f
+        assertEquals(0.0f, MessengerVoiceAndStoryHelpers.computeSafeChatHeadAlpha(35, 1.0f, 0.8f, false, false), 0.001f);
+        // Hidden-then-shown overlay (0.0f -> visible) restores visible opacity cleanly
+        assertEquals(0.8f, MessengerVoiceAndStoryHelpers.computeSafeChatHeadAlpha(35, 0.0f, 0.8f, true, true), 0.001f);
+        assertEquals(1.0f, MessengerVoiceAndStoryHelpers.computeSafeChatHeadAlpha(30, 0.0f, 0.8f, true, true), 0.001f);
+        assertEquals(1.0f, MessengerVoiceAndStoryHelpers.computeSafeChatHeadAlpha(35, 0.0f, 0.8f, false, true), 0.001f);
+
+        // Non-fullscreen focusable floating chat enforces FLAG_NOT_TOUCH_MODAL so outside taps pass through
+        int modalFix = MessengerVoiceAndStoryHelpers.computeSafeChatHeadFlags(0, 720, 960, true);
+        assertTrue((modalFix & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCH_MODAL) != 0);
+        assertEquals(0, modalFix & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCHABLE);
+
+        // Hidden overlay enforces NOT_TOUCHABLE | NOT_FOCUSABLE
+        int hidden = MessengerVoiceAndStoryHelpers.computeSafeChatHeadFlags(
+                MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCH_MODAL, -1, -1, false);
+        assertTrue((hidden & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCHABLE) != 0);
+        assertTrue((hidden & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_FOCUSABLE) != 0);
+
+        // Hide -> Show roundtrip on reused LayoutParams MUST restore touchable/focusable state cleanly
+        Object headToken = new Object();
+        int[] flags = { MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCH_MODAL };
+        float[] alpha = { 1.0f };
+        MessengerVoiceAndStoryHelpers.applyChatHeadSanitization(headToken, 35, 0.8f, false, 720, 960, flags, alpha);
+        assertTrue((flags[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCHABLE) != 0);
+        assertTrue((flags[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_FOCUSABLE) != 0);
+        assertEquals(0.0f, alpha[0], 0.001f);
+
+        MessengerVoiceAndStoryHelpers.applyChatHeadSanitization(headToken, 35, 0.8f, true, 720, 960, flags, alpha);
+        assertEquals(0, flags[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCHABLE);
+        assertEquals(0, flags[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_FOCUSABLE);
+        assertTrue((flags[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCH_MODAL) != 0);
+        assertEquals(1.0f, alpha[0], 0.001f);
+
+        // Plain-View passthrough touch proxy collapses to 0x0 / 0.0f alpha and restores saved dimensions on re-show
+        Object proxyToken = new Object();
+        int[] proxyFwh = { MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCH_MODAL, 720, 960 };
+        float[] proxyAlpha = { 1.0f };
+        MessengerVoiceAndStoryHelpers.applyChatHeadSanitization(proxyToken, 35, 0.8f, false, true, proxyFwh, proxyAlpha);
+        assertEquals(0, proxyFwh[1]);
+        assertEquals(0, proxyFwh[2]);
+        assertEquals(0.0f, proxyAlpha[0], 0.001f);
+
+        MessengerVoiceAndStoryHelpers.applyChatHeadSanitization(proxyToken, 35, 0.8f, true, true, proxyFwh, proxyAlpha);
+        assertEquals(720, proxyFwh[1]);
+        assertEquals(960, proxyFwh[2]);
+        assertEquals(1.0f, proxyAlpha[0], 0.001f);
+        assertTrue((proxyFwh[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCH_MODAL) != 0);
+
+        MessengerVoiceAndStoryHelpers.clearSavedChatHeadState(proxyToken);
+
+        // Repeated open/close/drag/keyboard cycles preserve FLAG_LAYOUT_NO_LIMITS & FLAG_ALT_FOCUSABLE_IM without drift
+        final int FLAG_LAYOUT_NO_LIMITS = 0x00000200;
+        final int FLAG_ALT_FOCUSABLE_IM = 0x00020000;
+        Object cycleToken = new Object();
+        int[] cfwh = { MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCH_MODAL | FLAG_LAYOUT_NO_LIMITS, 680, 920 };
+        float[] calpha = { 1.0f };
+        for (int i = 0; i < 10; i++) {
+            MessengerVoiceAndStoryHelpers.applyChatHeadSanitization(cycleToken, 35, 0.8f, false, false, cfwh, calpha);
+            assertEquals(0.0f, calpha[0], 0.001f);
+            assertTrue((cfwh[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCHABLE) != 0);
+            if ((i % 2) == 0) {
+                cfwh[0] |= FLAG_ALT_FOCUSABLE_IM;
+            } else {
+                cfwh[0] &= ~FLAG_ALT_FOCUSABLE_IM;
+            }
+            MessengerVoiceAndStoryHelpers.applyChatHeadSanitization(cycleToken, 35, 0.8f, true, false, cfwh, calpha);
+            assertEquals(0, cfwh[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCHABLE);
+            assertEquals(0, cfwh[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_FOCUSABLE);
+            assertTrue((cfwh[0] & MessengerVoiceAndStoryHelpers.CHAT_HEAD_FLAG_NOT_TOUCH_MODAL) != 0);
+            assertTrue((cfwh[0] & FLAG_LAYOUT_NO_LIMITS) != 0);
+            assertEquals((i % 2) == 0, (cfwh[0] & FLAG_ALT_FOCUSABLE_IM) != 0);
+            assertEquals(680, cfwh[1]);
+            assertEquals(920, cfwh[2]);
+            assertEquals(1.0f, calpha[0], 0.001f);
+        }
+        MessengerVoiceAndStoryHelpers.clearSavedChatHeadState(cycleToken);
+    }
+
+    @Test
+    public void waveVHelpersMiniChatBoundsExifScrubberVoiceSpeedMeteredDoubleBackAndThermalWork() {
+        // 1. Mini Chat display-bounds rotation clamping
+        int[] clampedOffScreen = MessengerWaveVHelpers.clampChatHeadCoordinates(
+                2200, 1950, 160, 160, 1080, 2400, 120);
+        assertEquals(960, clampedOffScreen[0]);
+        assertEquals(1950, clampedOffScreen[1]);
+        int[] clampedNeg = MessengerWaveVHelpers.clampChatHeadCoordinates(
+                -500, -100, 160, 160, 1080, 2400, 120);
+        assertEquals(0, clampedNeg[0]);
+        assertEquals(0, clampedNeg[1]);
+        // Fullscreen chat sheet stays untouched
+        int[] fullSheet = MessengerWaveVHelpers.clampChatHeadCoordinates(
+                0, 0, -1, -1, 1080, 2400, 120);
+        assertEquals(0, fullSheet[0]);
+        assertEquals(0, fullSheet[1]);
+
+        // 2. Lossless JPEG GPS/EXIF scrubber preserves Orientation=6 and pixel scan while dropping GPS & COM
+        byte[] fakeJpegWithGpsAndOrient6 = new byte[]{
+                (byte) 0xFF, (byte) 0xD8,
+                // APP1 Exif (length 42 = 0x002A): Big-Endian TIFF, IFD0 with 2 tags: Orientation=6 + GPS marker
+                (byte) 0xFF, (byte) 0xE1, 0x00, 0x2E,
+                'E', 'x', 'i', 'f', 0x00, 0x00,
+                'M', 'M', 0x00, 0x2A, 0x00, 0x00, 0x00, 0x08,
+                0x00, 0x02,
+                0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00,
+                (byte) 0x88, 0x25, 0x00, 0x04, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x1A,
+                0x00, 0x00, 0x00, 0x00,
+                // COM comment segment ("GPS_SECRET")
+                (byte) 0xFF, (byte) 0xFE, 0x00, 0x0C,
+                'G', 'P', 'S', '_', 'S', 'E', 'C', 'R', 'E', 'T',
+                // SOS + dummy entropy + EOI
+                (byte) 0xFF, (byte) 0xDA, 0x00, 0x04, 0x11, 0x22,
+                (byte) 0xFF, (byte) 0xD9
+        };
+        // Disabled -> untouched
+        MessengerSettings.markApplied(MessengerPatchFeature.PRE_SEND_EXIF_SCRUBBER.id);
+        assertEquals(fakeJpegWithGpsAndOrient6, MessengerWaveVHelpers.scrubJpegBytesIfEnabled(fakeJpegWithGpsAndOrient6));
+        // Enabled -> GPS & COM stripped, Orientation=6 preserved, SOS & EOI intact
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.PRE_SEND_EXIF_SCRUBBER, true);
+        byte[] scrubbed = MessengerWaveVHelpers.scrubJpegBytesIfEnabled(fakeJpegWithGpsAndOrient6);
+        assertTrue(scrubbed.length < fakeJpegWithGpsAndOrient6.length);
+        assertFalse(new String(scrubbed).contains("GPS_SECRET"));
+        assertEquals((byte) 0xFF, scrubbed[0]);
+        assertEquals((byte) 0xD8, scrubbed[1]);
+        assertEquals((byte) 0xFF, scrubbed[scrubbed.length - 2]);
+        assertEquals((byte) 0xD9, scrubbed[scrubbed.length - 1]);
+        // Confirm Orientation=6 survived inside minimal APP1
+        boolean foundOrient6 = false;
+        for (int i = 0; i < scrubbed.length - 10; i++) {
+            if (scrubbed[i] == 0x01 && scrubbed[i + 1] == 0x12 && scrubbed[i + 9] == 0x06) {
+                foundOrient6 = true;
+                break;
+            }
+        }
+        assertTrue("Lossless EXIF scrubber must preserve EXIF Orientation=6", foundOrient6);
+
+        // 3. Voice playback speed memory ON/OFF (strictly scoped to active voice-note context)
+        MessengerSettings.markApplied(MessengerPatchFeature.VOICE_SPEED_MEMORY.id);
+        MessengerWaveVHelpers.markVoiceNotePlaybackActive();
+        assertEquals(1.5f, MessengerWaveVHelpers.resolvePlaybackSpeed(1.5f), 0.001f);
+        assertEquals(1.5f, MessengerWaveVHelpers.resolvePlaybackSpeed(1.0f), 0.001f);
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.VOICE_SPEED_MEMORY, false);
+        assertEquals(1.0f, MessengerWaveVHelpers.resolvePlaybackSpeed(1.0f), 0.001f);
+        MessengerWaveVHelpers.clearVoiceNotePlaybackActive();
+
+        // 4. Metered preload guard
+        assertTrue(MessengerWaveVHelpers.shouldThrottleMeteredPrefetch(true, true, false));
+        assertFalse(MessengerWaveVHelpers.shouldThrottleMeteredPrefetch(true, true, true));
+        assertFalse(MessengerWaveVHelpers.shouldThrottleMeteredPrefetch(true, false, false));
+        assertFalse(MessengerWaveVHelpers.shouldThrottleMeteredPrefetch(false, true, false));
+
+        // 5. Double-back exit guard
+        assertTrue(MessengerWaveVHelpers.shouldInterceptBackPressAt(true, true, true, 10_000L));
+        assertFalse(MessengerWaveVHelpers.shouldInterceptBackPressAt(true, true, true, 11_200L));
+        assertTrue(MessengerWaveVHelpers.shouldInterceptBackPressAt(true, true, true, 15_000L));
+        assertFalse(MessengerWaveVHelpers.shouldInterceptBackPressAt(false, true, true, 15_500L));
+        assertFalse(MessengerWaveVHelpers.shouldInterceptBackPressAt(true, false, true, 15_500L));
+
+        // 6. Compact quote & timestamp classifiers + Thermal tier
+        assertTrue(MessengerWaveVHelpers.isReplyQuoteResName("chat_quoted_message_body"));
+        assertFalse(MessengerWaveVHelpers.isReplyQuoteResName("composer_edit_text"));
+        assertTrue(MessengerWaveVHelpers.isTimestampCandidateText("", "10:42 PM"));
+        assertTrue(MessengerWaveVHelpers.isTimestampCandidateText("message_timestamp_view", "Yesterday"));
+        assertFalse(MessengerWaveVHelpers.isTimestampCandidateText("", "Hello world message"));
+        assertEquals(0, MessengerWaveVHelpers.evaluateThermalThrottleTier(false, true, 4));
+        assertEquals(1, MessengerWaveVHelpers.evaluateThermalThrottleTier(true, true, 0));
+        assertEquals(2, MessengerWaveVHelpers.evaluateThermalThrottleTier(true, false, 3));
+    }
+
+    private static void writeSegment(java.io.ByteArrayOutputStream out, int marker, byte[] payload) throws Exception {
+        int segLen = payload.length + 2;
+        out.write(0xFF);
+        out.write(marker);
+        out.write((segLen >>> 8) & 0xFF);
+        out.write(segLen & 0xFF);
+        out.write(payload);
+    }
+
+    private static boolean containsBytes(byte[] haystack, byte[] needle) {
+        if (haystack == null || needle == null || needle.length == 0 || haystack.length < needle.length) return false;
+        outer:
+        for (int i = 0; i <= haystack.length - needle.length; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (haystack[i + j] != needle[j]) continue outer;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Test
+    public void exifScrubberStrictAllowlistHandlesOverflowProgressiveThumbnailTrailerAndOrientation() throws Exception {
+        MessengerSettings.markApplied(MessengerPatchFeature.PRE_SEND_EXIF_SCRUBBER.id);
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.PRE_SEND_EXIF_SCRUBBER, true);
+
+        // 1. Adversarial 0x7FFFFFFF TIFF ifdOffset overflow inside APP1 MUST NOT fail open returning GPS bytes!
+        java.io.ByteArrayOutputStream overflowJpeg = new java.io.ByteArrayOutputStream();
+        overflowJpeg.write(new byte[]{(byte) 0xFF, (byte) 0xD8});
+        byte[] malformedExifPayload = new byte[]{
+                'E', 'x', 'i', 'f', 0x00, 0x00,
+                'M', 'M', 0x00, 0x2A,
+                0x7F, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, // ifdOffset = Integer.MAX_VALUE
+                'G', 'P', 'S', '_', 'L', 'A', 'T', '_', 'S', 'E', 'C', 'R', 'E', 'T'
+        };
+        writeSegment(overflowJpeg, 0xE1, malformedExifPayload);
+        overflowJpeg.write(new byte[]{(byte) 0xFF, (byte) 0xDA, 0x00, 0x04, 0x11, 0x22, 0x33, 0x44, (byte) 0xFF, (byte) 0xD9});
+        byte[] scrubbedOverflow = MessengerWaveVHelpers.scrubJpegBytesIfEnabled(overflowJpeg.toByteArray());
+        assertNotNull(scrubbedOverflow);
+        assertFalse("Malformed EXIF ifdOffset=0x7FFFFFFF must NEVER fail open with GPS payload",
+                containsBytes(scrubbedOverflow, "GPS_LAT_SECRET".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+        assertEquals((byte) 0xFF, scrubbedOverflow[0]);
+        assertEquals((byte) 0xD8, scrubbedOverflow[1]);
+        assertEquals((byte) 0xFF, scrubbedOverflow[scrubbedOverflow.length - 2]);
+        assertEquals((byte) 0xD9, scrubbedOverflow[scrubbedOverflow.length - 1]);
+        assertTrue(containsBytes(scrubbedOverflow, new byte[]{0x33, 0x44}));
+
+        // 2. Progressive multi-scan JPEG preserves multiple SOS scans + DHT/SOF2 while stripping post-SOS COM
+        java.io.ByteArrayOutputStream progJpeg = new java.io.ByteArrayOutputStream();
+        progJpeg.write(new byte[]{(byte) 0xFF, (byte) 0xD8});
+        writeSegment(progJpeg, 0xC2, new byte[]{0x08, 0x00, 0x10, 0x00}); // SOF2 progressive
+        writeSegment(progJpeg, 0xC4, new byte[]{0x01, 0x02}); // DHT 1
+        // Scan 1 with byte stuffing (FF 00) and restart marker (FF D0)
+        progJpeg.write(new byte[]{(byte) 0xFF, (byte) 0xDA, 0x00, 0x04, (byte) 0xAA, (byte) 0xBB,
+                0x11, (byte) 0xFF, 0x00, 0x22, (byte) 0xFF, (byte) 0xD0, 0x33});
+        writeSegment(progJpeg, 0xC4, new byte[]{0x03, 0x04}); // DHT 2
+        writeSegment(progJpeg, 0xFE, "POST_SOS_SECRET".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        progJpeg.write(new byte[]{(byte) 0xFF, (byte) 0xDA, 0x00, 0x04, (byte) 0xCC, (byte) 0xDD, 0x44, 0x55});
+        progJpeg.write(new byte[]{(byte) 0xFF, (byte) 0xD9});
+        byte[] scrubbedProg = MessengerWaveVHelpers.scrubJpegBytesLossless(progJpeg.toByteArray());
+        assertNotNull(scrubbedProg);
+        assertTrue(containsBytes(scrubbedProg, new byte[]{(byte) 0xFF, (byte) 0xC2, 0x00, 0x06, 0x08, 0x00, 0x10, 0x00}));
+        assertTrue(containsBytes(scrubbedProg, new byte[]{0x11, (byte) 0xFF, 0x00, 0x22, (byte) 0xFF, (byte) 0xD0, 0x33}));
+        assertTrue(containsBytes(scrubbedProg, new byte[]{(byte) 0xFF, (byte) 0xDA, 0x00, 0x04, (byte) 0xCC, (byte) 0xDD, 0x44, 0x55}));
+        assertFalse(containsBytes(scrubbedProg, "POST_SOS_SECRET".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+
+        // 3. JFIF embedded thumbnail stripped (Xthumb=0, Ythumb=0), ICC_PROFILE & Adobe preserved,
+        //    XMP / IPTC / unknown APP3 / post-EOI trailer stripped, Little-Endian Orientation=8 preserved
+        java.io.ByteArrayOutputStream fullJpeg = new java.io.ByteArrayOutputStream();
+        fullJpeg.write(new byte[]{(byte) 0xFF, (byte) 0xD8});
+        byte[] jfifWithThumb = new byte[]{
+                'J', 'F', 'I', 'F', 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01,
+                0x02, 0x02, // Xthumb=2, Ythumb=2
+                0x54, 0x48, 0x55, 0x4D, 0x42, 0x5F, 0x42, 0x59, 0x54, 0x45, 0x53, 0x21 // "THUMB_BYTES!"
+        };
+        writeSegment(fullJpeg, 0xE0, jfifWithThumb);
+        byte[] leExifOrient8AndGps = new byte[]{
+                'E', 'x', 'i', 'f', 0x00, 0x00,
+                'I', 'I', 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00,
+                0x02, 0x00,
+                0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, // Orientation = 8
+                0x25, (byte) 0x88, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x22, 0x00, 0x00, 0x00, // GPS IFD tag
+                0x00, 0x00, 0x00, 0x00
+        };
+        writeSegment(fullJpeg, 0xE1, leExifOrient8AndGps);
+        writeSegment(fullJpeg, 0xE1, "http://ns.adobe.com/xap/1.0/\0<xmp>LEAK</xmp>".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        writeSegment(fullJpeg, 0xE2, "ICC_PROFILE\0\1\1DISPLAYP3".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        writeSegment(fullJpeg, 0xE3, "UNKNOWN_VENDOR_APP3".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        writeSegment(fullJpeg, 0xED, "Photoshop 3.0\0IPTC_SECRET".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        writeSegment(fullJpeg, 0xEE, "Adobe\0\100\0\0\0\0\1".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        fullJpeg.write(new byte[]{(byte) 0xFF, (byte) 0xDA, 0x00, 0x04, 0x10, 0x20, 0x77, (byte) 0x88, (byte) 0xFF, (byte) 0xD9});
+        fullJpeg.write("MOTION_PHOTO_POST_EOI_TRAILER".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+
+        byte[] scrubbedFull = MessengerWaveVHelpers.scrubJpegBytesLossless(fullJpeg.toByteArray());
+        assertNotNull(scrubbedFull);
+        // JFIF kept with len=16 and Xthumb=0, Ythumb=0, thumbnail bytes stripped
+        assertTrue(containsBytes(scrubbedFull, new byte[]{
+                (byte) 0xFF, (byte) 0xE0, 0x00, 16,
+                'J', 'F', 'I', 'F', 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00
+        }));
+        assertFalse(containsBytes(scrubbedFull, "THUMB_BYTES!".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+        // ICC_PROFILE & Adobe preserved
+        assertTrue(containsBytes(scrubbedFull, "DISPLAYP3".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+        assertTrue(containsBytes(scrubbedFull, "Adobe".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+        // Orientation=8 preserved in minimal sanitized EXIF; GPS tag stripped
+        assertTrue(containsBytes(scrubbedFull, new byte[]{0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x08}));
+        assertFalse(containsBytes(scrubbedFull, new byte[]{(byte) 0x88, 0x25}));
+        assertFalse(containsBytes(scrubbedFull, new byte[]{0x25, (byte) 0x88}));
+        // XMP, IPTC, unknown APP3, and post-EOI trailer stripped
+        assertFalse(containsBytes(scrubbedFull, "LEAK".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+        assertFalse(containsBytes(scrubbedFull, "IPTC_SECRET".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+        assertFalse(containsBytes(scrubbedFull, "UNKNOWN_VENDOR_APP3".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+        assertFalse(containsBytes(scrubbedFull, "MOTION_PHOTO_POST_EOI_TRAILER".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+        assertEquals((byte) 0xFF, scrubbedFull[scrubbedFull.length - 2]);
+        assertEquals((byte) 0xD9, scrubbedFull[scrubbedFull.length - 1]);
+
+        // 4. Structurally invalid JPEGs (0x00 marker outside scan, stray non-0xFF) rejected strictly
+        assertNull(MessengerWaveVHelpers.scrubJpegBytesLossless(
+                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, (byte) 0xFF, (byte) 0xDA, 0x00, 0x02, (byte) 0xFF, (byte) 0xD9}));
+        assertNull(MessengerWaveVHelpers.scrubJpegBytesLossless(
+                new byte[]{(byte) 0xFF, (byte) 0xD8, 0x12, 0x34, (byte) 0xFF, (byte) 0xD9}));
+
+        // 5. Atomic file replacement cleans file without leaving sibling temp files, and rejects symlinks
+        java.nio.file.Path tmpDir = java.nio.file.Files.createTempDirectory("zaxor_msg_exif_test");
+        try {
+            java.io.File jpegFile = new java.io.File(tmpDir.toFile(), "photo.jpg");
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(jpegFile)) {
+                fos.write(fullJpeg.toByteArray());
+            }
+            assertTrue(MessengerWaveVHelpers.scrubJpegFileLossless(jpegFile));
+            byte[] onDisk = java.nio.file.Files.readAllBytes(jpegFile.toPath());
+            assertFalse(containsBytes(onDisk, "MOTION_PHOTO_POST_EOI_TRAILER".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+            assertEquals("No stale temp files left behind", 1, tmpDir.toFile().listFiles().length);
+
+            try {
+                java.io.File targetFile = new java.io.File(tmpDir.toFile(), "target.jpg");
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(targetFile)) {
+                    fos.write(fullJpeg.toByteArray());
+                }
+                java.nio.file.Path linkPath = tmpDir.resolve("link.jpg");
+                java.nio.file.Files.createSymbolicLink(linkPath, targetFile.toPath());
+                assertFalse("Symlink must be rejected", MessengerWaveVHelpers.scrubJpegFileLossless(linkPath.toFile()));
+            } catch (UnsupportedOperationException | java.io.IOException | SecurityException ignoredOnRestrictedOs) {
+                // Unprivileged Windows environments without Developer Mode may disallow symlink creation
+            }
+        } finally {
+            java.io.File[] files = tmpDir.toFile().listFiles();
+            if (files != null) {
+                for (java.io.File f : files) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmpDir.toFile().delete();
+        }
+    }
+
+    @Test
+    public void miniChatGravityAwareClampingAndUpdateLayoutDetachCleanupWork() {
+        // TOP | LEFT & 0 default clamp into [0, maxX] and [0, maxY]
+        int[] leftTop = MessengerWaveVHelpers.clampChatHeadCoordinates(
+                -50, -30, 160, 160, 1080, 2400, 120, android.view.Gravity.TOP | android.view.Gravity.LEFT);
+        assertEquals(0, leftTop[0]);
+        assertEquals(0, leftTop[1]);
+
+        int[] startDefault = MessengerWaveVHelpers.clampChatHeadCoordinates(
+                2200, 2600, 160, 160, 1080, 2400, 120, android.view.Gravity.START);
+        assertEquals(960, startDefault[0]);
+        assertEquals(2280, startDefault[1]);
+
+        // CENTER clamps symmetrically to [-halfW, +halfW] and [-halfH, +halfH]
+        int[] centerValid = MessengerWaveVHelpers.clampChatHeadCoordinates(
+                -300, -400, 160, 160, 1080, 2400, 120, android.view.Gravity.CENTER);
+        assertEquals(-300, centerValid[0]);
+        assertEquals(-400, centerValid[1]);
+
+        int[] centerExtreme = MessengerWaveVHelpers.clampChatHeadCoordinates(
+                -900, 1900, 160, 160, 1080, 2400, 120, android.view.Gravity.CENTER);
+        assertEquals(-540, centerExtreme[0]);
+        assertEquals(1200, centerExtreme[1]);
+
+        // RIGHT / END and BOTTOM negative offsets are preserved without corruption
+        int[] rightBottom = MessengerWaveVHelpers.clampChatHeadCoordinates(
+                -120, -90, 160, 160, 1080, 2400, 120, android.view.Gravity.RIGHT | android.view.Gravity.BOTTOM);
+        assertEquals(-120, rightBottom[0]);
+        assertEquals(-90, rightBottom[1]);
+
+        int[] endTop = MessengerWaveVHelpers.clampChatHeadCoordinates(
+                -75, 2900, 160, 160, 1080, 2400, 120, android.view.Gravity.END | android.view.Gravity.TOP);
+        assertEquals(-75, endTop[0]);
+        assertEquals(2280, endTop[1]);
+
+        // safeUpdateChatHeadLayout MUST attach detach cleanup listener and clear saved state on detach
+        final java.util.List<android.view.View.OnAttachStateChangeListener> listeners = new java.util.ArrayList<>();
+        android.view.View fakeOverlay = new android.view.View(null) {
+            @Override
+            public void addOnAttachStateChangeListener(OnAttachStateChangeListener listener) {
+                listeners.add(listener);
+            }
+
+            @Override
+            public int getVisibility() {
+                return android.view.View.GONE;
+            }
+        };
+        android.view.ViewManager fakeVm = new android.view.ViewManager() {
+            @Override public void addView(android.view.View view, android.view.ViewGroup.LayoutParams params) {}
+            @Override public void updateViewLayout(android.view.View view, android.view.ViewGroup.LayoutParams params) {}
+            @Override public void removeView(android.view.View view) {}
+        };
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams();
+        lp.type = MessengerVoiceAndStoryHelpers.CHAT_HEAD_TYPE_OVERLAY;
+        lp.width = 720;
+        lp.height = 960;
+
+        MessengerVoiceAndStoryHelpers.safeUpdateChatHeadLayout(fakeVm, fakeOverlay, lp);
+        assertEquals("safeUpdateChatHeadLayout must register detach cleanup listener once", 1, listeners.size());
+        assertTrue(MessengerVoiceAndStoryHelpers.hasSavedChatHeadStateForTest(fakeOverlay));
+
+        // Second update does not duplicate listener
+        MessengerVoiceAndStoryHelpers.safeUpdateChatHeadLayout(fakeVm, fakeOverlay, lp);
+        assertEquals(1, listeners.size());
+
+        // Detaching clears saved overlay state cleanly
+        listeners.get(0).onViewDetachedFromWindow(fakeOverlay);
+        assertFalse(MessengerVoiceAndStoryHelpers.hasSavedChatHeadStateForTest(fakeOverlay));
+    }
+
+    @Test
+    public void voiceSpeedMemoryStrictlyScopesToVoiceNotesAndNeverAcceleratesVideos() {
+        MessengerSettings.markApplied(MessengerPatchFeature.VOICE_SPEED_MEMORY.id);
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.VOICE_SPEED_MEMORY, true);
+        MessengerWaveVHelpers.setRememberedVoiceSpeed(1.75f);
+
+        // Non-voice video / Reels / Stories: voice context NOT armed -> speed NEVER altered!
+        assertFalse(MessengerWaveVHelpers.isVoiceNotePlaybackContextActiveAt(10_000L));
+        assertEquals(1.0f, MessengerWaveVHelpers.resolvePlaybackSpeedAt(1.0f, 10_000L), 0.001f);
+        assertEquals(1.25f, MessengerWaveVHelpers.resolvePlaybackSpeedAt(1.25f, 10_000L), 0.001f);
+        assertEquals("Video speed change must not overwrite saved voice speed",
+                1.75f, MessengerWaveVHelpers.getRememberedVoiceSpeed(), 0.001f);
+
+        // Active voice-note context armed -> reapplies remembered speed and records new voice speed
+        MessengerWaveVHelpers.markVoiceNotePlaybackActiveAt(10_000L);
+        assertTrue(MessengerWaveVHelpers.isVoiceNotePlaybackContextActiveAt(15_000L));
+        assertEquals(1.75f, MessengerWaveVHelpers.resolvePlaybackSpeedAt(1.0f, 15_000L), 0.001f);
+        assertEquals(2.0f, MessengerWaveVHelpers.resolvePlaybackSpeedAt(2.0f, 16_000L), 0.001f);
+        assertEquals(2.0f, MessengerWaveVHelpers.getRememberedVoiceSpeed(), 0.001f);
+
+        // Bounded playback window expiry -> subsequent video playback is NOT accelerated
+        assertFalse(MessengerWaveVHelpers.isVoiceNotePlaybackContextActiveAt(45_000L));
+        assertEquals(1.0f, MessengerWaveVHelpers.resolvePlaybackSpeedAt(1.0f, 45_000L), 0.001f);
+
+        // Explicit disarm (stop/release or video start) immediately restores normal video speed
+        MessengerWaveVHelpers.markVoiceNotePlaybackActiveAt(50_000L);
+        assertTrue(MessengerWaveVHelpers.isVoiceNotePlaybackContextActiveAt(51_000L));
+        MessengerWaveVHelpers.clearVoiceNotePlaybackActive();
+        assertFalse(MessengerWaveVHelpers.isVoiceNotePlaybackContextActiveAt(51_000L));
+        assertEquals(1.0f, MessengerWaveVHelpers.resolvePlaybackSpeedAt(1.0f, 51_000L), 0.001f);
     }
 }

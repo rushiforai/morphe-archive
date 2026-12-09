@@ -5,7 +5,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
 import dev.jason.gboardpatches.patches.gboard.shared.GboardTypeTarget
 
 internal object GboardVersionBindings {
-    const val targetVersion = "18.6.3"
+    const val targetVersion = "18.8.3"
     const val profileVersion = "1.7.0"
     const val projectionSha256 = "ported-from-18.5.11"
     const val sourceSha256 = "ported-from-18.5.11"
@@ -84,27 +84,27 @@ internal object GboardVersionBindings {
     )
 
     val `calculatorHidden` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onWindowHidden",
         parameterTypes = emptyList(),
         returnType = "V",
     )
 
     val `calculatorInputStart` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onStartInputView",
         parameterTypes = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
         returnType = "V",
     )
 
     val `calculatorInputView` = GboardFieldTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "i",
         type = "Lcom/google/android/libraries/inputmethod/inputview/InputView;",
     )
 
     val `calculatorSelection` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onUpdateSelection",
         parameterTypes = listOf("I", "I", "I", "I", "I", "I"),
         returnType = "V",
@@ -732,42 +732,42 @@ internal object GboardVersionBindings {
     )
 
     val `editingApOndestroy` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "an",
         parameterTypes = emptyList(),
         returnType = "V",
     )
 
     val `editingApOnfinishinput` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onFinishInput",
         parameterTypes = emptyList(),
         returnType = "V",
     )
 
     val `editingApOnfinishinputview` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onFinishInputView",
         parameterTypes = listOf("Z"),
         returnType = "V",
     )
 
     val `editingApOnstartinput` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onStartInput",
         parameterTypes = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
         returnType = "V",
     )
 
     val `editingApOnstartinputview` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onStartInputView",
         parameterTypes = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
         returnType = "V",
     )
 
     val `editingApOnwindowhidden` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onWindowHidden",
         parameterTypes = emptyList(),
         returnType = "V",
@@ -787,14 +787,14 @@ internal object GboardVersionBindings {
     )
 
     val `frostedConfigure` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onConfigureWindow",
         parameterTypes = listOf("Landroid/view/Window;", "Z", "Z"),
         returnType = "V",
     )
 
     val `frostedHidden` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onWindowHidden",
         parameterTypes = emptyList(),
         returnType = "V",
@@ -845,7 +845,7 @@ internal object GboardVersionBindings {
     )
 
     val `frostedShown` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onWindowShown",
         parameterTypes = emptyList(),
         returnType = "V",
@@ -1096,7 +1096,7 @@ internal object GboardVersionBindings {
     )
 
     val `longPressQuickActionsInputEvent` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "ay",
         parameterTypes = listOf("Loak;"),
         returnType = "Z",
@@ -1117,7 +1117,7 @@ internal object GboardVersionBindings {
     )
 
     val `manualIncognitoHide` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onWindowHidden",
         parameterTypes = emptyList(),
         returnType = "V",
@@ -1131,14 +1131,14 @@ internal object GboardVersionBindings {
     )
 
     val `manualIncognitoStart` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onStartInput",
         parameterTypes = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
         returnType = "V",
     )
 
     val `manualIncognitoStartView` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onStartInputView",
         parameterTypes = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
         returnType = "V",
@@ -1637,7 +1637,7 @@ internal object GboardVersionBindings {
     )
 
     val `webClipboardCreate` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "onCreate",
         parameterTypes = emptyList(),
         returnType = "V",
@@ -1654,14 +1654,14 @@ internal object GboardVersionBindings {
         classType = "Lcom/google/android/libraries/inputmethod/popup/BasicPopupView;",
         name = "b",
         parameterTypes = listOf("Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;", "Landroid/view/View;", "F", "F", "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;", "[I", "Z"),
-        returnType = "Lpva;",
+        returnType = "Lqey;",
     )
 
     val `zhuyinTogglePopupTarget` = GboardMethodTarget(
         classType = "Lcom/google/android/libraries/inputmethod/popup/BasicPopupView;",
         name = "b",
         parameterTypes = listOf("Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;", "Landroid/view/View;", "F", "F", "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;", "[I", "Z"),
-        returnType = "Lpva;",
+        returnType = "Lqey;",
     )
 
     val `zhuyinTogglePreferenceFactory` = GboardMethodTarget(
@@ -1679,9 +1679,10 @@ internal object GboardVersionBindings {
     )
 
     val `zhuyinToggleReset` = GboardMethodTarget(
-        classType = "Lpbk;",
+        classType = "Lpki;",
         name = "au",
         parameterTypes = listOf("Z"),
         returnType = "V",
     )
 }
+

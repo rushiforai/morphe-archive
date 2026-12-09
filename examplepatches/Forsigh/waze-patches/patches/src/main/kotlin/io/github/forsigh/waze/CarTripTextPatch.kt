@@ -27,6 +27,7 @@ val carTripTextPatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("car-trip-screen-text")
         recordBoolean(
             "ctt", true,
             "CONFIG_VALUE_AAOS_ETA_IN_TRIP_TEXT_ENABLED",

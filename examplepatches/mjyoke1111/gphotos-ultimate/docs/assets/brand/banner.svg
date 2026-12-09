@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" width="1600" height="520">
+  <defs>
+    <linearGradient id="heroBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060A12"/>
+      <stop offset="48%" stop-color="#0C1526"/>
+      <stop offset="100%" stop-color="#09101E"/>
+    </linearGradient>
+    <radialGradient id="orbTeal" cx="18%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#14B8A6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbIndigo" cx="82%" cy="76%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbCoral" cx="62%" cy="15%" r="32%">
+      <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F43F5E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#5EEAD4"/>
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="cardGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#162238" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#0D1526" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="pTop" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#FB7185"/></linearGradient>
+    <linearGradient id="pRight" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#6366F1"/></linearGradient>
+    <linearGradient id="pBottom" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2DD4BF"/><stop offset="100%" stop-color="#10B981"/></linearGradient>
+    <linearGradient id="pLeft" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#A78BFA"/><stop offset="100%" stop-color="#EC4899"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94A3B8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Canvas & Mesh -->
+  <rect width="1600" height="520" rx="24" fill="url(#heroBg)"/>
+  <rect width="1600" height="520" rx="24" fill="url(#grid)"/>
+  <rect width="1600" height="520" rx="24" fill="url(#orbTeal)"/>
+  <rect width="1600" height="520" rx="24" fill="url(#orbIndigo)"/>
+  <rect width="1600" height="520" rx="24" fill="url(#orbCoral)"/>
+  <rect x="2" y="2" width="1596" height="516" rx="22" fill="none" stroke="#334155" stroke-opacity="0.55" stroke-width="2"/>
+
+  <!-- Full-width subtle top accent hairline -->
+  <rect x="24" y="2" width="1552" height="3.5" rx="1.75" fill="url(#accentBar)" opacity="0.85"/>
+
+  <!-- Left Column: Brand Mark + Title + Tagline + Feature Pills -->
+  <g transform="translate(64,62)">
+    <rect width="104" height="104" rx="26" fill="#0D1628" stroke="#2DD4BF" stroke-opacity="0.55" stroke-width="2"/>
+    <g transform="translate(8,8) scale(0.172)">
+      <path d="M256 244 L256 102 C256 90 268 82 280 86 C332 102 362 156 346 208 C338 232 316 244 290 244 Z" fill="url(#pTop)"/>
+      <path d="M268 256 L410 256 C422 256 430 268 426 280 C410 332 356 362 304 346 C280 338 268 316 268 290 Z" fill="url(#pRight)"/>
+      <path d="M256 268 L256 410 C256 422 244 430 232 426 C180 410 150 356 166 304 C174 280 196 268 222 268 Z" fill="url(#pBottom)"/>
+      <path d="M244 256 L102 256 C90 256 82 244 86 232 C102 180 156 150 208 166 C232 174 244 196 244 222 Z" fill="url(#pLeft)"/>
+      <circle cx="256" cy="256" r="64" fill="#0B1220" stroke="#2DD4BF" stroke-width="5"/>
+      <path d="M266 216 L228 262 L254 262 L244 298 L286 248 L258 248 Z" fill="#FFFFFF"/>
+    </g>
+  </g>
+
+  <!-- Eyebrow Pill (generous width, centered) -->
+  <g transform="translate(192,66)">
+    <rect width="450" height="32" rx="16" fill="#0F292E" stroke="#2DD4BF" stroke-opacity="0.48" stroke-width="1.2"/>
+    <circle cx="20" cy="16" r="4.5" fill="#2DD4BF"/>
+    <text x="234" y="21" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#5EEAD4" letter-spacing="0.8">MORPHE PATCH BUNDLE  ·  GPL-3.0  ·  NON-ROOT</text>
+  </g>
+
+  <!-- Main Title -->
+  <text x="190" y="158" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="62" font-weight="700" fill="url(#titleGrad)" letter-spacing="-1">GPhotos Ultimate</text>
+
+  <!-- Lead Tagline -->
+  <text x="66" y="224" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="23" font-weight="500" fill="#E2E8F0">Stock Google Photos by default — unlimited backup out of the box.</text>
+  <text x="66" y="258" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18.5" fill="#94A3B8">Every Ultimate power tool lives opt-in inside Material 3 Morphe Settings: Full-Speed v2 Timed</text>
+  <text x="66" y="286" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18.5" fill="#94A3B8">Boost &amp; Scheduler, Backup Health, Storage Rescue, Library Power, Declutter &amp; Flag Snapshots.</text>
+
+  <!-- Feature Pills Row 1 (centered inside symmetric containers) -->
+  <g transform="translate(66,324)">
+    <rect width="276" height="42" rx="12" fill="#0F292E" stroke="#2DD4BF" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="138" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#5EEAD4">Full-Speed Background Engine</text>
+
+    <rect x="290" width="218" height="42" rx="12" fill="#17203B" stroke="#818CF8" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="399" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#C7D2FE">0-Byte Pixel Pipeline</text>
+
+    <rect x="522" width="248" height="42" rx="12" fill="#182436" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="646" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#BAE6FD">Scheduled Speed Window</text>
+  </g>
+
+  <!-- Feature Pills Row 2 (centered inside symmetric containers) -->
+  <g transform="translate(66,380)">
+    <rect width="244" height="42" rx="12" fill="#162133" stroke="#475569" stroke-opacity="0.7" stroke-width="1.2"/>
+    <text x="122" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="600" fill="#E2E8F0">Storage Rescue Planner</text>
+
+    <rect x="258" width="244" height="42" rx="12" fill="#162133" stroke="#475569" stroke-opacity="0.7" stroke-width="1.2"/>
+    <text x="380" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="600" fill="#E2E8F0">Library Power + Manifest</text>
+
+    <rect x="516" width="254" height="42" rx="12" fill="#162133" stroke="#475569" stroke-opacity="0.7" stroke-width="1.2"/>
+    <text x="643" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="600" fill="#E2E8F0">Flag Snapshots &amp; Declutter</text>
+  </g>
+
+  <!-- Footer Micro-Metrics -->
+  <text x="66" y="472" font-family="DejaVu Sans Mono, monospace" font-size="13.5" fill="#64748B">Targets: Google Photos 8.0.0 – 8.3.0  |  48/48 Dual-Build Live E2E  |  531 Offline Checks</text>
+
+  <!-- Right Column: Material 3 Morphe Settings Live Card Preview -->
+  <g transform="translate(972,46)">
+    <rect width="564" height="428" rx="26" fill="url(#cardGlass)" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.6"/>
+    <!-- Window Header -->
+    <text x="28" y="42" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18.5" font-weight="700" fill="#F8FAFC">Morphe Settings</text>
+    <rect x="416" y="20" width="120" height="28" rx="14" fill="#0F292E" stroke="#2DD4BF" stroke-opacity="0.6"/>
+    <text x="476" y="38.5" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#5EEAD4" letter-spacing="0.4">STOCK-FIRST</text>
+
+    <!-- Status Chips Strip (centered) -->
+    <g transform="translate(28,60)">
+      <rect width="176" height="28" rx="14" fill="#132D33"/>
+      <text x="88" y="18.5" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" font-weight="600" fill="#5EEAD4">Backup: Auto (Pixel XL)</text>
+      <rect x="186" width="162" height="28" rx="14" fill="#192847"/>
+      <text x="267" y="18.5" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" font-weight="600" fill="#93C5FD">Speed: Full Active</text>
+      <rect x="358" width="150" height="28" rx="14" fill="#1E293B"/>
+      <text x="433" y="18.5" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" font-weight="600" fill="#CBD5E1">Toolkit: Ready</text>
+    </g>
+
+    <!-- Highlight Feature Card: Full-Speed Background Network -->
+    <g transform="translate(28,106)">
+      <rect width="508" height="134" rx="18" fill="#0B1928" stroke="#2DD4BF" stroke-opacity="0.6" stroke-width="1.4"/>
+      <text x="20" y="30" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#2DD4BF" letter-spacing="0.8">NETWORK &amp; TRANSFER SPEED</text>
+      <text x="20" y="57" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">Full-Speed Background Network</text>
+      <text x="20" y="79" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13" fill="#94A3B8">DataSync Foreground Priority · High-Perf Wi-Fi Lock</text>
+      <!-- Active Toggle Switch -->
+      <rect x="434" y="38" width="54" height="30" rx="15" fill="#14B8A6"/>
+      <circle cx="473" cy="53" r="11" fill="#FFFFFF"/>
+      <!-- Clean High-Contrast Progress Track + Crisp Label Below -->
+      <rect x="20" y="94" width="468" height="7" rx="3.5" fill="#172A40"/>
+      <rect x="20" y="94" width="356" height="7" rx="3.5" fill="url(#accentBar)"/>
+      <text x="20" y="120" font-family="DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#5EEAD4">BOOST 1H/3H  ·  WINDOW 23:00–07:00  ·  THERMAL SAFE</text>
+    </g>
+
+    <!-- Row 2: Backup Health -->
+    <g transform="translate(28,254)">
+      <rect width="508" height="68" rx="16" fill="#111C2F" stroke="#334155" stroke-opacity="0.7"/>
+      <circle cx="34" cy="34" r="18" fill="#172A45"/>
+      <text x="34" y="40" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#38BDF8">H</text>
+      <text x="66" y="31" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15.5" font-weight="700" fill="#F1F5F9">Backup Health &amp; Pipeline Ledger</text>
+      <text x="66" y="51" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12.5" fill="#94A3B8">Classified error console · Local SQLite audit · GmsCore check</text>
+    </g>
+
+    <!-- Row 3: Storage Rescue & Library Power -->
+    <g transform="translate(28,336)">
+      <rect width="246" height="68" rx="16" fill="#111C2F" stroke="#334155" stroke-opacity="0.7"/>
+      <text x="18" y="31" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5F9">Storage Rescue v1</text>
+      <text x="18" y="51" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" fill="#94A3B8">Dry-run quota &amp; space audit</text>
+
+      <rect x="262" width="246" height="68" rx="16" fill="#111C2F" stroke="#334155" stroke-opacity="0.7"/>
+      <text x="280" y="31" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5F9">Library Power v1</text>
+      <text x="280" y="51" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" fill="#94A3B8">Date drift &amp; v1 JSON manifest</text>
+    </g>
+  </g>
+</svg>

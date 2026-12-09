@@ -51,14 +51,12 @@ val specialContactsPatch = bytecodePatch(
             }
             if (ctor != null) {
                 val m = mutableClassDefBy(cls).methods.first { it.hookId() == ctor.hookId() }
-                val code = m.implementation!!.instructions.toList()
-                for (retIdx in code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }.sortedDescending()) {
-                    m.addInstruction(
-                        retIdx,
-                        "invoke-static/range {p0 .. p0}, $PRIVACY_CONTACTS_CLASS->onPresenceItemCreated(Ljava/lang/Object;)V",
-                    )
-                    hooked++
-                }
+                hooked += app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                    m,
+                    "invoke-static/range {p0 .. p0}, $PRIVACY_CONTACTS_CLASS->onPresenceItemCreated(Ljava/lang/Object;)V",
+                    "Messenger/PresenceItemCtor",
+                    0,
+                )
             }
         }
 

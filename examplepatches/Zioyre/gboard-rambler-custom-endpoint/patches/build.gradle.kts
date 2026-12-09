@@ -16,7 +16,7 @@ configurations.named(patchMetadataSourceSet.implementationConfigurationName) {
 patches {
     about {
         name = "Gboard Rambler Custom Endpoint"
-        description = "Routes Gboard Rambler voice typing to your own self-hosted streaming STT + LLM / Voxtral gateway (Protocol v1). Off by default; stacks with GboardWu v4.5.0 and Gboard Rambler Enhancements v1.3.8."
+        description = "Routes Gboard Rambler voice typing to your own self-hosted streaming STT + LLM / Voxtral gateway (Protocol v1). Off by default; stacks with Gboard Patches v5.0.0 and Gboard Rambler Enhancements v2.0.0 (Gboard 18.8.3)."
         source = "git@github.com:Zioyre/gboard-rambler-custom-endpoint.git"
         author = "Zioyre"
         contact = "https://github.com/Zioyre/gboard-rambler-custom-endpoint/issues"

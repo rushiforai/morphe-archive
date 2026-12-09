@@ -9,7 +9,7 @@ Android app (also known as Kaloricke Tabulky, Dine4Fit or Таблица кал�
 with [Morphe](https://morphe.software). The patches take out the ads, the Premium offers and the rating prompts
 that show up by themselves, and the analytics and marketing trackers.
 
-Works with Kalorické Tabulky <!-- VERSIONS_START -->3.14.71<!-- VERSIONS_END --> on Android 12L or newer. No root
+Works with Kalorické Tabulky <!-- VERSIONS_START -->3.14.72 and 3.14.71<!-- VERSIONS_END --> on Android 12L or newer. No root
 needed.
 
 - **No ads:** no ad banners, no full-screen ads, and the ad networks are never started.
@@ -70,7 +70,7 @@ patches don't change what your subscription gives you.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.13.0, 11 patches. Supported Kalorické Tabulky versions: 3.14.71.
+Version 1.14.0, 12 patches. Supported Kalorické Tabulky versions: 3.14.72, 3.14.71.
 
 <details>
 <summary><b>Ads</b> (1)</summary>
@@ -80,6 +80,17 @@ Ad banners and full-screen ads.
 | Patch | Default | What it does |
 | --- | --- | --- |
 | Hide ads | on | Hides the ad banners and the full-screen ads, and never starts the ad networks (Google AdMob and AppLovin) or asks for ad consent. Premium and your subscription aren't touched. |
+
+</details>
+
+<details>
+<summary><b>Food</b> (1)</summary>
+
+Extra information about foods, from open data.
+
+| Patch | Default | What it does |
+| --- | --- | --- |
+| Salt and sugar from Open Food Facts | on | Adds a Salt and sugar button to the page of a food with a barcode. It looks the barcode up in Open Food Facts, a free and open food database, and shows the salt and sugars it lists per 100 g. Only the barcode is sent, only when you tap the button. Premium isn't unlocked: the app's own values stay as they are, the numbers come from Open Food Facts. |
 
 </details>
 

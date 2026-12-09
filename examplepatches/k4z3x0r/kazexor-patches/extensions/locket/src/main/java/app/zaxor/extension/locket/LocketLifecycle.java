@@ -91,12 +91,14 @@ public final class LocketLifecycle implements Application.ActivityLifecycleCallb
         LocketLutEngine.init(activity);
         LocketDraftsManager.init(activity);
         LocketFavoritesStore.init(activity);
+        LocketWaveVEngines.init(activity);
         if (LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_PLAYBACK_CONTROL)) {
             LocketNetworkMonitor.init(activity);
         }
         LocketAppLock.onActivityResumed(activity);
         LocketCameraGestures.onActivityResumed(activity);
         LocketPanicShield.onActivityResumed(activity);
+        LocketWaveVEngines.applyHighContrastCameraHud(activity);
         LocketGridDrawable.refreshAll();
         LocketStreakGuard.checkAndNotifyIfDue(activity);
         maybeTriggerBackgroundMomentSync();
@@ -165,6 +167,7 @@ public final class LocketLifecycle implements Application.ActivityLifecycleCallb
             LocketDisplayRefresh.onActivityDestroyed(activity);
             LocketAppLock.onActivityDestroyed(activity);
             LocketPanicShield.onActivityDestroyed(activity);
+            LocketWaveVEngines.onActivityDestroyed(activity);
             LocketDualCamEngine.setArmed(false);
             LocketHalfFrameEngine.setArmed(false);
             LocketBurstPhotoboothEngine.setArmed(false);

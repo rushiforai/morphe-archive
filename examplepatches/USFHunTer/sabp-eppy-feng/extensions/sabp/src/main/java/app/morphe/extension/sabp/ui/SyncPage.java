@@ -10,6 +10,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.List;
+
 import app.morphe.extension.sabp.EppyBook;
 import app.morphe.extension.sabp.EppyPlayer;
 import app.morphe.extension.sabp.OtherDevicePosition;
@@ -36,7 +38,7 @@ public final class SyncPage extends Page {
         sectionTitle("This book");
         LinearLayout book = card();
         status = note(book, "Looking in the book's folder…");
-        book.addView(linkRow(EppyIcon.SYNC, "Check the other device", "Look for a newer position now, and jump there if there is one", v -> {
+        book.addView(linkRow(EppyIcon.SYNC, "Check other devices", "Look for a newer position from your other devices now", v -> {
             Ui.haptic(v, t);
             host.checkOtherDeviceNow();
         }));
@@ -48,12 +50,14 @@ public final class SyncPage extends Page {
         note(st, found == null ? "Syncthing: not installed on this device."
                 : "Syncthing: installed (" + (found.equals(SYNCTHING[0]) ? "Syncthing-Fork" : "the original app, no longer updated") + ").");
         note(st, "Syncthing pairs your phone and tablet and copies the library folder between them on your home Wi-Fi. "
-                + "eppy then offers the other device's position when you open a book. Set it up once on both devices:\n"
+                + "Each device saves its own position file there, and eppy offers the newest one another device saved when you "
+                + "open a book. Set it up once on both devices:\n"
                 + "1. Install Syncthing-Fork.\n"
                 + "2. In its settings turn off Global discovery, Relaying and NAT traversal (home Wi-Fi only).\n"
                 + "3. Add the other device: scan the QR code shown under its device ID.\n"
-                + "4. Share your audiobooks folder with it, and add the ignore pattern  *Smart AudioBook Player Statistics\n"
-                + "To send a change at once, pause playback: SABP saves the position and Syncthing sends it within seconds.");
+                + "4. Share your audiobooks folder with it, and add the ignore patterns  *Smart AudioBook Player Statistics  and  "
+                + "position.sabp.dat  (one per line)\n"
+                + "To send a change at once, pause playback: this device saves its position and Syncthing sends it within seconds.");
         String installed = found;
         if (installed != null) {
             st.addView(linkRow(EppyIcon.OPEN_IN_NEW, "Open Syncthing", "Pair devices, share the folder, see sync status", v -> {
@@ -180,21 +184,24 @@ public final class SyncPage extends Page {
         String folder = b.folderUri;
         Long savedHere = OtherDevicePosition.savedHere(c, folder);
         new Thread(() -> {
-            OtherDevicePosition there = OtherDevicePosition.read(c, folder);
-            String s;
-            if (there == null) {
-                s = "No saved position in this book's folder yet. SABP saves one when you pause.";
-            } else {
+            String[] me = OtherDevicePosition.thisDevice(c);
+            List<OtherDevicePosition> all = OtherDevicePosition.readAll(c, folder);
+            all.sort((x, y) -> Long.compare(y.lastPlayed, x.lastPlayed));
+            StringBuilder s = new StringBuilder("This device: ").append(OtherDevicePosition.fullName(me[0], me[1]));
+            int listed = 0;
+            for (OtherDevicePosition there : all) {
+                // SABP's own file only while it's a device on an older eppy's place (see OtherDevicePosition.counts).
+                if (there.device == null && !OtherDevicePosition.counts(there, all, savedHere)) continue;
                 EppyBook.FileItem f = b.file(there.fileName);
                 long at = (f != null && f.start >= 0 ? f.start : 0) + there.seconds;
                 String when = DateUtils.getRelativeTimeSpanString(there.lastPlayed, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString();
-                boolean mine = savedHere != null && savedHere == there.lastPlayed;
-                s = "Saved position in the book's folder: " + Ui.time(at * 1000) + ", " + when
-                        + (mine ? ", saved by this device."
-                        : there.device != null ? ", saved by the " + there.device + ": check the other device to jump there."
-                        : savedHere == null ? "." : ", from the other device: check the other device to jump there.");
+                s.append("\n• ").append(there.fullName()).append(there.mine ? ", this device" : "").append(": ")
+                        .append(Ui.time(at * 1000)).append(", ").append(when);
+                listed++;
             }
-            status.post(() -> status.setText(s));
+            if (listed == 0) s.append("\nNo position in this book's folder yet. Each device saves its own when you pause.");
+            String text = s.toString();
+            status.post(() -> status.setText(text));
         }, "eppy-sync").start();
     }
 }

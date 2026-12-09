@@ -45,6 +45,10 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW_OWN_NE_BY_ID_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_RESUME_GENERATOR
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_RET
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_NP_TO_ENVIRONMENT
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_NP_TO_ENVIRONMENT_L
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT_L
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_START_GENERATOR
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_THROW
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_THROW_IF_HAS_RESTRICTED_GLOBAL_PROPERTY
@@ -62,6 +66,8 @@ internal data class GetByIdMatch(
     val idWidth: Int,
     val len: Int,
 )
+
+internal data class StoreEnvMatch(val envReg: Int, val slot: Int, val valReg: Int, val len: Int)
 
 internal data class PutByIdMatch(
     val objReg: Int,
@@ -359,10 +365,35 @@ internal object HbcDecoder {
         return if (m.stringId == expectedId) m.len else 0
     }
 
-    fun matchLoadConstString(code: ByteArray, pos: Int, expectedId: Int, codeEnd: Int = code.size): Int = when (code[pos]) {
-        OP_LOAD_CONST_STRING -> if (pos + 4 <= codeEnd && HbcOpcodes.readU16Le(code, pos + 2) == expectedId) 4 else 0
-        OP_LOAD_CONST_STRING_LONG_INDEX -> if (pos + 6 <= codeEnd && HbcOpcodes.readU32Le(code, pos + 2).toInt() == expectedId) 6 else 0
-        else -> 0
+    /** Decodes all 4 Hermes environment store opcodes (`Store[NP]ToEnvironment[L]`, `0x2a..0x2d`). */
+    fun decodeStoreEnv(code: ByteArray, pos: Int, codeEnd: Int = code.size): StoreEnvMatch? = when (code[pos]) {
+        OP_STORE_TO_ENVIRONMENT, OP_STORE_NP_TO_ENVIRONMENT -> if (pos + 4 <= codeEnd) {
+            StoreEnvMatch(
+                envReg = code[pos + 1].toInt() and 0xff,
+                slot = code[pos + 2].toInt() and 0xff,
+                valReg = code[pos + 3].toInt() and 0xff,
+                len = 4,
+            )
+        } else null
+        OP_STORE_TO_ENVIRONMENT_L, OP_STORE_NP_TO_ENVIRONMENT_L -> if (pos + 5 <= codeEnd) {
+            StoreEnvMatch(
+                envReg = code[pos + 1].toInt() and 0xff,
+                slot = HbcOpcodes.readU16Le(code, pos + 2),
+                valReg = code[pos + 4].toInt() and 0xff,
+                len = 5,
+            )
+        } else null
+        else -> null
+    }
+
+    /**
+     * Matches `LoadConstString[LongIndex]` at [pos] for [expectedId].
+     * Returns instruction byte length (`4` or `6`) on match, or `null` on non-match (never `0`).
+     */
+    fun matchLoadConstString(code: ByteArray, pos: Int, expectedId: Int, codeEnd: Int = code.size): Int? = when (code[pos]) {
+        OP_LOAD_CONST_STRING -> if (pos + 4 <= codeEnd && HbcOpcodes.readU16Le(code, pos + 2) == expectedId) 4 else null
+        OP_LOAD_CONST_STRING_LONG_INDEX -> if (pos + 6 <= codeEnd && HbcOpcodes.readU32Le(code, pos + 2).toInt() == expectedId) 6 else null
+        else -> null
     }
 
     fun containsAllStringRefs(
@@ -476,7 +507,7 @@ internal object HbcDecoder {
         fromRelPc: Int,
         maxLocalRegs: Int,
         excluded: Set<Int>,
-        frameSize: Int = -1,
+        frameSize: Int,
     ): Int {
         val roots = ArrayList<Int>(4)
         roots.add(fromRelPc)
@@ -498,7 +529,7 @@ internal object HbcDecoder {
         code: ByteArray,
         roots: List<Int>,
         targetReg: Int,
-        frameSize: Int = -1,
+        frameSize: Int,
     ): Boolean {
         val visited = HashSet<Int>()
         val queue = ArrayDeque<Int>()
@@ -538,7 +569,7 @@ internal object HbcDecoder {
         maxLocalRegs: Int,
         count: Int,
         excluded: Set<Int>,
-        frameSize: Int = -1,
+        frameSize: Int,
     ): List<Int> {
         val roots = ArrayList<Int>(4)
         roots.add(fromRelPc)

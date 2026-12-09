@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class DjDiagnostics {
 
-    public static final String MODULE_VERSION = "2.2.0";
+    public static final String MODULE_VERSION = "2.4.0";
     private static final String TAG = "PatchLabAIDJ";
     private static final int MAX_EVENTS = 18;
 

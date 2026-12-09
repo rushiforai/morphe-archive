@@ -1,6 +1,8 @@
 package app.unopatches.patches.uno
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -44,4 +46,35 @@ internal fun injectionIndex(method: MutableMethod): Int {
     }
 
     return 0
+}
+
+/**
+ * The index at which a call can be injected into the end of the method.
+ *
+ * The last instruction of a method is the return, so the injection goes right before it.
+ */
+internal fun endIndex(method: MutableMethod): Int {
+    val instructions = method.implementation?.instructions ?: return 0
+
+    return instructions.size - 1
+}
+
+/**
+ * Makes a method return a constant number.
+ *
+ * The method returns the given value instead of the value it returned before. The code of the
+ * method is kept, it is not reachable any more, so the method keeps its signature and the app
+ * does not break when the value is read by another version of the ad SDK.
+ *
+ * @param method The method to change.
+ * @param value The value the method returns from now on.
+ */
+internal fun forceIntResult(method: MutableMethod, value: Int) {
+    method.addInstructions(
+        0,
+        """
+            const/4 v0, 0x${Integer.toHexString(value)}
+            return v0
+        """.trimIndent()
+    )
 }

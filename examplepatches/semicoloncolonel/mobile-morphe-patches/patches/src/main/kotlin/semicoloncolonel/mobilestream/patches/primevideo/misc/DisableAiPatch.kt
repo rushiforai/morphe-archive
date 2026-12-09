@@ -35,6 +35,14 @@ private val OPTIONAL_SWITCHES = setOf(
     "isCompanionPlaybackInterceptionEnabled",
 )
 
+// The three isX switches take no arguments. In 3.0.483.1847 the two computeX
+// methods gained a nullable-Boolean override argument (the compute...$default
+// bridges are the Kotlin default-argument wrappers); earlier versions took
+// none. Both shapes are accepted so the patch keeps applying across versions.
+// Returning false from computeX(Boolean) also covers its $default bridge and
+// every caller, so the bridges are left alone.
+private val COMPUTE_ARG = listOf("Ljava/lang/Boolean;")
+
 @Suppress("unused")
 val disableAiPatch = bytecodePatch(
     name = "Disable AI",
@@ -47,7 +55,9 @@ val disableAiPatch = bytecodePatch(
     execute {
         val methods = mutableClassDefBy(CHAT_CONFIG).methods.filter {
             (it.name in SWITCHES || it.name in OPTIONAL_SWITCHES) &&
-                it.returnType == "Z" && it.parameterTypes.isEmpty()
+                it.returnType == "Z" &&
+                (it.parameterTypes.isEmpty() ||
+                    it.parameterTypes.map { type -> type.toString() } == COMPUTE_ARG)
         }
         val missing = SWITCHES - methods.map { it.name }.toSet()
         if (missing.isNotEmpty()) {

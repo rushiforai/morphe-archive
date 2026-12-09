@@ -33,8 +33,8 @@ public class InstagramExtensionTest {
     }
 
     @Test
-    public void localizationPurityZeroLeaksAcrossAll127Features() {
-        assertEquals(127, InstagramPatchFeature.values().length);
+    public void localizationPurityZeroLeaksAcrossAll299Features() {
+        assertEquals(301, InstagramPatchFeature.values().length);
         Set<String> ids = new HashSet<>();
         Set<String> prefKeys = new HashSet<>();
         for (InstagramPatchFeature f : InstagramPatchFeature.values()) {
@@ -911,4 +911,335 @@ public class InstagramExtensionTest {
         assertEquals("auto", InstagramSettings.getLanguage());
         assertFalse(InstagramSettings.setLanguage("not-a-locale"));
     }
+
+    @Test
+    public void waveOSupersetAndOriginalInnovationsWork() {
+        // 1) DM & Profile Wave O helpers
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.SEND_KEYBOARD_GIFS, true);
+        assertFalse(InstagramWaveODmProfileHelpers.isUnsupportedGif(true));
+        assertEquals("direct_v2/threads/broadcast/photo_attachment/",
+                InstagramWaveODmProfileHelpers.rewriteGifEndpoint("direct_v2/threads/broadcast/animated_image_attachment/"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.MANUAL_READ_AND_INBOX_TOOLS, true);
+        assertEquals(60_000L, InstagramWaveODmProfileHelpers.activeNowTimeoutMs(300_000L));
+        InstagramWaveODmProfileHelpers.markThreadManuallyRead("thread_42");
+        assertTrue(InstagramWaveODmProfileHelpers.isPerChatSeenForcedRead("thread_42"));
+
+        // 2) Feed & Comments Wave O helpers
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.START_HOME_ON_FOLLOWING, true);
+        assertTrue(InstagramWaveOFeedCommentsHelpers.startOnFollowingFlag(0));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HOLD_FEED_VIDEO_2X, true);
+        assertTrue(InstagramWaveOFeedCommentsHelpers.holdFeedVideo2xFlag(0));
+        assertEquals(2.0, InstagramWaveOFeedCommentsHelpers.holdFeedVideo2xSpeed(1.0), 0.01);
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.EXPAND_CAPTIONS, true);
+        assertEquals(50, InstagramWaveOFeedCommentsHelpers.captionMaxLines(null, 2));
+        assertFalse(InstagramWaveOFeedCommentsHelpers.formatEpochSeconds(1700000000L).isEmpty());
+
+        // 3) Reels & Stories Wave O helpers
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.REEL_SEEK_BAR_ALWAYS, true);
+        assertTrue(InstagramWaveOPlaybackStoriesHelpers.reelSeekBarFlag(0));
+        assertEquals(0L, InstagramWaveOPlaybackStoriesHelpers.reelSeekBarMinDuration(15000L));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.DOUBLE_TAP_SKIP_REELS, true);
+        assertEquals(10.0, InstagramWaveOPlaybackStoriesHelpers.doubleTapSkipSeconds(5.0), 0.01);
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.CUSTOMIZE_STORY_RINGS_AND_BAR, true);
+        assertEquals(85f, InstagramWaveOPlaybackStoriesHelpers.scaleStoryRingSize(100f), 0.1f);
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.UPLOAD_FULL_QUALITY_VIDEO, true);
+        assertEquals(98, InstagramWaveOPlaybackStoriesHelpers.uploadPhotoQuality(80));
+        assertEquals(20_000_000, InstagramWaveOPlaybackStoriesHelpers.uploadVideoBitrate(null, 5_000_000));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.PAUSE_REELS_WATCH_HISTORY, true);
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldBlockUriPath("/api/v1/clips/write_seen_state/"));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.OPEN_REEL_LINKS_DIRECTLY, true);
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldBlockUriPath("/api/v1/discover/external_link_sharing_user_info/"));
+
+        // 4) System & Original Innovations helpers
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.FORCE_PHONE_LAYOUT, true);
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.filterHingeSensor(true));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HIDE_HOME_FEED, true);
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HIDDEN_HOME_BACK_EXIT, true);
+        assertEquals(1, InstagramWaveOSystemInnovationsHelpers.adjustHiddenHomeBackDepth(
+                java.util.Arrays.asList("HOME", "DM"), 2));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.SANITIZE_SHARE_LINKS, true);
+        java.util.List<String> entities = InstagramWaveOSystemInnovationsHelpers.extractCaptionEntities(
+                "Check https://example.com/?utm_source=ig&id=7 with @kazelab and #zaxor");
+        assertTrue(entities.contains("https://example.com/?id=7"));
+        assertTrue(entities.contains("@kazelab"));
+        assertTrue(entities.contains("#zaxor"));
+        String health = InstagramWaveOSystemInnovationsHelpers.buildLocalHookHealthReport();
+        assertTrue(health.contains("301"));
+
+        // 5) Wave P fresh upstream sync policy & ergonomics guards (incl. vanish/disappearing fail-closed)
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.SAVE_DM_CHAT_MEDIA_GUARD, true);
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.canSaveDirectChatMedia(false, false, false, 0L));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectChatMedia(true, false, false, 0L));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectChatMedia(false, true, false, 0L));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectChatMedia(false, false, true, 0L));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectChatMedia(false, false, false, 10L));
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.canSaveDirectMediaObject("DirectPhoto(permanent=true)"));
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.canSaveDirectMediaObject("DirectPhoto(view_mode=permanent)"));
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.canSaveDirectMediaObject("DirectPhoto(is_ephemeral=false)"));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectMediaObject(new Object()));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectMediaObject("LX/9Ab@7c3f1d2"));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectMediaObject("DirectPhoto(id=12345)"));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectMediaObject("DirectPhoto(vanish_mode=true)"));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectMediaObject("DirectPhoto(view_once=true)"));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.canSaveDirectMediaObject("DirectPhoto(ephemeral_duration=10)"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.REELS_DONT_SUGGEST_ACCOUNT, true);
+        InstagramWaveOSystemInnovationsHelpers.muteReelCreatorLocally("@spam_reel_bot");
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.isReelCreatorMuted("spam_reel_bot"));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.isReelCreatorMuted("friend_creator"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.REELS_NO_LONG_PRESS_MENU, true);
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.shouldSuppressReelLongPressMenu(500f, 1000f));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.shouldSuppressReelLongPressMenu(50f, 1000f));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HIDE_RECENT_STORIES_IN_SEARCH, true);
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.shouldHideSearchRecentStoriesRow("recent_stories_tray"));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.shouldHideSearchRecentStoriesRow("recent_text_queries"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.SEARCH_DATE_FILTER_BUTTON, true);
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.matchesDateFilterRange(1700000500L, 1700000000L, 1700001000L));
+        assertFalse(InstagramWaveOSystemInnovationsHelpers.matchesDateFilterRange(1600000000L, 1700000000L, 1700001000L));
+
+        // 6) Wave Q upgrades: SEARCH_BAR inbox section removal, ProfileFollowCounts, PhoneWidthDp, Reels Share UFI, storage & health toggles
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HIDE_NOTES_TRAY, false);
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HIDE_INBOX_SEARCH_AND_COMPOSE, true);
+        Object[] searchFiltered = InstagramPrivacyAndDmHelpers.filterInboxSections(
+                new FakeInboxSectionQ[]{FakeInboxSectionQ.HEADER, FakeInboxSectionQ.SEARCH_BAR, FakeInboxSectionQ.TRAY, FakeInboxSectionQ.THREADS});
+        assertEquals(3, searchFiltered.length);
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HIDE_PROFILE_CLUTTER, true);
+        assertTrue(InstagramWaveODmProfileHelpers.shouldHideProfileFollowCountView("profile_header_followers_stacked_familiar"));
+        assertTrue(InstagramWaveODmProfileHelpers.shouldHideProfileFollowCountView("profile_header_familiar_following_value"));
+        assertFalse(InstagramWaveODmProfileHelpers.shouldHideProfileFollowCountView("profile_header_posts"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.FORCE_PHONE_LAYOUT, true);
+        assertEquals(400, InstagramWaveOSystemInnovationsHelpers.filterPhoneWidthDp(860));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.FORCE_PHONE_LAYOUT, false);
+        assertEquals(860, InstagramWaveOSystemInnovationsHelpers.filterPhoneWidthDp(860));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.GRANULAR_UFI_BUTTON_HIDER, true);
+        assertTrue(InstagramWaveOFeedCommentsHelpers.shouldHideReelsShareButton());
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.GRANULAR_UFI_BUTTON_HIDER, false);
+        assertFalse(InstagramWaveOFeedCommentsHelpers.shouldHideReelsShareButton());
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HOOK_HEALTH_TELEMETRY_LOCAL, false);
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.buildLocalHookHealthReport().toLowerCase(Locale.US).contains("disabled"));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HOOK_HEALTH_TELEMETRY_LOCAL, true);
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.STORAGE_BREAKDOWN_CLEANER, false);
+        assertTrue(InstagramWaveOSystemInnovationsHelpers.inspectStorageBreakdown(null).toLowerCase(Locale.US).contains("disabled"));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.STORAGE_BREAKDOWN_CLEANER, true);
+    }
+
+    @Test
+    public void waveTMegaExpansionSupersetAndInnovationsWork() {
+        // 1. Firebase PendingIntent FLAG_IMMUTABLE clears FLAG_MUTABLE (CRITICAL-1) + Shortcut cap + Hide DM call buttons
+        int flagsWithMutable = 0x02000000 | 0x08000000;
+        int fixedFlags = InstagramWaveTSupersetHelpers.sanitizeFirebasePendingIntentFlags(flagsWithMutable);
+        assertEquals(0, fixedFlags & 0x02000000);
+        assertTrue((fixedFlags & 0x04000000) != 0);
+        assertEquals(4, InstagramWaveTSupersetHelpers.getDynamicShortcutLimit(null));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HIDE_CHAT_CALL_BUTTONS, true);
+        assertTrue(InstagramWaveTSupersetHelpers.shouldHideChatCallButtons());
+        assertFalse(InstagramWaveTSupersetHelpers.shouldShowChatCallButton(true));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HIDE_CHAT_CALL_BUTTONS, false);
+        assertFalse(InstagramWaveTSupersetHelpers.shouldHideChatCallButtons());
+        assertTrue(InstagramWaveTSupersetHelpers.shouldShowChatCallButton(true));
+
+        // 2. Deleted DM archive (local FIFO + ephemeral/vanish exclusion + toggle gate) + Hidden chats vault + 6-arg Chat Media Walk
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.SAVE_DELETED_DM_MESSAGES, true);
+        InstagramWaveTSupersetHelpers.clearSavedDeletedMessages();
+        InstagramWaveTSupersetHelpers.archiveIncomingDmMessage("t1", "item_vanish", "alice", "secret", true);
+        assertFalse(InstagramWaveTSupersetHelpers.onDmUnsendEvent("t1", "item_vanish"));
+        InstagramWaveTSupersetHelpers.archiveIncomingDmMessage("t1", "item_99", "alice", "hello world");
+        InstagramWaveTSupersetHelpers.observeDmUnsendNetworkPath("/api/v1/direct_v2/threads/t1/items/item_99/delete/");
+        assertEquals(1, InstagramWaveTSupersetHelpers.getSavedDeletedMessages().size());
+        assertTrue(InstagramWaveTSupersetHelpers.getSavedDeletedMessagesSummary().contains("alice"));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.SAVE_DELETED_DM_MESSAGES, false);
+        assertEquals(0, InstagramWaveTSupersetHelpers.getSavedDeletedMessages().size());
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.SAVE_DELETED_DM_MESSAGES, true);
+        InstagramWaveTSupersetHelpers.clearSavedDeletedMessages();
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.HIDDEN_CHATS_VAULT, true);
+        assertTrue(InstagramWaveTSupersetHelpers.toggleHiddenChatThread("thread_secret"));
+        assertTrue(InstagramWaveTSupersetHelpers.isThreadHiddenInVault("thread_secret"));
+        assertTrue(InstagramWaveODmProfileHelpers.isChatHidden("thread_secret"));
+        assertFalse(InstagramWaveTSupersetHelpers.toggleHiddenChatThread("thread_secret"));
+        assertFalse(InstagramWaveTSupersetHelpers.isThreadHiddenInVault("thread_secret"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.CHAT_MEDIA_WALK, true);
+        InstagramWaveTSupersetHelpers.clearChatMediaPlaylists();
+        assertFalse("Ephemeral view-once media must strictly be excluded",
+                InstagramWaveTSupersetHelpers.recordChatMediaItem("t1", "https://cdn.example/vo.jpg", true, false, false, 0L));
+        assertFalse("Replay-only media must strictly be excluded",
+                InstagramWaveTSupersetHelpers.recordChatMediaItem("t1", "https://cdn.example/rp.jpg", false, true, false, 0L));
+        assertFalse("Vanish-mode media must strictly be excluded",
+                InstagramWaveTSupersetHelpers.recordChatMediaItem("t1", "https://cdn.example/vn.jpg", false, false, true, 0L));
+        assertFalse("Expiring media must strictly be excluded",
+                InstagramWaveTSupersetHelpers.recordChatMediaItem("t1", "https://cdn.example/ex.jpg", false, false, false, 15L));
+        assertFalse("Non-HTTPS URL must strictly be rejected",
+                InstagramWaveTSupersetHelpers.recordChatMediaItem("t1", "http://cdn.example/insecure.jpg", false, false, false, 0L));
+        assertTrue(InstagramWaveTSupersetHelpers.recordChatMediaItem("t1", "https://cdn.example/perm.jpg", false, false, false, 0L));
+        assertEquals(1, InstagramWaveTSupersetHelpers.getChatMediaPlaylist("t1").size());
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.CHAT_MEDIA_WALK, false);
+        assertEquals(0, InstagramWaveTSupersetHelpers.getChatMediaPlaylist("t1").size());
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.CHAT_MEDIA_WALK, true);
+        InstagramWaveTSupersetHelpers.clearChatMediaPlaylists();
+
+        // 3. Preserve unknown friendship status + Domain-scoped Incoming URL & prose sanitizer (HIGH-2)
+        assertEquals(2, InstagramWaveTSupersetHelpers.mergeFriendshipStatus("u_42", 2));
+        assertEquals(2, InstagramWaveTSupersetHelpers.mergeFriendshipStatus("u_42", 0));
+        assertEquals(
+                "https://www.instagram.com/reel/ABC123/?keep=1#top",
+                InstagramWaveTSupersetHelpers.sanitizeIncomingUrlString(
+                        "https://www.instagram.com/reel/ABC123/?igsh=xyz&utm_source=ig&fbclid=99&keep=1#top"));
+        assertEquals(
+                "https://youtu.be/dQw4w9WgXcQ?t=42&feature=share",
+                InstagramWaveTSupersetHelpers.sanitizeIncomingUrlString(
+                        "https://youtu.be/dQw4w9WgXcQ?t=42&feature=share&si=track123"));
+        assertEquals("content://media/external/images/media/42?utm_source=keep",
+                InstagramWaveTSupersetHelpers.sanitizeIncomingUrlString("content://media/external/images/media/42?utm_source=keep"));
+        assertEquals("https://example.com/#/spa?utm_source=in_fragment",
+                InstagramWaveTSupersetHelpers.sanitizeIncomingUrlString("https://example.com/#/spa?utm_source=in_fragment"));
+        assertEquals("Check out https://www.instagram.com/p/XYZ/ right now!",
+                InstagramWaveTSupersetHelpers.sanitizeEmbeddedUrlsInText("Check out https://www.instagram.com/p/XYZ/?igsh=abc right now!"));
+
+        // 4. Resume Reels, Find Reel origin, Custom Story timestamp (+overflow guard), Exact Last-Active, Overflow priority, 60fps
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.RESUME_REELS_AFTER_SCROLLING, true);
+        InstagramWaveTSupersetHelpers.onReelScrollOut("r_101", 8500, 30000);
+        assertEquals(8500, InstagramWaveTSupersetHelpers.getResumeReelPositionMs("r_101"));
+        InstagramWaveTSupersetHelpers.onReelScrollOut("r_short", 2000, 4000);
+        assertEquals(0, InstagramWaveTSupersetHelpers.getResumeReelPositionMs("r_short"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.FIND_REEL_ORIGIN, true);
+        InstagramWaveTSupersetHelpers.rememberOriginReel("creator_x", "reel_77");
+        assertEquals("reel_77", InstagramWaveTSupersetHelpers.consumePendingOriginReel("creator_x"));
+        assertNull(InstagramWaveTSupersetHelpers.consumePendingOriginReel("creator_x"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.CUSTOM_STORY_TIMESTAMP_FORMAT, true);
+        InstagramWaveTSupersetHelpers.setCustomStoryTimestampStyle("iso");
+        String formattedTs = InstagramWaveTSupersetHelpers.formatCustomStoryTimestamp(1767225600L);
+        assertNotNull(formattedTs);
+        assertTrue(formattedTs.contains("-"));
+        assertNull(InstagramWaveTSupersetHelpers.formatCustomStoryTimestamp(Long.MAX_VALUE));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.EXACT_LAST_ACTIVE_INDICATOR, true);
+        assertEquals("10m", InstagramWaveTSupersetHelpers.formatExactActiveStatus(1000L, 1600L));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.CUSTOMIZE_THREE_DOT_MENU, true);
+        assertFalse(InstagramWaveTSupersetHelpers.shouldKeepOverflowMenuOption("qr_code"));
+        assertTrue(InstagramWaveTSupersetHelpers.shouldKeepOverflowMenuOption("save_post"));
+        assertTrue(InstagramWaveTSupersetHelpers.getOverflowOptionPriority("save_post")
+                < InstagramWaveTSupersetHelpers.getOverflowOptionPriority("report"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.UPLOAD_VIDEO_60FPS_BITRATE, true);
+        assertEquals(60, InstagramWaveTSupersetHelpers.preserveHighFpsClipMetadata(30, true));
+        assertEquals(12_000_000, InstagramWaveTSupersetHelpers.preserveHighFpsClipMetadata(3_500_000, false));
+
+        // 5. Dedicated 457 Surface Blockers (Tigon + Feed JSON + QP)
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldBlockUriPath("/api/v1/aistudio/agents/"));
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldBlockUriPath("/api/v1/genai/stickers/"));
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldBlockUriPath("/api/v1/schools/directory/"));
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldBlockUriPath("/api/v1/business/promote/upsell/"));
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldBlockUriPath("/api/v1/leadads/instant_form/"));
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldBlockUriPath("/api/v1/zr/token/refresh/"));
+        assertEquals("zaxor_dropped_unit", InstagramNetworkAndFeedHelpers.replaceFeedItemType("barcelona_in_feed_unit"));
+        assertEquals("zaxor_dropped_unit", InstagramNetworkAndFeedHelpers.replaceFeedItemType("lead_gen_ad"));
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldDropQuickPromotion("ig_zero_rating_free_mode_banner"));
+
+        // 6. Original Flagship Innovations T1–T10 (Round 2 Hardened Security & Correctness Suite)
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.REELS_AUDIO_ONLY_FOCUS, true);
+        assertEquals(180_000, InstagramWaveTInnovationsHelpers.selectAudioOnlyVideoCapBitrate(4_000_000));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.DAILY_REELS_TIME_BUDGET, true);
+        InstagramWaveTInnovationsHelpers.resetDailyReelsBudgetForTest();
+        InstagramWaveTInnovationsHelpers.setDailyReelsBudgetMinutes(5);
+        InstagramWaveTInnovationsHelpers.onReelsForegroundTick(300_000L);
+        assertTrue(InstagramWaveTInnovationsHelpers.isDailyReelsBudgetExceeded());
+        assertTrue(InstagramNetworkAndFeedHelpers.shouldBlockUriPath("/api/v1/clips/discover/"));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.DAILY_REELS_TIME_BUDGET, false);
+
+        InstagramWaveTInnovationsHelpers.captureMediaTechSpecs("m_457", 1080, 1920, "vp9", 15_000L, "scontent.cdninstagram.com");
+        assertTrue(InstagramWaveTInnovationsHelpers.getLastMediaSpecsSummary().contains("1080x1920"));
+        assertFalse(InstagramWaveTInnovationsHelpers.getRedactedMediaSpecsSummary().contains("m_457"));
+        assertTrue(InstagramWaveTInnovationsHelpers.getRedactedMediaSpecsSummary().contains("1080x1920"));
+
+        // Link Phishing Shield (HIGH-1 + P1-7): catch evasion forms, zero false positives on legitimate Latin/brand domains
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://xn--instagrm-9za.com/login"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://192.168.1.50/verify"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("http://[::1]/admin"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("http://2130706433/verify"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("http://0x7f000001/verify"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("http://0177.0.0.1/verify"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://sub.bit.ly./abc"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://evil.com\\instagram.com"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://evil.com?login-instagram=1"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("javascript:alert(1)"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://inst\u0430gram.com/verify"));
+        assertNotNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://instagram-verify-free.example/login-instagram"));
+        assertNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://www.instagram.com/p/C12345/"));
+        assertNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://m\u00FCnchen.de/info"));
+        assertNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://nh\u00E0h\u00E0ng.vn/menu"));
+        assertNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://metacritic.com/game/zelda"));
+        assertNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://metamask.io/download"));
+        assertNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://\u0130STANBUL.example.org/tour"));
+
+        // DM Secret Leak Guard (P1-8): AWS AKIA/ASIA, GitHub ghp_/gho_, sk-ant-, AIza, xoxb-, lowercase bearer, raw JWT, PGP, Luhn+IIN vs timestamp
+        String awsSample = "AKIA" + "0123456789ABCDEF";
+        String awsStsSample = "ASIA" + "0123456789ABCDEF";
+        String ghSample = "ghp_" + "aBcDeFgHiJkLmNoPqRsTuVwXyZ123456";
+        String antSample = "sk-ant-" + "api03-abcdef0123456789ABCDEF";
+        String jwtSample = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+        assertEquals("AWS access key ID", InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret("my key " + awsSample));
+        assertEquals("AWS access key ID", InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret("temp " + awsStsSample));
+        assertEquals("GitHub personal access token", InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret(ghSample));
+        assertEquals("API secret key", InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret(antSample));
+        assertEquals("Bearer authorization token", InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret("bearer " + "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789"));
+        assertEquals("Bearer authorization token", InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret("tok " + jwtSample));
+        String pgpHeader = "-----BEGIN PGP " + "PRIVATE KEY BLOCK-----";
+        assertEquals("Private cryptographic key", InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret(pgpHeader));
+        assertEquals("Payment card number", InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret("card 4111 1111 1111 1111 12/28"));
+        assertNull(InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret("Meeting at 2026-05-01 14-30-00 123"));
+        assertNull(InstagramWaveTInnovationsHelpers.detectSensitiveOutboundSecret("Normal hello message 12345"));
+
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.COMMENT_KEYWORD_MUTE_FILTER, true);
+        InstagramWaveTInnovationsHelpers.setMutedKeywordsCsv("crypto giveaway, spoiler_x");
+        assertTrue(InstagramWaveTInnovationsHelpers.shouldMuteTextByRules("Huge CRYPTO GIVEAWAY link in bio!"));
+        assertFalse(InstagramWaveTInnovationsHelpers.shouldMuteTextByRules("Nice sunset photo today"));
+
+        // Saved Collections Markdown Exporter (MEDIUM-2): full Markdown escaping, URL allowlist, opaque rejection
+        InstagramWaveTInnovationsHelpers.clearSavedCollectionsVault();
+        assertTrue(InstagramWaveTInnovationsHelpers.recordSavedCollectionItem(
+                "Design\n[evil](javascript:x)", "m1", "kaze*_", "https://www.instagram.com/p/ABC/?igsh=track"));
+        assertTrue(InstagramWaveTInnovationsHelpers.recordSavedCollectionItem(
+                "SavedCollection@1a2b3c", "m2", "bob", "javascript:alert(1)"));
+        String md = InstagramWaveTInnovationsHelpers.exportSavedCollectionsMarkdown();
+        assertTrue(md.contains("\\[evil\\]") && !md.contains("igsh=") && !md.contains("javascript:alert"));
+        assertTrue(md.contains("**[Saved]**"));
+
+        // Quick X0R Profiles (CRITICAL-2 + P1-9): atomic rollback, zero App Lock mutation, no cross-profile flag bleed
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.APP_BIOMETRIC_LOCK, true);
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.GRAYSCALE_BEDTIME_FILTER, false);
+        assertTrue(InstagramWaveTInnovationsHelpers.applyNamedX0rProfile("minimalist"));
+        assertEquals("minimalist", InstagramWaveTInnovationsHelpers.getActiveX0rProfile());
+        assertTrue(InstagramSettings.isFeatureEnabled(InstagramPatchFeature.GRAYSCALE_BEDTIME_FILTER));
+        assertTrue(InstagramWaveTInnovationsHelpers.applyNamedX0rProfile("creator_hd"));
+        assertFalse("Switching from minimalist to creator_hd must clear grayscale_bedtime_filter",
+                InstagramSettings.isFeatureEnabled(InstagramPatchFeature.GRAYSCALE_BEDTIME_FILTER));
+        assertTrue("Quick Profiles must never alter APP_BIOMETRIC_LOCK",
+                InstagramSettings.isFeatureEnabled(InstagramPatchFeature.APP_BIOMETRIC_LOCK));
+        assertTrue(InstagramWaveTInnovationsHelpers.rollbackNamedX0rProfile());
+        assertEquals("balanced_x0r", InstagramWaveTInnovationsHelpers.getActiveX0rProfile());
+        assertTrue(InstagramSettings.isFeatureEnabled(InstagramPatchFeature.APP_BIOMETRIC_LOCK));
+        InstagramSettings.setFeatureEnabled(InstagramPatchFeature.APP_BIOMETRIC_LOCK, false);
+
+        // Master Pause must cleanly suppress Wave T runtime filters
+        InstagramSettings.setMasterPaused(true);
+        assertFalse(InstagramWaveTSupersetHelpers.shouldHideLikeButtons());
+        assertNull(InstagramWaveTInnovationsHelpers.inspectLinkSafety("https://xn--evil.com"));
+        InstagramSettings.setMasterPaused(false);
+    }
+
+    private enum FakeInboxSectionQ { HEADER, SEARCH_BAR, TRAY, THREADS }
 }

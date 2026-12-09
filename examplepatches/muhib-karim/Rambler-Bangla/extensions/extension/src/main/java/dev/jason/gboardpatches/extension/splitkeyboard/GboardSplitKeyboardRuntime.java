@@ -15,6 +15,12 @@ public final class GboardSplitKeyboardRuntime {
     private static final String CURRENT_MODE_METHOD = "G";
     private static final String SWITCH_MODE_METHOD = "ag";
     private static final String RESTORE_ACTION_METHOD = "O";
+    /**
+     * Set while Auto split asks the native eligibility check. Manual Split admission (device gate
+     * and minimum width) stays relaxed elsewhere; Auto split follows Gboard's own rule so a phone
+     * splits automatically only where the native width fits, such as landscape.
+     */
+    private static final ThreadLocal<Boolean> NATIVE_AUTO_SPLIT_DECISION = new ThreadLocal<>();
 
     private GboardSplitKeyboardRuntime() {
     }
@@ -22,6 +28,9 @@ public final class GboardSplitKeyboardRuntime {
     public static boolean applyDeviceEligibility(boolean stockEligible) {
         if (stockEligible) {
             return true;
+        }
+        if (isNativeAutoSplitDecision()) {
+            return false;
         }
         try {
             SharedPreferences preferences = GboardFlagRuntimeContext.preferencesOrNull();
@@ -34,6 +43,9 @@ public final class GboardSplitKeyboardRuntime {
 
     public static boolean applyWidthEligibility(boolean stockEligible,
             boolean stockDeviceEligible, boolean admittedDeviceEligible, int availableWidth) {
+        if (isNativeAutoSplitDecision()) {
+            return stockEligible;
+        }
         return GboardSplitKeyboardPolicy.resolveWidthEligibility(
                 stockEligible, stockDeviceEligible, admittedDeviceEligible, availableWidth);
     }
@@ -90,7 +102,7 @@ public final class GboardSplitKeyboardRuntime {
             boolean splitKeyboardEnabled = GboardSplitKeyboardSettings.readEnabled(preferences);
             boolean autoSplitEnabled =
                     GboardSplitKeyboardSettings.readAutoSplitEnabled(preferences);
-            boolean stockEligible = (Boolean) invoke(controller, SPLIT_ELIGIBILITY_METHOD);
+            boolean stockEligible = nativeAutoSplitEligibility(controller);
             int currentMode = (Integer) invoke(controller, CURRENT_MODE_METHOD);
             if (GboardSplitKeyboardPolicy.shouldSwitchToSplit(
                     splitKeyboardEnabled,
@@ -127,6 +139,20 @@ public final class GboardSplitKeyboardRuntime {
             return true;
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    private static boolean isNativeAutoSplitDecision() {
+        return Boolean.TRUE.equals(NATIVE_AUTO_SPLIT_DECISION.get());
+    }
+
+    private static boolean nativeAutoSplitEligibility(Object controller)
+            throws ReflectiveOperationException {
+        NATIVE_AUTO_SPLIT_DECISION.set(Boolean.TRUE);
+        try {
+            return Boolean.TRUE.equals(invoke(controller, SPLIT_ELIGIBILITY_METHOD));
+        } finally {
+            NATIVE_AUTO_SPLIT_DECISION.remove();
         }
     }
 

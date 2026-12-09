@@ -44,6 +44,7 @@ final class RamblerProcessingEffectsRenderer {
     private int cachedShimmerBase = -1;
     private int cachedShimmerCore = -1;
     private int cachedShimmerAlpha = -1;
+    private RamblerAiBrandWaveformRenderer aiBrandRenderer;
 
     private float time = 0.0f;
 
@@ -58,6 +59,9 @@ final class RamblerProcessingEffectsRenderer {
 
     void reset() {
         time = 0.0f;
+        if (aiBrandRenderer != null) {
+            aiBrandRenderer.reset();
+        }
     }
 
     boolean draw(
@@ -76,6 +80,17 @@ final class RamblerProcessingEffectsRenderer {
             boolean reduceMotion) {
         if (canvas == null || bounds == null || settings == null) {
             return false;
+        }
+        String processingStyle = settings.getProcessingStyle();
+        if (RamblerWaveformSettings.isBrandStyle(processingStyle)) {
+            if (aiBrandRenderer == null) {
+                aiBrandRenderer = new RamblerAiBrandWaveformRenderer();
+            }
+            return aiBrandRenderer.drawProcessing(
+                    canvas, bounds, rawDensity, cornerRadiusPx,
+                    leadingInsetDp, trailingInsetDp, windowFadeDp,
+                    isDark, themeAccent, settings,
+                    dtSeconds, externalOpacity, reduceMotion);
         }
         int widthPx = bounds.width();
         int heightPx = bounds.height();

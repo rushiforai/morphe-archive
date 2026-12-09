@@ -1,9 +1,9 @@
 import urllib.request
 
 files = [
-    "pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java",
-    "pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateManager.java",
-    "pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/ReleaseInfo.java"
+    "gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java",
+    "gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateManager.java",
+    "gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/ReleaseInfo.java"
 ]
 
 for f in files:

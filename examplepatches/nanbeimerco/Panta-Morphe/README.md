@@ -11,13 +11,33 @@
 ## 主な特徴
 
 - **PixelBoard の全機能**: AI Writing Tools、Advanced Voice Typing（Rambler）、Material 3 Expressive、拡張クリップボード履歴、署名チェックバイパス
-- **Mozkey + Zenz 日本語変換エンジン**: ライブ変換・文節編集バー（SegmentStrip）・SoftCommit・端末内 Zenz ニューラル変換（`llama.cpp`）
-- **グライド入力（Sumire）**: ローマ字 QWERTY をなぞって日本語を入力（[KazumaProject/JapaneseKeyboard](https://github.com/KazumaProject/JapaneseKeyboard) の Sumire エンジン、端末内で動作）。Gboard の「グライド入力」「グライド軌跡」の設定に従います。候補は Mozc の変換コストで選び直します（Mozkey 設定 > グライド入力 でオフにできます）
-- **軽量なパッチ本体（約 9 MB）**:
-  - 実行バイナリ（strip 済み `libmozkey.so` / `libzenz.so` / `libsumire.so`）は `.mpp` 経由で APK 内 `lib/arm64-v8a/` に配置（Android 10〜16 の SELinux W^X 制約に準拠）。グライド用モデル（約 3.3 MB）は APK 内 `assets/mozkey/glide/` に同梱
-  - 重い辞書データ **`mozc.data`（約 19 MB）** と AI モデル **`zenz-v3.2-small-Q5_K_M.gguf`（約 74 MB）** は GitHub Releases（`v1.0.0`）に分離配置し、アプリ内「Mozkey 設定」からワンタップ取得（SHA-256 検証付き）またはローカルファイル（SAF）取り込みが可能
+- **Mozkey + Zenz 日本語変換エンジン**: ライブ変換・文節編集バー（SegmentStrip：区切りのタップで結合、ドラッグで移動、＋で追加）・SoftCommit・端末内 Zenz ニューラル変換（`llama.cpp`）
+- **グライド入力（Sumire）**: ローマ字 QWERTY をなぞって日本語を入力（[KazumaProject/JapaneseKeyboard](https://github.com/KazumaProject/JapaneseKeyboard) の Sumire エンジン、端末内で動作）。Gboard の「グライド入力」「グライド軌跡」の設定に従います。候補は Mozc の変換コストで選び直します（設定の「日本語入力」> グライド入力 でオフにできます）
+- **日英自動判別（Meltype）**: QWERTY のローマ字入力・物理キーボードで、`google` や `I want` などの英語を自動で判別して英字のまま入力します（[Meltype](https://github.com/yksr-melt/Meltype) の判別処理を移植、端末内で動作）。`iphone → iPhone` のような固有名詞の大文字・小文字の補正と、文節編集バーでの英字・かなの切り替えの学習も行います。12キー・グライド入力には影響しません（設定の「日本語入力」> 日英自動判別 でオフにできます）
+- **軽量なパッチ本体（約 11 MB）**:
+  - 実行バイナリ（strip 済み `libmozkey.so` / `libzenz.so` / `libsumire.so`）は `.mpp` 経由で APK 内 `lib/arm64-v8a/` に配置（Android 10〜16 の SELinux W^X 制約に準拠）。グライド用モデル（約 3.3 MB）は APK 内 `assets/mozkey/glide/`、日英自動判別の辞書（約 1.4 MB）は `assets/mozkey/meltype/` に同梱
+  - 重い辞書データ **`mozc.data`（約 19 MB）** と AI モデル **`zenz-v3.2-small-Q5_K_M.gguf`（約 74 MB）** は GitHub Releases（`v1.0.0`）に分離配置し、アプリ内「日本語入力」からワンタップ取得（SHA-256 検証付き）またはローカルファイル（SAF）取り込みが可能
+- **完全オフラインモード（任意）**: `Panta Offline Mode` パッチを選ぶと、インターネット権限そのものを外したキーボードを作れます（既定はオフ。[選び方](#4-任意完全オフラインモードpanta-offline-mode)）
 - **完全共存パッケージ (`dev.mozkey.panta.gboard`)**: 公式 Gboard（`com.google.android.inputmethod.latin`）・本家 PixelBoard・他バージョンの Panta と競合せず共存可能
 - **カスタムテーマ動的生成**: ユーザーの Gboard 内 Blue テーマからパッチ適用時にカスタムブルーテーマ（`Science`）を動的生成
+
+### 確定状態での入力（SoftCommit）
+
+一般的な日本語入力では、打っている文は下線付きの「未確定文字列」としてアプリに渡り、確定して初めて本文になります。Panta では、**打った文を最初から通常の（確定済みの）テキストとしてアプリに書き込み**、キーボード側ではその文を「開いた文」として編集し続けます。
+
+- **見た目**: 入力中の文に下線は付きません。アプリから見ると、1 文字ごとに本文が書き換わっていきます。
+- **開いている間にできること**: 候補の選択、続けての入力、上段（文節編集バー）での文節・区切りの操作、Zenz の補正は、書き込み済みの範囲をその場で書き換えます。
+- **文の中をタップ**: 文は開いたままで、カーソルがその位置に移ります。そこから打った文字はその位置に入り、文全体はまだ変換し直せます（「今日」のように区切れない漢字語の中をタップした場合は、語の端に移ります）。
+- **文が閉じるとき**（書き込まれたテキストはそのまま残ります）:
+  - 上段の ✓
+  - **エンター**: 文を確定し、同じ 1 回でアプリにもエンターを送ります（複数行の欄では改行、検索・送信ボタンのある欄ではその動作）。未確定文字列を確定するだけの「1 回目のエンター」はありません
+  - スペース（設定「スペースキー」で確定する設定のとき。確定後にスペースを入力。文節を選んでいる間も確定します。候補の切り替えにしたいときは「文節を選んでいるときもスペースで確定」をオフに）
+  - 文の外をタップ、矢印キーで文の端から外へ出る、別の入力欄やアプリへの切り替え
+- **確定時に変換する**: 「確定するときは変換してから」（既定オン）では、ライブ変換の遅延中にエンターや ✓ を押しても、ひらがなのままではなく変換結果で確定します。
+- **通常の未確定入力に戻る場合**: カーソル位置をアプリが教えてくれない入力欄と、アプリ側から再変換（未確定範囲の指定）が来た場合は、その文だけ通常の Gboard と同じ未確定入力で動きます。
+- **注意**:
+  - 入力中の途中の文字（ひらがなや変換途中の漢字）も本文として扱われるため、入力しながら検索するアプリでは途中経過で検索が走ったり、文字数カウンターや「入力中」表示が途中の文で反応したりします。
+  - アプリ側が自分でテキストを消したり置き換えたりした場合（投稿後に欄を空にするなど）、その文は閉じたものとして扱います。
 
 ---
 
@@ -35,7 +55,7 @@
    ```
    （または [GitHub Releases](https://github.com/nanbeimerco/Panta-Morphe/releases/latest) から `Panta-Morphe.mpp` を直接読み込みます）
 2. 「ストレージから選択」で、手順 1 で APKMirror からダウンロードした **Gboard `18.6.3.1002251336-release-arm64-v8a` の単体 `.apk`** を選択します。
-3. 適用したいパッチを選択します（既定で全 7 パッチ ON）：
+3. 適用するパッチを確認します（既定で 7 パッチ ON、`Panta Offline Mode` のみ既定 OFF）：
    - `Advanced Voice Typing`
    - `AI Writing Tools`
    - `Add Gboard Signature Bypass`
@@ -43,11 +63,12 @@
    - `Mozkey Japanese Engine`
    - `Panta Science Theme`
    - `Panta Branding`
+   - `Panta Offline Mode`（既定 OFF・任意。手順 4 を参照）
 4. パッチ適用を実行し、生成された APK を端末にインストールします。
 
 ### 3. 初回セットアップ（辞書・Zenz モデルの導入）
 1. 端末の「設定」→「キーボード」で **Panta** を有効化します。
-2. Panta の設定画面 → **「Mozkey 設定」** を開きます。
+2. Panta の設定画面 → **「日本語入力」** を開きます。
 3. 最上部の **「データ管理（辞書・AI モデル）」** から以下を導入します：
    - **Mozkey 変換辞書 (`mozc.data`, 約 19 MB)**: 「GitHub Releases からダウンロード」をタップ（または [v1.0.0 Releases](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/v1.0.0) から手動保存したファイルを SAF で選択）
    - **Zenz AI 変換モデル (`zenz.gguf`, 約 74 MB・任意)**: AI 変換補正を使う場合のみ同様にダウンロードまたは SAF で選択
@@ -55,11 +76,28 @@
 > [!NOTE]
 > `mozc.data` 未導入の間も、キーボード自体は Gboard 標準日本語エンジンへ安全にフォールバックして動作します。また、将来のパッチ更新時は同じ Morphe Manager から上書きインストールするだけで、導入済み辞書・Zenz モデル・学習履歴はすべて引き継がれます。
 
+### 4. （任意）完全オフラインモード（Panta Offline Mode）
+外部との通信を一切しないキーボードにしたい場合は、`Panta Offline Mode` パッチを追加で選んでパッチを当てます。
+
+- **仕組み**: アプリからインターネット権限（`android.permission.INTERNET`）を外します。通信は Android が OS のレベルで拒否するので、Gboard・Panta のどのコードからも外部のサーバーに接続できません。
+- **使えなくなる機能**: オンラインの音声入力、GIF・ステッカー検索、翻訳、言語パックのダウンロード、「日本語入力」からの辞書・モデルのダウンロード。
+- **辞書・Zenz モデルの導入**: ダウンロードの代わりに、あらかじめ [v1.0.0 Releases](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/v1.0.0) から `mozc.data`（と任意で `zenz.gguf`）を端末に保存しておき、「日本語入力」の「端末のファイルからインポート（SAF）」で取り込みます。日本語変換・Zenz・グライド入力はすべて端末内で動くので、オフラインでもそのまま使えます。
+
+**選び方**（Morphe Manager は既定の「シンプルモード」では推奨パッチをそのまま当て、パッチを選ぶ画面を出しません）:
+1. Morphe Manager の **設定 →「パッチ適用（Patching）」→「エキスパートモード（Expert mode）」** をオンにします。
+2. 手順 2 のとおりパッチを当てる流れに進むと、パッチ選択の画面が出ます。**`Panta Offline Mode` のカードをタップしてオン**にし、ほかの 7 パッチもオンのまま実行します。
+3. 生成された APK を上書きインストールします（辞書・モデル・学習履歴は引き継がれます）。
+
+オフラインモードをやめるときは、`Panta Offline Mode` をオフにしてパッチを当て直し、上書きインストールします（アプリ内の設定では切り替えられません）。
+
+> [!NOTE]
+> Gboard が Google Play 開発者サービス（GMS）に頼んで送る利用状況などは GMS 側の通信で、インターネット権限を外しても止まりません。ただし再署名された Panta からの依頼は、GMS が Google のアプリではないとして受け付けていません（`Caller is restricted` で拒否されることを確認済み）。気になる場合は、Gboard の設定で「使用統計情報を共有」などもオフにしてください。
+
 ---
 
 ## ソースからのビルド
 
-1. ネイティブライブラリとグライド用モデルを以下へ配置します（[native-libs-v5](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v5) から取得可能）：
+1. ネイティブライブラリとグライド用モデルを以下へ配置します（[native-libs-v10](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v10) から取得可能）：
    ```text
    patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so
    patches/src/main/resources/panta/libs/arm64-v8a/libzenz.so
@@ -93,6 +131,10 @@
   端末内ニューラルかな漢字変換モデル（[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)・重み無改変で再配布）。
 - **[llama.cpp / ggml](https://github.com/ggml-org/llama.cpp)** — Georgi Gerganov & llama.cpp Contributors
   Zenz モデルのローカル推論ランタイム（MIT License）。
+- **[Sumire（KazumaProject/JapaneseKeyboard）](https://github.com/KazumaProject/JapaneseKeyboard)** — **Kazuma Naka** ([@KazumaProject](https://github.com/KazumaProject))
+  グライド入力のデコードエンジン（MIT License / [sumire-glide](https://github.com/KazumaProject/sumire-glide) は Apache-2.0）、グライドモデル [sumire-glide-v1](https://huggingface.co/KazumaNaka/sumire-glide-v1)（Apache-2.0）および読み言語モデル [sumire-glide-ja-synth](https://huggingface.co/datasets/KazumaNaka/sumire-glide-ja-synth)（[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）。モデル2点は無改変で再配布、エンジンは JNI 連携などのため一部改変（詳細は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
+- **[Meltype](https://github.com/yksr-melt/Meltype)** — Meltype Contributors
+  日本語と英語の自動判別の処理と辞書（GPL-3.0-or-later）。Java へ移植し、Mozkey と文節編集バーに合わせて改変しています。辞書には JMdict（EDRDG、CC BY-SA 4.0）、SCOWL、Unicode CLDR、Mozc 辞書、SKK 辞書（SKK-JISYO.jinmei）に由来するものを含みます（詳細は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
 - **[Morphe](https://github.com/MorpheApp)** — Morphe Contributors
   Android パッチ適用フレームワークおよびビルドツールチェーン（GPL-3.0）。
 - **[Lucide Icons](https://lucide.dev)** — Lucide Contributors
@@ -103,4 +145,4 @@
 ## ライセンス
 
 - 本リポジトリのパッチソースは **GNU General Public License v3.0** ([LICENSE](LICENSE)) の下で公開されています。
-- 同梱・配布される各コンポーネント（PixelBoard、Mozkey / Mozc、NAIST・ICOT 辞書条項、沖縄辞書、`llama.cpp`、Zenz モデル、Lucide、Gson、smali/dexlib2）の著作権表示・ライセンス全文・免責事項は **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)** を参照してください。
+- 同梱・配布される各コンポーネント（PixelBoard、Mozkey / Mozc、NAIST・ICOT 辞書条項、沖縄辞書、`llama.cpp`、Zenz モデル、Sumire、Meltype とその辞書、Lucide、Gson、smali/dexlib2）の著作権表示・ライセンス全文・免責事項は **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)** を参照してください。

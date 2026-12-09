@@ -1,117 +1,249 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v40.1.0 — Floating Voice Toolbar &amp; Shrinkable Circular Orb, 68 Morphe 2.6 Patches, 16 Zero-Alloc Waveforms, Second Toolbar Row, QuickJS v0.18 &amp; RBLM v5/RBLR v2 for Gboard 18.5.4</title>
-  <desc id="desc">Banner for Rambler Bangla v40.1.0 featuring 68 Morphe 2.6 patches for Gboard 18.5.4, free-drag Horizontal &amp; Vertical Floating Voice Toolbar &amp; Shrinkable Circular Rambler+ Orb with animated perimeter waveform border and GTA 5 radial wheel, Second Toolbar Row, Snippets &amp; Scripts (QuickJS-NG v0.18.0), Hide Long-Press Accents, Unlimited Undo &amp; Translate, Inline Spell Checker Chips, Emoji Kitchen Browse, 5 procedural Dictation Sounds, 16 zero-alloc waveform styles + 280 ms Commit Sweep, upgraded Patches UX, lossless DEX compression, 57% lower offline ML heap RAM (14.43 MB flat arrays), RBLM v5 (116 BanglaBERT zero-FP confusables), and RBLR v2 (16,412 zero-FP loanword repairs).</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
+  <title id="title">Rambler Bangla v40.10.0 — AI Brand Studio, Floating Voice Orb, GTA 5 Radial Wheel, 3-Mode Bangla Voice &amp; 68 Morphe 2.6 Patches</title>
+  <desc id="desc">Flagship banner for Rambler Bangla v40.10.0 (AI Brand Studio &amp; Orb Mode 3.1) showcasing the reorderable Floating Voice Toolbar with animated perimeter waveform border, Shrinkable Circular Rambler+ Orb with Auto-Hide Split Wings (Enter + Backspace), Same-Cursor Tap Wake, 1-Tap Gemini/Claude/Perplexity Brand Themes, Top-Split Toolbar &amp; Settings GTA 5 Radial Wheel, 3-Mode Bangla Voice Engine, 26 zero-alloc waveforms, and 68 Morphe 2.6 patches for Gboard 18.5.4.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#040B16"/>
-      <stop offset="0.55" stop-color="#08182E"/>
-      <stop offset="1" stop-color="#102C4F"/>
+      <stop offset="0" stop-color="#050A14"/>
+      <stop offset="0.52" stop-color="#0A1529"/>
+      <stop offset="1" stop-color="#0F213D"/>
     </linearGradient>
-    <radialGradient id="amberGlow" cx="0.16" cy="0.22" r="0.46">
-      <stop offset="0" stop-color="#F6B13E" stop-opacity="0.20"/>
-      <stop offset="1" stop-color="#F6B13E" stop-opacity="0"/>
+    <radialGradient id="cyanGlow" cx="0.74" cy="0.46" r="0.44">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="blueGlow" cx="0.82" cy="0.52" r="0.48">
-      <stop offset="0" stop-color="#2D6FA3" stop-opacity="0.44"/>
-      <stop offset="1" stop-color="#2D6FA3" stop-opacity="0"/>
+    <radialGradient id="amberGlow" cx="0.14" cy="0.24" r="0.42">
+      <stop offset="0" stop-color="#F59E0B" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="waveGrad" gradientUnits="userSpaceOnUse" x1="650" y1="0" x2="730" y2="0">
-      <stop offset="0" stop-color="#F6B13E"/>
-      <stop offset="1" stop-color="#8BE3A8"/>
+    <radialGradient id="mintGlow" cx="0.88" cy="0.82" r="0.34">
+      <stop offset="0" stop-color="#34D399" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldText" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FCD34D"/>
+      <stop offset="1" stop-color="#F59E0B"/>
     </linearGradient>
     <linearGradient id="iconGrad" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#2D6FA3"/>
-      <stop offset="1" stop-color="#0B1F3B"/>
+      <stop offset="1" stop-color="#0A1B33"/>
     </linearGradient>
-    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0B1F3B" stop-opacity="0.96"/>
-      <stop offset="1" stop-color="#050F1F" stop-opacity="0.98"/>
+    <linearGradient id="auroraStroke" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="0.5" stop-color="#34D399"/>
+      <stop offset="1" stop-color="#FBBF24"/>
     </linearGradient>
-    <linearGradient id="accentRule" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#F6B13E"/>
-      <stop offset="0.7" stop-color="#F6B13E" stop-opacity="0.6"/>
-      <stop offset="1" stop-color="#2D6FA3" stop-opacity="0"/>
+    <linearGradient id="micGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#34D399"/>
     </linearGradient>
+    <linearGradient id="activeWedge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FCD34D"/>
+      <stop offset="1" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="phoneScreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B162B"/>
+      <stop offset="1" stop-color="#060D1A"/>
+    </linearGradient>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
 
   <!-- Canvas -->
-  <rect width="1280" height="360" rx="18" fill="url(#bg)"/>
-  <rect width="1280" height="360" rx="18" fill="url(#amberGlow)"/>
-  <rect width="1280" height="360" rx="18" fill="url(#blueGlow)"/>
-  <rect x="0.75" y="0.75" width="1278.5" height="358.5" rx="17.25" fill="none" stroke="#1E3D61" stroke-width="1.5"/>
+  <rect width="1280" height="420" rx="22" fill="url(#bg)"/>
+  <rect width="1280" height="420" rx="22" fill="url(#cyanGlow)"/>
+  <rect width="1280" height="420" rx="22" fill="url(#amberGlow)"/>
+  <rect width="1280" height="420" rx="22" fill="url(#mintGlow)"/>
+  <rect x="0.75" y="0.75" width="1278.5" height="418.5" rx="21.25" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
 
-  <!-- Architectural hairline grid -->
-  <g stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="1">
-    <path d="M0 90H1280M0 180H1280M0 270H1280"/>
-    <path d="M160 0V360M320 0V360M480 0V360M640 0V360M800 0V360M960 0V360M1120 0V360"/>
+  <!-- Subtle architectural grid -->
+  <g stroke="#94A3B8" stroke-opacity="0.045" stroke-width="1">
+    <path d="M0 105H1280M0 210H1280M0 315H1280"/>
+    <path d="M160 0V420M320 0V420M480 0V420M640 0V420M800 0V420M960 0V420M1120 0V420"/>
   </g>
 
-  <!-- Subtle Bengali watermark glyph -->
-  <text x="580" y="330" font-family="Noto Sans Bengali, Hind Siliguri, Kohinoor Bangla, sans-serif" font-size="310" font-weight="700" fill="#FFFFFF" fill-opacity="0.025" text-anchor="middle">র</text>
+  <!-- Subtle Bengali brand watermark -->
+  <text x="580" y="375" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="340" font-weight="700" fill="#FFFFFF" fill-opacity="0.022" text-anchor="middle">র</text>
 
-  <!-- Left editorial masthead -->
-  <g font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
-    <!-- Brand mark + release line -->
-    <g transform="translate(64 46)">
-      <rect width="46" height="46" rx="12" fill="url(#iconGrad)" stroke="#3B7BB5" stroke-width="1.2"/>
-      <text x="23" y="31" text-anchor="middle" font-family="Noto Sans Bengali, Kohinoor Bangla, sans-serif" font-size="25" font-weight="700" fill="#FFFFFF">র</text>
-      <rect x="12" y="36" width="22" height="3.2" rx="1.6" fill="#F6B13E"/>
-      <text x="62" y="20" font-size="13" font-weight="700" fill="#F6B13E" letter-spacing="0.8">v40.1.0  ·  FLOATING VOICE TOOLBAR &amp; ORB · 68 PATCHES · RBLM v5</text>
-      <text x="62" y="40" font-size="13" font-weight="500" fill="#AFC5DF">100% On-Device · Zero Downloads · Gboard 18.5.4 · GPL-3.0</text>
+  <!-- LEFT HERO TYPOGRAPHY -->
+  <g>
+    <!-- App Icon + Version Pill -->
+    <g transform="translate(56 48)">
+      <rect width="48" height="48" rx="13" fill="url(#iconGrad)" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.2"/>
+      <text x="24" y="32" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="25" font-weight="700" fill="#FFFFFF">র</text>
+      <rect x="13" y="38" width="22" height="3.2" rx="1.6" fill="#FBBF24"/>
+
+      <rect x="64" y="9" width="268" height="30" rx="15" fill="#0D203C" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.1"/>
+      <circle cx="80" cy="24" r="4.2" fill="#34D399"/>
+      <text x="92" y="28.5" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#FCD34D" letter-spacing="0.4">v40.10.0  ·  AI STUDIO 2.0</text>
     </g>
 
-    <!-- Primary wordmark -->
-    <text x="64" y="170" font-size="66" font-weight="800" fill="#F2F6FC" letter-spacing="-1.6">Rambler <tspan fill="#F6B13E">Bangla</tspan></text>
-    <rect x="66" y="188" width="280" height="4" rx="2" fill="url(#accentRule)"/>
+    <!-- Primary Title -->
+    <text x="56" y="180" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="64" font-weight="800" fill="#F8FAFC" letter-spacing="-1.8">Rambler <tspan fill="url(#goldText)">Bangla</tspan></text>
+    <rect x="58" y="198" width="210" height="4" rx="2" fill="url(#auroraStroke)"/>
 
-    <!-- Concise subtitle -->
-    <text x="64" y="232" font-size="20" font-weight="500" fill="#D8E6F5">Dictate in Bangla, English, or both in one sentence.</text>
-    <text x="64" y="260" font-size="16" font-weight="400" fill="#AFC5DF">Zero API keys. Zero extra model downloads. Zero hallucinations.</text>
+    <!-- Clean 1-line subtitle + micro line -->
+    <text x="56" y="242" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="19.5" font-weight="600" fill="#E2E8F0">Floating Voice Orb · GTA 5 Radial Wheel · 3-Mode Bangla Voice</text>
+    <text x="56" y="272" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="500" fill="#94A3B8">68 Morphe 2.6 Patches · Live EN &amp; Bangla Voice Commands · &lt;1 ms On-Device</text>
 
-    <!-- Bottom key facts hairline row (explicit dx="6" so SVG renderers never collapse leading tspan space) -->
-    <line x1="64" y1="292" x2="636" y2="292" stroke="#1E3D61" stroke-width="1"/>
-    <g font-size="13" font-weight="600">
-      <text x="64" y="318"><tspan fill="#8BE3A8" font-weight="700">150k</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">Lexicon</tspan></text>
-      <text x="176" y="318"><tspan fill="#F6B13E" font-weight="700">RBLM v5</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">116 BERT</tspan></text>
-      <text x="314" y="318"><tspan fill="#8BE3A8" font-weight="700">RBLR v2</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">16.4k Repair</tspan></text>
-      <text x="466" y="318"><tspan fill="#F2F6FC" font-weight="700">14.4 MB</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">68 Patches</tspan></text>
+    <!-- 3 Clean Pill Chips -->
+    <g transform="translate(56 306)" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">
+      <rect x="0" y="0" width="144" height="36" rx="18" fill="#0D203C" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.2"/>
+      <circle cx="18" cy="18" r="4" fill="#38BDF8"/>
+      <text x="30" y="22.8" fill="#E0F2FE">Gboard 18.5.4</text>
+
+      <rect x="158" y="0" width="150" height="36" rx="18" fill="#0D203C" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.2"/>
+      <circle cx="176" cy="18" r="4" fill="#34D399"/>
+      <text x="188" y="22.8" fill="#D1FAE5">Zero Telemetry</text>
+
+      <rect x="322" y="0" width="102" height="36" rx="18" fill="#0D203C" stroke="#FBBF24" stroke-opacity="0.45" stroke-width="1.2"/>
+      <circle cx="340" cy="18" r="4" fill="#FBBF24"/>
+      <text x="352" y="22.8" fill="#FEF3C7">GPLv3</text>
     </g>
+
+    <!-- Subtle bottom metric bar -->
+    <text x="56" y="382" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="600" fill="#64748B">Zero API keys  ·  Zero model downloads  ·  26 zero-alloc waveforms  ·  100% open source</text>
   </g>
 
-  <!-- Vertical acoustic waveform bridge -->
-  <g stroke="url(#waveGrad)" stroke-width="4.5" stroke-linecap="round">
-    <path d="M664 166V194"/>
-    <path d="M678 148V212"/>
-    <path d="M692 126V234"/>
-    <path d="M706 142V218"/>
-    <path d="M720 158V202"/>
-  </g>
+  <!-- RIGHT PRODUCT MOCKUP: Phone + Vertical Floating Toolbar + Circular Orb + Mini Backspace + GTA 5 Radial Wheel -->
+  <g>
+    <!-- Phone Frame -->
+    <rect x="692" y="26" width="388" height="368" rx="28" fill="#030711" stroke="#334E73" stroke-width="2"/>
+    <rect x="702" y="36" width="368" height="348" rx="20" fill="url(#phoneScreen)" stroke="#1B3252" stroke-width="1"/>
 
-  <!-- Right dictation preview stage -->
-  <g transform="translate(756 38)" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
-    <rect width="464" height="284" rx="16" fill="url(#cardBg)" stroke="#294F79" stroke-width="1.4"/>
-    <!-- Stage header -->
-    <rect x="0" y="0" width="464" height="42" rx="16" fill="#0E233E"/>
-    <rect x="0" y="28" width="464" height="14" fill="#0E233E"/>
-    <line x1="0" y1="42" x2="464" y2="42" stroke="#1E3D61" stroke-width="1"/>
-    <circle cx="22" cy="21" r="4.5" fill="#8BE3A8"/>
-    <text x="36" y="25" font-size="12.5" font-weight="700" fill="#F2F6FC" letter-spacing="0.4">Rambler 3-Mode Bangla Engine</text>
-    <text x="444" y="25" text-anchor="end" font-size="11.5" font-weight="700" fill="#8BE3A8">v40.1.0</text>
+    <!-- Phone Status Bar & Chat Header -->
+    <text x="722" y="57" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="700" fill="#94A3B8">9:41</text>
+    <rect x="862" y="47" width="48" height="10" rx="5" fill="#02050C"/>
+    <circle cx="1044" cy="53" r="3.5" fill="#34D399"/>
+    <rect x="1022" y="49.5" width="16" height="7" rx="2" fill="none" stroke="#94A3B8" stroke-width="1.1"/>
+    <rect x="1024" y="51.2" width="10" height="3.6" rx="1" fill="#34D399"/>
 
-    <!-- Mode 0 block -->
-    <text x="22" y="70" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.5">MODE 0 · PURE BANGLA (বাংলা)</text>
-    <text x="22" y="92" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="13" fill="#8AA6C4">se sokale chole jay, 100% ready.</text>
-    <text x="22" y="122" font-family="Noto Sans Bengali, Kohinoor Bangla, sans-serif" font-size="21" font-weight="700" fill="#F2F6FC">সে সকালে চলে যায়, ১০০% রেডি।</text>
+    <line x1="702" y1="70" x2="1070" y2="70" stroke="#182C4A" stroke-width="1"/>
 
-    <line x1="22" y1="142" x2="442" y2="142" stroke="#1A3555" stroke-width="1"/>
+    <!-- Chat Bubble Preview inside phone (shifted right of Vertical Toolbar) -->
+    <rect x="786" y="88" width="132" height="22" rx="11" fill="#0E223F" stroke="#1E3A5F" stroke-width="1"/>
+    <circle cx="799" cy="99" r="3.5" fill="#34D399"/>
+    <text x="809" y="103" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#93C5FD">Rambler+ Live</text>
 
-    <!-- Mode 1 block -->
-    <text x="22" y="168" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.5">MODE 1 · TRUE MIXED (abc → বাংলা)</text>
-    <text x="22" y="190" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="13" fill="#8AA6C4">Ami new dark mode update test korbo.</text>
-    <text x="22" y="220" font-family="Noto Sans Bengali, Kohinoor Bangla, sans-serif" font-size="19" font-weight="700" fill="#F2F6FC">আমি new dark mode update test করবো।</text>
+    <!-- Incoming bubble -->
+    <rect x="786" y="218" width="224" height="58" rx="14" fill="#112645" stroke="#254A7C" stroke-width="1"/>
+    <text x="798" y="241" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="13.5" font-weight="700" fill="#F8FAFC">আজকে ৩টা ৩০ মিনিটে</text>
+    <text x="798" y="262" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="13.5" font-weight="700" fill="#F8FAFC">অফিসের মিটিং আছে।</text>
 
-    <!-- Footer strip -->
-    <rect x="16" y="240" width="432" height="28" rx="8" fill="#0A1B33" stroke="#1E3D61" stroke-width="1"/>
-    <text x="232" y="258" text-anchor="middle" font-size="10.2" font-weight="600" fill="#AFC5DF">RBLM v5 (116 BERT · 1,809 Merges) · RBLR v2 (16.4k) · RBCS/RBPN v2</text>
+    <!-- Live Input Box at bottom of phone (ZERO bottom dictation popup!) -->
+    <rect x="786" y="330" width="268" height="38" rx="19" fill="#0C1B33" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.2"/>
+    <text x="802" y="353.5" font-family="'Google Sans Text', 'Noto Sans Bengali', 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F0">আমি এখন অফিসে<tspan fill="#38BDF8"> |</tspan></text>
+    <rect x="974" y="338" width="70" height="22" rx="11" fill="#0F2D3A" stroke="#34D399" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="1009" y="352.8" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.5" font-weight="700" fill="#6EE7B7">No Popup</text>
+
+    <!-- 1. Floating Vertical Voice Toolbar with glowing Aurora border -->
+    <rect x="717" y="85" width="58" height="266" rx="29" fill="none" stroke="url(#auroraStroke)" stroke-width="2.4" filter="url(#softGlow)" stroke-opacity="0.78"/>
+    <rect x="720" y="88" width="52" height="260" rx="26" fill="#0B162A" stroke="url(#auroraStroke)" stroke-width="2"/>
+    <circle cx="746.0" cy="116.0" r="18" fill="url(#micGlow)"/><g transform="translate(746.0 116.0)"><g transform="scale(0.880)">
+      <rect x="-3.4" y="-8.8" width="6.8" height="10.8" rx="3.4" fill="#04101E"/>
+      <path d="M -6.4 -1.2 A 6.4 6.4 0 0 0 6.4 -1.2" fill="none" stroke="#04101E" stroke-width="1.85" stroke-linecap="round"/>
+      <line x1="0" y1="5.2" x2="0" y2="8.6" stroke="#04101E" stroke-width="1.85" stroke-linecap="round"/>
+      <line x1="-3.4" y1="8.6" x2="3.4" y2="8.6" stroke="#04101E" stroke-width="1.85" stroke-linecap="round"/>
+      <path d="M 7.8 -9.4 L 8.6 -6.9 L 11.1 -6.1 L 8.6 -5.3 L 7.8 -2.8 L 7.0 -5.3 L 4.5 -6.1 L 7.0 -6.9 Z" fill="#FBBF24"/>
+    </g></g><g transform="translate(746.0 154.0)"><g transform="scale(0.780)">
+      <path d="M -3.5 -6.5 L 8.0 -6.5 A 1.8 1.8 0 0 1 9.8 -4.7 L 9.8 4.7 A 1.8 1.8 0 0 1 8.0 6.5 L -3.5 6.5 L -9.5 0 Z" fill="none" stroke="#CBD5E1" stroke-width="1.75" stroke-linejoin="round"/>
+      <path d="M -0.6 -2.7 L 4.8 2.7 M 4.8 -2.7 L -0.6 2.7" stroke="#CBD5E1" stroke-width="1.75" stroke-linecap="round"/>
+    </g></g><g transform="translate(746.0 188.0)"><g transform="scale(0.760)">
+      <path d="M -7.8 -6.6 L 8.6 0 L -7.8 6.6 L -4.8 0.9 L 1.6 0 L -4.8 -0.9 Z" fill="#38BDF8"/>
+    </g></g><g transform="translate(746.0 222.0)"><g transform="scale(0.760)">
+      <rect x="-9.5" y="-6.2" width="19" height="12.4" rx="2.4" fill="none" stroke="#CBD5E1" stroke-width="1.65"/>
+      <rect x="-6.8" y="-3.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="-3.2" y="-3.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="0.4" y="-3.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="4.0" y="-3.4" width="2.6" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="-5.5" y="-0.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="-1.9" y="-0.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="1.7" y="-0.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="-4.8" y="2.8" width="9.6" height="1.8" rx="0.8" fill="#CBD5E1"/>
+    </g></g><rect x="729.0" y="246.0" width="34" height="20" rx="10" fill="#172A47" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1"/><text x="746.0" y="260.2" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="10.5" font-weight="700" fill="#7DD3FC">বাং</text><g transform="translate(746.0 290.0)"><g transform="scale(0.760)">
+      <rect x="-7.5" y="-6.5" width="5.2" height="13" rx="2.6" fill="none" stroke="#94A3B8" stroke-width="1.6"/>
+      <rect x="-1" y="1.3" width="9.2" height="5.2" rx="2.6" fill="#94A3B8" fill-opacity="0.28" stroke="#94A3B8" stroke-width="1.5"/>
+      <path d="M 1.5 -5.8 A 5.2 5.2 0 0 1 6.8 -1.8" fill="none" stroke="#94A3B8" stroke-width="1.55" stroke-linecap="round"/>
+      <path d="M 5.0 -2.6 L 7.1 -1.3 L 7.5 -3.7" fill="none" stroke="#94A3B8" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </g></g><g transform="translate(746.0 322.0)"><g transform="scale(0.760)">
+      <circle cx="0" cy="0" r="7.5" fill="none" stroke="#FBBF24" stroke-width="1.65" stroke-dasharray="3.2 2.2"/>
+      <circle cx="0" cy="0" r="3.4" fill="#FBBF24"/>
+    </g></g>
+    <text x="746.0" y="366" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.5" font-weight="700" fill="#7DD3FC">TOOLBAR</text>
+
+    <!-- 2. Shrunk Circular Rambler+ Orb with Hex Dot Scope + Aurora Ring + Mini Backspace Chip -->
+    <circle cx="964" cy="152" r="42" fill="#38BDF8" fill-opacity="0.10" filter="url(#softGlow)"/>
+    <circle cx="964.0" cy="112.8" r="2.42" fill="#38BDF8" fill-opacity="0.78"/>
+    <circle cx="972.4" cy="112.6" r="2.91" fill="#38BDF8" fill-opacity="0.92"/>
+    <circle cx="980.5" cy="114.9" r="3.05" fill="#38BDF8" fill-opacity="0.96"/>
+    <circle cx="987.5" cy="119.6" r="2.81" fill="#38BDF8" fill-opacity="0.89"/>
+    <circle cx="993.2" cy="125.7" r="2.49" fill="#38BDF8" fill-opacity="0.79"/>
+    <circle cx="997.9" cy="132.4" r="2.42" fill="#38BDF8" fill-opacity="0.77"/>
+    <circle cx="1001.7" cy="139.7" r="2.63" fill="#2DD4BF" fill-opacity="0.83"/>
+    <circle cx="1003.9" cy="147.8" r="2.84" fill="#2DD4BF" fill-opacity="0.90"/>
+    <circle cx="1003.7" cy="156.2" r="2.73" fill="#2DD4BF" fill-opacity="0.86"/>
+    <circle cx="1001.0" cy="164.0" r="2.28" fill="#2DD4BF" fill-opacity="0.73"/>
+    <circle cx="996.8" cy="170.9" r="1.81" fill="#2DD4BF" fill-opacity="0.60"/>
+    <circle cx="991.9" cy="177.1" r="1.68" fill="#2DD4BF" fill-opacity="0.56"/>
+    <circle cx="986.4" cy="182.9" r="1.97" fill="#34D399" fill-opacity="0.64"/>
+    <circle cx="979.9" cy="187.7" r="2.39" fill="#34D399" fill-opacity="0.77"/>
+    <circle cx="972.2" cy="190.7" r="2.60" fill="#34D399" fill-opacity="0.82"/>
+    <circle cx="964.0" cy="191.3" r="2.47" fill="#34D399" fill-opacity="0.79"/>
+    <circle cx="955.9" cy="190.0" r="2.26" fill="#34D399" fill-opacity="0.73"/>
+    <circle cx="948.2" cy="187.5" r="2.29" fill="#34D399" fill-opacity="0.74"/>
+    <circle cx="940.7" cy="184.1" r="2.65" fill="#818CF8" fill-opacity="0.84"/>
+    <circle cx="933.8" cy="179.2" r="3.07" fill="#818CF8" fill-opacity="0.96"/>
+    <circle cx="928.6" cy="172.4" r="3.17" fill="#818CF8" fill-opacity="0.99"/>
+    <circle cx="925.8" cy="164.4" r="2.84" fill="#818CF8" fill-opacity="0.90"/>
+    <circle cx="925.2" cy="156.1" r="2.34" fill="#818CF8" fill-opacity="0.75"/>
+    <circle cx="925.9" cy="148.0" r="2.04" fill="#818CF8" fill-opacity="0.66"/>
+    <circle cx="927.4" cy="140.1" r="2.11" fill="#FBBF24" fill-opacity="0.68"/>
+    <circle cx="930.2" cy="132.5" r="2.36" fill="#FBBF24" fill-opacity="0.76"/>
+    <circle cx="934.8" cy="125.7" r="2.45" fill="#FBBF24" fill-opacity="0.78"/>
+    <circle cx="941.2" cy="120.7" r="2.21" fill="#FBBF24" fill-opacity="0.71"/>
+    <circle cx="948.5" cy="117.3" r="1.87" fill="#FBBF24" fill-opacity="0.62"/>
+    <circle cx="956.1" cy="115.0" r="1.80" fill="#FBBF24" fill-opacity="0.59"/>
+    <circle cx="964" cy="152" r="31" fill="#0B182E" stroke="url(#auroraStroke)" stroke-width="2.6"/>
+    <circle cx="964" cy="152" r="22" fill="url(#micGlow)" fill-opacity="0.18"/>
+    <g transform="translate(964 150)"><g transform="scale(1.120)">
+      <rect x="-3.4" y="-8.8" width="6.8" height="10.8" rx="3.4" fill="#F8FAFC"/>
+      <path d="M -6.4 -1.2 A 6.4 6.4 0 0 0 6.4 -1.2" fill="none" stroke="#F8FAFC" stroke-width="1.85" stroke-linecap="round"/>
+      <line x1="0" y1="5.2" x2="0" y2="8.6" stroke="#F8FAFC" stroke-width="1.85" stroke-linecap="round"/>
+      <line x1="-3.4" y1="8.6" x2="3.4" y2="8.6" stroke="#F8FAFC" stroke-width="1.85" stroke-linecap="round"/>
+      <path d="M 7.8 -9.4 L 8.6 -6.9 L 11.1 -6.1 L 8.6 -5.3 L 7.8 -2.8 L 7.0 -5.3 L 4.5 -6.1 L 7.0 -6.9 Z" fill="#FBBF24"/>
+    </g></g>
+    <!-- Active language micro-pill on orb -->
+    <rect x="948" y="174" width="32" height="17" rx="8.5" fill="#071222" stroke="#38BDF8" stroke-width="1.2"/>
+    <text x="964" y="186" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="10" font-weight="700" fill="#7DD3FC">বাং</text>
+
+    <!-- Mini Floating Backspace Chip right beside the Orb -->
+    <circle cx="1018" cy="156" r="16" fill="#132542" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1.3"/>
+    <g transform="translate(1018 156)"><g transform="scale(0.720)">
+      <path d="M -3.5 -6.5 L 8.0 -6.5 A 1.8 1.8 0 0 1 9.8 -4.7 L 9.8 4.7 A 1.8 1.8 0 0 1 8.0 6.5 L -3.5 6.5 L -9.5 0 Z" fill="none" stroke="#F8FAFC" stroke-width="1.75" stroke-linejoin="round"/>
+      <path d="M -0.6 -2.7 L 4.8 2.7 M 4.8 -2.7 L -0.6 2.7" stroke="#F8FAFC" stroke-width="1.75" stroke-linecap="round"/>
+    </g></g>
+    <text x="982" y="107" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.6" font-weight="700" fill="#E2E8F0">CIRCULAR ORB + BACKSPACE</text>
+
+    <!-- Dashed connector from Orb to GTA 5 Radial Wheel -->
+    <path d="M 996 176 Q 1068 184 1094 202" fill="none" stroke="#FBBF24" stroke-width="1.6" stroke-dasharray="4 4" stroke-opacity="0.75"/>
+
+    <!-- 3. Translucent GTA 5 Radial Wheel bursting past right phone edge -->
+    <circle cx="1138" cy="252" r="96" fill="#050B16" fill-opacity="0.88" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="1.2"/><path d="M 1088.28 179.39 A 88.00 88.00 0 0 1 1187.72 179.39 L 1156.64 224.77 A 33.00 33.00 0 0 0 1119.36 224.77 Z" fill="#0F1D35" fill-opacity="0.94" stroke="#284266" stroke-width="1.1"/><g transform="translate(1138.0 184.5)"><g transform="scale(0.650)">
+      <rect x="-8.5" y="-3.8" width="17" height="7.6" rx="3.8" fill="none" stroke="#E2E8F0" stroke-width="1.65"/>
+      <circle cx="-4.2" cy="0" r="1.4" fill="#E2E8F0"/>
+      <circle cx="0" cy="0" r="1.4" fill="#E2E8F0"/>
+      <circle cx="4.2" cy="0" r="1.4" fill="#E2E8F0"/>
+    </g></g><text x="1138.0" y="202.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.2" font-weight="700" fill="#CBD5E1">Expand</text><path d="M 1191.69 182.28 A 88.00 88.00 0 0 1 1222.42 276.85 L 1169.66 261.32 A 33.00 33.00 0 0 0 1158.13 225.85 Z" fill="url(#activeWedge)" stroke="#FBBF24" stroke-width="1.8"/><path d="M 1194.13 179.11 A 92.00 92.00 0 0 1 1226.26 277.98" fill="none" stroke="#FBBF24" stroke-width="3.2" stroke-linecap="round"/><text x="1195.5" y="238.3" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="700" fill="#071222">বাংলা</text><path d="M 1220.90 281.52 A 88.00 88.00 0 0 1 1176.02 331.36 L 1152.26 281.76 A 33.00 33.00 0 0 0 1169.09 263.07 Z" fill="#0F1D35" fill-opacity="0.94" stroke="#284266" stroke-width="1.1"/><text x="1183.0" y="296.5" text-anchor="middle" font-family="'Google Sans Text', 'Noto Sans Bengali', 'DejaVu Sans', sans-serif" font-size="9.5" font-weight="700" fill="#86EFAC">abc→বাং</text><path d="M 1171.53 333.36 A 88.00 88.00 0 0 1 1078.66 316.98 L 1115.75 276.37 A 33.00 33.00 0 0 0 1150.58 282.51 Z" fill="#0F1D35" fill-opacity="0.94" stroke="#284266" stroke-width="1.1"/><g transform="translate(1127.5 304.6)"><g transform="scale(0.650)">
+      <rect x="-9.5" y="-6.2" width="19" height="12.4" rx="2.4" fill="none" stroke="#CBD5E1" stroke-width="1.65"/>
+      <rect x="-6.8" y="-3.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="-3.2" y="-3.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="0.4" y="-3.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="4.0" y="-3.4" width="2.6" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="-5.5" y="-0.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="-1.9" y="-0.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="1.7" y="-0.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
+      <rect x="-4.8" y="2.8" width="9.6" height="1.8" rx="0.8" fill="#CBD5E1"/>
+    </g></g><text x="1127.5" y="322.6" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="8.8" font-weight="700" fill="#CBD5E1">Keyboard</text><path d="M 1075.13 313.57 A 88.00 88.00 0 0 1 1084.31 182.28 L 1117.87 225.85 A 33.00 33.00 0 0 0 1114.42 275.09 Z" fill="#0F1D35" fill-opacity="0.94" stroke="#284266" stroke-width="1.1"/><text x="1077.6" y="252.8" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="800" fill="#E2E8F0">EN</text><circle cx="1138" cy="252" r="30" fill="#0A162B" stroke="#38BDF8" stroke-width="1.8"/><text x="1138" y="257" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="700" fill="#FBBF24">বাংলা</text><text x="1138" y="364" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#94A3B8" letter-spacing="0.4">GTA 5 HOLD WHEEL</text>
   </g>
 </svg>

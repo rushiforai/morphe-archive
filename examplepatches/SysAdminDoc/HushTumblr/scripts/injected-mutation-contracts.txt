@@ -41,6 +41,7 @@ family|showPostTimestamps|Show post timestamps|nativePostTimestamps
 family|visibleAltText|Visible image descriptions|photoAltTextCaptions,galleryAltTextCaptions
 family|shareVideoLinks|Share video links|videoLinkPress
 family|fitFullScreenVideos|Fit full-screen videos|fullScreenVideoFit
+family|fullScreenStaysOnBlog|Full screen stays on the blog|blogViewer
 family|tapToPlayFeedVideos|Tap to play feed videos|feedVideoTap
 family|sharperImages|Sharper images|imageSizes
 family|collapseLongPosts|Collapse long posts|longPostRows,longTrailRows,longPostExpand
@@ -87,7 +88,7 @@ family|hideExploreTab|Hide the Explore tab|exploreTab
 family|hideNotificationsTab|Hide the Notifications tab|notificationsTab
 family|hideSideMenu|Hide the side menu|sideMenuFlags,sideMenuRows
 family|reorderTabs|Reorder the bottom bar|tabOrder
-family|darkBackground|Dark background color|themeBackground
+family|darkBackground|Dark background color|themeBackground,blogHeaderImages
 family|showMutualMarkers|Show mutual markers|primaryBlogMutuals
 family|hideMorePostsLikeThis|Hide More posts like this|morePostsLikeThis
 family|moreImagesPerPost|More images per post|imageLimit
@@ -170,13 +171,19 @@ mutation|videoLinkPress|videoLinkPress|Lapp/hushtumblr/extension/tumblr/ui/Video
 # The full-screen video page's answer for a tall video goes through the extension on its way into the
 # flag that picks the player's fixed-height mode.
 mutation|fullScreenVideoFit|fullScreenVideoFit|Lapp/hushtumblr/extension/tumblr/ui/VideoFit;->fillsHeight(Z)Z|Lcom/tumblr/videohub/R$id;->background_image_view
+# The full-screen viewer's video and image openers hand the screen's name to the opening hook first
+# thing, and the viewer's first page address goes through the content hook with the blog and the post
+# right before the params are built. Then the blog pages OkHttp's client builder hands itself to first
+# thing in build(), and the two params classes (#28).
+mutation|blogViewer|blogViewer|Lapp/hushtumblr/extension/tumblr/ui/BlogViewer;->opening(Ljava/lang/String;)V|Lapp/hushtumblr/extension/tumblr/ui/BlogViewer;->moreContent(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/BlogViewerPages;->install(Lokhttp3/OkHttpClient$Builder;)V|Lcom/tumblr/videohub/repository/VideoHubParams$TimelineMediaVideoHubParams$TimelineVideoHubVideoParams;|Lcom/tumblr/videohub/repository/VideoHubParams$TimelineMediaVideoHubParams$TimelineVideoHubImageParams;
 # A tap on a feed video's overlay asks the extension before Tumblr's callback, keeping the answer in the
 # view parameter Tumblr never reads, and the overlay answers the extension's bridge.
 mutation|feedVideoTap|feedVideoTap|Lapp/hushtumblr/extension/tumblr/ui/FeedVideoTap;->onTap(Ljava/lang/Object;)I|Lcom/tumblr/R$id;->replay_button|Lcom/tumblr/R$id;->sponsored_text|Lapp/hushtumblr/extension/tumblr/ui/HushFeedVideo;
 # The post editor's image limit: its number goes through the hook right before the limit is built and
 # gets the stock number back once it's stored, and the share screen's cap goes through the hook right
 # before it reads the images it was handed. Then the message only those two read, and the share screen.
-mutation|imageLimit|imageLimit|Lapp/hushtumblr/extension/tumblr/ui/MoreImages;->imageBlocks(I)I|Lcom/tumblr/R$array;->canvas_image_blocks_limit|Lcom/tumblr/creation/receiver/ShareActivity;
+# Last, the upload split OkHttp's client builder hands itself to first thing in build() (#21).
+mutation|imageLimit|imageLimit|Lapp/hushtumblr/extension/tumblr/ui/MoreImages;->imageBlocks(I)I|Lcom/tumblr/R$array;->canvas_image_blocks_limit|Lcom/tumblr/creation/receiver/ShareActivity;|Lapp/hushtumblr/extension/tumblr/ui/UploadSplitter;->install(Lokhttp3/OkHttpClient$Builder;)V
 # A related tag's fixed height goes through its hook, with the tag, on its way into the tag's layout
 # params, and the blog search box's tint through its hook, with the box and the text color, on its way
 # into setTint. Then the height's dimension, the tag row and the blog search screen.
@@ -237,6 +244,8 @@ mutation|exploreTab,notificationsTab,tabOrder,communitiesTabButton|bottomBarTabs
 # The activity and Compose theme hooks, the card surface attribute only the Compose colors read,
 # and the two hooks the Dark palette's design colors hand their page and panel grays to.
 mutation|themeBackground|darkBackground|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->onActivityTheme(Landroid/app/Activity;)V|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->onComposeTheme(Landroid/content/res/Resources$Theme;)V|Lcom/tumblr/themes/R$attr;->themeMainContentBackgroundColor|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->designPage(J)J|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->designPanel(J)J|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->designFooter(J)J|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->pageColor(I)I|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->hubColor(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->pageTextColor(I)I
+# The answer to a blog page's question whether to show its header picture, moved back over it.
+mutation|blogHeaderImages|blogHeaderImages|Lapp/hushtumblr/extension/tumblr/ui/BlogHeaderImages;->shown(I)Z
 # The diamond's question, the TumblrMart button hook, the two search bar room hooks and the
 # preference only the diamond's class names.
 mutation|premiumDiamond,tumblrMartButtons|storeButtons|Lapp/hushtumblr/extension/tumblr/ui/StoreButtons;->hideDiamond(Landroid/view/View;Landroid/view/View;)Z|Lapp/hushtumblr/extension/tumblr/ui/StoreButtons;->hideTumblrMart(Landroid/view/View;)V|Lapp/hushtumblr/extension/tumblr/ui/StoreButtons;->tumblrMartRoom(I)I|Lapp/hushtumblr/extension/tumblr/ui/StoreButtons;->diamondRoom(I)I|arg_has_clicked_on_premium_diamond

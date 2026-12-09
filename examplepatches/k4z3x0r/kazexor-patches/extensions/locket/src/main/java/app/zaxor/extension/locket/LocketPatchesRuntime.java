@@ -112,7 +112,8 @@ public final class LocketPatchesRuntime {
             }
             if (feature == LocketPatchFeature.VIETNAMESE_CAPTION_PRESETS
                     || feature == LocketPatchFeature.POLL_STREAK_ZODIAC_CAPTIONS
-                    || feature == LocketPatchFeature.GRANULAR_CAPTION_FILTERS) {
+                    || feature == LocketPatchFeature.GRANULAR_CAPTION_FILTERS
+                    || feature == LocketPatchFeature.KEEP_HOLIDAY_CAPTIONS) {
                 if (!values.containsKey("Invalid JSON in overlay_items")) {
                     boolean vnActive = !paused
                             && LocketPatchesSettings.isApplied(LocketPatchFeature.VIETNAMESE_CAPTION_PRESETS)
@@ -123,7 +124,10 @@ public final class LocketPatchesRuntime {
                     boolean filterFeatureActive = !paused
                             && LocketPatchesSettings.isApplied(LocketPatchFeature.GRANULAR_CAPTION_FILTERS)
                             && LocketPatchesSettings.isEnabled(LocketPatchFeature.GRANULAR_CAPTION_FILTERS);
-                    if (!vnActive && !pollFeatureActive && !filterFeatureActive) {
+                    boolean holidayActive = !paused
+                            && LocketPatchesSettings.isApplied(LocketPatchFeature.KEEP_HOLIDAY_CAPTIONS)
+                            && LocketPatchesSettings.isEnabled(LocketPatchFeature.KEEP_HOLIDAY_CAPTIONS);
+                    if (!vnActive && !pollFeatureActive && !filterFeatureActive && !holidayActive) {
                         values.put("overlay_items", Boolean.FALSE);
                         continue;
                     }
@@ -153,7 +157,8 @@ public final class LocketPatchesRuntime {
                     String overlayJson = LocketCaptionPresets.buildOverlayItemsJson(
                             includeExtra, vnActive, mergedCustom, LocketI18n.isVietnamese(),
                             incPoll, incStreak, incStar,
-                            showMusic, showWeather, showLocation, showReview, showTime, showDeco);
+                            showMusic, showWeather, showLocation, showReview, showTime, showDeco,
+                            holidayActive);
                     values.put("overlay_items", Boolean.TRUE);
                     values.put("Invalid JSON in overlay_items", overlayJson);
                     if (detailBuf != null) {

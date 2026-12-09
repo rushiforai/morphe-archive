@@ -43,7 +43,7 @@ public final class HiddenDroppedThreads {
     static boolean sent(Object post)throws Exception{
         return postedAt(post)>0;
     }
-    static long postedAt(Object post)throws ReflectiveOperationException{
+    private static long postedAt(Object post)throws ReflectiveOperationException{
         String name=post.getClass().getName();
         return post.getClass().getField(name.equals("o.n7a")?"a":name.equals("o.setBorderWidth")?"g":"j").getLong(post);
     }
@@ -136,7 +136,7 @@ public final class HiddenDroppedThreads {
         }
         catch(Exception error){android.util.Log.w("Haiagaru","DAT-drop display filter left unchanged",error);return source;}
     }
-    static void removeEmptyPostHeadings(List<?> rows){
+    private static void removeEmptyPostHeadings(List<?> rows){
         boolean hasPosts=false;
         for(int i=rows.size()-1;i>=0;i--){
             if(postHeading(rows.get(i))){
@@ -158,10 +158,6 @@ public final class HiddenDroppedThreads {
             IdentityHashMap<List<?>,List<?>> changed=new IdentityHashMap<>();
             for(Original original:originals){
                 List<?> source=original.source;
-                if(fullDeletion&&Math.abs(original.mode)==104){
-                    original.source=BrowsingHistory.withoutArchivedThreads(source,original.mode);
-                    continue;
-                }
                 if(!(fullDeletion?BrowsingHistory.fullDeleteMode(original.mode):historyMode(original.mode)))continue;List<?> replacement=changed.get(source);
                 if(replacement==null){
                     ArrayList<Object> kept=new ArrayList<>(source.size());boolean removed=false;

@@ -33,6 +33,7 @@ import java.util.Locale;
 
 import app.zaxor.extension.spotify.SpotifyI18n;
 import app.zaxor.extension.spotify.SpotifyLogger;
+import app.zaxor.extension.spotify.ui.SpotifyWaveVHelpers;
 import app.zaxor.extension.spotify.SpotifyRuntime;
 import app.zaxor.extension.spotify.SpotifySettings;
 
@@ -215,11 +216,14 @@ public final class SpotifySleepTimer {
                 long left = remainingMillis();
                 SpotifyRuntime.updateFloatingPillBadge();
                 if (left <= 0L) return;
-                if (SpotifySettings.isSleepFadeOutEnabled() && left <= FADE_WINDOW_MS) {
-                    applyFadeVolume(app, Math.max(0.05f, left / (float) FADE_WINDOW_MS));
-                    MAIN.postDelayed(this, 1000L);
+                long fadeWindow = SpotifyWaveVHelpers.getEffectiveFadeWindowMs();
+                boolean gentleActive = SpotifySettings.isActive("sleep_timer_gentle_fadeout");
+                if ((SpotifySettings.isSleepFadeOutEnabled() || gentleActive) && left <= fadeWindow) {
+                    float gain = SpotifyWaveVHelpers.computeGentleCosineGain(left);
+                    applyFadeVolume(app, Math.max(0.02f, gain));
+                    MAIN.postDelayed(this, gentleActive ? 500L : 1000L);
                 } else {
-                    MAIN.postDelayed(this, Math.min(15_000L, Math.max(1000L, left - FADE_WINDOW_MS)));
+                    MAIN.postDelayed(this, Math.min(15_000L, Math.max(1000L, left - fadeWindow)));
                 }
             }
         };

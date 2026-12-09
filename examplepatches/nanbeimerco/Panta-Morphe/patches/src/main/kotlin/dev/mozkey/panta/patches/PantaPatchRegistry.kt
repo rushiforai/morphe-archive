@@ -9,6 +9,7 @@ import dev.mozkey.panta.patches.engine.mozkeyEngineBridgePatch
 import dev.mozkey.panta.patches.engine.mozkeyNativeLibsResourcePatch
 import dev.mozkey.panta.patches.engine.mozkeySegmentStripPatch
 import dev.mozkey.panta.patches.engine.mozkeySoftCommitPatch
+import dev.mozkey.panta.patches.offline.pantaOfflineResourcePatch
 import dev.mozkey.panta.patches.settings.mozkeySettingsResourcePatch
 import dev.mozkey.panta.patches.theme.pantaScienceThemeResourcePatch
 
@@ -67,8 +68,23 @@ val pantaBrandingPatch = resourcePatch(
     dependsOn(pantaRebrandResourcePatch)
 }
 
+// Off unless chosen (Morphe's Expert mode): voice typing, GIF search, language packs and the
+// in-app dictionary and model downloads stop working without the network.
+val pantaOfflinePatch = resourcePatch(
+    name = "Panta Offline Mode",
+    description = "Remove the INTERNET permission: the keyboard cannot connect to any server. " +
+        "Online voice typing, GIF and sticker search, language pack downloads and in-app " +
+        "dictionary/model downloads stop working (import those files from storage instead).",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(pantaOfflineResourcePatch)
+}
+
 internal val pantaPublishedPatches: Set<Patch<*>> = linkedSetOf(
     pantaMozkeyEnginePatch,
     pantaScienceThemePatch,
     pantaBrandingPatch,
+    pantaOfflinePatch,
 )

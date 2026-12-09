@@ -1,5 +1,5 @@
 // extensions/facebook/src/main/java/app/zaxor/extension/facebook/FacebookSettingsDialog.java
-// Java / Android API 26+ / Trilingual (EN/VI/TR) Aurora X0R v2.1 Meta Blue Control Hub for Facebook X0R (24 Features)
+// Java / Android API 26+ / Trilingual (EN/VI/TR) Aurora X0R Wave O Meta Blue Control Hub for Facebook X0R (150 Features / 151 Patches)
 
 package app.zaxor.extension.facebook;
 
@@ -74,7 +74,7 @@ public final class FacebookSettingsDialog extends Dialog {
                 "https://github.com/K4Z3X0R/kazexor-patches",
                 new String[]{
                         "Aurora X0R v2.1 UI Engine (14 WCAG Themes, 0.25x AGSL, Bento Ring Gauge, EN/VI/TR & 120Hz)",
-                        "24 zero-stub non-root patches for Facebook 589.0.0.103.55 (Ads, Reels, Stories, Meta AI, Privacy & Coexistence)",
+                        (FacebookPatchFeature.values().length + 1) + " zero-stub non-root patches for Facebook 589.0.0.103.55 (Wave O Superset + 12 Innovations)",
                         "GPL-3.0 credits: SysAdminDoc/Hushfacebook, Just-a-lurker, Prophet1218, andrewliang25 & MorpheApp"
                 }
         );
@@ -298,7 +298,7 @@ public final class FacebookSettingsDialog extends Dialog {
                 int n = FacebookSettings.importSettingsFromJson(txt != null ? txt.toString() : "");
                 String msg = n >= 0
                         ? (app.zaxor.aurora.AuroraI18n.t(eff, "Imported ", "Đã nhập ", "İçe aktarıldı: ") + n)
-                        : app.zaxor.aurora.AuroraI18n.t(eff, "Invalid / >64KB JSON", "JSON lỗi / quá 64KB", "Geçersiz / >64KB JSON");
+                        : app.zaxor.aurora.AuroraI18n.t(eff, "Invalid / >128KB JSON", "JSON lỗi / quá 128KB", "Geçersiz / >128KB JSON");
                 Toast.makeText(host, msg, Toast.LENGTH_SHORT).show();
                 if (n >= 0) rebuildUi();
             }
@@ -356,6 +356,106 @@ public final class FacebookSettingsDialog extends Dialog {
 
         row2.addView(AuroraComponents.makeButton(host, aurora,
                 FacebookI18n.t("Từ khóa ẩn", "Muted Keywords"), 2, v -> showKeywordsModal()), sp);
+
+        row2.addView(AuroraComponents.makeButton(host, aurora,
+                FacebookI18n.t("Két Riêng Tư", "Private Vault"), 2, v ->
+                        FacebookWaveOInnovationsHooks.showPrivateVaultDialog(host)), sp);
+
+        String curLens = FacebookSettings.getStringSetting(FacebookSettings.KEY_FEED_LENS, "all");
+        row2.addView(AuroraComponents.makeButton(host, aurora,
+                "Lens: " + curLens, 2, v -> {
+                    String next = "all".equals(curLens) ? "vip" : ("vip".equals(curLens) ? "groups" : ("groups".equals(curLens) ? "text_only" : "all"));
+                    FacebookSettings.setStringSetting(FacebookSettings.KEY_FEED_LENS, next, 32);
+                    rebuildUi();
+                }), sp);
+
+        String curQual = FacebookSettings.getStringSetting(FacebookSettings.KEY_DEFAULT_VIDEO_QUALITY, "auto");
+        row2.addView(AuroraComponents.makeButton(host, aurora,
+                "Video: " + curQual, 2, v -> {
+                    String next = "auto".equals(curQual) ? "1080p" : ("1080p".equals(curQual) ? "720p" : ("720p".equals(curQual) ? "480p" : ("480p".equals(curQual) ? "360p" : "auto")));
+                    FacebookSettings.setStringSetting(FacebookSettings.KEY_DEFAULT_VIDEO_QUALITY, next, 16);
+                    rebuildUi();
+                }), sp);
+
+        String curOrder = FacebookSettings.getStringSetting(FacebookSettings.KEY_DEFAULT_COMMENT_ORDER, "RANKED_UNFILTERED");
+        row2.addView(AuroraComponents.makeButton(host, aurora,
+                FacebookI18n.t("Bình luận: ", "Comments: ") + ("CHRONOLOGICAL".equals(curOrder) ? "Newest" : ("TOP_COMMENTS".equals(curOrder) ? "Top" : "All")), 2, v -> {
+                    String next = "RANKED_UNFILTERED".equals(curOrder) ? "CHRONOLOGICAL" : ("CHRONOLOGICAL".equals(curOrder) ? "TOP_COMMENTS" : "RANKED_UNFILTERED");
+                    FacebookSettings.setStringSetting(FacebookSettings.KEY_DEFAULT_COMMENT_ORDER, next, 32);
+                    rebuildUi();
+                }), sp);
+
+        String curTab = FacebookSettings.getStringSetting(FacebookSettings.KEY_CHOSEN_START_TAB, "home");
+        row2.addView(AuroraComponents.makeButton(host, aurora,
+                FacebookI18n.t("Tab mở: ", "Start: ") + curTab, 2, v -> {
+                    String next = "home".equals(curTab) ? "feeds" : ("feeds".equals(curTab) ? "marketplace" : ("marketplace".equals(curTab) ? "groups" : ("groups".equals(curTab) ? "notifications" : "home")));
+                    FacebookSettings.setStringSetting(FacebookSettings.KEY_CHOSEN_START_TAB, next, 32);
+                    rebuildUi();
+                }), sp);
+
+        row2.addView(AuroraComponents.makeButton(host, aurora,
+                FacebookI18n.t("Khiên Spoiler", "Spoiler Rules"), 2, v -> showTextSettingModal(
+                        FacebookI18n.t("Quy tắc Spoiler (mỗi dòng 1 luật)", "Spoiler Rules (one per line)"),
+                        FacebookSettings.KEY_SPOILER_RULES,
+                        "/spoiler|ending/i  hoặc  teamA AND goal NOT highlight", 2048)), sp);
+
+        row2.addView(AuroraComponents.makeButton(host, aurora,
+                FacebookI18n.t("Màu Accent", "Accent Hex"), 2, v -> showTextSettingModal(
+                        FacebookI18n.t("Mã màu nhấn (#RRGGBB)", "Custom Accent Color (#RRGGBB)"),
+                        FacebookSettings.KEY_CUSTOM_ACCENT_HEX, "#0866FF", 16)), sp);
+
+        row2.addView(AuroraComponents.makeButton(host, aurora,
+                FacebookI18n.t("Chữ Header", "Header Text"), 2, v -> showTextSettingModal(
+                        FacebookI18n.t("Chữ tiêu đề góc trên Trang chủ", "Custom Home Header Text"),
+                        FacebookSettings.KEY_HOME_HEADER_TEXT, "Facebook X0R", 64)), sp);
+
+        if (FacebookSettings.isFeatureActive(FacebookPatchFeature.FB_LIKES_REACTIONS_SHORTCUT)) {
+            row2.addView(AuroraComponents.makeButton(host, aurora,
+                    FacebookI18n.t("Nhật ký Thích", "Likes & Reactions"), 2, v -> {
+                        if (FacebookWaveOInnovationsHooks.openLikesReactionsActivityLog(host)) {
+                            dismiss();
+                        }
+                    }), sp);
+        }
+
+        if (FacebookSettings.isFeatureActive(FacebookPatchFeature.FB_META_VISIBILITY_AUDIT_LIST)) {
+            row2.addView(AuroraComponents.makeButton(host, aurora,
+                    FacebookI18n.t("Minh bạch Meta", "Meta Visibility"), 2, v -> {
+                        AlertDialog dlg = new AlertDialog.Builder(host)
+                                .setTitle(FacebookI18n.t("Minh bạch Công tắc Mạng vs Cục bộ", "Server-Visible vs Local Switches"))
+                                .setMessage(FacebookWaveOInnovationsHooks.buildMetaVisibilityAuditSummary())
+                                .setPositiveButton(FacebookI18n.t("Đóng", "Close"), null)
+                                .create();
+                        FacebookAppLock.secureDialog(dlg);
+                        dlg.show();
+                    }), sp);
+        }
+
+        if (FacebookSettings.isFeatureActive(FacebookPatchFeature.FB_MEDIA_CDN_QUALITY_PREFERENCE)) {
+            String curCdn = FacebookWaveVHooks.getMediaCdnQualityMode();
+            row2.addView(AuroraComponents.makeButton(host, aurora,
+                    "CDN: " + curCdn, 2, v -> {
+                        String next = FacebookWaveVHooks.CDN_QUALITY_HIGH.equals(curCdn)
+                                ? FacebookWaveVHooks.CDN_QUALITY_BALANCED
+                                : (FacebookWaveVHooks.CDN_QUALITY_BALANCED.equals(curCdn)
+                                ? FacebookWaveVHooks.CDN_QUALITY_DATA_SAVER
+                                : FacebookWaveVHooks.CDN_QUALITY_HIGH);
+                        FacebookWaveVHooks.setMediaCdnQualityMode(next);
+                        rebuildUi();
+                    }), sp);
+        }
+
+        if (FacebookSettings.isFeatureActive(FacebookPatchFeature.FB_FEED_SCROLL_POSITION_BOOKMARK)
+                && !FacebookWaveVHooks.getSavedFeedBookmarkStoryId().isEmpty()) {
+            row2.addView(AuroraComponents.makeButton(host, aurora,
+                    FacebookI18n.t("Xóa dấu cuộn", "Clear Feed Bookmark"), 2, v -> {
+                        FacebookWaveVHooks.clearFeedBookmark();
+                        Toast.makeText(host,
+                                FacebookI18n.t("Đã xóa dấu vị trí cuộn bảng tin.", "Cleared feed scroll bookmark."),
+                                Toast.LENGTH_SHORT).show();
+                        rebuildUi();
+                    }), sp);
+        }
 
         ctrlScroll.addView(row2);
         card.addView(ctrlScroll, r2p);
@@ -440,9 +540,29 @@ public final class FacebookSettingsDialog extends Dialog {
         dlg.show();
     }
 
+    private void showTextSettingModal(String title, String prefKey, String hint, int maxLen) {
+        EditText input = new EditText(host);
+        input.setHint(hint);
+        input.setText(FacebookSettings.getStringSetting(prefKey, ""));
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(maxLen)});
+        AlertDialog dlg = new AlertDialog.Builder(host)
+                .setTitle(title)
+                .setView(input)
+                .setPositiveButton(FacebookI18n.t("Lưu", "Save"), (d, w) -> {
+                    FacebookSettings.setStringSetting(prefKey, input.getText().toString(), maxLen);
+                    Toast.makeText(host, FacebookI18n.t("Đã lưu cấu hình!", "Saved configuration!"), Toast.LENGTH_SHORT).show();
+                    rebuildUi();
+                })
+                .setNegativeButton(FacebookI18n.t("Hủy", "Cancel"), null)
+                .create();
+        FacebookAppLock.secureDialog(dlg);
+        dlg.show();
+    }
+
     private View buildSearchBox() {
+        int featCount = FacebookPatchFeature.values().length;
         EditText search = new EditText(host);
-        search.setHint(FacebookI18n.t("Tìm trong 23 tính năng Facebook X0R...", "Search 23 Facebook X0R features..."));
+        search.setHint(FacebookI18n.t("Tìm trong " + featCount + " tính năng Facebook X0R...", "Search " + featCount + " Facebook X0R features..."));
         search.setText(searchQuery);
         search.setTextColor(aurora.textPrimary);
         search.setHintTextColor(aurora.textSecondary);
@@ -499,7 +619,11 @@ public final class FacebookSettingsDialog extends Dialog {
                 LinearLayout col = new LinearLayout(host);
                 col.setOrientation(LinearLayout.VERTICAL);
                 TextView tvT = new TextView(host);
-                tvT.setText(title);
+                boolean showVisTag = FacebookSettings.isFeatureActive(FacebookPatchFeature.FB_META_VISIBILITY_AUDIT_LIST);
+                String visSuffix = showVisTag
+                        ? (FacebookWaveOInnovationsHooks.isServerVisibleMetaFeature(f.id) ? " [NET]" : " [LOCAL]")
+                        : "";
+                tvT.setText(title + visSuffix);
                 tvT.setTextColor(aurora.textPrimary);
                 tvT.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
                 tvT.setTypeface(Typeface.DEFAULT_BOLD);

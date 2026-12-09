@@ -12,6 +12,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0064D2,
         targets = listOf(
+            AppTarget("6.285.0.2", versionCode = 6285002, isExperimental = true),
             AppTarget("6.244.0.1", versionCode = 6244001, isExperimental = true),
         )
     )

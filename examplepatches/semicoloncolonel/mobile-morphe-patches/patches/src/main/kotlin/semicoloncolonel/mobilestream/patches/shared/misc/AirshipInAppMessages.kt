@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -22,6 +23,16 @@ internal object AirshipInAppFeedFingerprint : Fingerprint(
     custom = { _, classDef -> classDef.interfaces.contains("Lkotlin/jvm/functions/Function2;") },
 )
 
+// Newer Airship builds (WSJ 15.14.0) keep the feed name in a static list,
+// built in the remote-data access class's static constructor, and pass that
+// list to RemoteData.payloadFlow. Renaming the literal there works the same.
+internal object AirshipInAppFeedListFingerprint : Fingerprint(
+    name = "<clinit>",
+    returnType = "V",
+    strings = listOf(FEED),
+    custom = { method, _ -> method.feedIndex() >= 0 },
+)
+
 // Older Airship builds (The Washington Post 7.18.1) process the feed in a
 // plain method instead: the remote-data observer that schedules each in-app
 // campaign and returns whether anything changed. Returning FALSE, its own
@@ -31,19 +42,25 @@ internal object AirshipInAppRemoteDataFingerprint : Fingerprint(
     strings = listOf("com.urbanairship.iaa.REMOTE_DATA_INFO", "frequency_constraints"),
 )
 
+private fun Method.feedIndex() = implementation?.instructions?.indexOfFirst {
+    it.opcode == Opcode.CONST_STRING &&
+        ((it as ReferenceInstruction).reference as StringReference).string == FEED
+} ?: -1
+
 internal fun BytecodePatchContext.disableAirshipInAppMessages() {
-    val feed = AirshipInAppFeedFingerprint.methodOrNull
+    var feed = AirshipInAppFeedFingerprint.methodOrNull
     if (feed == null) {
-        AirshipInAppRemoteDataFingerprint.method.returnEarly(
-            "sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;\nreturn-object v0",
-        )
-        return
+        val observer = AirshipInAppRemoteDataFingerprint.methodOrNull
+        if (observer != null) {
+            observer.returnEarly(
+                "sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;\nreturn-object v0",
+            )
+            return
+        }
+        feed = AirshipInAppFeedListFingerprint.method
     }
     feed.apply {
-        val index = implementation!!.instructions.indexOfFirst {
-            it.opcode == Opcode.CONST_STRING &&
-                ((it as ReferenceInstruction).reference as StringReference).string == FEED
-        }
+        val index = feedIndex()
         val register = (implementation!!.instructions.elementAt(index) as OneRegisterInstruction).registerA
         replaceInstruction(index, "const-string v$register, \"${FEED}_disabled\"")
     }

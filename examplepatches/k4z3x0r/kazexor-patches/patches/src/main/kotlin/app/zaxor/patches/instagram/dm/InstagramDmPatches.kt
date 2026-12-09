@@ -19,6 +19,7 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.INTERACTION_GUARDS_
 import app.zaxor.patches.instagram.shared.InstagramConstants.PRIVACY_DM_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.USER_SESSION
 import app.zaxor.patches.instagram.shared.InstagramFeatureId
+import app.zaxor.patches.instagram.shared.ensureInboxSectionsFilterHooked
 import app.zaxor.patches.instagram.shared.ensureKeepInChatHook
 import app.zaxor.patches.instagram.shared.ensureTabListHook
 import app.zaxor.patches.instagram.shared.ensureTigonNetworkBlockedHook
@@ -254,59 +255,8 @@ val hideNotesTrayPatch = bytecodePatch(
             }
         }
 
-        // Filter "TRAY" section enum out of InboxViewModelGenerator.calculateAndApplyDiffUpdate section set
-        val diffMethod = Fingerprint(
-            strings = listOf("InboxViewModelGenerator.calculateAndApplyDiffUpdate"),
-        ).methodOrNull
-        if (diffMethod != null) {
-            fun tryHookSectionInit(m: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod): Boolean {
-                val code = m.instructions.toList()
-                val initIdx = code.indices.firstOrNull { i ->
-                    val ins = code[i]
-                    (ins.opcode == Opcode.INVOKE_DIRECT || ins.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
-                        ins.igMethodRef()?.let { r ->
-                            r.name == "<init>" && r.returnType == "V" && r.parameterTypes.size == 1 &&
-                                r.parameterTypes[0].toString().startsWith("[L") &&
-                                classDefByOrNull(r.parameterTypes[0].toString().removePrefix("["))?.let { ec ->
-                                    ec.superclass == "Ljava/lang/Enum;" &&
-                                        ec.methods.any { cm -> cm.name == "<clinit>" && cm.igLoadsString("TRAY") }
-                                } == true
-                        } == true
-                } ?: return false
-                val initInsn = code[initIdx]
-                val arrType = initInsn.igMethodRef()!!.parameterTypes[0].toString()
-                val arrReg = when (initInsn) {
-                    is FiveRegisterInstruction -> if (initInsn.registerCount >= 2) initInsn.registerD else -1
-                    is RegisterRangeInstruction -> if (initInsn.registerCount >= 2) initInsn.startRegister + 1 else -1
-                    else -> -1
-                }
-                if (arrReg < 0) return false
-                m.addInstructions(
-                    initIdx,
-                    """
-                        invoke-static/range { v$arrReg .. v$arrReg }, $PRIVACY_DM_CLASS->filterInboxSections([Ljava/lang/Object;)[Ljava/lang/Object;
-                        move-result-object v$arrReg
-                        check-cast v$arrReg, $arrType
-                    """.trimIndent(),
-                )
-                return true
-            }
-
-            if (!tryHookSectionInit(diffMethod)) {
-                // 452+ delegates section-set construction to a static factory helper called from diffMethod
-                val staticCalls = diffMethod.instructions.mapNotNull { ins ->
-                    if (ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) ins.igMethodRef() else null
-                }
-                for (ref in staticCalls) {
-                    val helperCls = mutableClassDefByOrNull(ref.definingClass) ?: continue
-                    val helperM = helperCls.methods.firstOrNull {
-                        it.name == ref.name && it.parameterTypes.map(Any::toString) == ref.parameterTypes.map(Any::toString) &&
-                            it.returnType == ref.returnType
-                    } ?: continue
-                    if (tryHookSectionInit(helperM)) break
-                }
-            }
-        }
+        // Filter "TRAY" / "SEARCH_BAR" section enums via shared branch-safe InboxViewModelGenerator hook
+        ensureInboxSectionsFilterHooked()
     }
 }
 

@@ -4,9 +4,7 @@ Experimental patch for use with [Morphe](https://morphe.software), targeting **R
 Adds a Local server button to the bundled login screen, patches the native signing check, and normalizes the saved server URL.
 
 > [!WARNING]
-> Roborock Local Server add-on **1.2.1** requires additional server-side fixes: [#207](https://github.com/Python-roborock/local_roborock_server/pull/207) (missing product metadata causing device initialization error `-21020`), [#224](https://github.com/Python-roborock/local_roborock_server/pull/224) (product-ID and plugin-catalog resolution), [#209](https://github.com/Python-roborock/local_roborock_server/pull/209) (the app-agreement endpoint), and [#243](https://github.com/Python-roborock/local_roborock_server/pull/243) (the product agreement endpoint, without which the map can stay on "Loading map" after a fresh login or clearing app storage). The Android patch does **not** install these server fixes; login alone does not establish device/plugin compatibility.
->
-> **A Home Assistant-managed restart, container recreation, or add-on update can discard manually applied server fixes.** Restarting the existing container with `docker restart` preserves them. When upgrading, check whether the server release already contains the fixes before reapplying a backport.
+> Requires Roborock Local Server **[1.3.0](https://github.com/Python-roborock/local_roborock_server/releases/tag/v1.3.0) or newer**. Older releases (1.2.1 and earlier) lack server-side fixes the app depends on: [#207](https://github.com/Python-roborock/local_roborock_server/pull/207) (device initialization error `-21020`), [#209](https://github.com/Python-roborock/local_roborock_server/pull/209) (app-agreement endpoint), [#224](https://github.com/Python-roborock/local_roborock_server/pull/224) (product-ID and plugin-catalog resolution), and [#243](https://github.com/Python-roborock/local_roborock_server/pull/243) (map stuck on "Loading map"). The Android patch only changes the app; it does not update the server.
 
 ## 🩹 Patches list
 

@@ -99,21 +99,37 @@ public class TinderExtensionLogicTest {
     }
 
     @Test
-    public void officialTinderCertificateMatchesVerifiedSha256() throws Exception {
+    public void officialTinderCertificateMatchesVerifiedSha256AndSha1() throws Exception {
         byte[] der = Base64.getDecoder().decode(TinderSignature.OFFICIAL_CERT_BASE64);
-        MessageDigest md = MessageDigest.getInstance("SHA-256");
-        byte[] digest = md.digest(der);
-        StringBuilder hex = new StringBuilder();
-        for (byte b : digest) {
-            hex.append(String.format("%02x", b & 0xff));
+        MessageDigest md256 = MessageDigest.getInstance("SHA-256");
+        StringBuilder hex256 = new StringBuilder();
+        for (byte b : md256.digest(der)) {
+            hex256.append(String.format("%02x", b & 0xff));
         }
-        assertEquals(TinderSignature.OFFICIAL_CERT_SHA256, hex.toString());
+        assertEquals(TinderSignature.OFFICIAL_CERT_SHA256, hex256.toString());
+
+        MessageDigest md1 = MessageDigest.getInstance("SHA-1");
+        StringBuilder hex1 = new StringBuilder();
+        for (byte b : md1.digest(der)) {
+            hex1.append(String.format("%02x", b & 0xff));
+        }
+        assertEquals(TinderSignature.OFFICIAL_CERT_SHA1, hex1.toString());
+
+        // GmsCore support helpers default off, activate cleanly when bundled
+        assertFalse(TinderSignature.isGmscoreBundled());
+        assertEquals(2, TinderSignature.gmsAvailability(2));
+        assertTrue(TinderSignature.shouldBypassPlatformCredentialManager(true));
+        TinderSignature.setGmscoreVendor("app.revanced");
+        TinderSignature.setGmscoreBundled(true);
+        assertEquals("app.revanced", TinderSignature.getGmscoreVendor());
+        assertEquals(0, TinderSignature.gmsAvailability(2));
+        assertFalse(TinderSignature.shouldBypassPlatformCredentialManager(true));
     }
 
     @Test
-    public void patchFeatureEnumHas39UniqueIdsAndPrefKeys() {
+    public void patchFeatureEnumHas56UniqueIdsAndPrefKeys() {
         TinderPatchFeature[] all = TinderPatchFeature.values();
-        assertEquals(39, all.length);
+        assertEquals(56, all.length);
         Set<String> ids = new HashSet<>();
         Set<String> keys = new HashSet<>();
         for (TinderPatchFeature f : all) {
@@ -147,6 +163,14 @@ public class TinderExtensionLogicTest {
         String oneLink = "https://tinder.onelink.me/9K8a?deep_link_value=profile42&c=invite&source=app&utm_source=ig&fbclid=zzz";
         assertEquals("https://tinder.onelink.me/9K8a?deep_link_value=profile42&c=invite&source=app",
                 TinderUrlCleaner.sanitizeUrl(oneLink));
+
+        // Issue #21: Preserve OAuth / OTP / Magic Link login URLs 100% untouched
+        String oauthUrl = "https://tinder.com/oauth/callback?code=abc123&state=xyz&utm_source=keep_auth";
+        assertEquals(oauthUrl, TinderUrlCleaner.sanitizeUrl(oauthUrl));
+        String otpUrl = "https://gotinder.com/verify/otp?token=tok1&nonce=n2&ref=magic";
+        assertEquals(otpUrl, TinderUrlCleaner.sanitizeUrl(otpUrl));
+        assertTrue(TinderUrlCleaner.isAuthUrl(oauthUrl));
+        assertFalse(TinderUrlCleaner.isAuthUrl("https://tinder.com/@username?utm_source=x"));
     }
 
     @Test
@@ -500,5 +524,79 @@ public class TinderExtensionLogicTest {
         // Out-of-range values clamp cleanly
         assertTrue(TinderSettings.importJson("{\"schema\":\"zaxor-tinder-settings-v1\",\"tinder_orientation_mode\":99}"));
         assertEquals(TinderSettings.ORIENT_FULL_SENSOR, TinderSettings.getOrientationMode());
+    }
+
+    @Test
+    public void wavePFeaturesSessionTimerAndGlobalLocaleImportWork() {
+        FakeSharedPreferences prefs = new FakeSharedPreferences();
+        TinderSettings.initForTests(prefs);
+
+        // Session break timer threshold clamping & evaluation
+        TinderSettings.setSessionTimerMinutes(5);
+        assertEquals(10, TinderSettings.getSessionTimerMinutes());
+        TinderSettings.setSessionTimerMinutes(240);
+        assertEquals(120, TinderSettings.getSessionTimerMinutes());
+        TinderSettings.setSessionTimerMinutes(30);
+        assertFalse(TinderWindowController.shouldTriggerSessionBreak(29 * 60_000L, 30));
+        assertTrue(TinderWindowController.shouldTriggerSessionBreak(30 * 60_000L, 30));
+
+        // JSON backup preserves session timer & global Aurora locale codes while rejecting junk
+        String json = "{\"schema\":\"zaxor-tinder-settings-v1\",\"tinder_language\":\"ja\",\"tinder_session_timer_min\":45}";
+        assertTrue(TinderSettings.importJson(json));
+        assertEquals("ja", TinderSettings.getLanguage());
+        assertEquals(45, TinderSettings.getSessionTimerMinutes());
+
+        assertTrue(TinderSettings.importJson("{\"schema\":\"zaxor-tinder-settings-v1\",\"tinder_language\":\"invalid_xyz\"}"));
+        assertEquals("ja", TinderSettings.getLanguage());
+
+        // GmsCore / MicroG-RE helpers stay no-op unless bundled at patch time
+        assertEquals(2, TinderSignature.gmsAvailability(2));
+        assertTrue(TinderSignature.shouldBypassPlatformCredentialManager(true));
+        TinderSignature.setGmscoreVendor("app.revanced");
+        TinderSignature.setGmscoreBundled(true);
+        assertEquals(0, TinderSignature.gmsAvailability(2));
+        assertFalse(TinderSignature.shouldBypassPlatformCredentialManager(true));
+        assertTrue(TinderSignature.isGmscoreBundled());
+    }
+
+    @Test
+    public void waveRProxyRouterBrightnessAndFontScaleWorkCleanly() throws Exception {
+        FakeSharedPreferences sp = new FakeSharedPreferences();
+        TinderSettings.initForTests(sp);
+        TinderSettings.markApplied(TinderPatchFeature.PER_APP_PROXY_ROUTER.featureId);
+        TinderSettings.setFeatureEnabled(TinderPatchFeature.PER_APP_PROXY_ROUTER, true);
+        TinderProxyRouter.configure("socks", "10.0.0.9", 9050);
+        List<java.net.Proxy> ext = TinderProxyRouter.resolveForUri(new java.net.URI("https://api.gotinder.com/"), null);
+        assertEquals(java.net.Proxy.Type.SOCKS, ext.get(0).type());
+        List<java.net.Proxy> local = TinderProxyRouter.resolveForUri(new java.net.URI("http://127.0.0.1:8080/"), null);
+        assertEquals(java.net.Proxy.NO_PROXY, local.get(0));
+
+        TinderSettings.setBrightnessPct(120);
+        assertEquals(100, TinderSettings.getBrightnessPct());
+        TinderSettings.setBrightnessPct(10);
+        assertEquals(50, TinderSettings.getBrightnessPct());
+        TinderSettings.setFontScalePct(160);
+        assertEquals(130, TinderSettings.getFontScalePct());
+        TinderSettings.setFontScalePct(40);
+        assertEquals(85, TinderSettings.getFontScalePct());
+    }
+
+    @Test
+    public void urlCleanerPreservesOneLinkAuthTokensAndFragmentQueriesWhileCleaningAuthorPath() {
+        // OneLink auth URL carrying token + af_dp must be preserved completely intact
+        String oneLinkAuth = "https://tinder.onelink.me/9K8a?token=abc123&af_dp=tinder%3A%2F%2Flogin&pid=email";
+        assertEquals(oneLinkAuth, TinderUrlCleaner.sanitizeUrl(oneLinkAuth));
+
+        // Segment boundary: /author must NOT match /auth and should strip tracking params
+        assertFalse(TinderUrlCleaner.isAuthUrl("https://tinder.com/author?utm_source=x"));
+        assertEquals("https://tinder.com/author", TinderUrlCleaner.sanitizeUrl("https://tinder.com/author?utm_source=x"));
+
+        // Auth path segments like /signin and /email-login stay protected
+        assertTrue(TinderUrlCleaner.isAuthUrl("https://tinder.com/signin?utm_source=x"));
+        assertTrue(TinderUrlCleaner.isAuthUrl("https://tinder.com/email-login?code_challenge=xyz"));
+
+        // '?' inside SPA #fragment must NOT be mangled
+        String spaFrag = "https://tinder.com/app#profile?utm_source=test";
+        assertEquals(spaFrag, TinderUrlCleaner.sanitizeUrl(spaFrag));
     }
 }

@@ -193,10 +193,10 @@ with zipfile.ZipFile(src_mpp, 'r') as zin, zipfile.ZipFile(tmp_dst, 'w', compres
                 continue
             skip_desc_cont = False
         if line.startswith('Name:'):
-            lines.append('Name: Ungoogled Maps patches')
+            lines.append('Name: Google Maps + Live Blitzer.de Speed Cameras')
         elif line.startswith('Description:'):
-            lines.append('Description: Ungoogled Maps and microG Maps: de-Googling, privacy, UI,')
-            lines.append(' and live speed camera patches for Google Maps.')
+            lines.append('Description: Live Blitzer.de speed traps, route-preview & navigation')
+            lines.append(' warnings, and Watcher Mode built into Ungoogled / microG Google Maps.')
             skip_desc_cont = True
         elif line.startswith('Version:'):
             lines.append('Version: $BUNDLE_VERSION')
@@ -237,7 +237,8 @@ bundle_meta = {
     'created_at': created_at,
     'description': (
         f'## [$BUNDLE_VERSION] ({date_only})\n\n'
-        'Ungoogled Maps and microG Maps: de-Googling, privacy, UI, and live Blitzer.de speed camera patches for Google Maps.'
+        'Live Blitzer.de speed cameras, route-preview & turn-by-turn warnings, Watcher Mode, '
+        'plus full Ungoogled Maps & microG-RE patches for Google Maps.'
     ),
     'download_url': '$BUNDLE_DOWNLOAD_URL',
     'signature_download_url': '',

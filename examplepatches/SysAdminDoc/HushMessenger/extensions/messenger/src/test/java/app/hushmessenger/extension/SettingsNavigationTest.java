@@ -1,9 +1,13 @@
 package app.hushmessenger.extension;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -365,6 +369,104 @@ public class SettingsNavigationTest {
             root.findViewWithTag("tab_app").performClick();
             assertEquals(View.VISIBLE, root.findViewWithTag("app_page").getVisibility());
         }
+    }
+
+    /** #207: Page up and Page down end the tabs' strip and move the page showing, and Restart is there with nothing waiting. */
+    @Test @Config(qualifiers = "w411dp-h891dp-mdpi") public void pageUpPageDownAndRestartEndTheTabsStrip() {
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            SettingsText text = new SettingsText(screen.get());
+            View tabs = (View) root.findViewWithTag("tab_controls").getParent();
+            ImageButton up = root.findViewWithTag("page_up");
+            ImageButton down = root.findViewWithTag("page_down");
+            ImageButton restart = root.findViewWithTag("restart_icon");
+            assertEquals("Page up", up.getContentDescription().toString());
+            assertEquals(text.get("page_down"), down.getContentDescription().toString());
+            assertEquals(text.get("restart"), restart.getContentDescription().toString());
+            for (ImageButton icon : new ImageButton[] {up, down, restart}) {
+                assertSame("On the tabs' strip", tabs, icon.getParent().getParent());
+                assertFalse("Up stays up in right-to-left languages", icon.getDrawable().isAutoMirrored());
+                assertEquals(icon.getContentDescription(), icon.getTooltipText());
+            }
+            assertEquals("Nothing waits on a restart", View.GONE, root.findViewWithTag("restart_row").getVisibility());
+            assertTrue(restart.isShown());
+
+            ScrollView controls = scrollOf(root, "controls_page");
+            int viewport = controls.getHeight() - controls.getPaddingTop() - controls.getPaddingBottom();
+            int step = viewport * 9 / 10;
+            int end = controls.getChildAt(0).getHeight() - viewport;
+            assertTrue("The list is longer than two pages", step > 0 && end > 2 * step);
+            down.performClick();
+            settle(controls);
+            assertEquals("Nine tenths of a page, so the last rows stay to read on from", step, controls.getScrollY());
+            down.performClick();
+            settle(controls);
+            assertEquals(2 * step, controls.getScrollY());
+            up.performClick();
+            settle(controls);
+            assertEquals(step, controls.getScrollY());
+            for (int i = 0; i < 3; i++) {
+                up.performClick();
+                settle(controls);
+            }
+            assertEquals("Not past the top", 0, controls.getScrollY());
+            for (int i = 0; i * step <= end + step; i++) {
+                down.performClick();
+                settle(controls);
+            }
+            assertEquals("Not past the bottom", end, controls.getScrollY());
+
+            root.findViewWithTag("tab_app").performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            ScrollView app = scrollOf(root, "app_page");
+            down.performClick();
+            settle(app);
+            assertTrue("The App page moves", app.getScrollY() > 0);
+            assertEquals("and Controls stays where it was", end, controls.getScrollY());
+
+            restart.performClick();
+            Intent next = Shadows.shadowOf(screen.get()).getNextStartedActivity();
+            assertEquals(RestartActivity.class.getName(), next.getComponent().getClassName());
+            assertEquals("Back on the page it was tapped on", "app", next.getStringExtra(SettingsReopen.EXTRA));
+        }
+    }
+
+    /** #207 under large text (or under 360 dp): the tabs keep the whole width, and the icons get a strip under them, at its end. */
+    @Test public void largeTextGivesThePageToolsTheirOwnStrip() {
+        RuntimeEnvironment.setQualifiers("w320dp-h800dp-mdpi");
+        RuntimeEnvironment.setFontScale(2f);
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            root.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, 320, 800);
+            View tabs = (View) root.findViewWithTag("tab_controls").getParent();
+            View tools = root.findViewWithTag("page_tools");
+            assertEquals(2, ((ViewGroup) tabs).getChildCount());
+            assertSame(tabs.getParent(), tools.getParent());
+            int[] tabsSpot = new int[2], toolsSpot = new int[2];
+            tabs.getLocationInWindow(tabsSpot);
+            tools.getLocationInWindow(toolsSpot);
+            assertTrue("Under the tabs", toolsSpot[1] >= tabsSpot[1] + tabs.getHeight());
+            assertEquals("At the strip's end", tabsSpot[0] + tabs.getWidth(), toolsSpot[0] + tools.getWidth());
+            for (String tag : new String[] {"page_up", "page_down", "restart_icon"}) {
+                assertEquals(tag, 48, root.findViewWithTag(tag).getWidth());
+                assertEquals(tag, 48, root.findViewWithTag(tag).getHeight());
+            }
+        }
+    }
+
+    /** The ScrollView that holds the page tagged [page]. */
+    private static ScrollView scrollOf(View root, String page) {
+        ViewGroup holder = root.findViewWithTag(page);
+        for (int i = 0; i < holder.getChildCount(); i++) if (holder.getChildAt(i) instanceof ScrollView scroll) return scroll;
+        throw new AssertionError("No ScrollView in " + page);
+    }
+
+    /** Lets a smooth scroll run to its end. */
+    private static void settle(ScrollView scroll) {
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+        scroll.computeScroll();
     }
 
     // #228: Bulgarian's word for Open is twice as long, and the button's fixed width broke it over two lines.

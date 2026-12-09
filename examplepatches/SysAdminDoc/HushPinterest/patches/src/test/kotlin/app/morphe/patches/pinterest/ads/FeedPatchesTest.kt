@@ -73,9 +73,11 @@ class FeedPatchesTest {
             }
             if (present.isEmpty()) continue
             // One warning per missing holder and per missing ad-only view, one for no view at all, one for no Google ad SDK
-            // start, one for no Meta consent check, one for no interstitial checks and one for no pin AI label.
-            assertEquals("subset $present warnings: $warnings", 3 - present.size + AD_ONLY_VIEWS.size + 5, warnings.size)
+            // start, one for no Meta consent check, one for no interstitial checks, one for no pin AI label
+            // and one for no AI label with the pin.
+            assertEquals("subset $present warnings: $warnings", 3 - present.size + AD_ONLY_VIEWS.size + 6, warnings.size)
             assertFlag(context, "aiLabel", false)
+            assertFlag(context, "aiLabelFirst", false)
             assertFlag(context, "googleAds", false)
             assertFlag(context, "metaAds", false)
             assertFlag(context, "interstitialAds", false)

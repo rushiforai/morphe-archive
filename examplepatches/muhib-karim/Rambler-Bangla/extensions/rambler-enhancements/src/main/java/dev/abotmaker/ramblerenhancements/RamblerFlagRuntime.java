@@ -47,6 +47,9 @@ public final class RamblerFlagRuntime {
             "enable_rambler_al_toolbar_overflow_menu";
     public static final String RAMBLER_PRESERVE_REWRITTEN_FLAG =
             "rambler_preserve_rewritten_text_on_revert";
+    /** Upstream alias for {@link #RAMBLER_PRESERVE_REWRITTEN_FLAG}. */
+    public static final String PRESERVE_REWRITTEN_TEXT_ON_REVERT_FLAG =
+            RAMBLER_PRESERVE_REWRITTEN_FLAG;
     public static final String QUICK_PASTE_DIRECT_CHIP_FLAG =
             "enable_system_clipboard_direct_paste_for_quick_paste";
     public static final String EMAIL_PROVIDER_COMPLETION_FLAG =
@@ -130,6 +133,10 @@ public final class RamblerFlagRuntime {
     public static final String GOOGLE_SANS_FLEX_FLAG = "google_sans_flex";
     public static final String PLATFORM_GOOGLE_SANS_FLEX_FLAG = "platform_google_sans_flex";
 
+    // Bluetooth earbuds low-latency mic routing flag (verified in 18.5.4)
+    public static final String ENABLE_USE_BLUETOOTH_SETTING_FLAG =
+            "enable_use_bluetooth_setting";
+
     private static final int WIRE_VARINT = 0;
     private static final int WIRE_FIXED64 = 1;
     private static final int WIRE_LENGTH = 2;
@@ -148,6 +155,8 @@ public final class RamblerFlagRuntime {
     public static final String SELECTED_TEXT_ONLY_FLAG =
             "jetson_send_only_selected_text_if_present";
     public static final String RESELECT_AFTER_EDIT_FLAG = "jetson_reselect_after_edit";
+    public static final String POSITION_CURSOR_AFTER_LAST_DIFF_FLAG =
+            "jetson_position_cursor_after_last_diff";
     public static final String SURROUNDING_TEXT_LIMIT_FLAG =
             "jetson_surrounding_text_length_limit";
 
@@ -216,6 +225,8 @@ public final class RamblerFlagRuntime {
     private static volatile Boolean cachedAppendOnly;
     private static volatile Boolean cachedCursorEditing;
     private static volatile Boolean cachedReselectAfterEdit;
+    private static volatile Boolean cachedSmartCursorAfterEdit;
+    private static volatile Boolean cachedPreserveTranscriptOnUndo;
     private static volatile Boolean cachedAppContext;
     private static volatile Boolean cachedAutoParallelRetry;
     private static volatile Integer cachedMaxSessionSeconds;
@@ -239,6 +250,8 @@ public final class RamblerFlagRuntime {
     private static volatile Boolean appendOnlyOverrideForTesting;
     private static volatile Boolean cursorEditingOverrideForTesting;
     private static volatile Boolean reselectAfterEditOverrideForTesting;
+    private static volatile Boolean smartCursorAfterEditOverrideForTesting;
+    private static volatile Boolean preserveTranscriptOnUndoOverrideForTesting;
     private static volatile Boolean appContextOverrideForTesting;
     private static volatile Boolean autoParallelRetryOverrideForTesting;
     private static volatile Integer maxSessionSecondsOverrideForTesting;
@@ -440,6 +453,8 @@ public final class RamblerFlagRuntime {
         cachedAppendOnly = null;
         cachedCursorEditing = null;
         cachedReselectAfterEdit = null;
+        cachedSmartCursorAfterEdit = null;
+        cachedPreserveTranscriptOnUndo = null;
         cachedAppContext = null;
         cachedAutoParallelRetry = null;
         cachedMaxSessionSeconds = null;
@@ -487,6 +502,14 @@ public final class RamblerFlagRuntime {
 
     static void setReselectAfterEditOverrideForTesting(Boolean enabled) {
         reselectAfterEditOverrideForTesting = enabled;
+    }
+
+    static void setSmartCursorAfterEditOverrideForTesting(Boolean enabled) {
+        smartCursorAfterEditOverrideForTesting = enabled;
+    }
+
+    static void setPreserveTranscriptOnUndoOverrideForTesting(Boolean enabled) {
+        preserveTranscriptOnUndoOverrideForTesting = enabled;
     }
 
     static void setAppContextOverrideForTesting(Boolean enabled) {
@@ -566,6 +589,8 @@ public final class RamblerFlagRuntime {
         appendOnlyOverrideForTesting = null;
         cursorEditingOverrideForTesting = null;
         reselectAfterEditOverrideForTesting = null;
+        smartCursorAfterEditOverrideForTesting = null;
+        preserveTranscriptOnUndoOverrideForTesting = null;
         appContextOverrideForTesting = null;
         autoParallelRetryOverrideForTesting = null;
         maxSessionSecondsOverrideForTesting = null;
@@ -729,6 +754,51 @@ public final class RamblerFlagRuntime {
         boolean value = RamblerEnhancementsSettings.readReselectAfterEditEnabled(ctx);
         if (canUseToggleCache(ctx) && CACHE_GENERATION.get() == gen) {
             cachedReselectAfterEdit = Boolean.valueOf(value);
+        }
+        return value;
+    }
+
+    public static boolean isSmartCursorAfterEditEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+            return false;
+        }
+        Boolean override = smartCursorAfterEditOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        Boolean cached = cachedSmartCursorAfterEdit;
+        if (cached != null) {
+            return cached.booleanValue();
+        }
+        long gen = CACHE_GENERATION.get();
+        Context ctx = resolveContext();
+        boolean value = RamblerEnhancementsSettings.readSmartCursorAfterEditEnabled(ctx);
+        if (canUseToggleCache(ctx) && CACHE_GENERATION.get() == gen) {
+            cachedSmartCursorAfterEdit = Boolean.valueOf(value);
+        }
+        return value;
+    }
+
+    public static boolean isPreserveTranscriptOnUndoEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                && !RamblerDynamicConfig.FEATURE_CURSOR_EDITING
+                && !RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS
+                && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
+            return false;
+        }
+        Boolean override = preserveTranscriptOnUndoOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        Boolean cached = cachedPreserveTranscriptOnUndo;
+        if (cached != null) {
+            return cached.booleanValue();
+        }
+        long gen = CACHE_GENERATION.get();
+        Context ctx = resolveContext();
+        boolean value = RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(ctx);
+        if (canUseToggleCache(ctx) && CACHE_GENERATION.get() == gen) {
+            cachedPreserveTranscriptOnUndo = Boolean.valueOf(value);
         }
         return value;
     }
@@ -1206,7 +1276,6 @@ public final class RamblerFlagRuntime {
                 return rawValue;
 
             case RAMBLER_OVERFLOW_MENU_FLAG:
-            case RAMBLER_PRESERVE_REWRITTEN_FLAG:
             case QUICK_PASTE_DIRECT_CHIP_FLAG:
                 if (!RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS
                         && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
@@ -1215,6 +1284,19 @@ public final class RamblerFlagRuntime {
                 rememberLiveFlag(flagInstance, flagName);
                 if (rawValue instanceof Boolean) {
                     return Boolean.valueOf(readCachedHiddenFlag(flagName, true));
+                }
+                return rawValue;
+
+            case RAMBLER_PRESERVE_REWRITTEN_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                        && !RamblerDynamicConfig.FEATURE_CURSOR_EDITING
+                        && !RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS
+                        && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isPreserveTranscriptOnUndoEnabled());
                 }
                 return rawValue;
 
@@ -1439,6 +1521,14 @@ public final class RamblerFlagRuntime {
                 }
                 return rawValue;
 
+            case ENABLE_USE_BLUETOOTH_SETTING_FLAG:
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean
+                        && RamblerBluetoothAudioRuntime.isEarbudsFastMode(resolveContext())) {
+                    return Boolean.TRUE;
+                }
+                return rawValue;
+
             case SURROUNDING_TEXT_LIMIT_FLAG:
                 if (!RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
                     return rawValue;
@@ -1473,6 +1563,18 @@ public final class RamblerFlagRuntime {
                 if (rawValue instanceof Boolean) {
                     return Boolean.valueOf(
                             isReselectAfterEditEnabled()
+                                    && (isCursorEditingEnabled() || isAppendOnlyEnabled()));
+                }
+                return rawValue;
+
+            case POSITION_CURSOR_AFTER_LAST_DIFF_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(
+                            isSmartCursorAfterEditEnabled()
                                     && (isCursorEditingEnabled() || isAppendOnlyEnabled()));
                 }
                 return rawValue;

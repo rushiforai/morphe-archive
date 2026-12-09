@@ -35,11 +35,14 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.HushDialogs;
 import app.hushpinterest.extension.shared.L10n;
@@ -174,7 +177,9 @@ final class GridDownloads {
                     .setAdapter(choices, null)
                     .setPositiveButton(L10n.t("Queue selected"), (dialog, which) -> {
                         // Off while nothing chosen can be saved, and a tap that gets here anyway queues nothing.
-                        if (choices.queueable()) queue(activity, choices.chosen(), L10n.t("Download visible pins"), null, 0, true);
+                        if (choices.queueable()) {
+                            queue(activity, choices.chosen(), L10n.t("Download visible pins"), null, Collections.emptyList(), true);
+                        }
                     })
                     .setNeutralButton(L10n.t("Save list"),
                             (dialog, which) -> PinManifest.choose(activity, PinManifest.entries(choices.chosen()), false))
@@ -471,10 +476,40 @@ final class GridDownloads {
      * that doesn't [recordStops] leaves pins it never started out of Download history, so a long
      * board stopped early doesn't push real downloads out of the history's 32 entries.
      */
-    static boolean queue(Activity activity, List<Object> pins, String title, String note, int known, boolean recordStops) {
+    static boolean queue(Activity activity, List<Object> pins, String title, String note, List<Object> known,
+            boolean recordStops) {
         if (activity == null || pins.isEmpty() || !RUNNING.compareAndSet(false, true)) return false;
         new Batch(activity, pins, title, note, known, recordStops).begin();
         return true;
+    }
+
+    /**
+     * The results of the last batch whose dialog offered Save results, until that dialog closes or
+     * the next batch starts. Never more than one, and only in memory: they go with the process.
+     */
+    private static final AtomicReference<PinManifest.Results> LATEST = new AtomicReference<>();
+
+    /** For tests: the results Save results would write now, or null. */
+    static PinManifest.Results latestResults() {
+        return LATEST.get();
+    }
+
+    /** [pin]'s id and title for a batch's results, or a nameless entry when it isn't a pin anymore, so it still counts. */
+    private static PinManifest.Entry named(Object pin) {
+        PinManifest.Entry entry = PinManifest.entry(pin);
+        return entry != null ? new PinManifest.Entry(entry.id, entry.title, null, PinManifest.LinkStatus.MISSING)
+                : new PinManifest.Entry(null, null, null, PinManifest.LinkStatus.MISSING);
+    }
+
+    private static PinManifest.Results.Outcome outcome(PinDownloads.Result result) {
+        switch (result) {
+            case QUEUED: return PinManifest.Results.Outcome.QUEUED;
+            case QUEUED_UNTRACKED: return PinManifest.Results.Outcome.QUEUED_UNTRACKED;
+            // Stopped, paused, or a pin that couldn't be read: nothing was started for it.
+            case SKIPPED: return PinManifest.Results.Outcome.STOPPED_UNSTARTED;
+            case UNSUPPORTED: return PinManifest.Results.Outcome.UNSUPPORTED;
+            default: return PinManifest.Results.Outcome.FAILED;
+        }
     }
 
     private static final class Batch {
@@ -484,37 +519,86 @@ final class GridDownloads {
         final String title, note;
         final int known;
         final boolean recordStops;
+        /** Every pin the batch was given, those Download history already had first, and what became of each. */
+        final PinManifest.Entry[] named;
+        final PinManifest.Results.Outcome[] outcomes;
         AlertDialog progress;
         boolean stopped;
+        /** Set once the batch is over with its dialog still showing, for Save results. */
+        PinManifest.Results results;
         int position, queued, skipped, unsupported, failed, untracked;
 
-        Batch(Activity activity, List<Object> pins, String title, String note, int known, boolean recordStops) {
+        Batch(Activity activity, List<Object> pins, String title, String note, List<Object> known, boolean recordStops) {
             this.activity = new WeakReference<>(activity);
             app = activity.getApplicationContext();
             this.pins = pins;
             this.title = title;
             this.note = note;
-            this.known = known;
+            this.known = known.size();
             this.recordStops = recordStops;
-            skipped = known;
+            skipped = this.known;
+            named = new PinManifest.Entry[this.known + pins.size()];
+            outcomes = new PinManifest.Results.Outcome[named.length];
+            for (int i = 0; i < this.known; i++) {
+                named[i] = named(known.get(i));
+                outcomes[i] = PinManifest.Results.Outcome.SKIPPED_KNOWN;
+            }
         }
 
         void begin() {
+            // A new batch replaces the last one's results, saved or not.
+            LATEST.set(null);
             try {
-                progress = HushDialogs.builder(activity.get())
+                AlertDialog shown = HushDialogs.builder(activity.get())
                         .setTitle(title)
                         .setMessage(summary())
+                        .setNeutralButton(L10n.t("Save results"), null)
                         .setNegativeButton(L10n.t("Stop selection"), (dialog, which) -> stopped = true).create();
+                progress = shown;
                 // Back still stops the batch. A stray tap beside the dialog shouldn't end a queue of pins.
-                progress.setCanceledOnTouchOutside(false);
-                progress.setOnCancelListener(dialog -> stopped = true);
-                progress.show();
-                HushDialogs.paint(progress);
+                shown.setCanceledOnTouchOutside(false);
+                shown.setOnCancelListener(dialog -> {
+                    stopped = true;
+                    forget();
+                });
+                shown.show();
+                // Stop keeps the dialog open until the pins left are let go, so it can show how the
+                // batch ended and offer its results. Once it's over, the same button closes it.
+                shown.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(view -> {
+                    if (results != null) {
+                        forget();
+                        shown.dismiss();
+                        return;
+                    }
+                    stopped = true;
+                    view.setEnabled(false);
+                });
+                Button save = shown.getButton(AlertDialog.BUTTON_NEUTRAL);
+                save.setVisibility(View.GONE);
+                save.setOnClickListener(this::save);
+                HushDialogs.paint(shown);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.DOWNLOAD_PINS, "show batch progress", failure);
                 stopped = true;
             }
             next();
+        }
+
+        /** Lets this batch's results go, unless a newer batch's already took their place. */
+        private void forget() {
+            PinManifest.Results kept = results;
+            if (kept != null) LATEST.compareAndSet(kept, null);
+        }
+
+        /** Save results: opens the picker for this batch's results while they're still the latest. */
+        private void save(View button) {
+            PinManifest.Results kept = LATEST.get();
+            if (kept == null || kept != results) {
+                button.setVisibility(View.GONE);
+                Utils.showToastLong(L10n.t("A newer batch replaced these results."));
+                return;
+            }
+            PinManifest.exportResults(activity.get(), kept);
         }
 
         String summary() {
@@ -576,7 +660,12 @@ final class GridDownloads {
                 if (progress != null && progress.isShowing()) {
                     // The dialog keeps the result until it's closed, so nothing repeats it.
                     progress.setMessage(summary());
-                    progress.getButton(AlertDialog.BUTTON_NEGATIVE).setText(L10n.t("Close"));
+                    Button close = progress.getButton(AlertDialog.BUTTON_NEGATIVE);
+                    close.setText(L10n.t("Close"));
+                    close.setEnabled(true);
+                    results = new PinManifest.Results(Arrays.asList(named), Arrays.asList(outcomes), stopped);
+                    LATEST.set(results);
+                    progress.getButton(AlertDialog.BUTTON_NEUTRAL).setVisibility(View.VISIBLE);
                 } else {
                     // With the dialog gone, toasts are all that say how the batch went. Android 12 and
                     // later cut a toast at two lines, so the counts are one short sentence and each
@@ -592,6 +681,8 @@ final class GridDownloads {
             }
             Object pin = pins.get(position);
             String id = PinMedia.id(pin);
+            // Named before the batch lets go of it, so its results say which pin it was.
+            named[known + position] = named(pin);
             if (stopped || host == null || host.isFinishing() || host.isDestroyed()) {
                 result(id, PinDownloads.Result.SKIPPED, recordStops);
             } else PinDownloads.start(pin, host, outcome -> result(id, outcome, true));
@@ -606,6 +697,7 @@ final class GridDownloads {
                     case UNSUPPORTED: unsupported++; break;
                     default: failed++;
                 }
+                outcomes[known + position] = outcome(outcome);
                 pins.set(position++, null);
                 // next() refreshes the summary inside its own guard.
                 Runnable advance = this::next;

@@ -221,6 +221,13 @@ internal fun BytecodePatchContext.blockTrackers() {
 }
 
 
+// Tells ProxyRouter that this app relies on the DNS layer.
+private object BlocksAtDnsFingerprint : Fingerprint(
+    definingClass = TRACKER_BLOCKER,
+    name = "blocksAtDns",
+    returnType = "Z",
+)
+
 private fun Instruction.isGetAllByName(): Boolean =
     opcode == Opcode.INVOKE_STATIC &&
         ((this as? ReferenceInstruction)?.reference as? MethodReference)?.let {
@@ -232,9 +239,13 @@ private fun Instruction.isGetAllByName(): Boolean =
  * Routes every InetAddress.getAllByName(String) in the app through the
  * blocklist. For apps that rename OkHttp, where the interceptor above cannot
  * attach: OkHttp's default DNS resolves each host this way, so blocked hosts
- * fail before a connection is made.
+ * fail before a connection is made. A proxied connection resolves no hostname
+ * on the phone, so this also makes "Route traffic through a proxy" check the
+ * blocklist itself.
  */
 internal fun BytecodePatchContext.blockTrackersAtDns() {
+    BlocksAtDnsFingerprint.method.returnEarly("const/4 v0, 0x1\nreturn v0")
+
     val targets = mutableListOf<String>()
     classDefForEach { classDef ->
         if (!classDef.type.startsWith(EXTENSION_PACKAGE) &&

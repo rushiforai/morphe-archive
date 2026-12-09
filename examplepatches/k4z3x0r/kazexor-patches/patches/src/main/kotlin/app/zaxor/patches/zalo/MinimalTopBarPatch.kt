@@ -45,7 +45,7 @@ val minimalTopBarPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -103,19 +103,18 @@ val minimalTopBarPatch = patch(
         bakeStringStub(ZAXOR_EXTRAS, "bakedTopBarQrFields", qrFields.joinToString(","))
         bakeStringStub(ZAXOR_EXTRAS, "bakedTopBarPlusFields", plusFields.joinToString(","))
 
-        // Pass p0 (MainTabView, never clobbered — unlike p1 in n5) at return of both n5 and K6.
+        // Entry-point capture + 0-arg RETURN_VOID exit hook so D8 p0 reuse in MainTabView.K6 never triggers VerifyError.
         for (target in listOf(menuMethod, switchMethod)) {
-            val insns = target.implementation!!.instructions.toList()
-            val returnIndices = insns.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_VOID }
-                .map { it.index }
-            check(returnIndices.isNotEmpty()) { "${target.name} has no return-void" }
-            for (retIdx in returnIndices.sortedDescending()) {
-                target.addInstruction(
-                    retIdx,
-                    "invoke-static/range {p0 .. p0}, $ZAXOR_EXTRAS->applyMinimalTopBar(Ljava/lang/Object;)V",
-                )
-            }
+            target.addInstruction(
+                0,
+                "invoke-static/range {p0 .. p0}, $ZAXOR_EXTRAS->rememberMinimalTopBarTarget(Ljava/lang/Object;)V",
+            )
+            val hooked = app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                target,
+                "invoke-static {}, $ZAXOR_EXTRAS->applyMinimalTopBarPending()V",
+                "Zalo/MinimalTopBar/${target.name}",
+            )
+            check(hooked > 0) { "${target.name} has no return-void" }
         }
 
         registerHooks(PatchId.MINIMAL_TOP_BAR, menuMethod, switchMethod)

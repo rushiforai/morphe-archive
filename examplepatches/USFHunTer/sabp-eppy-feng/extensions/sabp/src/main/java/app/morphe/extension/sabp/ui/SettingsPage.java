@@ -128,7 +128,7 @@ public final class SettingsPage {
             LinearLayout sync = group("Sync between devices");
             boolean found = SyncPage.installedSyncthing(c) != null;
             sync.addView(Ui.linkRow(c, t, EppyIcon.SYNC, "Sync between devices",
-                    found ? "Syncthing found · check the other device's position now" : "Syncthing isn't installed yet · set it up here",
+                    found ? "Syncthing found · check other devices now" : "Syncthing isn't installed yet · set it up here",
                     v -> host.pushPage(SyncPage.KEY, null)));
         }
 

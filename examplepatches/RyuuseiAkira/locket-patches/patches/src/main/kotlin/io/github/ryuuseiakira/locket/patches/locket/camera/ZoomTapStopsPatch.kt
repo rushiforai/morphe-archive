@@ -7,6 +7,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
@@ -68,6 +69,14 @@ val zoomTapStopsPatch = patch(
         value == null || runCatching { Wave4HermesRewriter.parseZoomStops(value) }.isSuccess
     }
 
+    val alwaysShowZoomButton by booleanOption(
+        key = "alwaysShowZoomButton",
+        default = true,
+        title = "Always show camera zoom button",
+        description = "Shows Locket's camera zoom button on every Android device, even without an ultra-wide lens.",
+        required = false,
+    ) { value -> value == null || value == true || value == false }
+
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.ZOOM_TAP_STOPS)
 
@@ -107,14 +116,18 @@ val zoomTapStopsPatch = patch(
             """.trimIndent(),
         )
 
-        // 2. Hermes getNextZoomValue customizable stop array.
-        queueBundleMutations(
-            "Extended zoom tap stops",
+        // 2. Hermes getNextZoomValue customizable stop array (+ optional Always show zoom button).
+        val mutations = mutableListOf<HermesMutation>(
             HermesMutation.ZoomTapStops(
                 configKey = "neutralZoom",
                 defaultStops = parsedStops,
                 stopsValueKey = "maxZoom",
             ),
         )
+        if (alwaysShowZoomButton ?: true) {
+            markFeatureAppliedInMainApplication(PatchFeatureId.ALWAYS_SHOW_ZOOM_BUTTON)
+            mutations.add(HermesMutation.AlwaysShowZoomButton(configKey = "minZoom"))
+        }
+        queueBundleMutations("Extended zoom tap stops", *mutations.toTypedArray())
     }
 }

@@ -89,6 +89,7 @@ public final class SpotifyPlayerBridge {
             addStateListener(SpotifyTrackBookmarks::onPlayerState);
             addStateListener(SpotifyEarHealthGuard::onPlayerState);
             addStateListener(SpotifyWaveJEngines::onPlayerState);
+            addStateListener(app.zaxor.extension.spotify.ui.SpotifyWaveVHelpers::onPlayerState);
         }
     }
 

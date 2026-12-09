@@ -67,9 +67,17 @@ public final class RamblerEnhancementsTest {
         RamblerDynamicConfig.FEATURE_APP_CONTEXT = false;
         RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = false;
         RamblerDynamicConfig.FEATURE_VOICE_ORB = false;
+        RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS = false;
+        RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS = false;
         RamblerDynamicConfig.FLAG_NAME_FIELD = "a";
         RamblerDynamicConfig.FLAG_RECOMPUTE_METHOD = "x";
         RamblerDynamicConfig.FLAG_NOTIFY_METHOD = "t";
+        RamblerDynamicConfig.HIDDEN_FLAG_FACTORY_CLASS = "okf";
+        RamblerDynamicConfig.HIDDEN_FLAG_PRIORITY_CLASS = "olk";
+        RamblerDynamicConfig.HIDDEN_FLAG_WRITER_FACTORY_METHOD = "g";
+        RamblerDynamicConfig.HIDDEN_FLAG_SET_BOOL_METHOD = "e";
+        RamblerHiddenFlagOverrideRuntime.resetForTesting();
+        FakeFlagManager.reset();
         RamblerDynamicConfig.DRAWABLE_SHADER_FIELD = "e";
         RamblerDynamicConfig.DRAWABLE_CORNER_RADIUS_FIELD = "h";
         RamblerDynamicConfig.SHADER_PROCESSING_FIELD = "l";
@@ -882,7 +890,8 @@ public final class RamblerEnhancementsTest {
         RamblerEnhancementsSettings.writeMaxSessionSeconds(context, 900);
         RamblerEnhancementsSettings.writeVoiceSendEnabled(context, true);
         RamblerEnhancementsSettings.writeVoiceSendTriggers(context, "fire away");
-        RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(context, false);
+        RamblerEnhancementsSettings.writeVoiceControlCommandsEnabled(context, false);
+        RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(context, true);
         RamblerEnhancementsSettings.writeAutoCollapseOnMic(context, true);
         RamblerEnhancementsSettings.writeDirectToVoiceToolbar(context, true);
         RamblerEnhancementsSettings.writeFloatingVoiceToolbarEnabled(context, false);
@@ -890,6 +899,16 @@ public final class RamblerEnhancementsTest {
                 context, RamblerEnhancementsSettings.FLOATING_ORIENTATION_HORIZONTAL);
         RamblerEnhancementsSettings.writeFloatingToolbarShrunk(context, true);
         RamblerEnhancementsSettings.writeFloatingToolbarAutoStart(context, true);
+        RamblerEnhancementsSettings.writeOrbBackspaceChipMode(
+                context, RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_ALWAYS);
+        RamblerEnhancementsSettings.writeRadialWheelQuickActionsEnabled(context, true);
+        RamblerWaveformSettings.writeOrbBorderFollowsWaveform(context, false);
+        RamblerWaveformSettings.writeOrbListeningStyle(
+                context, RamblerWaveformSettings.LISTENING_AURORA_WAVE);
+        RamblerWaveformSettings.writeOrbProcessingStyle(
+                context, RamblerWaveformSettings.PROCESSING_PRISM_SHIMMER);
+        RamblerWaveformSettings.writeOrbListeningCustomColor(context, "#34D399");
+        RamblerWaveformSettings.writeOrbProcessingCustomColor(context, "#A78BFA");
         RamblerCustomInstructionRules.upsertRule(
                 context,
                 new RamblerCustomInstructionRules.Rule(
@@ -910,13 +929,19 @@ public final class RamblerEnhancementsTest {
         assertFalse("Private dictation history must not be included in backups",
                 exported.contains("Private secret"));
         assertTrue(exported.contains("\"banglaDigitsEnabled\": false"));
-        assertTrue(exported.contains("\"nativeVoiceToolbarEnabled\": false"));
+        assertTrue(exported.contains("\"nativeVoiceToolbarEnabled\": true"));
         assertTrue(exported.contains("\"autoCollapseOnMic\": true"));
         assertTrue(exported.contains("\"directToVoiceToolbar\": true"));
         assertTrue(exported.contains("\"floatingVoiceToolbarEnabled\": false"));
         assertTrue(exported.contains("\"floatingToolbarOrientation\": \"horizontal\""));
         assertTrue(exported.contains("\"floatingToolbarShrunk\": true"));
         assertTrue(exported.contains("\"floatingToolbarAutoStart\": true"));
+        assertTrue(exported.contains("\"orbBackspaceChipMode\": \"always\""));
+        assertTrue(exported.contains("\"radialWheelQuickActionsEnabled\": true"));
+        assertTrue(exported.contains("\"voiceControlCommandsEnabled\": false"));
+        assertTrue(exported.contains("\"orbBorderFollowsWaveform\": false"));
+        assertTrue(exported.contains("\"orbListeningStyle\": \"aurora_wave\""));
+        assertTrue(exported.contains("\"orbProcessingStyle\": \"prism_shimmer\""));
 
         // Wipe everything and re-import!
         RamblerWaveformSettings.preferencesOrNull(context).edit().clear().commit();
@@ -936,16 +961,29 @@ public final class RamblerEnhancementsTest {
         assertEquals(900, RamblerEnhancementsSettings.readMaxSessionSeconds(context));
         assertTrue(RamblerEnhancementsSettings.readVoiceSendEnabled(context));
         assertEquals("fire away", RamblerEnhancementsSettings.readVoiceSendTriggers(context));
-        // Legacy Seamless keys are forced OFF on import (v40.1.0); Floating Voice Toolbar prefs round-trip cleanly.
-        assertFalse(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context));
-        assertFalse(RamblerEnhancementsSettings.readAutoCollapseOnMic(context));
-        assertFalse(RamblerEnhancementsSettings.readDirectToVoiceToolbar(context));
+        assertFalse(RamblerEnhancementsSettings.readVoiceControlCommandsEnabled(context));
+        // Optional Google Seamless voice typing & v40.2.0 Floating Toolbar / Orb prefs round-trip cleanly.
+        assertTrue(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context));
+        assertTrue(RamblerEnhancementsSettings.readAutoCollapseOnMic(context));
+        assertTrue(RamblerEnhancementsSettings.readDirectToVoiceToolbar(context));
         assertFalse(RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(context));
         assertEquals(
                 RamblerEnhancementsSettings.FLOATING_ORIENTATION_HORIZONTAL,
                 RamblerEnhancementsSettings.readFloatingToolbarOrientation(context));
         assertTrue(RamblerEnhancementsSettings.readFloatingToolbarShrunk(context));
         assertTrue(RamblerEnhancementsSettings.readFloatingToolbarAutoStart(context));
+        assertEquals(
+                RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_ALWAYS,
+                RamblerEnhancementsSettings.readOrbBackspaceChipMode(context));
+        assertTrue(RamblerEnhancementsSettings.readRadialWheelQuickActionsEnabled(context));
+        assertFalse(RamblerWaveformSettings.readOrbBorderFollowsWaveform(context));
+        RamblerWaveformSettings.SettingsSnapshot restoredOrb =
+                RamblerWaveformSettings.orbBorderSnapshot(context);
+        assertEquals(RamblerWaveformSettings.LISTENING_AURORA_WAVE, restoredOrb.getListeningStyle());
+        assertEquals(
+                RamblerWaveformSettings.PROCESSING_PRISM_SHIMMER, restoredOrb.getProcessingStyle());
+        assertEquals("#34D399", restoredOrb.getListeningColorValue());
+        assertEquals("#A78BFA", restoredOrb.getProcessingColorValue());
         assertEquals("Default prompt", fakeCustomInstr[0]);
         assertEquals(1, RamblerCustomInstructionRules.readRules(context).size());
         assertEquals(RamblerCustomInstructionRules.OVERRIDE_ON,
@@ -2526,7 +2564,7 @@ public final class RamblerEnhancementsTest {
 
     @Test
     public void versionIs3710AndBackupRoundTripsSlashCommandsWith5MbCap() throws Exception {
-        assertEquals("40.1.0", RamblerAutoUpdater.CURRENT_VERSION);
+        assertEquals("40.10.0", RamblerAutoUpdater.CURRENT_VERSION);
 
         Context context = RuntimeEnvironment.getApplication();
         RamblerAtMentionStore.resetCacheForTesting();
@@ -2619,11 +2657,82 @@ public final class RamblerEnhancementsTest {
                     RamblerEnhancementsSettings.readFloatingToolbarOrientation(context));
             assertFalse(RamblerEnhancementsSettings.readFloatingToolbarShrunk(context));
             assertFalse(RamblerEnhancementsSettings.readFloatingToolbarAutoStart(context));
+            assertEquals(RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO,
+                    RamblerEnhancementsSettings.readOrbBackspaceChipMode(context));
+            assertEquals(RamblerEnhancementsSettings.DEFAULT_ORB_IDLE_DIM_ALPHA,
+                    RamblerEnhancementsSettings.readOrbIdleDimAlpha(context), 0.001f);
+            assertEquals(RamblerEnhancementsSettings.DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER,
+                    RamblerEnhancementsSettings.readFloatingToolbarButtonOrder(context));
+            assertTrue(RamblerEnhancementsSettings.readOrbSideDockEnabled(context));
+            assertFalse(RamblerEnhancementsSettings.readRadialWheelQuickActionsEnabled(context));
+            assertTrue(RamblerEnhancementsSettings.readVoiceControlCommandsEnabled(context));
 
             assertFalse(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(null));
             assertFalse(RamblerEnhancementsSettings.readAutoCollapseOnMic(null));
             assertFalse(RamblerEnhancementsSettings.readDirectToVoiceToolbar(null));
             assertTrue(RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(null));
+            assertEquals(RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO,
+                    RamblerEnhancementsSettings.readOrbBackspaceChipMode(null));
+            assertEquals(RamblerEnhancementsSettings.DEFAULT_ORB_IDLE_DIM_ALPHA,
+                    RamblerEnhancementsSettings.readOrbIdleDimAlpha(null), 0.001f);
+            assertEquals(RamblerEnhancementsSettings.DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER,
+                    RamblerEnhancementsSettings.readFloatingToolbarButtonOrder(null));
+            assertTrue(RamblerEnhancementsSettings.readOrbSideDockEnabled(null));
+            assertFalse(RamblerEnhancementsSettings.readRadialWheelQuickActionsEnabled(null));
+            assertTrue(RamblerEnhancementsSettings.readVoiceControlCommandsEnabled(null));
+
+            // 1b. Independent Orb & Toolbar perimeter waveform settings
+            RamblerWaveformSettings.preferencesOrNull(context).edit().clear().commit();
+            assertTrue(RamblerWaveformSettings.readOrbBorderFollowsWaveform(context));
+            assertTrue(RamblerWaveformSettings.writeListeningStyle(
+                    context, RamblerWaveformSettings.LISTENING_LIQUID_RIBBON));
+            assertTrue(RamblerWaveformSettings.writeTuning(
+                    context, RamblerWaveformSettings.GLOW_LOOK_IOS_HALO, 2.8f, 1.6f, 1.4f));
+            assertEquals(
+                    RamblerWaveformSettings.LISTENING_LIQUID_RIBBON,
+                    RamblerWaveformSettings.orbBorderSnapshot(context).getListeningStyle());
+
+            // Switching match OFF exposes independent Orb snapshot with unified tuning
+            assertTrue(RamblerWaveformSettings.writeOrbBorderFollowsWaveform(context, false));
+            RamblerWaveformSettings.SettingsSnapshot orbDefaultCustom =
+                    RamblerWaveformSettings.orbBorderSnapshot(context);
+            assertEquals(
+                    RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
+                    orbDefaultCustom.getListeningStyle());
+            assertEquals(
+                    RamblerWaveformSettings.PROCESSING_COMET_ORBIT,
+                    orbDefaultCustom.getProcessingStyle());
+            assertEquals(RamblerWaveformSettings.GLOW_LOOK_IOS_HALO, orbDefaultCustom.getGlowLook());
+            assertEquals(2.8f, orbDefaultCustom.getDotSpacingDp(), 0.01f);
+            assertEquals(1.6f, orbDefaultCustom.getGlowIntensity(), 0.01f);
+            assertEquals(1.4f, orbDefaultCustom.getVoiceResponse(), 0.01f);
+
+            assertTrue(RamblerWaveformSettings.writeOrbListeningStyle(
+                    context, RamblerWaveformSettings.LISTENING_PARTICLE_STREAM));
+            assertTrue(RamblerWaveformSettings.writeOrbProcessingStyle(
+                    context, RamblerWaveformSettings.PROCESSING_HARMONIC_RIPPLE));
+            assertTrue(RamblerWaveformSettings.writeOrbListeningColor(
+                    context, RamblerWaveformSettings.PRESET_CORAL));
+            assertTrue(RamblerWaveformSettings.writeOrbProcessingCustomColor(context, "112233"));
+            SharedPreferences wPrefs = RamblerWaveformSettings.preferencesOrNull(context);
+            assertEquals(
+                    RamblerWaveformSettings.PRESET_CORAL,
+                    RamblerWaveformSettings.readOrbListeningColorSelection(wPrefs));
+            assertEquals(
+                    RamblerWaveformSettings.COLOR_SELECTION_CUSTOM,
+                    RamblerWaveformSettings.readOrbProcessingColorSelection(wPrefs));
+            assertEquals("#112233", RamblerWaveformSettings.readOrbProcessingCustomColor(wPrefs));
+            RamblerWaveformSettings.SettingsSnapshot orbCustomized =
+                    RamblerWaveformSettings.orbBorderSnapshot(context);
+            assertEquals(
+                    RamblerWaveformSettings.LISTENING_PARTICLE_STREAM,
+                    orbCustomized.getListeningStyle());
+            assertEquals(
+                    RamblerWaveformSettings.PROCESSING_HARMONIC_RIPPLE,
+                    orbCustomized.getProcessingStyle());
+            assertEquals(RamblerWaveformSettings.PRESET_CORAL, orbCustomized.getListeningColorValue());
+            assertEquals("#112233", orbCustomized.getProcessingColorValue());
+            RamblerWaveformSettings.preferencesOrNull(context).edit().clear().commit();
 
             // 2. Active Voice Toolbar keys are registered as live toggle keys
             assertTrue(RamblerEnhancementsSettings.isLiveToggleKey(
@@ -2827,6 +2936,299 @@ public final class RamblerEnhancementsTest {
         long finalClip1Ts = dupMap.get(clip1).longValue();
         assertTrue("Fallback must stay below min existing timestamp (not +1h future), got " + finalClip1Ts,
                 finalClip1Ts > 0L && finalClip1Ts < 1999L);
+    }
+
+    @Test
+    public void nativeBiasingOverrideSyncsBidirectionallyWithUseDictionaryWords() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences ePrefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        ePrefs.edit().clear().commit();
+        SharedPreferences defaultPrefs =
+                RamblerEnhancementsSettings.defaultPreferencesOrNull(context);
+        defaultPrefs.edit().clear().commit();
+
+        RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY = true;
+        RamblerDynamicConfig.FLAG_NAME_FIELD = "flagName";
+        RamblerDynamicConfig.FLAG_RECOMPUTE_METHOD = "recompute";
+        RamblerDynamicConfig.FLAG_NOTIFY_METHOD = "notifyListeners";
+        RamblerDynamicConfig.HIDDEN_FLAG_FACTORY_CLASS = FakeFlagManager.class.getName();
+        RamblerDynamicConfig.HIDDEN_FLAG_PRIORITY_CLASS = FakeFlagLayer.class.getName();
+        RamblerDynamicConfig.HIDDEN_FLAG_WRITER_FACTORY_METHOD = "editor";
+        RamblerDynamicConfig.HIDDEN_FLAG_SET_BOOL_METHOD = "setBool";
+
+        FakeFlagManager.reset();
+        RamblerHiddenFlagOverrideRuntime.resetForTesting();
+        RamblerFlagRuntime.seedApplicationContext(context);
+
+        // Existing user preference (false) is preserved when Gboard's native OVERRIDE layer is unset.
+        assertTrue(RamblerEnhancementsSettings.writeUseDictionaryWords(context, false));
+        FakeFlagManager.reset(); // simulate fresh upgrade where Gboard native OVERRIDE was never set
+        RamblerEnhancementsSettings.writeLastNativeBiasingOverride(context, "");
+        FakeLayeredOkiFlag biasingFlag = new FakeLayeredOkiFlag(
+                RamblerFlagRuntime.SEND_WORDS_FLAG, Boolean.FALSE);
+        FakeFlagManager.targetFlag = biasingFlag;
+        biasingFlag.recompute();
+        assertEquals(Boolean.FALSE, biasingFlag.resolved);
+        assertFalse(RamblerEnhancementsSettings.readUseDictionaryWords(context));
+
+        // 1. User toggles Gboard's native "Remember corrected words" ON -> adopts & persists true
+        //    in a single recompute (no listener re-entry double-recompute).
+        int beforeNativeOn = biasingFlag.recomputeCount;
+        biasingFlag.setNativeOverride(Boolean.TRUE);
+        assertEquals(beforeNativeOn + 1, biasingFlag.recomputeCount);
+        assertEquals(Boolean.TRUE, biasingFlag.resolved);
+        assertTrue(RamblerEnhancementsSettings.readUseDictionaryWords(context));
+
+        // 2. User toggles Gboard's native "Remember corrected words" OFF -> adopts & persists false
+        //    in a single recompute (no listener re-entry double-recompute).
+        int beforeNativeOff = biasingFlag.recomputeCount;
+        biasingFlag.setNativeOverride(Boolean.FALSE);
+        assertEquals(beforeNativeOff + 1, biasingFlag.recomputeCount);
+        assertEquals(Boolean.FALSE, biasingFlag.resolved);
+        assertFalse(RamblerEnhancementsSettings.readUseDictionaryWords(context));
+
+        // 3. Open Rambler Enhancements from a preference screen hosting a live sibling
+        //    OverrideFlagPreference -> flipping "Use dictionary words" immediately updates the
+        //    live switch UI so pressing Back shows the synced state without reopening the screen.
+        FakePreferenceGroup rootScreen = new FakePreferenceGroup(null);
+        FakePreferenceGroup nativeCategory = new FakePreferenceGroup(rootScreen);
+        FakePreferenceGroup ramblerCategory = new FakePreferenceGroup(rootScreen);
+        rootScreen.children.add(nativeCategory);
+        rootScreen.children.add(ramblerCategory);
+        FakeOverrideFlagPreference liveNativeSwitch =
+                new FakeOverrideFlagPreference(nativeCategory, "enable_user_contact_biasing=false", false);
+        nativeCategory.children.add(liveNativeSwitch);
+        FakeChildPreference clickedRamblerEntry = new FakeChildPreference(ramblerCategory);
+        ramblerCategory.children.add(clickedRamblerEntry);
+        RamblerPreferenceLauncher.captureSiblingBiasingSwitch(clickedRamblerEntry);
+
+        assertTrue(RamblerEnhancementsSettings.writeUseDictionaryWords(context, true));
+        assertTrue(liveNativeSwitch.checked);
+        assertEquals(1, liveNativeSwitch.uiUpdateCount);
+        assertEquals(Boolean.TRUE, biasingFlag.layers[FakeFlagLayer.OVERRIDE.slot]);
+        assertEquals(Boolean.TRUE, biasingFlag.resolved);
+        assertTrue(RamblerEnhancementsSettings.readUseDictionaryWords(context));
+
+        // 4. User returns to Gboard's native switch and flips it OFF again -> still syncs back OFF
+        //    with zero nested recompute.
+        int beforeSecondOff = biasingFlag.recomputeCount;
+        biasingFlag.setNativeOverride(Boolean.FALSE);
+        assertEquals(beforeSecondOff + 1, biasingFlag.recomputeCount);
+        assertEquals(Boolean.FALSE, biasingFlag.resolved);
+        assertFalse(RamblerEnhancementsSettings.readUseDictionaryWords(context));
+    }
+
+    @Test
+    public void smartCursorAndUndoTranscriptToggleFlagsDefaultOnAndRefreshLive() throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+        RamblerEnhancementsSettings.preferencesOrNull(app).edit().clear().commit();
+        RamblerEnhancementsSettings.defaultPreferencesOrNull(app).edit().clear().commit();
+        RamblerFlagRuntime.seedApplicationContext(app);
+        RamblerDynamicConfig.FLAG_NAME_FIELD = "flagName";
+        RamblerDynamicConfig.FLAG_RECOMPUTE_METHOD = "recompute";
+        RamblerDynamicConfig.FLAG_NOTIFY_METHOD = "notifyListeners";
+
+        assertTrue(RamblerEnhancementsSettings.isLiveToggleKey(
+                RamblerEnhancementsSettings.PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO));
+        assertEquals(
+                RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG,
+                RamblerFlagRuntime.PRESERVE_REWRITTEN_TEXT_ON_REVERT_FLAG);
+
+        FakeOkiFlag smartCursorFlag = new FakeOkiFlag(
+                RamblerFlagRuntime.POSITION_CURSOR_AFTER_LAST_DIFF_FLAG, Boolean.FALSE);
+        FakeOkiFlag preserveUndoFlag = new FakeOkiFlag(
+                RamblerFlagRuntime.PRESERVE_REWRITTEN_TEXT_ON_REVERT_FLAG, Boolean.FALSE);
+
+        // With features disabled, both flags pass through untouched.
+        assertEquals(Boolean.FALSE, RamblerFlagRuntime.applyResolvedFlag(smartCursorFlag, Boolean.FALSE));
+        assertEquals(Boolean.FALSE, RamblerFlagRuntime.applyResolvedFlag(preserveUndoFlag, Boolean.FALSE));
+
+        // Recommended UX defaults: both ON when Cursor-Aware Editing is enabled.
+        RamblerDynamicConfig.FEATURE_CURSOR_EDITING = true;
+        assertTrue(RamblerEnhancementsSettings.readSmartCursorAfterEditEnabled(app));
+        assertTrue(RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(app));
+        assertTrue(smartCursorFlag.recompute());
+        assertEquals(Boolean.TRUE, smartCursorFlag.resolved);
+        assertTrue(preserveUndoFlag.recompute());
+        assertEquals(Boolean.TRUE, preserveUndoFlag.resolved);
+
+        // Live toggles update cached Gboard flag instances immediately and keep hidden flag mirror synced.
+        assertTrue(RamblerEnhancementsSettings.writeSmartCursorAfterEditEnabled(app, false));
+        assertEquals(Boolean.FALSE, smartCursorFlag.resolved);
+        assertEquals(1, smartCursorFlag.notifyCount);
+        assertTrue(RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(app, false));
+        assertEquals(Boolean.FALSE, preserveUndoFlag.resolved);
+        assertEquals(1, preserveUndoFlag.notifyCount);
+        assertFalse(RamblerHiddenFlagOverrideRuntime.isEnabled(
+                app, RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG, true));
+
+        // Backup export & import round-trips preserveTranscriptOnUndo cleanly in both behavior & hiddenFlags.
+        String backupJson = RamblerBackupManager.exportJson(app);
+        org.json.JSONObject root = new org.json.JSONObject(backupJson);
+        assertFalse(root.getJSONObject("behavior").getBoolean("preserveTranscriptOnUndo"));
+        assertFalse(root.getJSONObject("hiddenFlags").getBoolean(
+                RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG));
+
+        assertTrue(RamblerEnhancementsSettings.writeSmartCursorAfterEditEnabled(app, true));
+        assertEquals(Boolean.TRUE, smartCursorFlag.resolved);
+        assertTrue(RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(app, true));
+        assertEquals(Boolean.TRUE, preserveUndoFlag.resolved);
+        assertTrue(RamblerHiddenFlagOverrideRuntime.isEnabled(
+                app, RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG, false));
+
+        RamblerBackupManager.ImportResult res = RamblerBackupManager.importJson(app, backupJson);
+        assertTrue(res.message, res.success);
+        assertFalse(RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(app));
+        assertFalse(RamblerHiddenFlagOverrideRuntime.isEnabled(
+                app, RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG, true));
+        assertEquals(Boolean.FALSE, preserveUndoFlag.resolved);
+
+        // Upstream-style backup with only behavior.preserveTranscriptOnUndo (no hiddenFlags) restores cleanly.
+        String upstreamOnlyBackup =
+                "{\"schemaVersion\":1,\"behavior\":{\"preserveTranscriptOnUndo\":true}}";
+        RamblerBackupManager.ImportResult upRes =
+                RamblerBackupManager.importJson(app, upstreamOnlyBackup);
+        assertTrue(upRes.message, upRes.success);
+        assertTrue(RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(app));
+        assertTrue(RamblerHiddenFlagOverrideRuntime.isEnabled(
+                app, RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG, false));
+        assertEquals(Boolean.TRUE, preserveUndoFlag.resolved);
+
+        // Legacy v40.4.0 backup with only hiddenFlags.rambler_preserve_rewritten_text_on_revert restores cleanly.
+        String legacyHiddenOnlyBackup =
+                "{\"schemaVersion\":1,\"hiddenFlags\":{\"rambler_preserve_rewritten_text_on_revert\":false}}";
+        RamblerBackupManager.ImportResult legRes =
+                RamblerBackupManager.importJson(app, legacyHiddenOnlyBackup);
+        assertTrue(legRes.message, legRes.success);
+        assertFalse(RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(app));
+        assertEquals(Boolean.FALSE, preserveUndoFlag.resolved);
+
+        // Restore ON and verify Keep transcript on undo also works when only Productivity Tools or Hidden Flags is selected.
+        assertTrue(RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(app, true));
+        RamblerDynamicConfig.FEATURE_CURSOR_EDITING = false;
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
+        assertEquals(Boolean.FALSE, RamblerFlagRuntime.applyResolvedFlag(smartCursorFlag, Boolean.FALSE));
+        assertEquals(Boolean.TRUE, RamblerFlagRuntime.applyResolvedFlag(preserveUndoFlag, Boolean.FALSE));
+
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = false;
+        RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS = true;
+        assertEquals(Boolean.TRUE, RamblerFlagRuntime.applyResolvedFlag(preserveUndoFlag, Boolean.FALSE));
+    }
+
+    @SuppressWarnings("unused")
+    public enum FakeFlagLayer {
+        DEFAULT(0),
+        PHENOTYPE(1),
+        OVERRIDE(4);
+
+        public final int slot;
+
+        FakeFlagLayer(int slot) {
+            this.slot = slot;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    public static final class FakeFlagEditor {
+        public void setBool(String flagName, boolean value) {
+            if (FakeFlagManager.targetFlag != null
+                    && flagName.equals(FakeFlagManager.targetFlag.flagName)) {
+                FakeFlagManager.targetFlag.setNativeOverride(Boolean.valueOf(value));
+            }
+        }
+    }
+
+    @SuppressWarnings("unused")
+    public static final class FakeFlagManager {
+        static FakeLayeredOkiFlag targetFlag;
+
+        static void reset() {
+            targetFlag = null;
+        }
+
+        public static FakeFlagEditor editor(FakeFlagLayer layer) {
+            return new FakeFlagEditor();
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakePreferenceGroup {
+        final FakePreferenceGroup parent;
+        final java.util.List<Object> children = new java.util.ArrayList<Object>();
+
+        FakePreferenceGroup(FakePreferenceGroup parent) {
+            this.parent = parent;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeChildPreference {
+        final FakePreferenceGroup parent;
+
+        FakeChildPreference(FakePreferenceGroup parent) {
+            this.parent = parent;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeOverrideFlagPreference {
+        final FakePreferenceGroup parent;
+        final String key;
+        boolean checked;
+        int uiUpdateCount;
+
+        FakeOverrideFlagPreference(FakePreferenceGroup parent, String key, boolean initial) {
+            this.parent = parent;
+            this.key = key;
+            this.checked = initial;
+        }
+
+        public void k(boolean z) {
+            this.checked = z;
+            this.uiUpdateCount++;
+            if (FakeFlagManager.targetFlag != null) {
+                FakeFlagManager.targetFlag.setNativeOverride(Boolean.valueOf(z));
+            }
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeLayeredOkiFlag {
+        private static final FakeFlagLayer[] LAYERS = FakeFlagLayer.values();
+        final String flagName;
+        final Object[] layers = new Object[7];
+        boolean[] ignored;
+        Object resolved;
+        int notifyCount;
+        int recomputeCount;
+
+        FakeLayeredOkiFlag(String flagName, Object defaultValue) {
+            this.flagName = flagName;
+            this.layers[FakeFlagLayer.DEFAULT.slot] = defaultValue;
+            this.resolved = defaultValue;
+        }
+
+        void setNativeOverride(Boolean value) {
+            this.layers[FakeFlagLayer.OVERRIDE.slot] = value;
+            if (recompute()) {
+                notifyListeners();
+            }
+        }
+
+        boolean recompute() {
+            recomputeCount++;
+            Object raw = layers[FakeFlagLayer.OVERRIDE.slot] != null
+                    ? layers[FakeFlagLayer.OVERRIDE.slot]
+                    : layers[FakeFlagLayer.DEFAULT.slot];
+            Object next = RamblerFlagRuntime.applyResolvedFlag(this, raw);
+            boolean changed = resolved == null ? next != null : !resolved.equals(next);
+            resolved = next;
+            return changed;
+        }
+
+        void notifyListeners() {
+            notifyCount++;
+        }
     }
 
     private static final class DirectBootSimulatedContext extends android.content.ContextWrapper {

@@ -69,18 +69,33 @@ public class BoardSheetSizePreferenceTest {
         });
     }
 
-    @Test public void aTapListsBothSizesWithTheSavedOneChecked() throws Exception {
+    @Test public void aTapListsEverySizeShortestFirstWithTheSavedOneChecked() throws Exception {
         onRow(row -> {
             row.choose(BoardSheet.FIT);
-            row.getOnPreferenceClickListener().onPreferenceClick(row);
-            ShadowLooper.idleMainLooper();
-            AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
-            ListAdapter adapter = dialog.getListView().getAdapter();
-            List<String> shown = new ArrayList<>();
-            for (int index = 0; index < adapter.getCount(); index++) shown.add(String.valueOf(adapter.getItem(index)));
-            assertEquals(Arrays.asList("Full screen", "Fit your boards"), shown);
-            assertEquals(1, dialog.getListView().getCheckedItemPosition());
-            dialog.dismiss();
+            assertEquals(Arrays.asList("Pinterest's own height", "Fit your boards", "Full screen"), shown(row, 1));
+            row.choose(BoardSheet.OWN);
+            assertEquals(Arrays.asList("Pinterest's own height", "Fit your boards", "Full screen"), shown(row, 0));
         });
+    }
+
+    @Test public void pinterestsOwnHeightIsSavedAndShown() throws Exception {
+        onRow(row -> {
+            row.choose(BoardSheet.OWN);
+            assertEquals(BoardSheet.OWN, BoardSheet.size());
+            assertEquals("Pinterest's own height" + REST, row.getSummary());
+        });
+    }
+
+    /** Opens the row's choice, checks which one is ticked, and returns what it lists. */
+    private static List<String> shown(BoardSheetSizePreference row, int checked) {
+        row.getOnPreferenceClickListener().onPreferenceClick(row);
+        ShadowLooper.idleMainLooper();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        ListAdapter adapter = dialog.getListView().getAdapter();
+        List<String> shown = new ArrayList<>();
+        for (int index = 0; index < adapter.getCount(); index++) shown.add(String.valueOf(adapter.getItem(index)));
+        assertEquals(checked, dialog.getListView().getCheckedItemPosition());
+        dialog.dismiss();
+        return shown;
     }
 }

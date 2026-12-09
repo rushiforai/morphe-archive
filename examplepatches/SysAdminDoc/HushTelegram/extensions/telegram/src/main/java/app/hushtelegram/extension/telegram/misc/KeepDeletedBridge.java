@@ -11,7 +11,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -19,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * in the builds the patch accepts, and the patch refuses a build where one of them has changed.
  * Any failure here ends in Telegram's own deletion, so a lookup that goes wrong costs nothing.
  */
-final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
+final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source, KeepSecretTimed.Deletes {
     private static final ConcurrentHashMap<String, Method> METHODS = new ConcurrentHashMap<>();
 
     private final Object controller;
@@ -35,6 +37,45 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
         Object storage = call(controller, "getMessagesStorage");
         if (storage == null) throw new IllegalStateException("no message storage");
         return new KeepDeletedBridge(controller, storage);
+    }
+
+    /** The account a SecretChatHelper works for. */
+    static KeepDeletedBridge forHelper(Object helper) throws Exception {
+        if (helper == null) throw new IllegalArgumentException("no secret chat helper");
+        return of(call(helper, "getMessagesController"));
+    }
+
+    @Override public KeepDeleted.Source source() {
+        return this;
+    }
+
+    /** The same lookup Telegram's own deletion of a secret chat's messages starts with. */
+    @Override public Map<Long, ArrayList<Integer>> byRandom(List<Long> randoms) throws Exception {
+        StringBuilder list = new StringBuilder();
+        for (Long random : randoms) {
+            if (list.length() > 0) list.append(',');
+            list.append(random.longValue());
+        }
+        String sql = "SELECT mid, uid FROM randoms_v2 WHERE random_id IN(" + list + ")";
+        Object database = HostNames.getterOrField(storage, "getDatabase", "database");
+        Object cursor = method(database.getClass(), "queryFinalized", String.class, Object[].class).invoke(database, sql, new Object[0]);
+        LinkedHashMap<Long, ArrayList<Integer>> chats = new LinkedHashMap<>();
+        try {
+            Class<?> type = cursor.getClass();
+            Method next = method(type, "next");
+            Method longValue = method(type, "longValue", int.class);
+            Method intValue = method(type, "intValue", int.class);
+            while (Boolean.TRUE.equals(next.invoke(cursor))) {
+                int id = (Integer) intValue.invoke(cursor, 0);
+                Long dialog = (Long) longValue.invoke(cursor, 1);
+                ArrayList<Integer> ids = chats.get(dialog);
+                if (ids == null) chats.put(dialog, ids = new ArrayList<>());
+                ids.add(id);
+            }
+        } finally {
+            method(cursor.getClass(), "dispose").invoke(cursor);
+        }
+        return chats;
     }
 
     /** Each account slot Telegram has whose user is signed in, the way Telegram walks them itself. */
@@ -155,7 +196,7 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
                 boolean[] data = message == null ? null : flags(message);
                 // A message that can't be read is left to Telegram.
                 rows.add(new KeepDeleted.Row(dialog, id, mine || (data != null && data[0]), timed || data == null || data[1],
-                        data == null || data[2] || chatIsProtected(dialog), message));
+                        data == null || data[2] || chatIsProtected(dialog), message, data != null && data[3]));
             }
         } finally {
             method(cursor.getClass(), "dispose").invoke(cursor);
@@ -362,15 +403,18 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
         }
     }
 
-    /** Whether [message] is sent by me, disappears on a timer, or can't be saved. */
+    /**
+     * Whether [message] is sent by me, disappears on a timer, or can't be saved, and whether its only
+     * timer is its photo's or video's own (view-once or self-destructing, no chat auto-delete timer).
+     */
     private static boolean[] flags(Object message) throws Exception {
         Class<?> type = message.getClass();
         boolean mine = HostNames.field(type, "out").getBoolean(message);
-        boolean timed = HostNames.field(type, "ttl_period").getInt(message) != 0;
+        boolean chatTimer = HostNames.field(type, "ttl_period").getInt(message) != 0;
         Object media = HostNames.field(type, "media").get(message);
-        if (media != null && HostNames.field(media.getClass(), "ttl_seconds").getInt(media) != 0) timed = true;
+        boolean mediaTimer = media != null && HostNames.field(media.getClass(), "ttl_seconds").getInt(media) != 0;
         boolean noForwards = HostNames.field(type, "noforwards").getBoolean(message);
-        return new boolean[] {mine, timed, noForwards};
+        return new boolean[] {mine, chatTimer || mediaTimer, noForwards, mediaTimer && !chatTimer};
     }
 
     /** A group or channel that doesn't allow saving or forwarding its content. */

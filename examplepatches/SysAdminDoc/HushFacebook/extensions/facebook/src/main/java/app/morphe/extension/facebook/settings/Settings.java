@@ -115,6 +115,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_groups_discover", FALSE);
 
     /**
+     * The Discover button in the row at the top of the Groups tab, left out of the sub-tabs the tab
+     * is built with ({@link app.morphe.extension.facebook.feed.SuggestedGroupsCard#groupsSubtabs},
+     * #701). A tab that opened on Discover opens on the first button left. Starts off. Read each
+     * time the Groups tab loads its sub-tabs.
+     */
+    public static final BooleanSetting HIDE_GROUPS_DISCOVER_BUTTON =
+            new BooleanSetting("hushfacebook_hide_groups_discover_button", FALSE);
+
+    /**
      * Posts from groups you aren't in, such as a friend's post in a public group, found by the join
      * state Facebook's own Join button reads off the group the story was posted to (#195), or off
      * the group of the post it wraps when a friend commented on or shared a group post. Posts from
@@ -891,6 +900,25 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_MARKETPLACE_FEED =
             new BooleanSetting("hushfacebook_hide_marketplace_feed", FALSE);
+
+    /**
+     * Listings that can only be shipped, the ones with "Ships for" under the price, leave
+     * Marketplace's home feed and search results (D#31): a listing whose delivery types are all
+     * shipping ({@link app.morphe.extension.facebook.ads.MarketplaceSearchAds#shipsOnly}). One that
+     * also offers pickup or a meetup stays. Read as each answer starts, so a change shows the next
+     * time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_SHIPPED_MARKETPLACE_LISTINGS =
+            new BooleanSetting("hushfacebook_hide_shipped_marketplace_listings", FALSE);
+
+    /**
+     * eBay's listings, the ones Facebook shows in Marketplace as partner listings, leave its home
+     * feed and search results (#699), known by
+     * {@link app.morphe.extension.facebook.ads.MarketplaceSearchAds#fromEbay}. Read as each answer
+     * starts, so a change shows the next time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_EBAY_MARKETPLACE_LISTINGS =
+            new BooleanSetting("hushfacebook_hide_ebay_marketplace_listings", FALSE);
 
     /**
      * A seller's Marketplace page always offers View profile, which opens the seller's regular
@@ -3487,12 +3515,29 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_take_breaks", FALSE);
 
     /**
-     * {@link #TAKE_BREAKS} also starts a break once 20 different reels have each played on for
-     * three seconds, whichever comes first (#248). Counted from Resume long videos' player hook, so
-     * it's in that family. Off by default.
+     * {@link #TAKE_BREAKS} also starts a break once {@link #BREAK_REELS} different reels (20 unless
+     * picked) have each played on for three seconds, whichever comes first (#248). Counted from
+     * Resume long videos' player hook, so it's in that family. Off by default.
      */
     public static final BooleanSetting BREAK_AFTER_REELS =
             new BooleanSetting("hushfacebook_break_after_reels", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
+     * {@link #TAKE_BREAKS}'s cover offers "5 more minutes" once a break: the cover goes, and the
+     * break comes back 5 minutes later with no snooze on it. The settings entry's own, like Take
+     * breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_SNOOZE =
+            new BooleanSetting("hushfacebook_break_snooze", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
+     * Each break {@link #BREAK_AFTER_REELS} starts lasts one more {@link #BREAK_LENGTH} than the
+     * last one it started since Facebook's cold start, up to an hour. In Resume long videos' family
+     * with the reel count. Off by default.
+     */
+    public static final BooleanSetting BREAK_REELS_LONGER =
+            new BooleanSetting("hushfacebook_break_reels_longer", FALSE,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
 
     static {
         // The crash handler is the shared library's, which can't name this class.
@@ -4817,6 +4862,14 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushfacebook_opening_pause_length", OpeningPause.Length.FIVE_SECONDS,
                     Setting.parent(OPENING_PAUSE));
 
+    /**
+     * Your own words at the top of {@link #OPENING_PAUSE}'s cover, in place of "Still want to open
+     * Facebook?", which blank keeps ({@link OpeningPause#title}). It stays on this phone, out of
+     * settings files. It isn't a switch.
+     */
+    public static final StringSetting OPENING_PAUSE_TITLE =
+            new StringSetting("hushfacebook_opening_pause_title", "", Setting.parent(OPENING_PAUSE));
+
     /** How long {@link #TAKE_BREAKS} lets browsing go before a break. It isn't a switch. */
     public static final EnumSetting<BreakTimer.Use> BREAK_AFTER =
             new EnumSetting<>("hushfacebook_break_after", BreakTimer.Use.THIRTY_MINUTES,
@@ -4826,6 +4879,11 @@ public class Settings extends BaseSettings {
     public static final EnumSetting<BreakTimer.Length> BREAK_LENGTH =
             new EnumSetting<>("hushfacebook_break_length", BreakTimer.Length.FIVE_MINUTES,
                     Setting.parent(TAKE_BREAKS));
+
+    /** How many different reels start a {@link #BREAK_AFTER_REELS} break. It isn't a switch. */
+    public static final EnumSetting<BreakTimer.Reels> BREAK_REELS =
+            new EnumSetting<>("hushfacebook_break_reels", BreakTimer.Reels.TWENTY,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
 
     static {
         // The lock guards the phone's owner rather than changing Facebook, so no pause opens it: not

@@ -61,7 +61,7 @@ val glideTrailCustomizationPatch = bytecodePatch(
         )
     )
     dependsOn(glideTrailSettingsPatch)
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
 
     execute {
         val overlayClass = mutableClassDefBy("Lcom/google/android/apps/inputmethod/libs/gestureui/GestureOverlayView;")

@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -48,6 +49,7 @@ class SaveSoundFixtureTest {
             for (flag in listOf("customSaveSound", "saveSound", "boardSaveSound")) assertEquals("${build.name}: $flag", 1, flag(context, flag))
 
             var hooked = 0
+            var tapped = 0
             val hookedIn = mutableListOf<String>()
             for ((method, sounds) in clean) {
                 val before = method.implementation!!.instructions.toList()
@@ -60,29 +62,57 @@ class SaveSoundFixtureTest {
                     assertEquals("${build.name}: ${method.name} keeps the sound register", was.registerD, call.registerD)
                     assertEquals(build.name, Opcode.MOVE_RESULT_OBJECT, after[index + 1].opcode)
                     val target = (call as ReferenceInstruction).reference.toString()
-                    if (sound == "success_2") {
-                        assertEquals("${build.name}: the save chime in ${method.definingClass}->${method.name}", SAVE_SOUND_HOOK, target)
-                        hooked++
-                        hookedIn += "${method.definingClass}->${method.name}"
-                    } else {
-                        assertEquals("${build.name}: $sound in ${method.definingClass}->${method.name} stays Pinterest's", CREATE, target)
+                    val where = "${method.definingClass}->${method.name}"
+                    when {
+                        sound == "button_click_5" || sound == "success_2" && method.name == "onEventMainThread" -> {
+                            assertEquals("${build.name}: the $sound played at the tap in $where", SAVE_TAP_SOUND_HOOK, target)
+                            tapped++
+                        }
+                        sound == "success_2" -> {
+                            assertEquals("${build.name}: the save chime in $where", SAVE_SOUND_HOOK, target)
+                            hooked++
+                            hookedIn += where
+                        }
+                        else -> assertEquals("${build.name}: $sound in $where stays Pinterest's", CREATE, target)
                     }
                 }
                 val rest = before.indices.filter { index -> sounds.none { it.first == index } }
                 assertEquals("${build.name}: the rest of ${method.name} is unchanged", rest.map { before[it].opcode }, rest.map { after[it].opcode })
             }
-            // The 14.44.0 dex makes the chime's player in five places: both pin pages' save
-            // callbacks, the two pin page fragments' save events, and the shared sound player.
-            assertEquals("${build.name}: save chimes hooked", 5, hooked)
+            // #63: the 14.46.0 dex makes the chime's player in five places. Both pin pages' save
+            // callbacks and the shared sound player play it as a save lands or a board is picked.
+            // The two pin page fragments' save events play it as Save is tapped, before the save
+            // lands, like the tap sound in the shared player and both fragments' own players.
+            assertEquals("${build.name}: save chimes hooked", 3, hooked)
+            assertEquals("${build.name}: sounds at the tap hooked", 5, tapped)
             for (presenter in listOf(ORGANIC_PRESENTER, PROMOTED_PRESENTER)) {
                 assertEquals("${build.name}: $presenter", 1, hookedIn.count { it == "$presenter->repinToBoard\$lambda\$2" })
             }
-            assertEquals("${build.name}: other sounds left alone", 4,
-                clean.values.sumOf { sounds -> sounds.count { it.second != "success_2" } })
+            assertEquals("${build.name}: other sounds left alone", 1,
+                clean.values.sumOf { sounds -> sounds.count { it.second != "success_2" && it.second != "button_click_5" } })
             val check = assertBoardClickHooked(build.name, classes, context)
             assertOneTapHooked(build.name, classes, context, check)
+            assertPickersHooked(build.name, classes, context)
         }
     }
+
+    /** #63: every Save to sheet's onCreate starts by telling the extension it's opening, and the rest is unchanged. */
+    private fun assertPickersHooked(name: String, classes: List<ClassDef>, context: BytecodePatchContext) {
+        val starts = pickerStarts(classes)
+        // The board list, a new section and a new board made while saving.
+        assertEquals("$name: Save to sheets", 3, starts.size)
+        for (start in starts) {
+            val before = start.implementation!!.instructions.toList()
+            assertTrue("$name: nothing jumps to the start of $start", 0 !in stockLandings(start).values)
+            val after = patched(context, start)
+            assertEquals("$name: $start", SAVE_PICKER_HOOK, (after[0] as ReferenceInstruction).reference.toString())
+            assertEquals("$name: the rest of $start is unchanged", before.map { it.render() }, after.drop(1).map { it.render() })
+        }
+    }
+
+    private fun pickerStarts(classes: List<ClassDef>): List<Method> = classes
+        .filter { classDef -> classDef.methods.any { it.readsCloseupSourceInto(classDef.type) } }
+        .mapNotNull { classDef -> classDef.methods.singleOrNull { it.isFragmentStart() } }
 
     /**
      * #48: the click helper's answer from Pinterest's sound check goes through boardSaveSound right
@@ -107,23 +137,36 @@ class SaveSoundFixtureTest {
         assertEquals("$name: the stock check goes straight to a test", Opcode.IF_EQZ, before[gate + 2].opcode)
         val landings = stockLandings(helper)
         assertTrue("$name: nothing jumps between the check and its test", gate + 2 !in landings.values)
+        assertTrue("$name: nothing jumps to the helper's start", 0 !in landings.values)
+        val check = (before[gate] as ReferenceInstruction).reference as MethodReference
+        val checkBody = classes.flatMap { it.methods }.single { it.toString() == check.toString() }.implementation!!.instructions.toList()
+        val setting = checkBody.first { it.opcode == Opcode.INVOKE_STATIC }.let { (it as ReferenceInstruction).reference.toString() }
 
         val after = patched(context, helper)
-        assertEquals("$name: two instructions added to the click", before.size + 2, after.size)
-        val hook = after[gate + 2] as FiveRegisterInstruction
+        assertEquals("$name: three instructions at the start and two at the check", before.size + 5, after.size)
+        // #63: the start reads Pinterest's sound setting into v0 and hands it, with the context in
+        // the helper's last register, to the board pick hook.
+        assertEquals("$name: the start asks Pinterest's sound setting", setting, (after[0] as ReferenceInstruction).reference.toString())
+        assertEquals(name, Opcode.MOVE_RESULT, after[1].opcode)
+        assertEquals(name, 0, (after[1] as OneRegisterInstruction).registerA)
+        val pick = after[2] as FiveRegisterInstruction
+        assertEquals(name, BOARD_PICK_SOUND_HOOK, (pick as ReferenceInstruction).reference.toString())
+        assertEquals("$name: the pick hook takes the setting and the context", listOf(2, 0, helper.implementation!!.registerCount - 1),
+            listOf(pick.registerCount, pick.registerC, pick.registerD))
+        val hook = after[gate + 5] as FiveRegisterInstruction
         assertEquals(name, BOARD_SAVE_SOUND_HOOK, (hook as ReferenceInstruction).reference.toString())
         assertEquals("$name: the hook takes the check's answer and context", listOf(allowed, asked),
             listOf(hook.registerC, hook.registerD))
-        assertEquals(name, Opcode.MOVE_RESULT, after[gate + 3].opcode)
-        assertEquals("$name: and answers into the register the test reads", allowed, (after[gate + 3] as OneRegisterInstruction).registerA)
-        val kept = after.filterIndexed { index, _ -> index != gate + 2 && index != gate + 3 }
+        assertEquals(name, Opcode.MOVE_RESULT, after[gate + 6].opcode)
+        assertEquals("$name: and answers into the register the test reads", allowed, (after[gate + 6] as OneRegisterInstruction).registerA)
+        val kept = after.drop(3).filterIndexed { index, _ -> index != gate + 2 && index != gate + 3 }
         assertEquals("$name: the rest of the click is unchanged", before.map { it.render() }, kept.map { it.render() })
-        fun moved(index: Int) = if (index >= gate + 2) index + 2 else index
+        fun moved(index: Int) = 3 + if (index >= gate + 2) index + 2 else index
         for ((from, to) in landings) {
             val branch = after[moved(from)] as BuilderOffsetInstruction
             assertEquals("$name: the branch at $from still lands on its instruction", moved(to), branch.target.location.index)
         }
-        return (before[gate] as ReferenceInstruction).reference as MethodReference
+        return check
     }
 
     /**
@@ -171,8 +214,8 @@ class SaveSoundFixtureTest {
         assertEquals(1, flag(context, "customSaveSound"))
         assertEquals(1, flag(context, "saveSound"))
         assertEquals("no click hooked, so its settings row stays hidden", 0, flag(context, "boardSaveSound"))
-        for (save in oneTapSaves(classes)) {
-            assertEquals("without the sound setting the one-tap save is left alone",
+        for (save in oneTapSaves(classes) + pickerStarts(classes)) {
+            assertEquals("without the sound setting $save is left alone",
                 save.implementation!!.instructions.map { it.render() }, patched(context, save).map { it.render() })
         }
     }
@@ -195,6 +238,10 @@ class SaveSoundFixtureTest {
             "missing boardSaveSound hook" to (without(UI_HOOKS, "boardSaveSound") + classes to
                 "no boardSaveSound(ILandroid/content/Context;)I"),
             "missing quickSaveSound hook" to (without(UI_HOOKS, "quickSaveSound") + classes to "no quickSaveSound(I)V"),
+            "missing saveTapSound hook" to (without(UI_HOOKS, "saveTapSound") + classes to "no saveTapSound(Landroid/content/Context;I)"),
+            "missing boardPickSound hook" to (without(UI_HOOKS, "boardPickSound") + classes to
+                "no boardPickSound(ILandroid/content/Context;)V"),
+            "missing savePickerOpening hook" to (without(UI_HOOKS, "savePickerOpening") + classes to "no savePickerOpening()V"),
             "no save chime" to (extension + noChime to "makes no player for its save chime"),
         )
         for ((reason, case) in cases) {
@@ -208,7 +255,8 @@ class SaveSoundFixtureTest {
                 }
             }
             val present = input.map { it.type }.toSet()
-            for (method in (players(classes).keys + clickHelpers(classes) + oneTapSaves(classes)).filter { it.definingClass in present }) {
+            for (method in (players(classes).keys + clickHelpers(classes) + oneTapSaves(classes) + pickerStarts(classes))
+                .filter { it.definingClass in present }) {
                 assertEquals("$reason changed ${method.definingClass}->${method.name}",
                     method.implementation!!.instructions.map { it.render() }, patched(context, method).map { it.render() })
             }
@@ -260,6 +308,9 @@ class SaveSoundFixtureTest {
         (this@render as? ReferenceInstruction)?.let { append(" ").append(it.reference) }
     }
 
+    private fun Instruction.loadsCloseupSource(): Boolean =
+        ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == CLOSEUP_SOURCE
+
     private fun Instruction.isCreate(): Boolean =
         opcode == Opcode.INVOKE_STATIC && ((this as ReferenceInstruction).reference as? MethodReference)?.toString() == CREATE
 
@@ -277,7 +328,8 @@ class SaveSoundFixtureTest {
      */
     private fun read(build: java.io.File): List<ClassDef> {
         val found = FixtureDex.classesWhere(build, { true }) { method ->
-            method.implementation?.instructions?.any { it.isCreate() } == true || method.isClickHelperShape() || method.isOneTapSave()
+            method.implementation?.instructions?.any { it.isCreate() || it.loadsCloseupSource() } == true ||
+                method.isClickHelperShape() || method.isOneTapSave()
         }
         check(found.isNotEmpty()) { "${build.name}: nothing makes a MediaPlayer from a raw resource" }
         return found

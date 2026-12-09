@@ -2465,10 +2465,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Pausa após
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Duração da pausa
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	Também depois de 20 reels
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Uma pausa também começa quando você assistir a 20 reels, se isso vier primeiro. Um reel conta depois de tocar por 3 segundos, e anúncios e vídeos ao vivo não contam.
 # context: a choice in those lists
 10 minutes	10 minutos
 # context: a choice in those lists
@@ -3478,3 +3474,48 @@ Fewest likes	Mínimo de reações
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Reels com menos reações que este número saem da guia Reels enquanto Ocultar reels com poucas reações estiver ativado, de %1$s a %2$s. Deixe em branco para %3$s.
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	Reels com menos de %1$s reações saem da guia Reels.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	Permitir mais 5 minutos
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	Mais 5 minutos
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	Sua pausa volta em 5 minutos.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Adiciona um botão Mais 5 minutos à tela de pausa. Funciona uma vez por pausa, e depois a pausa volta com a duração completa.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Título da pausa
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Suas próprias palavras no topo da pausa ao abrir, até %1$d caracteres. Deixe em branco para a pergunta de sempre.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	A pausa pergunta se você ainda quer abrir o Facebook. Digite suas próprias palavras para mostrá-las no lugar.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	A pausa mostra %1$s no topo.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Você abriu o Facebook %1$d vez hoje.
+You've opened Facebook %1$d times today.	Você abriu o Facebook %1$d vezes hoje.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Pausa também após reels
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Uma pausa também começa quando você assistir ao número de reels que escolher, se isso vier primeiro. Um reel conta depois de tocar por 3 segundos, e anúncios e vídeos ao vivo não contam.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Reels antes de uma pausa
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	Uma pausa começa quando você assistir a %1$d reels diferentes.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Cada pausa de reels mais longa
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Cada pausa iniciada pelos reels dura uma duração de pausa a mais que a anterior, até uma hora. Fechar o Facebook por completo recomeça a contagem.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	Com Pausa também após reels ativado, uma pausa vai começar depois de %1$d reels.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	Ocultar anúncios só com envio
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Oculta do feed e dos resultados de busca do Marketplace os anúncios que você só recebe por envio, os que mostram um valor de frete abaixo do preço. Um anúncio que você também pode retirar continua.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	Ocultar anúncios do eBay no Marketplace
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Oculta do feed e dos resultados de busca do Marketplace os anúncios que o Facebook traz do eBay. Os anúncios que as pessoas publicam no Facebook continuam.
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	Ocultar o botão Descobrir em Grupos
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Tira Descobrir dos botões no topo da aba Grupos. Se a aba abria em Descobrir, ela abre no primeiro botão que sobrou.

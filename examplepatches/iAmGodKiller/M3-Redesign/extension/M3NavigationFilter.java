@@ -394,7 +394,10 @@ public final class M3NavigationFilter {
             new PathInterpolator(0.2f, 0f, 0f, 1f);
 
     static {
-        initSettings(null);
+        prefEnabled = ENABLED.get();
+        if (prefEnabled) {
+            initSettings(null);
+        }
     }
 
     private M3NavigationFilter() {}
@@ -417,9 +420,11 @@ public final class M3NavigationFilter {
     }
 
     static void initSettings(@Nullable Context context) {
-        hookOfficialSettingsAvailability();
         syncFromSettings(context);
-        ensureLastTrackLoaded(context);
+        if (prefEnabled) {
+            hookOfficialSettingsAvailability();
+            ensureLastTrackLoaded(context);
+        }
     }
 
     static void syncFromSettings() {
@@ -479,6 +484,7 @@ public final class M3NavigationFilter {
         ENABLED.save(enable);
         prefEnabled = enable;
         if (enable) {
+            hookOfficialSettingsAvailability();
             enforceOfficialHarmonySettings(context, true);
         } else {
             restoreOfficialHarmonySettings(context);
@@ -497,7 +503,9 @@ public final class M3NavigationFilter {
                 if (Settings.CHANGE_MINIPLAYER_COLOR.get() != enabled) {
                     Settings.CHANGE_MINIPLAYER_COLOR.save(enabled);
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "onDynamicColorToggled failure", ex);
+            }
         }
     }
 
@@ -511,7 +519,11 @@ public final class M3NavigationFilter {
             Field f = Settings.class.getField(fieldName);
             Object val = f.get(null);
             if (val instanceof Setting<?> s) return s;
-        } catch (Throwable ignored) {}
+        } catch (NoSuchFieldException ex) {
+            Logger.printDebug(() -> "Optional setting not present in this Morphe version: " + fieldName);
+        } catch (Exception ex) {
+            Logger.printException(() -> "getOptionalSetting failure for " + fieldName, ex);
+        }
         return null;
     }
 
@@ -581,10 +593,12 @@ public final class M3NavigationFilter {
                                 ? Setting.parentsAll(existing, notM3)
                                 : notM3;
                         availabilityField.set(s, combined);
-                    } catch (Throwable ignored) {}
+                    } catch (Exception ex) {
+                        Logger.printException(() -> "Failed updating availability for " + s.key, ex);
+                    }
                 }
             }
-        } catch (Throwable ex) {
+        } catch (Exception ex) {
             Logger.printException(() -> "hookOfficialSettingsAvailability failure", ex);
         }
     }
@@ -595,6 +609,7 @@ public final class M3NavigationFilter {
      */
     static void syncOfficialPreferencesUi(@Nullable PreferenceGroup group) {
         if (group == null) return;
+        if (!ENABLED.get() && !officialAvailabilityHooked) return;
         hookOfficialSettingsAvailability();
         for (int i = 0, count = group.getPreferenceCount(); i < count; i++) {
             Preference pref = group.getPreference(i);
@@ -624,7 +639,8 @@ public final class M3NavigationFilter {
         if (preferred != null) return preferred.getApplicationContext();
         try {
             return Utils.getContext();
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printException(() -> "resolveAppContext failure", ex);
             return null;
         }
     }
@@ -676,7 +692,9 @@ public final class M3NavigationFilter {
             saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_SAMPLES_BUTTON, true);
             saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_EXPLORE_BUTTON, true);
             saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_UPGRADE_BUTTON, true);
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "enforceOfficialHarmonySettings failure", ex);
+        }
     }
 
     private static void restoreOfficialHarmonySettings(@Nullable Context rawContext) {
@@ -707,7 +725,9 @@ public final class M3NavigationFilter {
                 }
             }
             sp.edit().putBoolean(KEY_BACKUP_ACTIVE, false).apply();
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "restoreOfficialHarmonySettings failure", ex);
+        }
     }
 
     private static void saveIfDifferent(@Nullable BooleanSetting setting, boolean value) {
@@ -756,11 +776,13 @@ public final class M3NavigationFilter {
                 AbstractPreferenceFragment.setRestartNeeded();
                 return;
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "Deferred restart request failure", ex);
+        }
 
         Activity activity = resolveActivity(rawContext);
         if (activity == null) activity = Utils.getActivity();
-        final Context context = (activity != null) ? activity : rawContext;
+        Context context = (activity != null) ? activity : rawContext;
         if (context == null) return;
 
         new CustomDialog.Builder(context)
@@ -779,7 +801,9 @@ public final class M3NavigationFilter {
                 context.startActivity(restartIntent);
                 Runtime.getRuntime().exit(0);
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "restartApp failure", ex);
+        }
     }
 
     static float resolveBarOuterCornerPx(float pillHeightPx) {
@@ -798,7 +822,7 @@ public final class M3NavigationFilter {
     }
 
     public static int getContentHeight(View content, int height) {
-        if (content == null) return height;
+        if (!prefEnabled || content == null) return height;
         try {
             initSettings(content.getContext());
             if (!prefEnabled || Settings.HIDE_NAVIGATION_BAR.get()) return height;
@@ -857,7 +881,9 @@ public final class M3NavigationFilter {
                     lastListPadScanMs = now;
                     final int room = isKeyboardShown(content) ? 0 : getContentRoom(content);
                     updateListPaddingRecursive(group, group, room, 0);
-                } catch (Exception ignored) {}
+                } catch (Exception ex) {
+                    Logger.printException(() -> "watchContentForListPadding failure", ex);
+                }
             }
         });
     }
@@ -879,13 +905,15 @@ public final class M3NavigationFilter {
                 lastListPadScanMs = now;
                 final int room = isKeyboardShown(content) ? 0 : getContentRoom(content);
                 updateListPaddingRecursive(group, group, room, 0);
-            } catch (Exception ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "scheduleDeferredListPadding failure", ex);
+            }
         };
         content.postDelayed(pendingListPadTask, 200L);
     }
 
     private static boolean isRecyclerView(View view) {
-        final Class<?> viewClass = view.getClass();
+        Class<?> viewClass = view.getClass();
         Boolean list = listClasses.get(viewClass);
         if (list == null) {
             list = false;
@@ -908,7 +936,7 @@ public final class M3NavigationFilter {
         if (view != content && isRecyclerView(view)) {
             final boolean atBottom = getBottomInAncestor(view, content) >= content.getHeight() - Dim.dp2
                     && view.getHeight() > content.getHeight() / 3;
-            final ViewGroup list = (ViewGroup) view;
+            ViewGroup list = (ViewGroup) view;
             View first = list.getChildCount() > 0 ? list.getChildAt(0) : null;
             final boolean pager = first != null && first.getHeight() >= view.getHeight() * 9 / 10;
             setBottomRoomPadding(view, room, atBottom && !pager && !list.getClipToPadding());
@@ -950,9 +978,10 @@ public final class M3NavigationFilter {
     }
 
     public static void onMiniPlayerCreated(View parentView) {
-        if (parentView == null) return;
+        if (!prefEnabled || parentView == null) return;
         try {
             initSettings(parentView.getContext());
+            if (!prefEnabled) return;
 
             Activity activity = resolveActivity(parentView.getContext());
             if (activity == null) return;
@@ -1032,10 +1061,10 @@ public final class M3NavigationFilter {
         }
     }
 
-    private static void installOverlayAndListeners(final Activity activity) {
-        final Window window = activity.getWindow();
+    private static void installOverlayAndListeners(Activity activity) {
+        Window window = activity.getWindow();
         if (window == null) return;
-        final View decorView = window.getDecorView();
+        View decorView = window.getDecorView();
 
         FrameLayout contentRoot = activity.findViewById(android.R.id.content);
         if (contentRoot == null && decorView instanceof FrameLayout fl) contentRoot = fl;
@@ -1081,13 +1110,17 @@ public final class M3NavigationFilter {
                     lastSwipeCleanMs = 0L;
                     lastPivotScanMs = 0L;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "GlobalLayoutListener failure", ex);
+            }
         });
 
         decorView.post(() -> decorView.getViewTreeObserver().addOnPreDrawListener(() -> {
             try {
                 if (!isRecordingBlur) syncFrame(decorView);
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "syncFrame failure", ex);
+            }
             return true;
         }));
     }
@@ -1213,7 +1246,9 @@ public final class M3NavigationFilter {
                     cachedNowPlayingColor = persistedLastColor;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "ensureLastTrackLoaded failure", ex);
+        }
     }
 
     private static void saveLastPlayedTrack(@Nullable Context context, String title, String artist, int color) {
@@ -1240,7 +1275,9 @@ public final class M3NavigationFilter {
                     .putString(KEY_LAST_ARTIST, persistedLastArtist)
                     .putInt(KEY_LAST_COLOR, persistedLastColor)
                     .apply();
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "saveLastPlayedTrack failure", ex);
+        }
     }
 
     /**
@@ -1259,12 +1296,20 @@ public final class M3NavigationFilter {
                 miniLyricsRawArtistField.setAccessible(true);
                 miniLyricsMirroredField = mlCls.getDeclaredField("mirrored");
                 miniLyricsMirroredField.setAccessible(true);
-            } catch (Throwable ignored) {}
+            } catch (ClassNotFoundException | NoSuchFieldException ex) {
+                Logger.printDebug(() -> "Optional MiniplayerLyrics class/fields unavailable");
+            } catch (Exception ex) {
+                Logger.printException(() -> "MiniplayerLyrics reflection setup failure", ex);
+            }
             try {
                 Class<?> lmCls = Class.forName("app.morphe.extension.music.patches.lyrics.LyricsManager");
                 lyricsGetInstanceMethod = lmCls.getMethod("getInstance");
                 lyricsGetCurrentTrackMethod = lmCls.getMethod("getCurrentTrack");
-            } catch (Throwable ignored) {}
+            } catch (ClassNotFoundException | NoSuchMethodException ex) {
+                Logger.printDebug(() -> "Optional LyricsManager class/methods unavailable");
+            } catch (Exception ex) {
+                Logger.printException(() -> "LyricsManager reflection setup failure", ex);
+            }
         }
 
         // 1. Prefer MiniplayerLyrics untouched raw MediaSession title/artist
@@ -1275,7 +1320,9 @@ public final class M3NavigationFilter {
                 if (rawT instanceof String t && !t.trim().isEmpty()) {
                     return new String[]{t.trim(), (rawA instanceof String a) ? a.trim() : ""};
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "Reading MiniplayerLyrics metadata failure", ex);
+            }
         }
 
         // 2. Next prefer LyricsManager current TrackInfo
@@ -1294,7 +1341,9 @@ public final class M3NavigationFilter {
                         return new String[]{t.trim(), (aObj instanceof String a) ? a.trim() : ""};
                     }
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "Reading LyricsManager track failure", ex);
+            }
         }
 
         // 3. Fall back to native miniplayer TextViews ONLY if MiniplayerLyrics is not mirroring
@@ -1302,7 +1351,9 @@ public final class M3NavigationFilter {
         if (miniLyricsMirroredField != null) {
             try {
                 lyricsMirroring = Boolean.TRUE.equals(miniLyricsMirroredField.get(null));
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "Reading MiniplayerLyrics mirrored state failure", ex);
+            }
         }
         if (!lyricsMirroring && stockTitle != null && stockTitle.getText() != null) {
             String t = stockTitle.getText().toString().trim();
@@ -1321,7 +1372,11 @@ public final class M3NavigationFilter {
             try {
                 lastMiniplayerColorField = ChangeMiniplayerColorPatch.class.getDeclaredField("lastMiniplayerColor");
                 lastMiniplayerColorField.setAccessible(true);
-            } catch (Throwable ignored) {}
+            } catch (NoSuchFieldException ex) {
+                Logger.printDebug(() -> "ChangeMiniplayerColorPatch.lastMiniplayerColor not present");
+            } catch (Exception ex) {
+                Logger.printException(() -> "lastMiniplayerColor reflection setup failure", ex);
+            }
         }
         if (lastMiniplayerColorField != null) {
             try {
@@ -1334,7 +1389,9 @@ public final class M3NavigationFilter {
                         return cachedNowPlayingColor;
                     }
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "Reading lastMiniplayerColor failure", ex);
+            }
         }
         long now = SystemClock.uptimeMillis();
         if (hasValidDynamicColor && (now - lastColorHierarchyScanMs) < COLOR_WALK_INTERVAL_MS) {
@@ -1429,7 +1486,9 @@ public final class M3NavigationFilter {
             try {
                 String defTxt = ctx.getString(MINI_DEFAULT_TEXT_RES_ID);
                 if (defTxt != null && t.equalsIgnoreCase(defTxt.trim())) return true;
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "isPlaceholderMiniTitle resource lookup failure", ex);
+            }
         }
         return false;
     }
@@ -2364,12 +2423,7 @@ public final class M3NavigationFilter {
     private static boolean isNativeMiniProgressOrDivider(View view, View playerPage, int overlayW, int maxBandY) {
         if (!isInsideMiniplayerBand(view, playerPage, maxBandY)) return false;
 
-        String resName = "";
-        if (view.getId() != View.NO_ID) {
-            try {
-                resName = view.getResources().getResourceEntryName(view.getId()).toLowerCase();
-            } catch (Throwable ignored) {}
-        }
+        String resName = getSafeResEntryName(view);
         if (resName.contains("time_bar") || resName.contains("scrubber_time")) return false;
 
         if (view instanceof ProgressBar pb) {
@@ -2866,7 +2920,9 @@ public final class M3NavigationFilter {
                 if (d != null && origAlpha != null) {
                     try {
                         d.setAlpha(origAlpha);
-                    } catch (Throwable ignored) {}
+                    } catch (Exception ex) {
+                        Logger.printException(() -> "restoreMiniSwipeVisualArtifacts alpha failure", ex);
+                    }
                 }
             }
             mutedMiniDrawables.clear();
@@ -2907,7 +2963,11 @@ public final class M3NavigationFilter {
         if (id == View.NO_ID) return "";
         try {
             return view.getResources().getResourceEntryName(id).toLowerCase();
-        } catch (Throwable ignored) {
+        } catch (Resources.NotFoundException ex) {
+            Logger.printDebug(() -> "No resource entry name for view id: " + id);
+            return "";
+        } catch (Exception ex) {
+            Logger.printException(() -> "getSafeResEntryName failure", ex);
             return "";
         }
     }
@@ -3193,7 +3253,8 @@ public final class M3NavigationFilter {
                 }
             }
             return true;
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printException(() -> "recordSharedBackdropBlur failure", ex);
             return false;
         } finally {
             isRecordingBlur = false;
@@ -3287,7 +3348,9 @@ public final class M3NavigationFilter {
             String[] parts = timeStr.split(":");
             if (parts.length == 2) return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
             if (parts.length == 3) return Integer.parseInt(parts[0]) * 3600 + Integer.parseInt(parts[1]) * 60 + Integer.parseInt(parts[2]);
-        } catch (Throwable ignored) {}
+        } catch (NumberFormatException ex) {
+            Logger.printDebug(() -> "Invalid time string: " + timeStr);
+        }
         return -1;
     }
 
@@ -3306,7 +3369,11 @@ public final class M3NavigationFilter {
 
     private static boolean isMusicCurrentlyPlaying(Context context) {
         if (context.getSystemService(Context.AUDIO_SERVICE) instanceof AudioManager am) {
-            try { if (am.isMusicActive()) return true; } catch (Throwable ignored) {}
+            try {
+                if (am.isMusicActive()) return true;
+            } catch (Exception ex) {
+                Logger.printException(() -> "AudioManager.isMusicActive failure", ex);
+            }
         }
         ImageView playBtn = stockPlayPauseRef.get();
         return playBtn != null && playBtn.getContentDescription() != null
@@ -3319,7 +3386,9 @@ public final class M3NavigationFilter {
                 long now = SystemClock.uptimeMillis();
                 am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0));
                 am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0));
-            } catch (Throwable ignored) {}
+            } catch (Exception ex) {
+                Logger.printException(() -> "dispatchMediaPlayKey failure", ex);
+            }
         }
     }
 
@@ -3404,13 +3473,8 @@ public final class M3NavigationFilter {
         if (clsName.contains("RecyclerView") || clsName.contains("ListView")) return;
 
         boolean isFabClass = clsName.contains("FloatingActionButton") || clsName.contains("MaterialButton");
-        boolean isFabId = false;
-        if (view.getId() != View.NO_ID) {
-            try {
-                String resName = view.getResources().getResourceEntryName(view.getId()).toLowerCase();
-                isFabId = resName.contains("floating_action") || resName.contains("fab");
-            } catch (Throwable ignored) {}
-        }
+        String fabResName = getSafeResEntryName(view);
+        boolean isFabId = fabResName.contains("floating_action") || fabResName.contains("fab");
         if (isFabClass || isFabId) {
             if (isFabId) {
                 if (isFabLogicallyActive(view)) out.add(view);
@@ -3444,7 +3508,11 @@ public final class M3NavigationFilter {
             try {
                 Object iconObj = fab.getClass().getMethod("getIcon").invoke(fab);
                 if (iconObj instanceof Drawable d) return d;
-            } catch (Throwable ignored) {}
+            } catch (NoSuchMethodException ex) {
+                Logger.printDebug(() -> "TextView FAB does not expose getIcon()");
+            } catch (Exception ex) {
+                Logger.printException(() -> "extractFabIconDrawable reflection failure", ex);
+            }
         }
         if (fab instanceof ViewGroup vg) {
             for (int i = 0; i < vg.getChildCount(); i++) {
@@ -3527,7 +3595,7 @@ public final class M3NavigationFilter {
             }
         }
 
-        // Never call setBackgroundColor(Color.TRANSPARENT) every frame — that allocates a ColorDrawable & triggers requestLayout()!
+        // Never call setBackgroundColor(Color.TRANSPARENT) every frame -- that allocates a ColorDrawable & triggers requestLayout()!
         if (pivotBar.getBackground() != null) {
             pivotBar.setBackground(null);
         }
@@ -3870,7 +3938,8 @@ public final class M3NavigationFilter {
         isForwardingMiniTouch = true;
         try {
             return target.dispatchTouchEvent(synthetic);
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printException(() -> "dispatchSyntheticTouch failure", ex);
             return false;
         } finally {
             isForwardingMiniTouch = prevForwarding;

@@ -60,6 +60,9 @@ val gmsCoreSupportPatch = patch(
         var restored = 0
         classDefForEach { classDef ->
             val keepRealGms = classDef.type.startsWith("Lcom/google/android/gms/wearable/") ||
+                // The availability check every Wearable call passes through. Pointed at GmsCore, it verifies GmsCore
+                // against Google's certificate and rejects the call.
+                classDef.type == "Lcom/google/android/gms/common/GoogleApiAvailabilityLight;" ||
                 classDef.type == "Lcom/google/android/gms/common/util/UidVerifier;" ||
                 classDef.type == "Lcom/google/android/gms/common/GoogleSignatureVerifier;"
             if (!keepRealGms) return@classDefForEach

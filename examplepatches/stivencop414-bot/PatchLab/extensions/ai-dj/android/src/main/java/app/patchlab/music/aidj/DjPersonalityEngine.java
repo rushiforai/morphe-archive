@@ -34,8 +34,18 @@ public final class DjPersonalityEngine {
     }
 
     public static String getProfileSummary() {
-        String status = hasOriginalStyleV41() ? "V4.1 original activo" : "Estilo personalizado";
-        return PROFILE_ID + " (" + status + ") · Voz " + getActiveVoice() + " · " + DjSettings.getTtsModel();
+        DjSettings.VoiceProvider vp = DjSettings.getVoiceProvider();
+        if (vp == DjSettings.VoiceProvider.DEEPGRAM) {
+            return "Deepgram Aura-2 · " + DjSettings.getDeepgramVoiceEs() + " / " + DjSettings.getDeepgramVoiceEn();
+        }
+        if (vp == DjSettings.VoiceProvider.ANDROID_LOCAL) {
+            return "Android TTS (sin conexión)";
+        }
+        if (vp == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS) {
+            return "TTS personalizado · " + DjSettings.getVoiceName() + " · " + DjSettings.getTtsModel();
+        }
+        String status = hasOriginalStyleV41() ? "V4.1" : "Personalizado";
+        return "Gemini (" + status + ") · " + DjSettings.getGeminiVoiceName() + " · " + DjSettings.getGeminiTtsModel();
     }
 
     public static String getStyleHash() {

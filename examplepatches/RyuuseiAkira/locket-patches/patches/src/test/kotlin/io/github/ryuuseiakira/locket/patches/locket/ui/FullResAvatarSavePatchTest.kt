@@ -22,7 +22,7 @@ class FullResAvatarSavePatchTest {
 
     @Test
     fun `FullResAvatarSave wraps AvatarV2InnerCircle profile_picture_url branch and composes with GoldRing`() {
-        val bundle = HbcTestFixtures.readRealBundleIfAvailable() ?: return
+        val bundle = HbcTestFixtures.requireRealBundle()
         val result = HermesPatcher.patch(
             bundle,
             listOf(

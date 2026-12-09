@@ -22,16 +22,50 @@ final class SiteBoardProtocol {
         }
         String indexUrl(){return kind.equals("futaba")?url+"futaba.php?mode=cat":url;}
     }
+    private static final Pattern FUTABA_MIRROR = Pattern.compile("/(img|may)(/b/(?:futaba\\.(?:htm|php)|res/[1-9][0-9]{0,11}\\.htm)?)");
+    private static final Pattern FUTABA_MIRROR_DAT = Pattern.compile("/(img|may)/b/dat/([1-9][0-9]{0,11})\\.dat");
+    private static final Pattern FUTABA_MIRROR_READ = Pattern.compile("/test/read\\.cgi/(img|may)/b/([1-9][0-9]{0,11})(?:/[0-9ln-]*)?");
+    private static final Pattern FUTABA_PATH = Pattern.compile("/([a-zA-Z0-9_-]+)/(?:futaba\\.(?:htm|php)|res/([1-9][0-9]{0,11})\\.htm)?");
+    private static final Pattern BAKUSAI_PATH = Pattern.compile("/thr_(?:tl|res)/(acode=[0-9]{1,3}/ctgid=[0-9]{1,6}/bid=[0-9]{1,8}/)(?:tid=([1-9][0-9]{0,11})/)?(?:p=[1-9][0-9]{0,2}/)?(?:tp=[0-9]+/)?");
+    private static final Pattern FUTABA_HOST = Pattern.compile("[a-z0-9-]+\\.2chan\\.net");
+    private static final Pattern ANIMANCH_CATEGORY = Pattern.compile("/category[1-9][0-9]{0,3}/");
+
+    static Board savedBoardAddress(String raw) throws IOException {
+        final String prefix = "https://bakusai.com/thr_tl/";
+        final String area = "acode=", category = "ctgid=", board = "bid=";
+        if (raw.startsWith(prefix + area)) {
+            int end = savedNumericSegment(raw, prefix.length() + area.length(), 3);
+            if (end >= 0 && raw.startsWith(category, end)) {
+                end = savedNumericSegment(raw, end + category.length(), 6);
+                if (end >= 0 && raw.startsWith(board, end)
+                        && savedNumericSegment(raw, end + board.length(), 8) == raw.length()) {
+                    return new Board("bakusai", raw, "bakusai.com", raw.substring(prefix.length()), null);
+                }
+            }
+        }
+        return address(raw);
+    }
+
+    private static int savedNumericSegment(String raw, int start, int maxDigits) {
+        int end = start;
+        while (end < raw.length() && end - start < maxDigits) {
+            char value = raw.charAt(end);
+            if (value < '0' || value > '9') break;
+            end++;
+        }
+        return end > start && end < raw.length() && raw.charAt(end) == '/' ? end + 1 : -1;
+    }
+
     static Board address(String raw)throws IOException{
         try{
             URI u=URI.create(raw.trim());String host=u.getHost(),path=u.getRawPath();
             if("die-or.work".equalsIgnoreCase(host)&&u.getUserInfo()==null&&u.getPort()==-1
                     &&("http".equalsIgnoreCase(u.getScheme())||"https".equalsIgnoreCase(u.getScheme()))){
-                Matcher mirror=Pattern.compile("/(img|may)(/b/(?:futaba\\.(?:htm|php)|res/[1-9][0-9]{0,11}\\.htm)?)").matcher(path);
+                Matcher mirror=FUTABA_MIRROR.matcher(path);
                 if(mirror.matches())return address("https://"+mirror.group(1)+".2chan.net"+mirror.group(2)+(u.getRawQuery()==null?"":"?"+u.getRawQuery()));
                 if(u.getRawQuery()==null){
-                    Matcher dat=Pattern.compile("/(img|may)/b/dat/([1-9][0-9]{0,11})\\.dat").matcher(path);
-                    Matcher read=Pattern.compile("/test/read\\.cgi/(img|may)/b/([1-9][0-9]{0,11})(?:/[0-9ln-]*)?").matcher(path);
+                    Matcher dat=FUTABA_MIRROR_DAT.matcher(path);
+                    Matcher read=FUTABA_MIRROR_READ.matcher(path);
                     Matcher thread=dat.matches()?dat:read.matches()?read:null;
                     if(thread!=null)return address("https://"+thread.group(1)+".2chan.net/b/res/"+thread.group(2)+".htm");
                 }
@@ -41,19 +75,19 @@ final class SiteBoardProtocol {
             if(FUTABA_RANKING.equals(u.toASCIIString()))
                 return new Board("futaba",FUTABA_RANKING,host,"ranking",null);
             if(host.equals("bbs.animanch.com")&&u.getRawQuery()==null){
-                String thread=AnimanchProtocol.threadId(raw.trim());if(!(path.equals("/")||path.matches("/category[1-9][0-9]{0,3}/")||thread!=null))throw new IllegalArgumentException();
+                String thread=AnimanchProtocol.threadId(raw.trim());if(!(path.equals("/")||ANIMANCH_CATEGORY.matcher(path).matches()||thread!=null))throw new IllegalArgumentException();
                 String category=thread==null?path:"/";
                 return new Board("animanch",AnimanchProtocol.ORIGIN+category,host,category,thread);
             }
-            if(host.matches("[a-z0-9-]+\\.2chan\\.net")){
-                Matcher m=Pattern.compile("/([a-zA-Z0-9_-]+)/(?:futaba\\.(?:htm|php)|res/([1-9][0-9]{0,11})\\.htm)?").matcher(path);
+            if(FUTABA_HOST.matcher(host).matches()){
+                Matcher m=FUTABA_PATH.matcher(path);
                 if(!m.matches())throw new IllegalArgumentException();
                 if(u.getRawQuery()!=null&&!u.getRawQuery().equals("mode=cat"))throw new IllegalArgumentException();
                 return new Board("futaba","https://"+host+"/"+m.group(1)+"/",host,m.group(1),m.group(2));
             }
             if(host.equals("bakusai.com")&&u.getRawQuery()==null){
                 if(path.equals("/yamibaito/"))return new Board("bakusai","https://bakusai.com/yamibaito/",host,"yamibaito/",null);
-                Matcher m=Pattern.compile("/thr_(?:tl|res)/(acode=[0-9]{1,3}/ctgid=[0-9]{1,6}/bid=[0-9]{1,8}/)(?:tid=([1-9][0-9]{0,11})/)?(?:p=[1-9][0-9]{0,2}/)?(?:tp=[0-9]+/)?").matcher(path);
+                Matcher m=BAKUSAI_PATH.matcher(path);
                 if(!m.matches())throw new IllegalArgumentException();
                 return new Board("bakusai","https://bakusai.com/thr_tl/"+m.group(1),host,m.group(1),m.group(2));
             }

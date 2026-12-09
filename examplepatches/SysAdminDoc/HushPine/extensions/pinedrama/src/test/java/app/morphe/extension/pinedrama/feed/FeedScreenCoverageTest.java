@@ -94,7 +94,9 @@ public class FeedScreenCoverageTest {
      */
     static final Set<String> WAITING_FOR_A_DEVICE = Set.of(
             "hide_feed_search_button", "hide_playlist_bar", "hide_event_badge",
-            "hide_inserted_cards");
+            "hide_inserted_cards",
+            "double_tap_action", "double_tap_split_zones", "double_tap_top_left_action",
+            "double_tap_top_right_action", "double_tap_bottom_left_action", "double_tap_bottom_right_action");
 
     static final Map<String, Coverage> TABLE = new LinkedHashMap<>();
 
@@ -130,6 +132,8 @@ public class FeedScreenCoverageTest {
         put("hide_playlist_bar", YES, UNCHECKED, NONE);
         put("hide_event_badge", YES, UNCHECKED, NONE);
         put("hide_inserted_cards", YES, UNCHECKED, NONE);
+        // The feed's panel and the detail pager's each have one prompt method, and both are guarded.
+        put("hide_share_guide", YES, YES, NONE);
 
         // Popups. The promotion and popup hooks sit where PineDrama parses or raises them, which
         // every window goes through.
@@ -138,15 +142,37 @@ public class FeedScreenCoverageTest {
         put("hide_unverified_notices", YES, YES, NONE);
         // A feed cell slot both pagers build, and a prompt every video share package goes through.
         put("hide_check_your_sources", YES, YES, NONE);
+        // SecApiImpl's puzzle entry points serve every window. PineDrama has no LiveHostUser, the
+        // LIVE copy Hushfeed also hooks.
+        put("hide_browsing_captcha_popups", YES, YES, NONE);
 
         // Clear display follows TikTok's own mode in either window (#84).
         put("automatic_clear_display", YES, YES, NONE);
         put("automatic_clear_display_delay", YES, YES, NONE);
         put("remember_clear_display_on_scroll", YES, YES, NONE);
 
+        // The panels a double tap reaches, which the feed's cells share; an opened video's are open.
+        put("double_tap_action", YES, UNCHECKED, NONE);
+        // The same tap hook, read by where the tap landed (#232).
+        for (String corner : new String[]{"double_tap_split_zones", "double_tap_top_left_action",
+                "double_tap_top_right_action", "double_tap_bottom_left_action", "double_tap_bottom_right_action"}) {
+            put(corner, YES, UNCHECKED, NONE);
+        }
+        // The pager's base, which the home pager and an opened video's bare pager both are.
+        put("swipe_left_action", YES, YES, NONE);
+        put("long_press_action", YES, YES, NONE);
+        // The same press hook as the choice it narrows, so it reaches the same windows (#136).
+        put("long_press_sides_only", YES, YES, NONE);
+        put("edge_seek", YES, YES, NONE);
+        put("edge_seek_seconds", YES, YES, NONE);
         put("enable_long_press_speed_lock", YES, YES, NONE);
         put("disable_long_press_quick_share", YES, YES, NONE);
         put("disable_long_press_repost", YES, YES, NONE);
+        // The Follow listener and heart assems both windows' cells build.
+        put("confirm_follow", YES, YES, NONE);
+        put("confirm_like", YES, YES, NONE);
+        // The comments sheet, opened from either window.
+        put("confirm_comment_like", YES, YES, NONE);
     }
 
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();

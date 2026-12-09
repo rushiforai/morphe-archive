@@ -33,6 +33,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 private const val AW = "Lcom/waze/sdk/aw;"
 private const val AT = "Lcom/waze/sdk/at;"
 private const val AV = "Lcom/waze/sdk/av;"
+private const val AUDIO_APPS = "Lio/github/forsigh/waze/extension/audioapps/AudioApps;"
 private const val AT_CTOR = "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)V"
 
 /**
@@ -160,17 +161,16 @@ internal fun BytecodePatchContext.registerPartners529(partners: List<Pair<String
                 "return-object - refusing to guess where the list is returned"
         )
     }
+    // Branch-free on purpose: this block is inserted into a method that the picker hooks also edit,
+    // and label targets in a second insertion get re-based twice, which produced a VerifyError on
+    // 5.29 (backwards branches landing in the prologue). The null/contains test lives in the
+    // extension instead.
     val append = buildString {
-        partners.forEachIndexed { index, (packageName, _) ->
+        partners.forEach { (packageName, _) ->
             append("const-string v5, \"$packageName\"\n\n")
             append("invoke-static {v5}, $AW->c(Ljava/lang/String;)$AV\n\n")
             append("move-result-object v5\n\n")
-            append("if-eqz v5, :skip_$index\n\n")
-            append("invoke-virtual {v1, v5}, Ljava/util/ArrayList;->contains(Ljava/lang/Object;)Z\n\n")
-            append("move-result v6\n\n")
-            append("if-eqz v6, :skip_$index\n\n")
-            append("invoke-virtual {v1, v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z\n\n")
-            append(":skip_$index\n\n")
+            append("invoke-static { v1, v5 }, $AUDIO_APPS->addIfMissing(Ljava/util/List;Ljava/lang/Object;)V\n\n")
         }
     }
     visibleList.addInstructions(returnIndex - 1, append.trimEnd())

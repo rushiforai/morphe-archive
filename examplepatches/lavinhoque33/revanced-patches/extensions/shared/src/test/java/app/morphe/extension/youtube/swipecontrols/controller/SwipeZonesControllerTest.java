@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-08.
  * Written by lavinhoque33, 2026-12-04.
  */
 
@@ -55,6 +56,7 @@ public class SwipeZonesControllerTest {
     @After
     public void resetPreferences() {
         Settings.SWIPE_VERTICAL_ZONE.resetToDefault();
+        Settings.SWIPE_HORIZONTAL_ZONE.resetToDefault();
         controller.close();
     }
 
@@ -120,5 +122,16 @@ public class SwipeZonesControllerTest {
         assertEquals(left.getRight(), right.getLeft());
         assertEquals(SwipeSide.LEFT, sideAt(zones, left.getRight()));
         assertEquals(SwipeSide.RIGHT, sideAt(zones, right.getLeft() + 1));
+    }
+
+    @Test
+    @Config(qualifiers = "mdpi")
+    public void theWatchPlayersHorizontalZonesKeepTheirInsetsAndSideDeadZones() {
+        Settings.SWIPE_HORIZONTAL_ZONE.save(20);
+
+        SwipeZonesController zones = zonesIn(new Rectangle(0, 0, 1000, 500));
+
+        assertEquals(new Rectangle(60, 40, 900, 80), zones.getTop());
+        assertEquals(new Rectangle(60, 360, 900, 80), zones.getBottom());
     }
 }

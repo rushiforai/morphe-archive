@@ -6,7 +6,9 @@
 package app.fakh.patches.idn
 
 import app.fakh.patches.idn.shared.Constants.COMPATIBILITY_IDN
+import app.fakh.patches.shared.checkHostActivities
 import app.fakh.patches.shared.featuresPatch
+import app.fakh.patches.shared.hostedScreensPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.patch
@@ -18,6 +20,7 @@ internal const val EXTENSION_SETTINGS = "Lapp/fakh/extension/idn/IdnSettings;"
 private val settingsManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use { document ->
+            document.checkHostActivities("com.google.android.gms.ads.OutOfContextTestingActivity")
             val activity = document.createElement("activity")
             activity.setAttribute("android:name", "app.fakh.extension.idn.IdnSettingsActivity")
             activity.setAttribute("android:exported", "false")
@@ -39,7 +42,7 @@ private object SettingsScreenFingerprint : Fingerprint(
 /** The "Fakh Patches" row on the app's Settings screen, and the page it opens. Every feature below depends on it. */
 internal val settingsPatch = patch(description = "Adds a Fakh Patches page to the app's Settings screen.") {
     compatibleWith(COMPATIBILITY_IDN)
-    dependsOn(settingsManifestPatch, featuresPatch)
+    dependsOn(settingsManifestPatch, featuresPatch, hostedScreensPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

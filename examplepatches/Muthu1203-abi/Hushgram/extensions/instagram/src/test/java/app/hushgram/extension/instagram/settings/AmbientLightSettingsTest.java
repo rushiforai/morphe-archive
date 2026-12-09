@@ -49,7 +49,7 @@ public class AmbientLightSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     private static void reset() {
         Settings.AMBIENT_LIGHT.resetToDefault();
@@ -66,7 +66,7 @@ public class AmbientLightSettingsTest {
         reset();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -89,8 +89,9 @@ public class AmbientLightSettingsTest {
         String[] keys = new String[feed.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = feed.getPreference(i).getKey();
         int at = Arrays.asList(keys).indexOf(Settings.AMBIENT_LIGHT.key);
-        assertEquals(Arrays.toString(keys), Settings.CAROUSEL_HIDE_NUMBER.key, keys[at - 1]);
-        assertEquals(Arrays.toString(keys), Settings.CAROUSEL_PILL_LOOK.key, keys[at - 2]);
+        assertEquals(Arrays.toString(keys), Settings.CAROUSEL_ENDLESS.key, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), Settings.CAROUSEL_HIDE_NUMBER.key, keys[at - 2]);
+        assertEquals(Arrays.toString(keys), Settings.CAROUSEL_PILL_LOOK.key, keys[at - 3]);
         assertEquals(Arrays.toString(keys), Settings.AMBIENT_LIGHT_SPREAD.key, keys[at + 1]);
         assertEquals(Arrays.toString(keys), Settings.AMBIENT_LIGHT_SPEED.key, keys[at + 2]);
         assertEquals(Arrays.toString(keys), Settings.AMBIENT_LIGHT_BLEND.key, keys[at + 3]);

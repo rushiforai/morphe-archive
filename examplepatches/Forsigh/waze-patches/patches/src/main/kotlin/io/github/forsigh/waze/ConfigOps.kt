@@ -3,6 +3,12 @@ package io.github.forsigh.waze
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+
+/** The runtime gate the injected blocks ask before forcing a value. */
+private const val GATE = "Lio/github/forsigh/waze/extension/audioapps/settings/ConfigGate;"
 
 /**
  * Builders for the smali blocks injected into Waze's typed config getters.
@@ -27,36 +33,45 @@ internal fun forceBoolean(prefix: String, entries: Map<String, Boolean>): String
         // patcher 2.3.0 resolved into the middle of an instruction (VerifyError: pc not at an
         // instruction start). Keeping every target 4 instructions ahead removes that reach.
         keys.forEachIndexed { i, key ->
-            val boxed = if (entries.getValue(key)) "Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;"
-                        else "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
             append("sget-object v0, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/b;\n")
             append("if-ne p0, v0, :${prefix}_b$i\n")
-            append("sget-object v0, $boxed\n")
+            // The panel decides at runtime; null means "this row is off, stock value". Anything else
+            // is returned as the forced value, so a build with no switch set behaves exactly as before.
+            append("const-string v0, \"$key\"\n")
+            append("invoke-static {v0}, Lio/github/forsigh/waze/extension/audioapps/settings/ConfigGate;->boolOrNull(Ljava/lang/String;)Ljava/lang/Boolean;\n")
+            append("move-result-object v0\n")
+            append("if-eqz v0, :${prefix}_b$i\n")
             append("return-object v0\n")
             append(":${prefix}_b$i\n")
         }
     }
 }
 
-/** smali block force-returning a Long per key. Injected into the Long getter. */
-internal fun forceLong(prefix: String, entries: Map<String, Long>): String {
+/**
+ * smali block force-returning a Long per key. Injected into the Long getter. [delegates] (see
+ * [Overrides.longDelegates]) are asked first, in the same short-forward-branch shape.
+ */
+internal fun forceLong(prefix: String, entries: Map<String, Long>, delegates: List<String> = emptyList()): String {
     val keys = entries.keys.toList()
     return buildString {
+        delegates.forEachIndexed { i, delegate ->
+            append("invoke-static {p0}, $delegate\n")
+            append("move-result-object v0\n")
+            append("if-eqz v0, :${prefix}_d$i\n")
+            append("return-object v0\n")
+            append(":${prefix}_d$i\n")
+        }
         keys.forEachIndexed { i, key ->
             val value = entries.getValue(key)
             // const-wide/16 carries a signed 16-bit literal, /32 a signed 32-bit one; anything
             // beyond needs the full form. Emitting the wrong width is invalid smali and aborts
             // the whole patch with a classDef-null crash, so pick by value.
-            val load = when {
-                value in Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong() -> "const-wide/16 v0, $value"
-                value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() -> "const-wide/32 v0, $value"
-                else -> "const-wide v0, ${value}L"
-            }
             append("sget-object v0, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/c;\n")
             append("if-ne p0, v0, :${prefix}_l$i\n")
-            append("$load\n")
-            append("invoke-static {v0, v1}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;\n")
+            append("const-string v0, \"$key\"\n")
+            append("invoke-static {v0}, Lio/github/forsigh/waze/extension/audioapps/settings/ConfigGate;->longOrNull(Ljava/lang/String;)Ljava/lang/Long;\n")
             append("move-result-object v0\n")
+            append("if-eqz v0, :${prefix}_l$i\n")
             append("return-object v0\n")
             append(":${prefix}_l$i\n")
         }
@@ -70,7 +85,10 @@ internal fun forceString(prefix: String, entries: Map<String, String>): String {
         keys.forEachIndexed { i, key ->
             append("sget-object v0, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/d;\n")
             append("if-ne p0, v0, :${prefix}_s$i\n")
-            append("const-string v0, \"${entries.getValue(key)}\"\n")
+            append("const-string v0, \"$key\"\n")
+            append("invoke-static {v0}, Lio/github/forsigh/waze/extension/audioapps/settings/ConfigGate;->stringOrNull(Ljava/lang/String;)Ljava/lang/String;\n")
+            append("move-result-object v0\n")
+            append("if-eqz v0, :${prefix}_s$i\n")
             append("return-object v0\n")
             append(":${prefix}_s$i\n")
         }
@@ -120,24 +138,49 @@ internal fun recordString(patchId: String, vararg entries: Pair<String, String>)
  * (`setConfigValueBool` -> `q`, `setConfigValueLong` -> `s`, `setConfigValueString` -> `t`), so a
  * literal reference links fine at patch time and throws `NoSuchMethodError` on the device.
  *
- * Resolution is by shape, not by name: the singleton is the static field typed as ConfigManager,
- * and each setter is the one method carrying that key type. Works on 5.28 and 5.29 alike.
+ * Resolution is by shape, not by name, and each setter is the one method carrying that key type.
+ * The singleton is the static field typed as ConfigManager, but only where the class itself assigns
+ * it (5.28's `getInstance()` does). 5.29 still declares that field and never writes it - the
+ * instance comes from the DI container through a static no-argument getter instead - so reading
+ * the field there gives null forever and every native write silently skips. Works on 5.28 and 5.29.
  */
 internal data class ConfigSymbols(
-    val instanceField: String,
+    /** Static field holding the singleton, when the class assigns one; null otherwise. */
+    val instanceField: String?,
+    /** Static no-argument method returning the singleton, used when there is no assigned field. */
+    val instanceGetter: String?,
     val boolSetter: String,
     val longSetter: String,
     val stringSetter: String,
-)
+) {
+    /** smali loading the ConfigManager instance into [register] (possibly null on 5.28). */
+    fun loadInstance(register: String): String = if (instanceField != null) {
+        "sget-object $register, Lcom/waze/ConfigManager;->$instanceField:Lcom/waze/ConfigManager;"
+    } else {
+        "invoke-static {}, Lcom/waze/ConfigManager;->$instanceGetter()Lcom/waze/ConfigManager;\n" +
+            "move-result-object $register"
+    }
+}
 
 internal fun BytecodePatchContext.configSymbols(): ConfigSymbols {
     val manager = mutableClassDefBy("Lcom/waze/ConfigManager;")
+    val assigned = manager.methods.flatMap { method ->
+        method.implementation?.instructions?.mapNotNull { instruction ->
+            if (instruction.opcode != Opcode.SPUT_OBJECT) return@mapNotNull null
+            val field = (instruction as ReferenceInstruction).reference as FieldReference
+            field.name.takeIf { field.definingClass == manager.type && field.type == manager.type }
+        }.orEmpty()
+    }.toSet()
     val instanceField = manager.staticFields
-        .firstOrNull { it.type == "Lcom/waze/ConfigManager;" }?.name
-        ?: throw PatchException(
-            "configSymbols: ConfigManager has no static field of its own type - the singleton " +
-                "cannot be located, refusing to emit a helper that would not link"
-        )
+        .firstOrNull { it.type == "Lcom/waze/ConfigManager;" && it.name in assigned }?.name
+    val instanceGetter = if (instanceField != null) null else manager.methods.firstOrNull { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
+            method.returnType == "Lcom/waze/ConfigManager;"
+    }?.name
+    if (instanceField == null && instanceGetter == null) throw PatchException(
+        "configSymbols: ConfigManager has neither an assigned singleton field nor a static getter - " +
+            "the instance cannot be located, refusing to emit a helper that would not link"
+    )
     // The setter is the public method Waze's own settings screen calls. 5.28 also carries private
     // synthetic lambdas with the same parameter list (lambda$setConfigValueLong$0(c, J)), and a
     // plain first-match picked one of those: the emitted `invoke-virtual` then failed verification
@@ -154,6 +197,7 @@ internal fun BytecodePatchContext.configSymbols(): ConfigSymbols {
 
     return ConfigSymbols(
         instanceField = instanceField,
+        instanceGetter = instanceGetter,
         boolSetter = setter(listOf("Lcom/waze/config/b;", "Z")),
         longSetter = setter(listOf("Lcom/waze/config/c;", "J")),
         stringSetter = setter(listOf("Lcom/waze/config/d;", "Ljava/lang/String;")),
@@ -164,20 +208,143 @@ internal fun BytecodePatchContext.configSymbols(): ConfigSymbols {
  * Body of the static helper that pushes [entries] into Waze's native config store, by calling the
  * same setter Waze's own settings screen uses. Written once per sync hook, never per key.
  *
- * The singleton static field is checked first: the sync callbacks also fire before the native layer
- * is up, and the setter throws there.
+ * The instance is checked first: on 5.28 the sync callbacks also fire before the singleton exists,
+ * and the setter throws there. Each key is null-checked before use (a missing key ends the block);
+ * that check was inverted until now (`if-nez`), so every helper returned before its first write.
  */
 internal fun nativeSyncBlock(entries: Map<String, Boolean>, symbols: ConfigSymbols): String = buildString {
-    appendLine("sget-object v0, Lcom/waze/ConfigManager;->${symbols.instanceField}:Lcom/waze/ConfigManager;")
+    appendLine(symbols.loadInstance("v0"))
     appendLine("if-eqz v0, :native_done")
     entries.forEach { (key, value) ->
         appendLine("sget-object v1, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/b;")
-        appendLine("if-nez v1, :native_done")
+        appendLine("if-eqz v1, :native_done")
+        appendLine("const-string v3, \"$key\"")
+        appendLine("invoke-static {v3}, $GATE->isOn(Ljava/lang/String;)Z")
+        appendLine("move-result v3")
+        appendLine("if-eqz v3, :native_skip_$key")
         appendLine("const/4 v2, ${if (value) 1 else 0}")
         appendLine("invoke-virtual {v0, v1, v2}, Lcom/waze/ConfigManager;->${symbols.boolSetter}(Lcom/waze/config/b;Z)V")
+        appendLine(":native_skip_$key")
     }
     appendLine(":native_done")
     appendLine("return-void")
+}
+
+/**
+ * The recorders key a row by a short internal id ("dst", "azm"); the settings panel lists patches by
+ * their catalogue id ("alert-distances", "auto-zoom"). Without this translation the panel asked for
+ * a row it could never find and silently drew a plain status line where the switch should be - so the
+ * whole "config rows are switches" feature was invisible.
+ */
+internal val ROW_IDS = mapOf(
+    "aare" to "accept-aare-as-car-host",
+    "ads" to "remove-ads",
+    "aas" to "smoother-android-auto-map",
+    "azm" to "auto-zoom",
+    "brv" to "brief-voice-guidance",
+    "cam" to "cameras-hazards",
+    "can" to "car-alerts-as-notifications",
+    "clu" to "instrument-cluster-support",
+    "cmz" to "car-map-zoom",
+    "ctt" to "car-trip-screen-text",
+    "dst" to "alert-distances",
+    "emi" to "extra-map-info",
+    "enf" to "enable-police-enforcement-alerts",
+    "fps" to "show-fps-counter",
+    "ka" to "keep-waze-alive",
+    "lan" to "lane-guidance",
+    "lds" to "live-drive-sharing",
+    "nus" to "no-usage-stats",
+    "slm" to "speed-limits",
+    "spd" to "speedometer-limit-sign",
+    "tm" to "traffic-meter",
+    "ytm" to "youtube-music-as-a-waze-audio-partner",
+    "New alert icons" to "new-alert-icons",
+)
+
+/**
+ * Human names for the rows the panel can switch at runtime, keyed by the id the recorders use.
+ * A row missing here still shows up in the panel, under its id.
+ */
+internal val ROW_TITLES = mapOf(
+    "aare" to "Accept AARE as car host",
+    "ads" to "Remove ads",
+    "azm" to "Auto zoom",
+    "cam" to "Cameras & hazards",
+    "caa" to "Audio partner list",
+    "can" to "Car alerts as notifications",
+    "clu" to "Instrument cluster",
+    "cmz" to "Car map zoom",
+    "dst" to "Alert distances",
+    "emi" to "Extra map info",
+    "enf" to "Police & enforcement alerts",
+    "fps" to "Show FPS counter",
+    "ka" to "Keep Waze alive",
+    "slm" to "Speed limits",
+    "spd" to "Speedometer & limit sign",
+    "tm" to "Traffic meter",
+    "brv" to "Brief voice guidance",
+    "lds" to "Live drive sharing",
+    "lan" to "Lane guidance",
+    "nus" to "No usage stats",
+    "ctt" to "Car trip screen text",
+    "aas" to "Smoother Android Auto map",
+    "ytm" to "YouTube Music as audio partner",
+)
+
+/**
+ * Rows whose change only takes effect from the next Waze start.
+ *
+ * <p>Every config row is read through the injected getter, but Waze does not ask twice for everything:
+ * the car-session keys are read while the head unit connects, keep-alive starts a service at launch,
+ * and the partner list is built once. Those rows park a change and the panel offers a restart. The rest
+ * are read at the moment they matter - an alert being drawn, an ad being requested - and must not nag
+ * for a restart they do not need.
+ */
+internal val RESTART_ROWS = setOf(
+    "accept-aare-as-car-host",
+    "instrument-cluster-support",
+    "car-map-zoom",
+    "car-trip-screen-text",
+    "smoother-android-auto-map",
+    "keep-waze-alive",
+    "youtube-music-as-a-waze-audio-partner",
+    "live-drive-sharing",
+)
+
+/** Escapes a value for the JSON the panel reads. Keys are identifiers, so only titles need this. */
+private fun jsonEscape(value: String): String =
+    value.replace("\\", "\\\\").replace("\"", "\\\"")
+
+/**
+ * The row list the panel reads, as JSON: one entry per patch that forces config keys, with the value
+ * each key forces. Emitted into `ConfigManager.uaRows()` so the gate and the panel both work from what
+ * the build actually contains instead of a hard-coded copy that can drift.
+ */
+internal fun rowsJson(): String {
+    fun valueOf(key: String): Pair<String, String>? =
+        when {
+            Overrides.booleans.containsKey(key) -> "bool" to Overrides.booleans.getValue(key).toString()
+            Overrides.longs.containsKey(key) -> "long" to Overrides.longs.getValue(key).toString()
+            Overrides.strings.containsKey(key) -> "string" to Overrides.strings.getValue(key)
+            Overrides.nativeBooleans.containsKey(key) -> "bool" to Overrides.nativeBooleans.getValue(key).toString()
+            Overrides.nativeLongs.containsKey(key) -> "long" to Overrides.nativeLongs.getValue(key).toString()
+            else -> null
+        }
+    val rows = Overrides.owners.toSortedMap().mapNotNull { (id, keys) ->
+        val entries = keys.sorted().mapNotNull { key ->
+            valueOf(key)?.let { (type, value) ->
+                """{"key":"$key","type":"$type","value":"${jsonEscape(value)}"}"""
+            }
+        }
+        if (entries.isEmpty()) null
+        else {
+            val slug = ROW_IDS[id] ?: id
+            val restart = if (slug in RESTART_ROWS) "true" else "false"
+            """{"id":"$slug","title":"${jsonEscape(ROW_TITLES[id] ?: id)}","restart":$restart,"keys":[${entries.joinToString(",")}]}"""
+        }
+    }
+    return "[" + rows.joinToString(",") + "]"
 }
 
 /** Registers a Boolean key that has to reach the native config store, not just the Java getter. */
@@ -200,15 +367,20 @@ internal fun recordNativeBoolean(prefix: String, value: Boolean, vararg keys: St
  * Registers: v0 = ConfigManager, v1 = key, v2/v3 = value.
  */
 internal fun nativeLongSyncBlock(entries: Map<String, Long>, symbols: ConfigSymbols): String = buildString {
-    appendLine("sget-object v0, Lcom/waze/ConfigManager;->${symbols.instanceField}:Lcom/waze/ConfigManager;")
+    appendLine(symbols.loadInstance("v0"))
     appendLine("if-eqz v0, :nlong_done")
     entries.forEach { (key, value) ->
         appendLine("sget-object v1, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/c;")
-        appendLine("if-nez v1, :nlong_done")
+        appendLine("if-eqz v1, :nlong_done")
+        appendLine("const-string v4, \"$key\"")
+        appendLine("invoke-static {v4}, $GATE->isOn(Ljava/lang/String;)Z")
+        appendLine("move-result v4")
+        appendLine("if-eqz v4, :nlong_skip_$key")
         val load = if (value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) "const-wide/32 v2, $value"
                    else "const-wide v2, ${value}L"
         appendLine(load)
         appendLine("invoke-virtual {v0, v1, v2, v3}, Lcom/waze/ConfigManager;->${symbols.longSetter}(Lcom/waze/config/c;J)V")
+        appendLine(":nlong_skip_$key")
     }
     appendLine(":nlong_done")
     appendLine("return-void")
@@ -225,13 +397,18 @@ internal fun recordNativeLong(prefix: String, vararg entries: Pair<String, Long>
 
 /** smali block writing String keys into the native config store. v0 = ConfigManager, v1 = key, v2 = value. */
 internal fun nativeStringSyncBlock(entries: Map<String, String>, symbols: ConfigSymbols): String = buildString {
-    appendLine("sget-object v0, Lcom/waze/ConfigManager;->${symbols.instanceField}:Lcom/waze/ConfigManager;")
+    appendLine(symbols.loadInstance("v0"))
     appendLine("if-eqz v0, :nstr_done")
     entries.forEach { (key, value) ->
         appendLine("sget-object v1, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/d;")
-        appendLine("if-nez v1, :nstr_done")
+        appendLine("if-eqz v1, :nstr_done")
+        appendLine("const-string v3, \"$key\"")
+        appendLine("invoke-static {v3}, $GATE->isOn(Ljava/lang/String;)Z")
+        appendLine("move-result v3")
+        appendLine("if-eqz v3, :nstr_skip_$key")
         appendLine("const-string v2, \"${value.replace("\"", "\\\"")}\"")
         appendLine("invoke-virtual {v0, v1, v2}, Lcom/waze/ConfigManager;->${symbols.stringSetter}(Lcom/waze/config/d;Ljava/lang/String;)V")
+        appendLine(":nstr_skip_$key")
     }
     appendLine(":nstr_done")
     appendLine("return-void")

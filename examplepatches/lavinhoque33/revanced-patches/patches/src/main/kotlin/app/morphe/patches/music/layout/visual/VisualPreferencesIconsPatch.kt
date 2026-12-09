@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-08.
  * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-02.
@@ -195,8 +196,8 @@ val visualPreferencesIconsPatch = resourcePatch(
         }
         if (useStockIconSize) {
             setStockPreferenceIconGeometry(settingsIconDrawable)
-            installStockPreferenceIconLayout(paddingStartDp = 24, titleInsetDp = 80)
         }
+        installIconRowLayouts(useStockIconSize)
 
         installDynamicRvxSettingsIcon("revanced_settings_icon")
 
@@ -204,6 +205,83 @@ val visualPreferencesIconsPatch = resourcePatch(
 
         updatePatchStatus(VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE_MUSIC)
     }
+}
+
+/** The row of the native settings list, which starts the icon box at the row padding. */
+private const val HEADER_ICON_LAYOUT = "revanced_preference_header_icon"
+
+/** The row of the RVX screens, which keeps the icon position of the framework row they used before. */
+private const val RVX_ICON_LAYOUT = "revanced_preference_rvx_icon"
+
+/** Music's own row start padding (`item_extra_extra_large_spacing`), which the RVX settings theme repeats. */
+private const val ROW_PADDING_START_DP = 24
+
+/** The framework row inflated by the RVX screens starts its icon frame 4 dp before the row padding. */
+private const val FRAMEWORK_ICON_FRAME_PULL_DP = 4
+
+/** YouTube's own settings row: a 24 dp icon, then 18 dp to the label. */
+private const val STOCK_ICON_LABEL_GAP_DP = 18
+
+/** A 48 dp icon box already holds about 18 dp of air beside its glyph, so the label needs only a thin gutter. */
+private const val ICON_BOX_LABEL_GAP_DP = 3
+
+internal data class IconRowGeometry(val paddingStartDp: Int, val titleInsetDp: Int, val iconSizeDp: Int)
+
+/**
+ * Music's native row keeps the label 80 dp from the row start whatever the icon size, which leaves a 26 dp
+ * (regular, bold) to 35 dp (stock size) gap after the glyph, against 19 dp in YouTube's settings.
+ * The icon box stays where it is, and the label follows it after [STOCK_ICON_LABEL_GAP_DP] or
+ * [ICON_BOX_LABEL_GAP_DP].
+ */
+internal fun iconRowGeometry(stockIconSize: Boolean, rvxRow: Boolean): IconRowGeometry {
+    val iconSizeDp = if (stockIconSize) STOCK_PREFERENCE_ICON_SIZE_DP else DEFAULT_PREFERENCE_ICON_SIZE_DP
+    val labelGapDp = if (stockIconSize) STOCK_ICON_LABEL_GAP_DP else ICON_BOX_LABEL_GAP_DP
+
+    val keepsFrameworkIconPosition = rvxRow && !stockIconSize
+    val paddingStartDp =
+        if (keepsFrameworkIconPosition) ROW_PADDING_START_DP - FRAMEWORK_ICON_FRAME_PULL_DP else ROW_PADDING_START_DP
+
+    return IconRowGeometry(paddingStartDp, paddingStartDp + iconSizeDp + labelGapDp, iconSizeDp)
+}
+
+/**
+ * Both rows are installed for every icon style. The 48 dp icons of the regular and bold styles keep the app's own
+ * icon view, which draws them (and any launcher icon of the RVX entry) as before; only the stock-size style fixes
+ * the 24 dp view and tells the RVX icon about it.
+ */
+private fun ResourcePatchContext.installIconRowLayouts(stockIconSize: Boolean) {
+    val header = iconRowGeometry(stockIconSize, rvxRow = false)
+    val rvx = iconRowGeometry(stockIconSize, rvxRow = true)
+
+    val installed = installPreferenceIconLayout(
+        layoutName = HEADER_ICON_LAYOUT,
+        paddingStartDp = header.paddingStartDp,
+        titleInsetDp = header.titleInsetDp,
+        iconSizeDp = header.iconSizeDp,
+        keepAppIconView = !stockIconSize,
+    ) && installPreferenceIconLayout(
+        layoutName = RVX_ICON_LAYOUT,
+        paddingStartDp = rvx.paddingStartDp,
+        titleInsetDp = rvx.titleInsetDp,
+        iconSizeDp = rvx.iconSizeDp,
+        keepAppIconView = !stockIconSize,
+    )
+
+    if (installed && stockIconSize) addStockPreferenceIconSizeDimen()
+}
+
+/** Rows under the RVX entry are RVX rows; the entry itself and the native headers use the native row. */
+private fun ResourcePatchContext.setIconRowLayout(node: Element) {
+    var parent = node.parentNode
+    while (parent is Element) {
+        if (parent.getAttribute("android:key") == "revanced_settings") {
+            setPreferenceIconLayout(node, RVX_ICON_LAYOUT)
+            return
+        }
+        parent = parent.parentNode
+    }
+
+    setPreferenceIconLayout(node, HEADER_ICON_LAYOUT)
 }
 
 /** Apply icons after all settings finalizers have added their preferences, before the searchable copy. */
@@ -229,14 +307,7 @@ internal fun ResourcePatchContext.applyVisualPreferenceIcons() {
                     }
                 }
 
-            var parent = node.parentNode
-            while (parent is Element) {
-                if (parent.getAttribute("android:key") == "revanced_settings") {
-                    setStockPreferenceIconLayout(node)
-                    break
-                }
-                parent = parent.parentNode
-            }
+            setIconRowLayout(node)
         }
     }
 
@@ -262,7 +333,7 @@ internal fun ResourcePatchContext.applySectionScreenIcons(root: Element) {
         }
         val iconKey = sectionScreenIcons[node.getAttribute(KEY_ATTRIBUTE)] ?: return@doRecursively
         node.setAttribute("android:icon", "@drawable/${resolvePreferenceIcon(iconKey)}")
-        setStockPreferenceIconLayout(node)
+        setPreferenceIconLayout(node, RVX_ICON_LAYOUT)
     }
 }
 

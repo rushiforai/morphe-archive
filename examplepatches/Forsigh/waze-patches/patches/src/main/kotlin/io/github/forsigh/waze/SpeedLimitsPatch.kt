@@ -56,6 +56,7 @@ val speedLimitsPatch = bytecodePatch(
     )
 
     execute {
+    markPresent("speed-limits")
         if (alwaysOn == true) {
             recordBoolean("slm", true, "CONFIG_VALUE_MAP_SPEEDOMETER_SPEED_LIMIT_ENABLED")
             // The Boolean only turns the feature on. WHEN the sign is drawn comes from this String

@@ -26,6 +26,7 @@ import app.morphe.patches.telegram.misc.messagemenu.FILL
 import app.morphe.patches.telegram.misc.messagemenu.isSelectionCanCopy
 import app.morphe.patches.telegram.misc.messagemenu.messageMenuPatch
 import app.morphe.patches.telegram.misc.messagemenu.MessageMenuFixtureTest
+import app.morphe.patches.telegram.misc.messagemenu.VIEW_THREAD_HOOK
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
 import app.morphe.util.superclassChain
@@ -34,8 +35,15 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import app.morphe.patches.telegram.misc.analytics.READS_MENU_ITEM
+import app.morphe.patches.telegram.misc.mymessages.ADMIN_TOOLS_ITEM
+import app.morphe.patches.telegram.misc.mymessages.MY_MESSAGES_ITEM
+import app.morphe.patches.telegram.misc.spoilers.QUOTES_ITEM
+import app.morphe.patches.telegram.misc.spoilers.SPOILERS_ITEM
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -244,6 +252,51 @@ class OutsideTranslateFixtureTest {
         }
     }
 
+    /**
+     * Telegram 13.4's R8 keeps a lazily added header item's number in a byte, so every number the
+     * extension gives a chat menu item has to come back from it unchanged and stay off Telegram's
+     * own. The old ones came back as 6 to 15: Translate this chat did nothing and Expand all quotes
+     * opened the self-destruct timer, which crashed any chat that isn't secret (#162, #156).
+     */
+    @Test fun `every chat menu number comes back from the item's number field unchanged`() {
+        val numbers = listOf(TRANSLATE_NUMBERS[1], TRANSLATE_NUMBERS[2], MY_MESSAGES_ITEM, SPOILERS_ITEM, QUOTES_ITEM, READS_MENU_ITEM,
+            ADMIN_TOOLS_ITEM)
+        assertEquals("the patch checks the same numbers", numbers, CHAT_HEADER_ITEMS)
+        val stores = setOf(Opcode.IPUT, Opcode.IPUT_BYTE, Opcode.IPUT_SHORT, Opcode.IPUT_CHAR)
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val site = context.resolveOutsideTranslate()
+            val adder = context.tgClassDefByOrNull(site.lazyAdd.definingClass)!!.methods.single { signature(it) == site.lazyAdd.toString() }
+            // The adder's first argument after this is the number.
+            val number = adder.implementation!!.registerCount - 3
+            val store = adder.controlBody().single { it.opcode in stores && it.namedRegisters().first() == number }
+            assertEquals("$name: R8 keeps the item's number in a byte", Opcode.IPUT_BYTE, store.opcode)
+            assertEquals("$name: the patch reads the same store", store.opcode, itemNumberStore(adder))
+            val clicks = site.delegate.controlBody()
+            val telegrams = clicks.filterIsInstance<SwitchPayload>().flatMap { p -> p.switchElements.map { it.key } } +
+                clicks.mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+            assertTrue("$name: the delegate's own numbers were read", 10 in telegrams)
+            for (n in numbers) {
+                assertEquals("$name: 0x${Integer.toHexString(n)} as the delegate gets it", n, n.toByte().toInt())
+                assertFalse("$name: $n is Telegram's own", n in telegrams)
+            }
+        }
+    }
+
+    /** The patch's own check: a number a narrowed field changes is refused, one it keeps passes. */
+    @Test fun `a number the item's field can't hold comes back changed`() {
+        assertEquals("0.0.28's Translate this chat became Telegram's 6", 6, keptAs(Opcode.IPUT_BYTE, 0x48545406))
+        assertEquals("0.0.28's Expand all quotes became Telegram's 13", 13, keptAs(Opcode.IPUT_BYTE, 0x4854540D))
+        assertEquals(0x540D, keptAs(Opcode.IPUT_SHORT, 0x4854540D))
+        assertEquals(0x540D, keptAs(Opcode.IPUT_CHAR, 0x4854540D))
+        assertEquals(0x4854540D, keptAs(Opcode.IPUT, 0x4854540D))
+        for (store in listOf(Opcode.IPUT_BYTE, Opcode.IPUT_SHORT, Opcode.IPUT)) {
+            for (n in CHAT_HEADER_ITEMS) assertEquals(n, keptAs(store, n))
+        }
+        assertFalse("a char field can't hold a negative number", CHAT_HEADER_ITEMS.all { keptAs(Opcode.IPUT_CHAR, it) == it })
+    }
+
     @Test fun `missing or inaccessible native text updates refuse before hooks stubs or status change`() {
         for (build in Fixtures.declaredBuilds()) {
             val hostClasses = hosts(build)
@@ -308,7 +361,9 @@ class OutsideTranslateFixtureTest {
                 shown.mapNotNull { it.controlRef() }.filter { it.endsWith("isDialogTranslatable(J)Z") || it.endsWith("->offered(Ljava/lang/Object;J)Z") })
 
             val built = site.fill.controlBody()
-            assertEquals("$name: both builder calls and nothing else", builtBefore.size + 2, built.size)
+            // The message menu's View Thread also answers the builder's two linked-chat reads, a call and its result each.
+            assertEquals("$name: View Thread's answers", 2, built.count { it.controlRef() == VIEW_THREAD_HOOK })
+            assertEquals("$name: both builder calls, View Thread's answers and nothing else", builtBefore.size + 2 + 2 * 2, built.size)
             assertEquals(Opcode.RETURN_VOID, built.last().opcode)
             assertEquals("$name: both calls sit right before the return",
                 setOf(FILL, "$OUTSIDE_TRANSLATE->fill(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/ArrayList;Ljava/util/ArrayList;Ljava/util/ArrayList;)V"),

@@ -2301,9 +2301,10 @@ public final class LocketGridDrawable extends Drawable {
         float top = 12f * density;
         float left = cx - pillW * 0.5f;
         scratchRectF.set(left, top, left + pillW, top + pillH);
-        capsuleFillPaint.setColor(0x8A000000);
+        boolean hcHud = LocketWaveVEngines.isHighContrastHudActive();
+        capsuleFillPaint.setColor(hcHud ? LocketWaveVEngines.computeHudScrimArgb(true, true) : 0x8A000000);
         canvas.drawRoundRect(scratchRectF, pillH * 0.5f, pillH * 0.5f, capsuleFillPaint);
-        btnTextPaint.setColor(0xE0FFFFFF);
+        btnTextPaint.setColor(hcHud ? LocketWaveVEngines.computeHudTextArgb(true) : 0xE0FFFFFF);
         Paint.FontMetrics fm = btnTextPaint.getFontMetrics();
         canvas.drawText(label, cx, (top + pillH * 0.5f) - (fm.ascent + fm.descent) * 0.5f, btnTextPaint);
     }
@@ -2324,14 +2325,16 @@ public final class LocketGridDrawable extends Drawable {
         float r = pillH * 0.5f;
 
         scratchRectF.set(left, top, left + pillW, top + pillH);
-        capsuleFillPaint.setColor(withAlpha(0xB8000000, alpha));
+        boolean hcHud = LocketWaveVEngines.isHighContrastHudActive();
+        int baseScrim = hcHud ? LocketWaveVEngines.computeHudScrimArgb(true, true) : 0xB8000000;
+        capsuleFillPaint.setColor(withAlpha(baseScrim, alpha));
         canvas.drawRoundRect(scratchRectF, r, r, capsuleFillPaint);
 
-        capsuleStrokePaint.setStrokeWidth(1.0f * density);
-        capsuleStrokePaint.setColor(withAlpha(COLOR_BTN_STROKE_ON, alpha * 0.85f));
+        capsuleStrokePaint.setStrokeWidth((hcHud ? 1.4f : 1.0f) * density);
+        capsuleStrokePaint.setColor(withAlpha(COLOR_BTN_STROKE_ON, alpha * (hcHud ? 1.0f : 0.85f)));
         canvas.drawRoundRect(scratchRectF, r, r, capsuleStrokePaint);
 
-        btnTextPaint.setColor(withAlpha(0xFFFFFFFF, alpha));
+        btnTextPaint.setColor(withAlpha(LocketWaveVEngines.computeHudTextArgb(hcHud), alpha));
         Paint.FontMetrics fm = btnTextPaint.getFontMetrics();
         float baseline = (top + pillH * 0.5f) - (fm.ascent + fm.descent) * 0.5f;
         canvas.drawText(label, cx, baseline, btnTextPaint);

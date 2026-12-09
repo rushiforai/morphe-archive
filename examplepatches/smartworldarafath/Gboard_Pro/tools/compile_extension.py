@@ -3,7 +3,7 @@ import subprocess
 import sys
 
 sources = []
-for root, dirs, files in os.walk('pixelboard-patches/extensions/extension/src/main/java'):
+for root, dirs, files in os.walk('gboardpro-patches/extensions/extension/src/main/java'):
     for f in files:
         if f.endswith('.java'):
             sources.append(os.path.abspath(os.path.join(root, f)))

@@ -261,6 +261,11 @@ Full	Penuh
 Three quarters	Tiga perempat
 Half	Setengah
 A quarter	Seperempat
+%s. How loud the sounds you pick play, as a share of your phone's notification volume.	%s. Seberapa keras suara pilihanmu diputar, sebagai bagian dari volume notifikasi ponselmu.
+Save sound follows	Suara simpan mengikuti
+%s. Which of your phone's volumes the sounds you pick follow.	%s. Volume ponselmu yang diikuti suara pilihanmu.
+Media volume	Volume media
+Notification volume	Volume notifikasi
 Custom splash logo	Logo pembuka khusus
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Menampilkan logo yang dipilih saat menambal di layar yang kamu lihat saat Pinterest dimulai, bukan logo Pinterest. Android 13 dan yang lebih baru. Tampil mulai dari pembukaan berikutnya.
 Disable update nag	Sembunyikan pemberitahuan pembaruan
@@ -556,6 +561,16 @@ Pin list saved, but the app holding it blocked the check.	Daftar Pin disimpan, t
 The saved list reads back wrong. Save it again as a new file.	Daftar yang disimpan tidak cocok. Simpan lagi sebagai file baru.
 Saved a list of one pin.	Daftar berisi satu Pin disimpan.
 Saved a list of %d pins.	Daftar berisi %d Pin disimpan.
+# context: a button on the progress dialog of Download visible pins and Download board, shown once the batch is over (finished or stopped). It saves a JSON file saying what became of each pin the batch was given.
+Save results	Simpan hasil
+# context: Save results, a note written into the results file. Download history is HushPinterest's own page of that name.
+Queued means Android's download manager took the download, not that the file finished. Download history shows how each one ended.	Dalam antrean berarti pengelola unduhan Android menerima unduhan, bukan berarti file sudah selesai. Riwayat unduhan menunjukkan hasil akhir tiap unduhan.
+# context: Save results, the note in the results file that explains three outcome codes. Keep the quoted codes ("skipped_known" and the others) exactly as they are, in English.
+"skipped_known" pins were already in Download history. "stopped_unstarted" pins never started, because the batch was stopped or paused or the pin couldn't be read. "queued_untracked" downloads were queued, but Download history couldn't record them.	Pin "skipped_known" sudah ada di Riwayat unduhan. Pin "stopped_unstarted" tidak pernah dimulai karena prosesnya dihentikan atau dijeda, atau Pin tidak bisa dibaca. Unduhan "queued_untracked" sudah masuk antrean, tetapi Riwayat unduhan tidak bisa mencatatnya.
+# context: toast when the file picker for Save results answers after HushPinterest was closed, so the results it was saving no longer exist
+HushPinterest closed, so the batch results are gone.	HushPinterest tertutup, jadi hasil prosesnya hilang.
+# context: toast after a tap on Save results in an older progress dialog, when a newer batch has started since
+A newer batch replaced these results.	Proses yang lebih baru menggantikan hasil ini.
 Use Download again	Gunakan Download lagi
 Media details	Detail media
 Width: %s	Lebar: %s
@@ -693,6 +708,8 @@ Hiding pins that mention any of %1$d words or phrases. Tap to change the list.	M
 cake, wedding dress	kue, gaun pengantin
 # context: the message above the Muted words box; %1$d is how many entries the list holds at most, %2$d how many characters each can have
 Put each word or phrase on its own line or after a comma. Up to %1$d, each up to %2$d characters. Capitals don't matter, and only whole words count.	Tulis setiap kata atau frasa di barisnya sendiri atau setelah koma. Hingga %1$d, masing-masing hingga %2$d karakter. Huruf besar tidak berpengaruh, dan hanya kata utuh yang dihitung.
+# context: the sentence after the one above in the Muted words dialog (#65). @username stands for a Pinterest username typed after an @, like @cakebakery; translate the word username and keep the @.
+Add @username to hide the pins that account saves or makes too.	Tambahkan @namapengguna untuk juga menyembunyikan pin yang disimpan atau dibuat akun itu.
 # context: button in the Muted words box that saves the list
 Save	Simpan
 # context: button in the Muted words box that empties the list at once
@@ -762,6 +779,7 @@ Board list height	Tinggi daftar papan
 %s. How far Expand board list opens the sheet when you save a pin. Fit your boards stops under your last board, or at the top of the screen when they don't all fit.	%s. Seberapa jauh Buka penuh daftar papan membuka lembar saat kamu menyimpan pin. Pas dengan papanmu berhenti di bawah papan terakhirmu, atau di atas layar jika tidak semuanya muat.
 Fit your boards	Pas dengan papanmu
 Full screen	Layar penuh
+Pinterest's own height	Tinggi bawaan Pinterest
 Save right away	Langsung simpan
 When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Saat kamu menyimpan dari pin yang dibuka, Pinterest menunggu sebentar setelah kamu mengetuk papan sebelum menyimpan. Jika ini aktif, pin langsung disimpan dan lembar langsung ditutup. Jika gagal, kamu tetap diberi tahu.
 Install microG-RE to use Google sign-in.	Instal microG-RE untuk masuk dengan Google.
@@ -960,6 +978,27 @@ Black search filters	Filter pencarian hitam
 Hide Refine your search	Sembunyikan "Perbaiki pencarian Anda"
 # context: the summary under Hide Refine your search.
 Takes the "Refine your search" lists of suggested searches out of search results, and the pins close up where they were. The change shows the next time results load.	Menghapus daftar "Perbaiki pencarian Anda" berisi saran pencarian dari hasil pencarian, dan Pin langsung mengisi tempatnya. Perubahan terlihat saat hasil dimuat berikutnya.
+# context: a Feed switch from the Filter feed patch, under Muted words (#65). With it on, pins saved, made or first pinned by accounts the person blocked on Pinterest leave the home feed, search and related pins. The title is also the name of that part of the patch in the build report and the settings import preview.
+Hide pins from people you've blocked	Sembunyikan pin dari orang yang Anda blokir
+# context: the summary under Hide pins from people you've blocked. Blocked accounts is Pinterest's own page in its settings (Social permissions); use the name Pinterest gives it in this language. "It" is the switch.
+Takes pins saved or made by accounts you've blocked out of your home feed, search and related pins. Open Blocked accounts in Pinterest's settings once so it knows who they are.	Menghapus pin yang disimpan atau dibuat oleh akun yang Anda blokir dari beranda, pencarian, dan pin terkait. Buka "Akun yang diblokir" di pengaturan Pinterest sekali agar fitur ini tahu siapa mereka.
+# context: the end of Hide pins from people you've blocked's summary: how many blocked accounts the switch has learned. The first is also Forget blocked accounts' toast when there's nobody to forget.
+Knows no blocked accounts yet.	Belum ada akun diblokir yang diketahui.
+Knows one blocked account.	Mengetahui satu akun yang diblokir.
+Knows %d blocked accounts.	Mengetahui %d akun yang diblokir.
+# context: a Feed row under Hide pins from people you've blocked (#65). A tap forgets every blocked account the switch has learned, so their pins can show again; the next tap brings them back. It acts at once and opens nothing.
+Forget blocked accounts	Lupakan akun yang diblokir
+# context: toast after a second tap on Forget blocked accounts puts back the accounts the first tap forgot
+Brought back one blocked account.	Satu akun yang diblokir dikembalikan.
+Brought back %d blocked accounts.	%d akun yang diblokir dikembalikan.
+# context: toast after a tap on Forget blocked accounts
+Forgot one blocked account.	Satu akun yang diblokir dilupakan.
+Forgot %d blocked accounts.	%d akun yang diblokir dilupakan.
+# context: Forget blocked accounts' row text right after a tap forgot them; another tap puts them back
+Forgot one account. Tap again to bring it back.	Satu akun dilupakan. Ketuk lagi untuk mengembalikannya.
+Forgot %d accounts. Tap again to bring them back.	%d akun dilupakan. Ketuk lagi untuk mengembalikannya.
+# context: Forget blocked accounts' row text before a tap
+Tap to forget the accounts it knows, so their pins can show again.	Ketuk untuk melupakan akun yang diketahui agar pin mereka bisa muncul lagi.
 # context: the name of a part of the AMOLED black patch in the build report and patch status, under the Black buttons switch. In dark mode it paints the gray "Your account" card at the top of Pinterest's own settings (your photo, name, View profile and Share profile) black.
 Black account card in settings	Kartu akun hitam di pengaturan
 # context: the name of a part of the AMOLED black patch in the build report and patch status, under the Black buttons switch. In dark mode it paints the gray rows of the "Refine your search" lists between search results black. Use the words Pinterest shows for that heading in this language.
@@ -1004,6 +1043,11 @@ Pinterest's label	Label dari Pinterest
 AI	AI
 # context: a choice under AI label: the pin page shows no AI label at all.
 No label	Tanpa label
+# context: a Feed switch under AI label. With it on, the AI label on a pin page shows as soon as the page opens rather than after the pin's likes and comments load.
+Show the AI label right away	Langsung tampilkan label AI
+A pin Pinterest labels as AI shows its label as soon as its page opens, not after the likes load. Restart Pinterest to see the change.	Pin yang dilabeli AI oleh Pinterest menampilkan labelnya begitu halamannya terbuka, bukan setelah suka dimuat. Mulai ulang Pinterest untuk melihat perubahannya.
+# context: a short name for the same switch, listed in the settings report among what this build covers.
+AI label with the pin	Label AI bersama pin
 # context: an Interface row under Show image size that opens a choice of what that line shows: the picture's width and height, its file size, or both.
 Image size shows	Isi ukuran gambar
 %s. The file size is for the copy Pinterest sends the app, which can be smaller than the original upload. HushPinterest asks Pinterest's image server for it once per pin.	%s. Ukuran file adalah ukuran salinan yang dikirim Pinterest ke aplikasi, yang bisa lebih kecil dari unggahan aslinya. HushPinterest menanyakannya ke server gambar Pinterest sekali per pin.
@@ -1016,6 +1060,9 @@ Width, height and file size	Lebar, tinggi, dan ukuran file
 # context: Transparent gesture bar is a switch under Interface, part of AMOLED black. The gesture bar is Android's own strip at the very bottom of the screen (the swipe handle, or the Back, Home and Recents buttons). Use the word Android uses for it in this language.
 Transparent gesture bar	Bilah gestur transparan
 Lets the page show through behind the gesture bar or navigation buttons at the bottom of the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay clear of the gesture bar. A change applies the next time Pinterest starts.	Membuat halaman terlihat tembus di balik bilah gestur atau tombol navigasi di bagian bawah layar. Pinterest sudah melakukan ini untuk sebagian akun. Bilah bawahnya bergeser naik agar tidak menutupi bilah gestur. Perubahan berlaku saat Pinterest dimulai berikutnya.
+# context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
+Transparent status bar	Bilah status transparan
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Membuat halaman terlihat tembus di balik bilah status di bagian atas layar, tempat jam berada. Jam dan ikon tetap mudah dibaca di halaman terang maupun gelap. Perubahan berlaku saat Pinterest dimulai berikutnya.
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Strip gestur hitam
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	Dalam mode gelap, mewarnai strip di balik bilah gestur atau tombol navigasi menjadi hitam pekat setelah logo pembuka Pinterest hilang. Jika hanya Bilah bawah hitam yang aktif, strip itu tetap berwarna Pinterest. Mode terang tetap seperti biasa.

@@ -1,0 +1,85 @@
+{
+  "name": "Steam",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/steam",
+  "extension": "extensions/steam",
+  "docs": "docs/steam/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Store",
+      "Reading",
+      "App"
+    ],
+    "intro": {
+      "Store": "More about each game, and less of what you didn't ask for.",
+      "Reading": "How the store and community pages look and work.",
+      "App": "Installing next to the official app, which keeps Steam Guard."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.valvesoftware.android.steam.community",
+  "package": "com.valvesoftware.android.steam.community",
+  "summary": "Black store and community pages, lowest prices, ProtonDB ratings and links on game pages, no trailers that start by themselves and fewer recommendations.",
+  "owners": [
+    "Valve"
+  ],
+  "apk": {
+    "release": "steam",
+    "version": "first",
+    "asset": "*.apk",
+    "file": "steam.apk"
+  },
+  "checks": {
+    "screen": "(?i)sign in",
+    "screen_shown": "The sign-in screen shows.",
+    "screen_missing": "The sign-in screen doesn't show.",
+    "clone": {
+      "patch": "Clone app"
+    }
+  },
+  "android": {
+    "note": "Steam 3.10.14 needs Android 8 (minSdk 26), and its APK has x86_64 code. The release tries the oldest supported version, the newest stable one and the next one; a pull request the oldest and the newest stable.",
+    "pull_request": [
+      {
+        "api": "26",
+        "android": "8.0",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "26",
+        "android": "8.0",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      },
+      {
+        "api": "37.0",
+        "android": "17",
+        "channel": "canary"
+      }
+    ]
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py steam \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "3.10.15",
+    "source": "apkpure",
+    "apkpure": "https://apkpure.com/steam/com.valvesoftware.android.steam.community",
+    "file": "apk",
+    "signer": "Valve",
+    "check_flags": "--expect-screen",
+    "shows": "shows its sign-in screen",
+    "phone_test": "sign in to the clone on a phone and open the store and a game's page: the emulator test only reaches the sign-in screen."
+  }
+}

@@ -26,8 +26,20 @@ public class LinkPlayerTest {
     private Activity activity;
     private int emptied;
     private final LinkPlayerSheet.Jar realJar = LinkPlayerSheet.cookies;
+    private final LinkPlayerSheet.Lookup realLookup = LinkPlayerSheet.lookup;
+    private final java.util.concurrent.Executor realLookups = LinkPlayerSheet.lookups;
+    /** What the share link lookup was handed, and what it answers. No test reaches the network. */
+    private final java.util.List<Uri> lookedAt = new java.util.ArrayList<>();
+    private String shareAnswer;
 
     @Before public void reset() {
+        lookedAt.clear();
+        shareAnswer = null;
+        LinkPlayerSheet.lookup = (share, agent) -> {
+            lookedAt.add(share);
+            return shareAnswer;
+        };
+        LinkPlayerSheet.lookups = Runnable::run;
         Context context = RuntimeEnvironment.getApplication();
         Settings.initialize(context);
         Settings.preferences.edit().clear().commit();
@@ -44,6 +56,8 @@ public class LinkPlayerTest {
         LinkPlayerSheet showing = LinkPlayerSheet.showing;
         if (showing != null) showing.close();
         LinkPlayerSheet.cookies = realJar;
+        LinkPlayerSheet.lookup = realLookup;
+        LinkPlayerSheet.lookups = realLookups;
         LinkPlayerSheet.forgetCheck();
     }
 
@@ -80,9 +94,10 @@ public class LinkPlayerTest {
     @Test public void theOtherThreePlatformsGetTheirOwnEmbed() {
         LinkPlayer.Embed tiktok = embed("https://www.tiktok.com/@someone/video/7312345678901234567");
         assertEquals(LinkPlayer.TIKTOK, tiktok.platform);
-        assertEquals("https://www.tiktok.com/embed/v2/7312345678901234567", tiktok.page);
+        // #330: TikTok's documented Embed Player, which starts by itself and says when it can't play the video.
+        assertEquals("https://www.tiktok.com/player/v1/7312345678901234567?autoplay=1&rel=0", tiktok.page);
         assertFalse(tiktok.ownControls);
-        assertFalse("TikTok's embed is the page itself", tiktok.framed);
+        assertTrue("TikTok's player tells only the page around it what went wrong", tiktok.framed);
         assertNull("Only YouTube has a second host to try", tiktok.fallbackPage);
 
         assertEquals("https://www.instagram.com/reel/Cx1y2z3A4b5/embed/", embed("https://www.instagram.com/reel/Cx1y2z3A4b5/").page);
@@ -92,7 +107,7 @@ public class LinkPlayerTest {
 
         // #246: the links Messenger's own preview cards carry, read off a phone. TikTok's number is in base 36 behind
         // an "e", and Instagram puts the account in front of the reel.
-        assertEquals("https://www.tiktok.com/embed/v2/6718335390845095173",
+        assertEquals("https://www.tiktok.com/player/v1/6718335390845095173?autoplay=1&rel=0",
             embed("https://www.tiktok.com/@scout2015/video/e1f1jf4uutrchx").page);
         assertEquals("https://www.instagram.com/reel/fA9uwTtkSN/embed/",
             embed("https://www.instagram.com/diegoquinteiro/reel/fA9uwTtkSN/").page);
@@ -139,6 +154,67 @@ public class LinkPlayerTest {
         };
         for (String link : links) assertNull(link, embed(link));
         assertNull(LinkPlayer.embedFor(null));
+    }
+
+    @Test public void aFacebookShareLinkIsLookedUpFirstAndTheOthersAreNot() {
+        // #330: the Facebook app shares /share/v/ and /share/r/ codes, and Facebook's frame answers those with
+        // "Video Unavailable", so the window reads which video the code stands for before it loads anything.
+        for (String share : new String[] {
+            "https://www.facebook.com/share/v/aBcDeFg123/",
+            "https://www.facebook.com/share/r/1AbCdEfGh/",
+            "https://m.facebook.com/share/v/aBcDeFg123/?mibextid=wwXIfr",
+        }) {
+            LinkPlayer.Embed found = embed(share);
+            assertNotNull(share, found);
+            assertTrue(share, found.lookup);
+            assertEquals(share, LinkPlayer.FACEBOOK, found.platform);
+        }
+        for (String video : new String[] {
+            "https://www.facebook.com/watch?v=1234567890",
+            "https://www.facebook.com/reel/1234567890",
+            "https://www.facebook.com/somepage/videos/1234567890",
+            "https://www.tiktok.com/@someone/video/7312345678901234567",
+            "https://youtu.be/dQw4w9WgXcQ",
+        }) assertFalse(video, embed(video).lookup);
+        assertNull("A share link to something other than a video or reel is left alone",
+            embed("https://www.facebook.com/share/p/aBcDeFg123/"));
+    }
+
+    @Test public void aFacebookVideoAddressWithItsTitleInItIsOneToo() {
+        // #330: the address a share link's page names often has the video's title between /videos/ and its number.
+        LinkPlayer.Embed titled = embed("https://www.facebook.com/somepage/videos/a-song-cover-by-a-family-band/1234567890123456/");
+        assertNotNull(titled);
+        assertTrue(titled.page.contains(Uri.encode("https://www.facebook.com/somepage/videos/a-song-cover-by-a-family-band/1234567890123456/")));
+        assertNull("A title with no number after it isn't a video", embed("https://www.facebook.com/somepage/videos/a-title/"));
+        assertNull(embed("https://www.facebook.com/somepage/videos/a-title/not-a-number/"));
+    }
+
+    @Test public void onlyAFacebookVideoAddressAShareLinkNamesGoesInTheFrame() {
+        String[] videos = {
+            "https://www.facebook.com/reel/1234567890123/",
+            "https://www.facebook.com/watch/?v=1234567890123",
+            "https://m.facebook.com/somepage/videos/1234567890123/",
+            "https://www.facebook.com/somepage/videos/a-title/1234567890123/",
+        };
+        for (String video : videos) {
+            LinkPlayer.Embed found = LinkPlayer.facebookVideo(video);
+            assertNotNull(video, found);
+            assertFalse(video, found.lookup);
+            assertTrue(video, found.framed);
+            assertEquals(video, embed(video).page, found.page);
+        }
+        String[] others = {
+            null,
+            "",
+            "https://www.facebook.com/61576380613400/posts/a-title/122193044216879353/",
+            "https://www.facebook.com/photo/?fbid=1234567890",
+            "https://www.facebook.com/somepage",
+            "https://www.facebook.com/share/v/aBcDeFg123/",
+            "http://www.facebook.com/reel/1234567890123/",
+            "https://notfacebook.com/reel/1234567890123/",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        };
+        for (String other : others) assertNull(String.valueOf(other), LinkPlayer.facebookVideo(other));
     }
 
     @Test public void aHostIsReadWithoutThePartThatOnlySaysWhichSizeOfTheSiteItIs() {
@@ -211,6 +287,58 @@ public class LinkPlayerTest {
         LinkPlayerSheet sheet = LinkPlayerSheet.showing;
         assertNotNull(sheet);
         return sheet;
+    }
+
+    /** A frame that counts how often it's asked where the video is, in a window the test can send out of sight. */
+    static final class CountedFrame extends android.webkit.WebView {
+        int asked;
+        int window = View.VISIBLE;
+
+        CountedFrame(Context context) {
+            super(context);
+        }
+
+        @Override public void evaluateJavascript(String script, android.webkit.ValueCallback<String> answer) {
+            if ("hushStatus()".equals(script)) asked++;
+            super.evaluateJavascript(script, answer);
+        }
+
+        /** The window state a phone reports, set by the test: a test's dialog window isn't put on a screen. */
+        @Override public int getWindowVisibility() {
+            return window;
+        }
+
+        int realWindow() {
+            return super.getWindowVisibility();
+        }
+    }
+
+    /** Left open behind other apps, the window stops asking the frame twice a second (#320). */
+    @Test public void aWindowOutOfSightStopsAskingWhereTheVideoIsUntilItsBack() {
+        LinkPlayerSheet.frames = CountedFrame::new;
+        try {
+            LinkPlayerSheet sheet = open("https://youtu.be/dQw4w9WgXcQ");
+            CountedFrame frame = (CountedFrame) sheet.frame;
+            idleMs(LinkPlayerSheet.POLL_MS * 4);
+            assertTrue("it asks while it shows: " + frame.asked + " (shown " + frame.isShown() + ", test window "
+                + frame.realWindow() + ")", frame.asked >= 3);
+            frame.window = View.GONE;
+            idleMs(LinkPlayerSheet.POLL_MS);
+            frame.asked = 0;
+            idleMs(LinkPlayerSheet.POLL_MS * 20);
+            assertEquals("out of sight it asks nothing", 0, frame.asked);
+            frame.window = View.VISIBLE;
+            // Android lays the window out again as it comes back, and that pass draws.
+            frame.requestLayout();
+            idleMs(LinkPlayerSheet.POLL_MS * 2);
+            assertTrue("it asks again once the window is back", frame.asked > 0);
+            sheet.close();
+            frame.asked = 0;
+            idleMs(LinkPlayerSheet.POLL_MS * 4);
+            assertEquals(0, frame.asked);
+        } finally {
+            LinkPlayerSheet.frames = android.webkit.WebView::new;
+        }
     }
 
     @Test public void theJarIsEmptiedWhenTheWindowOpensAndAgainWhenItCloses() {
@@ -386,7 +514,7 @@ public class LinkPlayerTest {
         assertNull(LinkPlayerSheet.showing);
     }
 
-    @Test public void facebookPlaysInAFrameOnHushsOwnPageAndTheOtherTwoAreThePage() {
+    @Test public void facebookAndTikTokPlayInAFrameOnHushsOwnPageAndInstagramIsThePage() {
         // #246: as the page itself, Facebook's video played with sound over a black box on a phone where YouTube's,
         // in a frame on Hush's page, showed. Now Facebook's goes the same way.
         LinkPlayerSheet facebook = open("https://www.facebook.com/watch?v=1234567890");
@@ -403,9 +531,168 @@ public class LinkPlayerTest {
         assertTrue(wrapped.data.contains("addEventListener('load',hushFit);setInterval(hushFit,500);"));
         assertTrue(wrapped.data.contains("e.style.setProperty('height','100vh','important')"));
 
+        // #330: TikTok's player says what went wrong only to the page around it.
         LinkPlayerSheet tiktok = open("https://www.tiktok.com/@someone/video/7312345678901234567");
-        assertEquals("https://www.tiktok.com/embed/v2/7312345678901234567", shadowOf(tiktok.frame).getLastLoadedUrl());
-        assertNull(shadowOf(tiktok.frame).getLastLoadDataWithBaseURL());
+        org.robolectric.shadows.ShadowWebView.LoadDataWithBaseURL player = shadowOf(tiktok.frame).getLastLoadDataWithBaseURL();
+        assertNotNull("TikTok's player goes in a page of Hush's own", player);
+        assertNull(shadowOf(tiktok.frame).getLastLoadedUrl());
+        assertEquals("https://www.tiktok.com", player.baseUrl);
+        assertEquals(LinkPlayerSheet.tiktokDocument(embed("https://www.tiktok.com/@someone/video/7312345678901234567").page),
+            player.data);
+        assertTrue(player.data.contains("src='https://www.tiktok.com/player/v1/7312345678901234567?autoplay=1&amp;rel=0'"));
+        assertFalse("Facebook's box fitting stays off TikTok's page", player.data.contains("hushFit"));
+
+        LinkPlayerSheet instagram = open("https://www.instagram.com/reel/Cx1y2z3A4b5/");
+        assertEquals("https://www.instagram.com/reel/Cx1y2z3A4b5/embed/", shadowOf(instagram.frame).getLastLoadedUrl());
+        assertNull(shadowOf(instagram.frame).getLastLoadDataWithBaseURL());
+    }
+
+    @Test public void tiktoksPageReadsOnlyTikTokPlayerMessagesAndCannotBeEndedEarly() {
+        String document = LinkPlayerSheet.tiktokDocument("https://www.tiktok.com/player/v1/1'onload&x=1");
+        assertFalse("A quote mark stays inside the address", document.contains("1'onload"));
+        assertTrue(document.contains("1&#39;onload&amp;x=1"));
+        assertFalse("The page fetches no script", document.contains("<script src"));
+        assertTrue("Only TikTok's own site is listened to", document.contains("if(e.origin!=='https://www.tiktok.com')return;"));
+        assertTrue("and only its player's messages", document.contains("d['x-tiktok-player']!==true"));
+        assertTrue(document.contains("if(d.type==='onPlayerError'){hushError="));
+        assertTrue(document.contains("function hushGone(){return hushError?true:null;}"));
+        assertTrue(document.contains("function hushVideo()"));
+    }
+
+    @Test public void aTikTokVideoItsPlayerWontPlayGoesOnToTheApp() {
+        // #330: some TikTok links came up dark or as a card saying to watch on TikTok. Those are videos TikTok won't
+        // play off its own site, and its player says so, so the link goes on to the TikTok app.
+        String shared = "https://www.tiktok.com/@someone/video/7312345678901234567";
+        LinkPlayerSheet tiktok = open(shared);
+        idle(LinkPlayerSheet.WATCH_MS + 100);
+        assertEquals("hushGone()", shadowOf(tiktok.frame).getLastEvaluatedJavascript());
+        tiktok.onFrameAnswer("null");
+        assertSame("A player that hasn't said anything is left to play", tiktok, LinkPlayerSheet.showing);
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        tiktok.onVideoCheck("\"state 1, error 1001\"");
+        assertEquals("TikTok: state 1, error 1001", LinkPlayerSheet.reportLine());
+        tiktok.onFrameAnswer("true");
+        assertNull(LinkPlayerSheet.showing);
+        android.content.Intent opened = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(opened);
+        assertEquals(Uri.parse(shared), opened.getData());
+    }
+
+    /** A frame that keeps every script it's asked to run. */
+    static final class RecordingFrame extends android.webkit.WebView {
+        final java.util.List<String> scripts = new java.util.ArrayList<>();
+
+        RecordingFrame(Context context) {
+            super(context);
+        }
+
+        @Override public void evaluateJavascript(String script, android.webkit.ValueCallback<String> answer) {
+            scripts.add(script);
+            super.evaluateJavascript(script, answer);
+        }
+
+        int played() {
+            return java.util.Collections.frequency(scripts, LinkPlayerSheet.INSTAGRAM_PLAY);
+        }
+    }
+
+    @Test public void anInstagramVideoStartsWithoutATap() {
+        // #330: Instagram's embed showed the video's first picture, and a tap there opened the Instagram app.
+        LinkPlayerSheet.frames = RecordingFrame::new;
+        try {
+            LinkPlayerSheet instagram = open("https://www.instagram.com/reel/Cx1y2z3A4b5/");
+            RecordingFrame frame = (RecordingFrame) instagram.frame;
+            int before = frame.played();
+            android.webkit.WebViewClient client = frame.getWebViewClient();
+            client.onPageFinished(frame, "https://www.instagram.com/reel/Cx1y2z3A4b5/embed/");
+            assertEquals("Started once the embed's page is in", before + 1, frame.played());
+            client.onPageFinished(frame, "about:blank");
+            client.onPageFinished(frame, "https://example.com/");
+            client.onPageFinished(frame, null);
+            assertEquals("Nothing is run on a page that isn't Instagram's", before + 1, frame.played());
+            assertTrue(LinkPlayerSheet.INSTAGRAM_PLAY.contains("document.querySelector('video')"));
+            assertTrue(LinkPlayerSheet.INSTAGRAM_PLAY.contains(".play()"));
+
+            LinkPlayerSheet tiktok = open("https://www.tiktok.com/@someone/video/7312345678901234567");
+            RecordingFrame other = (RecordingFrame) tiktok.frame;
+            other.getWebViewClient().onPageFinished(other, "https://www.tiktok.com/player/v1/7312345678901234567");
+            assertEquals("The other embeds start themselves", 0, other.played());
+            tiktok.close();
+            other.getWebViewClient().onPageFinished(other, "https://www.instagram.com/reel/Cx1y2z3A4b5/embed/");
+            assertEquals(0, other.played());
+        } finally {
+            LinkPlayerSheet.frames = android.webkit.WebView::new;
+        }
+    }
+
+    // ---- Facebook share links (#330) ----
+
+    @Test public void aFacebookShareLinkPlaysTheVideoItsPageNames() {
+        String shared = "https://www.facebook.com/share/v/aBcDeFg123/";
+        String video = "https://www.facebook.com/somepage/videos/a-title/1234567890123/";
+        shareAnswer = video;
+        LinkPlayerSheet facebook = open(shared);
+        assertEquals("The share link is read once", java.util.Collections.singletonList(Uri.parse(shared)), lookedAt);
+        assertEquals("Nothing goes in the frame until the answer is back on the main thread", 0, facebook.loads);
+        assertNull(shadowOf(facebook.frame).getLastLoadDataWithBaseURL());
+        assertNotNull("The window and its Open in Facebook button are up meanwhile", facebook.buttons);
+        idle(10);
+        assertEquals(1, facebook.loads);
+        org.robolectric.shadows.ShadowWebView.LoadDataWithBaseURL wrapped = shadowOf(facebook.frame).getLastLoadDataWithBaseURL();
+        assertNotNull(wrapped);
+        assertEquals("https://www.facebook.com", wrapped.baseUrl);
+        assertEquals(LinkPlayerSheet.frameDocument(LinkPlayer.facebookVideo(video).page), wrapped.data);
+        assertFalse("The frame gets the video's own address, not the share code", wrapped.data.contains("aBcDeFg123"));
+        // From there it's watched like any Facebook frame.
+        idle(LinkPlayerSheet.WATCH_MS + 100);
+        assertEquals("hushGone()", shadowOf(facebook.frame).getLastEvaluatedJavascript());
+        assertTrue(facebook.isThePage(Uri.parse("https://www.facebook.com/plugins/video.php?href=x"), false));
+        assertSame(facebook, LinkPlayerSheet.showing);
+    }
+
+    @Test public void aShareLinkThatDoesntNameAVideoGoesOnToTheApp() {
+        String shared = "https://www.facebook.com/share/r/1AbCdEfGh/";
+        String[] answers = {null, "https://www.facebook.com/61576380613400/posts/a-title/122193044216879353/",
+            "https://www.facebook.com/share/r/1AbCdEfGh/"};
+        for (String answer : answers) {
+            shareAnswer = answer;
+            LinkPlayerSheet facebook = open(shared);
+            idle(10);
+            assertNull(String.valueOf(answer), LinkPlayerSheet.showing);
+            assertTrue(facebook.closed);
+            assertEquals("Nothing went in the frame", 0, facebook.loads);
+            android.content.Intent opened = shadowOf(activity).getNextStartedActivity();
+            assertNotNull(String.valueOf(answer), opened);
+            assertEquals(Uri.parse(shared), opened.getData());
+        }
+    }
+
+    @Test public void aShareLinkLookupThatFailsGoesOnToTheAppWithoutTakingMessengerDown() {
+        LinkPlayerSheet.lookup = (share, agent) -> {
+            throw new IllegalStateException("no network");
+        };
+        String shared = "https://www.facebook.com/share/v/aBcDeFg123/";
+        LinkPlayerSheet facebook = open(shared);
+        idle(10);
+        assertTrue(facebook.closed);
+        android.content.Intent opened = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(opened);
+        assertEquals(Uri.parse(shared), opened.getData());
+    }
+
+    @Test public void aShareLinkAnsweredAfterTheWindowClosedChangesNothing() {
+        java.util.List<Runnable> waiting = new java.util.ArrayList<>();
+        LinkPlayerSheet.lookups = waiting::add;
+        shareAnswer = "https://www.facebook.com/reel/1234567890123/";
+        LinkPlayerSheet facebook = open("https://www.facebook.com/share/v/aBcDeFg123/");
+        assertEquals("The lookup runs off the main thread", 1, waiting.size());
+        assertTrue("and hasn't been made yet", lookedAt.isEmpty());
+        facebook.close();
+        waiting.get(0).run();
+        idle(10);
+        assertEquals(0, facebook.loads);
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        assertNull(LinkPlayerSheet.showing);
     }
 
     @Test public void theLinkInTheFramesAddressCannotEndItEarly() {
@@ -445,14 +732,15 @@ public class LinkPlayerTest {
         assertFalse("Only letters, digits, spaces, commas and dots are kept", LinkPlayerSheet.reportLine().matches(".*[^0-9A-Za-z ,.:].*"));
         assertEquals(80, LinkPlayerSheet.reportLine().length());
 
-        LinkPlayerSheet tiktok = open("https://www.tiktok.com/@someone/video/7312345678901234567");
+        LinkPlayerSheet instagram = open("https://www.instagram.com/reel/Cx1y2z3A4b5/");
         idle(LinkPlayerSheet.CHECK_MS + 500);
-        assertNull("An embed that is the page itself is never read", shadowOf(tiktok.frame).getLastEvaluatedJavascript());
+        assertNotEquals("An embed that is the page itself is never read", "hushVideo()",
+            shadowOf(instagram.frame).getLastEvaluatedJavascript());
     }
 
     @Test public void aFacebookVideoItsFrameWontShowGoesOnToTheApp() {
         // #269: a video Facebook won't show in a frame comes up as "Video Unavailable" with no player in the page.
-        String shared = "https://www.facebook.com/share/v/1AbCdEfGh/";
+        String shared = "https://www.facebook.com/watch?v=1234567890";
         LinkPlayerSheet facebook = open(shared);
         assertTrue(LinkPlayerSheet.frameDocument("https://www.facebook.com/plugins/video.php?href=x").contains("function hushGone()"));
         idle(LinkPlayerSheet.WATCH_MS + 100);

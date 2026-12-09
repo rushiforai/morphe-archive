@@ -32,9 +32,6 @@ import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRambler1803
 import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerAutoStopPatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeGesturePatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipePointerPatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeSoftKeyPatch
 
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelCachePatch
@@ -43,9 +40,9 @@ import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLang
 
 internal class GboardContributionWiringUnit(
     val contributionIds: Set<String>,
-    private val dependencySupplier: () -> Array<Patch<*>>,
+    private val dependencySupplier: () -> Array<Patch>,
 ) {
-    fun dependencies(): Array<Patch<*>> = dependencySupplier()
+    fun dependencies(): Array<Patch> = dependencySupplier()
 }
 
 internal object GboardContributionWiring {
@@ -147,20 +144,6 @@ internal object GboardContributionWiring {
                 arrayOf(gboardRoundedKeyboardBytecodePatch)
             },
         ),
-        "swipeable_custom_top_row" to listOf(
-            unit(
-                "swipeable_custom_top_row.soft_key",
-                "swipeable_custom_top_row.soft_key_after",
-            ) {
-                arrayOf(gboardTopRowSwipeSoftKeyPatch)
-            },
-            unit("swipeable_custom_top_row.pointer") {
-                arrayOf(gboardTopRowSwipePointerPatch)
-            },
-            unit("swipeable_custom_top_row.gesture") {
-                arrayOf(gboardTopRowSwipeGesturePatch)
-            },
-        ),
     )
 
     val registeredContributionIdsByFeature: Map<String, Set<String>> =
@@ -202,6 +185,6 @@ internal object GboardContributionWiring {
 
     private fun unit(
         vararg contributionIds: String,
-        dependencySupplier: () -> Array<Patch<*>>,
+        dependencySupplier: () -> Array<Patch>,
     ) = GboardContributionWiringUnit(contributionIds.toSet(), dependencySupplier)
 }

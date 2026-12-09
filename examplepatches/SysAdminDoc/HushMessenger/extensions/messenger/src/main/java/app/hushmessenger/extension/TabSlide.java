@@ -14,7 +14,8 @@ import java.util.List;
 /**
  * `Slide along the tab bar` (#194), under Swipe between tabs. A finger that goes down on one of the bar's tab buttons
  * and moves sideways takes the gesture: a highlight follows it along the bar with a tick at each tab it reaches, and
- * letting go opens the tab under it through the same call a tap on that tab's button makes. A tap still lands on the
+ * each tab opens as it gets there (#285), through the same call a tap on that tab's button makes, so Messenger's own
+ * highlight on the open tab moves with it. Letting go leaves the tab under it open. A tap still lands on the
  * button. It rides on the frame Swipe between tabs puts around the home screen, which goes on when either switch is on.
  * The plain bar has a button per tab. The floating bar draws its tabs, and says where they are only to accessibility.
  */

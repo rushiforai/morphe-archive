@@ -2,6 +2,9 @@
  * Forked from https://github.com/SysAdminDoc/HushPinterest at debdac4 (GPL-3.0),
  * modified for HushTumblr (Tumblr), 2026.
  *
+ * Settings look ported from https://github.com/SysAdminDoc/HushGram at ba0a3f1 (GPL-3.0),
+ * modified for HushTumblr (Tumblr), 2026.
+ *
  * Forked from https://github.com/SysAdminDoc/HushTelegram at 8c54a1d (GPL-3.0),
  * modified for HushPinterest (Pinterest), 2026.
  *
@@ -78,6 +81,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -96,13 +100,13 @@ import app.hushtumblr.extension.shared.settings.preference.ClearLogBufferPrefere
 import app.hushtumblr.extension.shared.settings.preference.ExportDiagnosticReportPreference;
 import app.hushtumblr.extension.shared.settings.preference.ImmediateAction;
 import app.hushtumblr.extension.shared.settings.preference.LogBufferManager;
-import app.hushtumblr.extension.shared.settings.preference.QuickSetups;
 import app.hushtumblr.extension.shared.settings.preference.ReopenSettingsAfterRestart;
 import app.hushtumblr.extension.tumblr.rootmute.RootPostMutePreference;
 import app.hushtumblr.extension.tumblr.timeline.PostRules;
 import app.hushtumblr.extension.tumblr.ui.AppFont;
 import app.hushtumblr.extension.tumblr.ui.BottomBarTabs;
 import app.hushtumblr.extension.tumblr.ui.TextSize;
+import app.hushtumblr.extension.shared.settings.Setting;
 import app.hushtumblr.extension.shared.settings.StringSetting;
 
 /**
@@ -122,7 +126,6 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     static final String SOURCE_ADDRESS = SOURCE_URL.substring(SOURCE_URL.indexOf("://") + 3);
     /** Where Support HushTumblr goes: the maintainer's Ko-fi page. ExtensionHostsTest reads the link. */
     static final String SUPPORT_URL = "https://ko-fi.com/X8K126YVER";
-    static final String SUPPORT_ADDRESS = SUPPORT_URL.substring(SUPPORT_URL.indexOf("://") + 3);
     /** The key of Support HushTumblr, the settings home page's last row. It stores nothing. */
     static final String SUPPORT = "action_support_hushtumblr";
     /** The English of the row listing what Pause can't reach, and its key in {@link L10n}. */
@@ -641,15 +644,17 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     Settings.HIDE_SUGGESTED_COMMUNITIES, L10n.t("Hide suggested communities"),
                     L10n.t("Takes the communities Tumblr suggests you join, and their headings, out of your "
                         + "dashboard and other feeds."), SettingsIcons.BLOCK);
-            // The community post switches act on dashboard pages as they arrive (DashboardPosts).
+            // The community post switches act on the pages of the dashboard, Explore, a tag and a search as
+            // they arrive (DashboardPosts).
             patchToggle(feed, context, build, PatchFamily.HIDE_SUGGESTED_COMMUNITIES, Settings.HIDE_COMMUNITY_POSTS,
                     L10n.t("Hide community posts"),
-                    L10n.t("Takes every post shared to a community out of your dashboard. Communities still show "
-                        + "their own posts."), SettingsIcons.BLOCK);
+                    L10n.t("Takes every post shared to a community out of your dashboard, Explore, tag pages and "
+                        + "search results. A community's own page still shows its posts."), SettingsIcons.BLOCK);
             patchToggle(feed, context, build, PatchFamily.HIDE_SUGGESTED_COMMUNITIES,
                     Settings.HIDE_UNJOINED_COMMUNITY_POSTS, L10n.t("Hide posts from communities you haven't joined"),
-                    L10n.t("Takes posts from communities you aren't in out of your dashboard and keeps the ones you "
-                        + "joined. Adds nothing while Hide community posts is on."), SettingsIcons.BLOCK);
+                    L10n.t("Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and "
+                        + "search results, and keeps the ones you joined. Adds nothing while Hide community posts "
+                        + "is on."), SettingsIcons.BLOCK);
             patchToggle(feed, context, build, PatchFamily.HIDE_SUGGESTED_TAGS, Settings.HIDE_SUGGESTED_TAGS,
                     L10n.t("Hide suggested tags"), L10n.t("Takes the tags Tumblr suggests you follow, and their "
                         + "headings, out of your dashboard and other feeds."), SettingsIcons.BLOCK);
@@ -868,6 +873,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Fit full-screen videos"),
                     L10n.t("Shows tall videos whole when you open them full screen, instead of cutting off the sides."),
                     SettingsIcons.INTERFACE);
+            patchToggle(ui, context, build, PatchFamily.FULL_SCREEN_STAYS_ON_BLOG, Settings.FULL_SCREEN_STAYS_ON_BLOG,
+                    L10n.t("Full screen stays on the blog"),
+                    L10n.t("When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere."),
+                    SettingsIcons.INTERFACE);
             patchToggle(ui, context, build, PatchFamily.TAP_TO_PLAY_FEED_VIDEOS, Settings.TAP_TO_PLAY_FEED_VIDEOS,
                     L10n.t("Tap to play feed videos"),
                     L10n.t("Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen."),
@@ -919,6 +928,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Match my wallpaper"), L10n.t("Takes the dark background from your wallpaper's colors in place of "
                         + "the one picked when patching. Needs Android 12 or newer and Dark background color on. "
                         + "A new wallpaper shows after Tumblr restarts."), SettingsIcons.INTERFACE);
+            patchToggle(ui, context, build, PatchFamily.DARK_BACKGROUND, Settings.HIDE_BLOG_HEADER_IMAGES,
+                    L10n.t("Hide blog header images"), L10n.t("Leaves the picture off the top of a blog's page, yours "
+                        + "included, and moves the avatar and name up. The page's color shows there, black with Dark "
+                        + "background color on."), SettingsIcons.INTERFACE);
         }
 
         if (!Collections.disjoint(build, PatchFamily.PRIVACY_PAGE)) {
@@ -1032,7 +1045,6 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         hushtumblr.addPreference(mark(new BackupRow(this, context, SettingsBackupPreference.UNDO,
                 L10n.t("Undo import"),
                 L10n.t("There's no import to undo.")), SettingsIcons.UPDATES));
-        hushtumblr.addPreference(mark(restoreQuickSetupsRow(context), SettingsIcons.TOOLS));
         // Debug logging also fills the exported report and turns on error toasts (Logger).
         hushtumblr.addPreference(mark(toggle(context, BaseSettings.DEBUG, L10n.t("Debug logging"),
                 L10n.t("Record patch activity and show errors for a bug report. Leave off during normal use.")), SettingsIcons.BUG));
@@ -1091,26 +1103,6 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             return true;
         });
         about.addPreference(mark(licenses, SettingsIcons.LICENSE));
-    }
-
-    /** Hides the Quick setups row on the home page, or shows it again. The home page follows the next time it's drawn. */
-    private static Preference restoreQuickSetupsRow(Context context) {
-        Row row = new Row(context);
-        row.setKey(SettingsNavigation.RESTORE_QUICK_SETUPS);
-        row.setTitle(L10n.t("Quick setups on the home page"));
-        row.setSummary(restoreQuickSetupsSummary());
-        row.setPersistent(false);
-        row.actsAtOnce = true;
-        row.setOnPreferenceClickListener(p -> {
-            SettingsNavigation.HIDE_QUICK_SETUPS.save(!SettingsNavigation.HIDE_QUICK_SETUPS.get());
-            p.setSummary(restoreQuickSetupsSummary());
-            return true;
-        });
-        return row;
-    }
-
-    static String restoreQuickSetupsSummary() {
-        return SettingsNavigation.HIDE_QUICK_SETUPS.get() ? L10n.t("Hidden. Tap to show it again.") : L10n.t("Shown. Tap to hide it.");
     }
 
     /**
@@ -1668,26 +1660,24 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         }
         UNSEEN_RESULTS.remove(key);
         Preference row = isAdded() ? findPreference(key) : null;
-        // Quick setups and the page links belong to the navigation, not the preference screen.
+        // Reset to defaults and the page links belong to the navigation, not the preference screen.
         if (row == null && isAdded() && navigation != null) row = navigation.ownRow(key);
         if (row instanceof Row && ((Row) row).feedback.message() != null) ((Row) row).feedback.clear();
     }
 
     /**
      * Says the change made from the row with [key] was saved and waits for a restart. The note
-     * goes under that row, where the reader is, and is read from there once. A row out of view, or
-     * none, leaves it under the restart row, and a page with neither says it as a toast.
+     * goes under that row, where the reader is, and is read from there once. In the settings screen
+     * a row out of view says nothing more, since the green button under the page already shows;
+     * only a page without that button says it as a toast.
      */
     void restartOwed(@Nullable String key, String note) {
         // A change the next start makes anyway, like Pause while safe mode already pauses, owes nothing.
         Context context = getContext();
         if (context != null && ReopenSettingsAfterRestart.changesWaiting(context) <= 0) return;
         SettingsFeedback row = isAdded() && key != null && inView(key) ? feedbackFor(key) : null;
-        if (row == null && isAdded() && navigation != null && navigation.shows(SettingsNavigation.RESTART)) {
-            row = feedbackFor(SettingsNavigation.RESTART);
-        }
-        if (row == null) Utils.showToastLong(note);
-        else row.show(note);
+        if (row != null) row.show(note);
+        else if (navigation == null) Utils.showToastLong(note);
     }
 
     /** The restart line that follows what an action said about itself, such as a saved file. */
@@ -1702,10 +1692,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         String after = "\n" + L10n.t("Restart Tumblr to apply this change.");
         Map<SettingsFeedback, String> rows = new java.util.LinkedHashMap<>();
         if (getPreferenceScreen() != null) forEachFeedback(getPreferenceScreen(), (key, feedback) -> rows.put(feedback, key));
-        for (String key : new String[] {SettingsNavigation.QUICK_SETUPS, SettingsNavigation.RESTART}) {
-            Row own = navigation == null ? null : navigation.ownRow(key);
-            if (own != null) rows.put(own.feedback, key);
-        }
+        Row own = navigation == null ? null : navigation.ownRow(SettingsNavigation.RESET);
+        if (own != null) rows.put(own.feedback, SettingsNavigation.RESET);
         for (Map.Entry<SettingsFeedback, String> row : rows.entrySet()) {
             String said = row.getKey().message();
             if (said == null || !(said.equals(alone) || said.endsWith(after))) continue;
@@ -2371,7 +2359,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
 
     /**
      * A switch whose change waits for a restart: the card says what the next start brings, and the
-     * restart row comes, goes or counts again. With nothing left waiting, the rows' restart notes go.
+     * green button comes or goes. With nothing left waiting, the rows' restart notes go.
      */
     @Override
     protected void onRestartPendingChanged() {
@@ -2383,76 +2371,123 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     }
 
     /**
-     * Quick setups: Quiet, Privacy or Back to defaults ({@link QuickSetupKeys}), each changing its
-     * switches at once, then a toast saying how many changed. A switch that needs a restart brings
-     * up the restart row the way a tap on it would.
+     * Reset to defaults at the end of a category's page: every switch and choice on [category]
+     * goes back to the value it started with, at once and with no dialog, and Undo on the bar
+     * under the page brings each one back. Pause, diagnostics, word lists, the tab order, a
+     * picked font and backups stay as they are. The save runs on the settings worker in one
+     * commit, as a tap on a switch does. Ported from HushGram's resetPage() (GPL-3.0), modified
+     * for HushTumblr, 2026.
      */
-    void showQuickSetups() {
-        Context context = getContext();
-        if (context == null) return;
-        List<Map<BooleanSetting, Boolean>> choices = Arrays.asList(
-                QuickSetupKeys.quiet(), QuickSetupKeys.privacy(), QuickSetupKeys.defaults());
-        CharSequence[] names = {L10n.t("Quiet"), L10n.t("Privacy"), L10n.t("Back to defaults")};
-        CharSequence[] details = {
-                L10n.t("Hides ads, suggestions, prompts and unread counts."),
-                L10n.t("Stops Tumblr's tracking and screenshot watching. Hides your advertising ID and the share tag on links."),
-                L10n.t("Puts every feature switch back the way it started.")};
-        AlertDialog dialog = show(new AlertDialog.Builder(themed(context))
-                .setTitle(L10n.t("Quick setups"))
-                .setAdapter(new ChoiceCards(ScreenColors.DEFAULT, names, details),
-                        (shown, which) -> applyQuickSetup(choices.get(which)))
-                .setNegativeButton(L10n.t("Cancel"), null));
-        ListView list = dialog == null ? null : dialog.getListView();
-        if (list != null) {
-            // The cards bring their own spacing and press ripple, as in the diagnostic report's choices.
-            list.setDivider(null);
-            list.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        }
-    }
-
-    /**
-     * Applies one Quick setups choice to the switches this page shows. The save runs on the
-     * settings worker in one commit, as a tap on a switch does; a row's own setChecked never
-     * saves. Then the page shows what was saved and a toast says how many changed.
-     */
-    void applyQuickSetup(Map<BooleanSetting, Boolean> values) {
-        PreferenceScreen screen = getPreferenceScreen();
-        if (screen == null || getContext() == null) return;
-        Map<BooleanSetting, Boolean> shown = QuickSetups.shown(screen, values);
+    void resetPage(PreferenceCategory category) {
+        if (getContext() == null || category == null) return;
         if (hasPendingEdits()) {
             // A switch is still saving. Its own save would land after this one and undo part of it.
-            rowResult(SettingsNavigation.QUICK_SETUPS, L10n.t("Couldn't start that. Try again in a moment."));
+            rowResult(SettingsNavigation.RESET, L10n.t("Couldn't start that. Try again in a moment."));
             return;
         }
-        // A new choice replaces whatever the last one left under the row.
-        rowResult(SettingsNavigation.QUICK_SETUPS, null);
-        int[] changed = {0};
+        rowResult(SettingsNavigation.RESET, null);
+        Map<Setting<?>, Object> wanted = new LinkedHashMap<>();
+        for (int i = 0; i < category.getPreferenceCount(); i++) {
+            Setting<?> setting = resetSetting(category.getPreference(i));
+            if (setting != null) wanted.put(setting, setting.defaultValue);
+        }
+        Map<Setting<?>, Object> before = new LinkedHashMap<>();
         boolean[] failed = {false};
         boolean accepted = submitEdit(() -> {
             try {
-                changed[0] = QuickSetups.save(shown);
+                before.putAll(saveValues(wanted));
             } catch (java.io.IOException | RuntimeException failure) {
                 failed[0] = true;
-                Logger.printInfo(() -> "Quick setup save failed", failure);
+                Logger.printInfo(() -> "Reset to defaults failed", failure);
             }
         }, () -> {
-            Context context = getContext();
-            if (isAdded()) refreshSwitches();
+            if (isAdded()) {
+                refreshSwitches();
+                updateUIAvailability();
+                onRestartPendingChanged();
+            }
             if (failed[0]) {
-                rowResult(SettingsNavigation.QUICK_SETUPS, String.valueOf(preferenceChangeRecoveredMessage(context)));
+                rowResult(SettingsNavigation.RESET, String.valueOf(preferenceChangeRecoveredMessage(getContext())));
                 return;
             }
-            int count = changed[0];
-            Utils.showToastLong(L10n.quantity(count, "Changed %1$d setting", "Changed %1$d settings", count));
-            if (count == 0 || context == null || !isAdded()) return;
-            for (BooleanSetting setting : shown.keySet()) {
-                if (restartPending.contains(setting.key)) {
-                    restartOwed(SettingsNavigation.QUICK_SETUPS, String.valueOf(restartMessage(context)));
-                    return;
-                }
+            if (before.isEmpty()) {
+                rowResult(SettingsNavigation.RESET, L10n.t("Everything here is already at its default."));
+                return;
+            }
+            SettingsDialog host = getParentFragment() instanceof SettingsDialog ? (SettingsDialog) getParentFragment() : null;
+            if (host != null && isAdded()) {
+                host.showUndo(L10n.t("Settings on this page are back to their defaults."), () -> undoReset(before));
             }
         });
-        if (!accepted) rowResult(SettingsNavigation.QUICK_SETUPS, L10n.t("Couldn't start that. Try again in a moment."));
+        if (!accepted) rowResult(SettingsNavigation.RESET, L10n.t("Couldn't start that. Try again in a moment."));
+    }
+
+    /** Undo on the bar after Reset to defaults: every value the reset changed comes back. */
+    void undoReset(Map<Setting<?>, Object> before) {
+        if (hasPendingEdits()) {
+            rowResult(SettingsNavigation.RESET, L10n.t("Couldn't start that. Try again in a moment."));
+            return;
+        }
+        boolean[] failed = {false};
+        boolean accepted = submitEdit(() -> {
+            try {
+                saveValues(before);
+            } catch (java.io.IOException | RuntimeException failure) {
+                failed[0] = true;
+                Logger.printInfo(() -> "Undo of Reset to defaults failed", failure);
+            }
+        }, () -> {
+            if (isAdded()) {
+                refreshSwitches();
+                updateUIAvailability();
+                onRestartPendingChanged();
+            }
+            if (failed[0]) rowResult(SettingsNavigation.RESET, String.valueOf(preferenceChangeRecoveredMessage(getContext())));
+        });
+        if (!accepted) rowResult(SettingsNavigation.RESET, L10n.t("Couldn't start that. Try again in a moment."));
+    }
+
+    /**
+     * The setting Reset to defaults puts back for [row], or null for one it leaves alone: a switch,
+     * or the Collapsed post length and Text size choices. Pause and the diagnostic switches stay.
+     */
+    @Nullable
+    static Setting<?> resetSetting(Preference row) {
+        if (LONG_POST_SIZE_ROW.equals(row.getKey())) return TextSettings.LONG_POST_SIZE;
+        if (TEXT_SIZE_ROW.equals(row.getKey())) return TextSettings.TEXT_SIZE_PERCENT;
+        if (!(row instanceof TwoStatePreference) || !row.hasKey()) return null;
+        Setting<?> setting = Setting.getSettingFromPath(row.getKey());
+        if (!(setting instanceof BooleanSetting) || setting == BaseSettings.PAUSED
+                || setting.key.startsWith("morphe_")) {
+            return null;
+        }
+        return setting;
+    }
+
+    /**
+     * Saves each of [values] that holds something else, in one commit, notes a restart for the
+     * changed ones that need one, and answers what each changed one held before. Call on a worker.
+     *
+     * @throws java.io.IOException when the commit didn't land. Nothing is noted then, and the store
+     *                             keeps what {@link Setting#saveAll} could put back.
+     */
+    static Map<Setting<?>, Object> saveValues(Map<Setting<?>, Object> values) throws java.io.IOException {
+        synchronized (Setting.class) {
+            Map<Setting<?>, Object> changes = new LinkedHashMap<>();
+            Map<Setting<?>, Object> before = new LinkedHashMap<>();
+            for (Map.Entry<Setting<?>, Object> value : values.entrySet()) {
+                Setting<?> setting = value.getKey();
+                if (setting == null || value.getValue() == null) continue;
+                Object was = setting.persistedValue();
+                if (value.getValue().equals(was)) continue;
+                changes.put(setting, value.getValue());
+                before.put(setting, was);
+            }
+            if (changes.isEmpty()) return before;
+            Setting.saveAll(changes);
+            AbstractPreferenceFragment.recordRestartPendingChanges(before);
+            return before;
+        }
     }
 
     /**
@@ -2487,23 +2522,27 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         return "Android/data/" + packageName + "/files";
     }
 
-    /** The Ko-fi page, for a browser, in a task of its own so it never opens inside Tumblr's. */
-    static Intent supportIntent() {
-        return new Intent(Intent.ACTION_VIEW, Uri.parse(SUPPORT_URL))
-                .addCategory(Intent.CATEGORY_BROWSABLE)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    }
-
     /** Opens the Ko-fi page, or says no app here can, as Source code and issues does. */
     static void openSupport(Context context, SettingsFeedback feedback) {
+        openLink(context, SUPPORT_URL, feedback);
+    }
+
+    /**
+     * Opens [url] in a browser, in a task of its own, or says under the row that no app here can,
+     * with the address to type in elsewhere.
+     */
+    static void openLink(Context context, String url, SettingsFeedback feedback) {
         try {
-            context.startActivity(supportIntent());
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             feedback.clear();
         } catch (ActivityNotFoundException | SecurityException missing) {
             // No browser, or none switched on. Uncaught, Android's exception closed Tumblr.
-            Logger.printInfo(() -> "No app opened the support link");
+            Logger.printInfo(() -> "No app opened the link " + url);
+            String address = url.substring(url.indexOf(':') + 3);
             feedback.show(L10n.f("No app on this phone can open the link. The address is %1$s.",
-                    L10n.isolate(SUPPORT_ADDRESS)), SUPPORT_URL);
+                    L10n.isolate(address)), url);
         }
     }
 
@@ -2624,6 +2663,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             ScreenColors.row(view, this);
             view.setAccessibilityDelegate(isSelectable() ? new RowSemantics(this, Button.class) : null);
             feedback.bind(view);
+            // A row of choices with a picture (Size, Collapsed post length) gets a "?" for it; its
+            // summary names the saved choice, so it stays in sight. Others are put back as drawn.
+            DescriptionInfo.bind(view, null, getKey());
         }
     }
 
@@ -2738,12 +2780,16 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            TumblrSees.paint(view, this);
             view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
             // The row says it's a switch and whether it's on, so the switch drawn in it said both
             // again ("on, Switch, Hide ads, ... ON, Switch").
             View drawn = view.findViewById(android.R.id.switch_widget);
             if (drawn != null) drawn.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             feedback.bind(view);
+            // The description waits behind a "?" after the title. A save in progress, and a row
+            // that can't be used yet, keep their line in view, since it says what's happening.
+            DescriptionInfo.bind(view, isSaving() || !isEnabled() ? null : getSummary(), getKey());
         }
     }
 

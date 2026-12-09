@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.deleted
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.telegram.misc.apps.SECRET_HELPER
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.writeStub
@@ -28,6 +29,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
@@ -163,4 +165,81 @@ private fun spotAt(body: List<Instruction>, from: Int): SecretTimedSpot? {
     val (at, list, chat) = listFirst ?: keyFirst ?: return null
     if (list == chat || list == chat + 1) return null
     return SecretTimedSpot(at, list, chat)
+}
+
+/** Where SecretChatHelper collects the random IDs of messages the other person deleted in a secret chat. */
+internal const val SECRET_PENDING = "$SECRET_HELPER->pendingEncMessagesToDelete:$SECRET_LIST"
+internal const val SECRET_DELETES = "$KEEP_SECRET_TIMED->deletes(${SECRET_LIST}Ljava/lang/Object;)V"
+internal const val SECRET_DELETE_ACTION = "Lorg/telegram/tgnet/TLRPC\$TL_decryptedMessageActionDeleteMessages;"
+private const val SECRET_LIST_CLEAR = "$SECRET_LIST->clear()V"
+
+/** processPendingEncMessages and the register its first read puts the waiting list in; or why there's none. */
+internal class KeepSecretDeletesPlan(val method: MutableMethod?, val list: Int, val missing: String?)
+
+/**
+ * A secret chat's "delete these messages" arrives as random IDs, which SecretChatHelper adds to
+ * [SECRET_PENDING]. processPendingEncMessages reads that list first, marks the chat list's copies
+ * deleted on the main thread, looks the IDs up and deletes the messages on the storage queue, then
+ * empties the list. The hook hands the list over right after that first read, with the helper, so
+ * the extension can take the IDs off it before any of that (#120). A build where that can't be
+ * found keeps Keep self-destructing secret chat messages without it.
+ */
+internal fun BytecodePatchContext.resolveKeepSecretDeletes(): KeepSecretDeletesPlan {
+    requireStatusMethod("keepSecretDeletes")
+    controlHook(KEEP_SECRET_TIMED, "deletes", listOf(SECRET_LIST, "Ljava/lang/Object;"), "V")
+    return try {
+        val (method, list) = secretDeletesSpot()
+        KeepSecretDeletesPlan(method, list, null)
+    } catch (missing: SecretTimedUnbuilt) {
+        KeepSecretDeletesPlan(null, -1, missing.message)
+    } catch (missing: PatchException) {
+        KeepSecretDeletesPlan(null, -1, missing.message)
+    }
+}
+
+/** Hooks processPendingEncMessages, on a copy first so a refusal leaves the app untouched. */
+internal fun applyKeepSecretDeletes(plan: KeepSecretDeletesPlan) {
+    val method = plan.method ?: throw PatchException("Keep self-destructing secret chat messages has no deletions plan: ${plan.missing}")
+    insertSecretDeletes(MutableMethod(ImmutableMethod.of(method)), plan.list)
+    insertSecretDeletes(method, plan.list)
+}
+
+private fun insertSecretDeletes(method: MutableMethod, list: Int) {
+    // Right after the list is read, while p0 still holds the helper (R8 reuses it later on).
+    method.addInstructions(1, "invoke-static {v$list, p0}, $SECRET_DELETES")
+}
+
+private fun BytecodePatchContext.secretDeletesSpot(): Pair<MutableMethod, Int> {
+    val helper = tgMutableClassDefByOrNull(SECRET_HELPER)
+    secretNeed(helper != null, "SecretChatHelper is missing")
+    val runs = helper!!.methods.filter {
+        it.origName == "processPendingEncMessages" && it.parameterTypes.isEmpty() && it.returnType == "V" &&
+            !AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    secretNeed(runs.size == 1, "SecretChatHelper.processPendingEncMessages is missing or ambiguous (${runs.size} found)")
+    val run = runs.single()
+    val body = run.controlBody()
+    secretNeed(body.none { it.controlRef()?.startsWith(KEEP_SECRET_TIMED) == true }, "the secret chat deletions are already hooked")
+    // The list it reads is the one a secret chat's "delete these messages" adds its random IDs to.
+    val adders = helper.methods.filter { method ->
+        val code = method.controlBody()
+        code.any { it.opcode == Opcode.INSTANCE_OF && it.controlRef() == SECRET_DELETE_ACTION } &&
+            code.any { it.opcode == Opcode.IGET_OBJECT && it.controlRef() == SECRET_PENDING }
+    }
+    secretNeed(adders.isNotEmpty(), "nothing adds a secret chat's deletions to the list processPendingEncMessages reads")
+    val read = body.firstOrNull()
+    secretNeed(read != null && read.opcode == Opcode.IGET_OBJECT && read.controlRef() == SECRET_PENDING,
+        "processPendingEncMessages doesn't start by reading the waiting deletions")
+    val fields = read as TwoRegisterInstruction
+    val self = run.implementation!!.registerCount - 1
+    secretNeed(fields.registerB == self, "processPendingEncMessages reads another helper's deletions")
+    val list = fields.registerA
+    secretNeed(list < 16 && self < 16, "processPendingEncMessages keeps its list past v15")
+    // Telegram empties that list itself once its two posts are out.
+    secretNeed(body.any { it.opcode == Opcode.INVOKE_VIRTUAL && it.controlRef() == SECRET_LIST_CLEAR &&
+        (it as FiveRegisterInstruction).registerC == list }, "processPendingEncMessages doesn't empty the list it read")
+    val flow = ControlFlow.of(run)
+    secretNeed(body.indices.none { from -> from != 0 && 1 in flow.normal[from] + flow.exceptional[from] },
+        "something jumps into processPendingEncMessages right after it reads the list")
+    return run to list
 }

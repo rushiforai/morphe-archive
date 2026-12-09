@@ -42,6 +42,8 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
                 TranslationOutput.Sink {
     private static final CaptionRuntimePorts INSTANCE = new CaptionRuntimePorts();
     private static volatile Context context;
+    private static String faultSession = "";
+    private static int consecutiveDrawFaults;
 
     static void install(Activity activity) {
         context = activity.getApplicationContext();
@@ -95,6 +97,10 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
             default:
                 break;
         }
+    }
+
+    static void refreshSourceRequest(String url) {
+        RebuildController.refreshSourceRequest(url);
     }
 
     static boolean sessionOwnsDisplay() {
@@ -270,6 +276,10 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
         return new CaptionOverlay.RenderGuard() {
             public boolean isValid() { return value.isValid(); }
             public void onApplied() { value.onApplied(); }
+            public void onDrawn() {
+                if (faultSession.equals(value.session())) consecutiveDrawFaults = 0;
+            }
+            public void onDisplayFault(RuntimeException fault) { displayFault(value, fault); }
             public long displayPosition(long supplied) { return value.displayPosition(supplied); }
             public String identity() { return value.identity(); }
             public String session() { return value.session(); }
@@ -287,7 +297,7 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
 
     @Override
     public void hide(TranslationOutput.RenderGuard g) {
-        display(() -> CaptionOverlay.hide(guard(g)));
+        display(g, () -> CaptionOverlay.hide(guard(g)));
     }
 
     @Override
@@ -302,7 +312,7 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
 
     @Override
     public void showStatus(String text, TranslationOutput.RenderGuard g) {
-        display(() -> CaptionOverlay.showStatus(text, guard(g)));
+        display(g, () -> CaptionOverlay.showStatus(text, guard(g)));
     }
 
     @Override
@@ -313,7 +323,7 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
             long start,
             long end,
             long at) {
-        display(() -> CaptionOverlay.showWaitingEvent(text, guard(g), id, start, end, at));
+        display(g, () -> CaptionOverlay.showWaitingEvent(text, guard(g), id, start, end, at));
     }
 
     @Override
@@ -332,25 +342,41 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
             long at,
             CaptionRenderSpec spec,
             CaptionEventTimeline sourceTimeline) {
-        display(
+        display(g,
                 () ->
                         CaptionOverlay.showEvent(
                                 text, guard(g), id, start, end, at, spec, sourceTimeline));
     }
 
-    /** A display fault must never take the host app down: the next tick draws the caption again. */
-    private static void display(Runnable draw) {
+    private static void display(TranslationOutput.RenderGuard owner, Runnable draw) {
         AiCaptionHook.dispatch("caption display", () -> {
-            if (!sessionOwnsDisplay()) return;
+            if (!owner.isValid() || !sessionOwnsDisplay()) return;
             try {
                 if (!NativeCaptionBridge.suppressNativeDraw()) NativeCaptionBridge.syncDrawOwnership();
                 draw.run();
             } catch (RuntimeException fault) {
-                CaptionOverlay.clear(null);
-                NativeCaptionBridge.setOverlayOwnsDraw(false);
-                Log.w("AiCaptions", "caption display fault: " + fault);
+                displayFault(owner, fault);
             }
         });
+    }
+
+    private static void displayFault(TranslationOutput.RenderGuard owner, RuntimeException fault) {
+        if (!owner.isValid()) return;
+        if (!faultSession.equals(owner.session())) {
+            faultSession = owner.session();
+            consecutiveDrawFaults = 0;
+        }
+        // Retry one failed draw without flashing the source window. A second failure
+        // without a successful draw ends display ownership for this session.
+        boolean terminal = consecutiveDrawFaults >= 1;
+        if (!owner.onDisplayFault(terminal)) return;
+        consecutiveDrawFaults++;
+        try {
+            CaptionOverlay.clear(null);
+        } finally {
+            if (terminal || !owner.sourceOnly()) NativeCaptionBridge.setOverlayOwnsDraw(false);
+            Log.w("AiCaptions", "caption display fault: " + fault);
+        }
     }
 
     @Override

@@ -43,6 +43,8 @@ public class EditorActionSessionTest {
 
     @Test public void dispatchesEachActionExactlyOnce() {
         for (EditorAction action : EditorAction.values()) {
+            // Flips a Gboard setting through the IME service, which this editor does not have.
+            if (action.dispatchType == EditorAction.DispatchType.KEYBOARD_SETTING) continue;
             EditorActionSession session = new EditorActionSession();
             InputConnection connection = connection("文字 text", true, null);
             EditorActionSession.Editor editor = () -> connection;

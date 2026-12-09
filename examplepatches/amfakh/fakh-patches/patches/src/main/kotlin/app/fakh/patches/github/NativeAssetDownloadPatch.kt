@@ -17,6 +17,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -35,17 +36,29 @@ private object NativeAssetDownloadFingerprint : Fingerprint(
     strings = listOf("download", "android.intent.action.VIEW", "android.intent.action.SEND"),
 )
 
+/** Whether the call hands an account's request over to be signed with its token. */
+private fun MethodReference.signsFor(returnType: String) =
+    this.returnType == returnType && parameterTypes.any { it.startsWith("Lcom/github/account/") }
+
+/** The first two object fields the method reads. */
+private fun Method.firstReads() = implementation?.instructions?.filter { it.opcode == Opcode.IGET_OBJECT }?.take(2)
+    ?.map { (it as ReferenceInstruction).reference as FieldReference }.orEmpty()
+
 /**
- * The OkHttp interceptor that adds `Authorization: Bearer <token>` to the requests an account sends to its own API
- * hosts, which it keeps in a set.
+ * The OkHttp interceptor of an account. It starts by reading the request from the chain and the address from the
+ * request, checks the host against the set of the account's own API hosts and has a shared method send the request
+ * with `Authorization: Bearer <token>`.
  */
-private object ApiAuthHeaderFingerprint : Fingerprint(
-    strings = listOf("Authorization", "Bearer "),
+private object ApiHostInterceptorFingerprint : Fingerprint(
     custom = { method, _ ->
-        method.implementation?.instructions?.any {
-            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
-            ref?.definingClass == "Ljava/util/Set;" && ref.name == "contains"
-        } == true
+        val calls = method.implementation?.instructions
+            ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()
+        val reads = method.firstReads()
+        method.parameterTypes.size == 1 && reads.size == 2 &&
+            reads[0].definingClass == method.parameterTypes.single().toString() &&
+            reads[1].definingClass == reads[0].type &&
+            calls.any { it.definingClass == "Ljava/util/Set;" && it.name == "contains" } &&
+            calls.any { it.signsFor(method.returnType) }
     },
 )
 
@@ -54,8 +67,16 @@ internal val apiTokenPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 
     execute {
-        val method = ApiAuthHeaderFingerprint.method
-        val instructions = method.implementation!!.instructions.toList()
+        val interceptor = ApiHostInterceptorFingerprint.method
+        val reading = interceptor.implementation!!.instructions.toList()
+        val reads = interceptor.firstReads()
+        val call = reading.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .first { it.signsFor(interceptor.returnType) }
+        val signer = mutableClassDefBy(call.definingClass).methods.single {
+            it.name == call.name && it.returnType == call.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+        }
+        val instructions = signer.implementation!!.instructions.toList()
         val bearerAt = instructions.indexOfFirst {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Bearer "
         }
@@ -64,25 +85,19 @@ internal val apiTokenPatch = bytecodePatch {
             instructions[index].opcode == Opcode.INVOKE_VIRTUAL && ref != null &&
                 ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/lang/String;")
         } ?: throw PatchException("Authorization header call not found")
-        // The method starts by reading the request from the chain and the address from the request.
-        val reads = instructions.filter { it.opcode == Opcode.IGET_OBJECT }.take(2)
-            .map { (it as ReferenceInstruction).reference as FieldReference }
-        val chain = method.parameterTypes.single().toString()
-        if (reads.size < 2 || reads[0].definingClass != chain || reads[1].definingClass != reads[0].type) {
-            throw PatchException("API request address not found")
-        }
-        val header = instructions[headerAt] as FiveRegisterInstruction
-        // The register of the prefix is free once the header's value is built.
-        val scratch = (instructions[bearerAt] as OneRegisterInstruction).registerA
-        if (scratch in listOf(header.registerC, header.registerD, header.registerE)) {
-            throw PatchException("No free register at the Authorization header")
-        }
-        method.addInstructions(
-            headerAt,
+        val token = instructions.subList(bearerAt, headerAt).firstOrNull {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "append"
+        } as? FiveRegisterInstruction ?: throw PatchException("API token not found")
+        // The register of the header's value is free once the header is set.
+        val scratch = (instructions[headerAt] as FiveRegisterInstruction).registerE
+        if (scratch == token.registerD) throw PatchException("No free register at the Authorization header")
+        val request = signer.parameterTypes.indexOfFirst { it.toString() == reads[0].type }
+        if (request < 0) throw PatchException("Signed request not found")
+        signer.addInstructions(
+            headerAt + 1,
             """
-                iget-object v$scratch, p1, ${reads[0].smali}
-                iget-object v$scratch, v$scratch, ${reads[1].smali}
-                invoke-static { v${header.registerE}, v$scratch }, $ASSETS_DOWNLOAD->captureAuth(Ljava/lang/String;Ljava/lang/Object;)V
+                iget-object v$scratch, p$request, ${reads[1].smali}
+                invoke-static { v${token.registerD}, v$scratch }, $ASSETS_DOWNLOAD->captureAuth(Ljava/lang/String;Ljava/lang/Object;)V
             """,
         )
     }

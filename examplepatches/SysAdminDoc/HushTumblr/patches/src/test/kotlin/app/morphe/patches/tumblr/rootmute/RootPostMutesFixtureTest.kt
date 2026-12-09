@@ -40,7 +40,8 @@ class RootPostMutesFixtureTest {
         LOCAL_TIMELINE, ROOT_TIMELINE_OBJECT, "Ljam;", "Lnek;", "Lzl9;", "Lm5n;",
         "Lcom/tumblr/ui/widget/PostCardHeader;", "Lcom/tumblr/ui/fragment/TimelineFragment\$a;",
         "Lcom/tumblr/components/bottomsheet/b\$a;", "Lcom/tumblr/components/bottomsheet/b\$b;",
-        "Lcom/tumblr/ui/fragment/GraywaterFragment;", DASHBOARD_HOST, FRAGMENT) + ROOT_DASHBOARDS
+        "Lcom/tumblr/ui/fragment/GraywaterFragment;", DASHBOARD_HOST, FRAGMENT) + ROOT_DASHBOARDS + FEED_TIMELINES +
+        listOf(EXPLORE_HOST, "Lcom/tumblr/ui/fragment/LegacyGraywaterMVIFragment;")
 
     @Test
     fun `native root bridges menu action and local cache rebind preserve their actual values`() {
@@ -108,6 +109,23 @@ class RootPostMutesFixtureTest {
             assertEquals("$FRAGMENT->getParentFragment()$FRAGMENT", tab[0].methodRef().toString())
             assertEquals(1, (tab[0] as FiveRegisterInstruction).registerC)
             assertEquals(DASHBOARD_HOST, (tab[2] as ReferenceInstruction).reference.toString())
+            // The community post switches reach Explore, a tag's page and a search's results too (#29);
+            // the tab is a feed only under Explore's host, so a community's own tabs never are.
+            for (feed in FEED_TIMELINES) assertTrue(HUSH_FEED_TIMELINE in context.mutableClassDefBy(feed).interfaces)
+            assertFalse(HUSH_FEED_TIMELINE in context.mutableClassDefBy(ROOT_DASHBOARDS[0]).interfaces)
+            assertFalse(HUSH_FEED_TIMELINE in context.mutableClassDefBy(LOCAL_TIMELINE).interfaces)
+            val feeds = FEED_TIMELINES.associateWith { type ->
+                context.mutableClassDefBy(type).methods.single { it.name == "hushFeed" }.instructionList() }
+            for (feed in FEED_TIMELINES - DASHBOARD_TAB) {
+                assertEquals(feed, listOf(Opcode.CONST_4, Opcode.RETURN), feeds.getValue(feed).map { it.opcode })
+                assertEquals(feed, 1, (feeds.getValue(feed)[0] as NarrowLiteralInstruction).narrowLiteral)
+            }
+            val exploreTab = feeds.getValue(DASHBOARD_TAB)
+            assertEquals(listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.INSTANCE_OF, Opcode.RETURN),
+                exploreTab.map { it.opcode })
+            assertEquals("$FRAGMENT->getParentFragment()$FRAGMENT", exploreTab[0].methodRef().toString())
+            assertEquals(1, (exploreTab[0] as FiveRegisterInstruction).registerC)
+            assertEquals(EXPLORE_HOST, (exploreTab[2] as ReferenceInstruction).reference.toString())
             // Blog rules filter the page at the head of its delivery: the fragment and the page in, the kept page back into the page's register.
             val delivery = page.delivery.instructionList()
             val (self, items) = page.delivery.implementation!!.registerCount.let { listOf(it - 6, it - 4) }
@@ -381,11 +399,26 @@ class RootPostMutesFixtureTest {
         }
     }
 
+    @Test
+    fun `a missing feed or Explore host refuses before anything is edited`() {
+        for (build in Fixtures.declaredBuilds()) {
+            for (gone in listOf("Lcom/tumblr/communityhubs/HubTimelineFragment;", EXPLORE_HOST)) {
+                val context = PatchContexts.of(ExtensionDex.classes() + FixtureDex.classes(build, owners - gone).values)
+                assertThrows(gone, PatchException::class.java) {
+                    postJsonPresencePatch.execute(context); dashboardPagePatch.execute(context); muteRootPostsPatch.execute(context)
+                }
+                assertUnchanged(context)
+            }
+        }
+    }
+
     private fun assertUnchanged(context: app.morphe.patcher.patch.BytecodePatchContext) {
         assertFalse(HUSH_ROOT_POST in context.mutableClassDefBy(POST).interfaces)
         assertFalse(HUSH_BLOG_RULE_POST in context.mutableClassDefBy(POST).interfaces)
         for (dashboard in ROOT_DASHBOARDS) assertFalse(HUSH_DASHBOARD_TIMELINE in context.mutableClassDefBy(dashboard).interfaces
             || context.mutableClassDefBy(dashboard).methods.any { it.name == "hushDashboard" })
+        for (feed in FEED_TIMELINES) if (context.classDefByOrNull(feed) != null) context.mutableClassDefBy(feed).let {
+            assertFalse(feed, HUSH_FEED_TIMELINE in it.interfaces || it.methods.any { method -> method.name == "hushFeed" }) }
         assertFalse(HUSH_LOCAL_TIMELINE in context.mutableClassDefBy(LOCAL_TIMELINE).interfaces)
         assertFalse("Lzl9;" in context.mutableClassDefBy(ROOT_ACTION).interfaces)
         assertFalse(HUSH_ROOT_MENU_HOST in context.mutableClassDefBy(ROOT_MENU_CALLBACK).interfaces)

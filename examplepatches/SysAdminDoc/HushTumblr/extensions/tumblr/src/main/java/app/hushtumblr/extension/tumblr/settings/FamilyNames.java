@@ -34,6 +34,7 @@ public final class FamilyNames {
     public static final String VISIBLE_ALT_TEXT = "Visible image descriptions";
     public static final String SHARE_VIDEO_LINKS = "Share video links";
     public static final String FIT_FULL_SCREEN_VIDEOS = "Fit full-screen videos";
+    public static final String FULL_SCREEN_STAYS_ON_BLOG = "Full screen stays on the blog";
     public static final String TAP_TO_PLAY_FEED_VIDEOS = "Tap to play feed videos";
     public static final String SHARPER_IMAGES = "Sharper images";
     public static final String COLLAPSE_LONG_POSTS = "Collapse long posts";

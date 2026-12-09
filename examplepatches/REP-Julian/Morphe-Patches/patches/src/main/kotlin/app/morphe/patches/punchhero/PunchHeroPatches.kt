@@ -59,3 +59,18 @@ val punchHeroUnlockBoxers = rawResourcePatch(
         arm64.writeBytes(PunchHeroNativeEditor.unlockAllBoxers(arm64.readBytes()))
     }
 }
+
+@Suppress("unused")
+val punchHeroFixSkillUnlockPopup = rawResourcePatch(
+    name = "Punch Hero | Fix Skill Unlock Popup",
+    description = "Fixes the post-match skill unlock popup getting stuck by calling GUIEventHandler.instance.EndPopup() in UIPopupSkillUnlocked.Close().",
+    default = true,
+) {
+    compatibleWith(PUNCH_HERO_COMPATIBILITY)
+
+    execute {
+        val arm64 = get(PunchHeroNativeEditor.ARM64)
+        require(arm64.isFile) { "Missing ${PunchHeroNativeEditor.ARM64}" }
+        arm64.writeBytes(PunchHeroNativeEditor.fixSkillUnlockPopup(arm64.readBytes()))
+    }
+}

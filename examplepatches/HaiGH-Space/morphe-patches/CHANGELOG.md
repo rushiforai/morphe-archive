@@ -1,3 +1,23 @@
+## [1.7.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.6.0...v1.7.0) (2026-12-09)
+
+### ✨ New Features
+
+* **Elevate - Brain Training:** Add Elevate - Brain Training premium unlock ([b0ba465](https://github.com/HaiGH-Space/morphe-patches/commit/b0ba4657286caebe858b4eb3b9ea23e667a2e5c3))
+
+### 🐛 Bug Fixes
+
+* **ChineseSkill:** Update compatibility metadata to XAPK and add signatures ([0249390](https://github.com/HaiGH-Space/morphe-patches/commit/02493909bb3b8a5ee2c3c4b22217ec25acedd4e0))
+
+## [1.7.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-09)
+
+### ✨ New Features
+
+* **Elevate - Brain Training:** Add Elevate - Brain Training premium unlock ([b0ba465](https://github.com/HaiGH-Space/morphe-patches/commit/b0ba4657286caebe858b4eb3b9ea23e667a2e5c3))
+
+### 🐛 Bug Fixes
+
+* **ChineseSkill:** Update compatibility metadata to XAPK and add signatures ([0249390](https://github.com/HaiGH-Space/morphe-patches/commit/02493909bb3b8a5ee2c3c4b22217ec25acedd4e0))
+
 ## [1.6.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-08)
 
 ### ✨ New Features

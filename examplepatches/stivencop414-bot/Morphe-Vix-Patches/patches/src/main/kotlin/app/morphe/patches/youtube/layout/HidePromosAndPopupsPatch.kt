@@ -1,11 +1,17 @@
 package app.morphe.patches.youtube.layout
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.youtube.settings.patchLabSettingsPatch
 import app.morphe.util.keepViewHiddenIf
 import com.android.tools.smali.dexlib2.AccessFlags
+
+private const val CLING_TUTORIAL_VIEW_DESCRIPTOR =
+    "Lcom/google/android/apps/youtube/app/common/tutorial/ClingTutorialView;"
+private const val CLING_VIEW_DESCRIPTOR =
+    "Lcom/google/android/apps/youtube/app/common/tutorial/ClingView;"
 
 internal object MealbarCtorFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/youtube/app/common/ui/bottomui/Mealbar;",
@@ -69,8 +75,13 @@ val hidePromosAndPopupsPatch = patch(
 
     execute {
         MealbarCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
-        ClingTutorialViewCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
-        ClingViewCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
+        // ClingTutorialView and ClingView were removed in YouTube 21.49+; hook only when present (21.46.x).
+        if (classDefByOrNull(CLING_TUTORIAL_VIEW_DESCRIPTOR) != null) {
+            ClingTutorialViewCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
+        }
+        if (classDefByOrNull(CLING_VIEW_DESCRIPTOR) != null) {
+            ClingViewCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
+        }
         HatsSurveyCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
         HatsContainerCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
         HatsHorizontalSurveyCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")

@@ -21,6 +21,9 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
@@ -82,6 +85,24 @@ final class FileHostForTests implements PinTransfer.Connection, AutoCloseable {
     /** [bytes] followed by zeros up to [length], as the rest of a larger file would follow its header. */
     static byte[] padded(byte[] bytes, int length) {
         return Arrays.copyOf(bytes, Math.max(length, bytes.length));
+    }
+
+    /**
+     * A body that hands over its first 16 bytes, then stops at its next read: it counts [reading]
+     * down, so the test knows the download is partway, and waits there until [release] opens.
+     */
+    static Body heldPartway(byte[] bytes, CountDownLatch reading, CountDownLatch release) {
+        AtomicInteger reads = new AtomicInteger();
+        return new Body(bytes, 16, () -> {
+            if (reads.incrementAndGet() != 2) return;
+            reading.countDown();
+            try {
+                if (!release.await(10, TimeUnit.SECONDS)) throw new AssertionError("the download was never released");
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(interrupted);
+            }
+        });
     }
 
     static final class Answer extends HttpURLConnection {

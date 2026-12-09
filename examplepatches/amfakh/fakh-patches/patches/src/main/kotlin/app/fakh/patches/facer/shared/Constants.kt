@@ -36,11 +36,6 @@ object Constants {
         formFactor = FormFactor.WEARABLE,
         targets = listOf(
             AppTarget(
-                version = "7.0.82_11172254_wear_receiver.watch",
-                versionCode = 11172254,
-                description = "Wear OS",
-            ),
-            AppTarget(
                 version = "7.0.83_11172774_wear_receiver.watch",
                 versionCode = 11172774,
                 description = "Wear OS",

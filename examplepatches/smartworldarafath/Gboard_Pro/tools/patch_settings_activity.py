@@ -1,4 +1,4 @@
-with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java', 'r', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java', 'r', encoding='utf-8') as f:
     code = f.read()
 
 # 1. Add action constants and standaloneFeatureMode field
@@ -137,7 +137,7 @@ replacement_initial = '''    private boolean openInitialFeatureFromIntentIfNeede
 
 code = code.replace(target_initial, replacement_initial)
 
-with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java', 'w', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java', 'w', encoding='utf-8') as f:
     f.write(code)
 
 print("GboardPatchesSettingsActivity patched successfully!")

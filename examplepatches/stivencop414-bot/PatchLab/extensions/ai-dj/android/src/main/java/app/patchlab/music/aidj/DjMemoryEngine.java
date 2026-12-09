@@ -40,6 +40,8 @@ public final class DjMemoryEngine {
     private long sessionStartMs = System.currentTimeMillis();
     private int sessionGreetings = 0;
     private int sessionInterventions = 0;
+    private int lastNameMentionIntervention = -10;
+    private long lastNameMentionMs = 0L;
     private final Deque<String> sessionTracks = new ArrayDeque<>();
     private final Deque<String> sessionDiscoveries = new ArrayDeque<>();
     private final Deque<String> sessionScripts = new ArrayDeque<>();
@@ -81,6 +83,13 @@ public final class DjMemoryEngine {
         totalInterventionsEver++;
         if (isGreeting) sessionGreetings++;
 
+        String listener = DjSettings.getListenerName();
+        if (!listener.isEmpty() && cleanScript.toLowerCase(java.util.Locale.ROOT)
+                .contains(listener.toLowerCase(java.util.Locale.ROOT))) {
+            lastNameMentionIntervention = sessionInterventions;
+            lastNameMentionMs = System.currentTimeMillis();
+        }
+
         pushBounded(sessionScripts, cleanScript, MAX_SESSION_SCRIPTS);
         if (topic != null && !topic.trim().isEmpty()) {
             pushBounded(sessionTopics, topic.trim(), 20);
@@ -121,6 +130,20 @@ public final class DjMemoryEngine {
         return sessionInterventions;
     }
 
+    /**
+     * Prevents the DJ from overusing the listener's name on every intervention.
+     * Allows mentioning it once at session welcome, then at most once every 5 interventions
+     * AND at least 8 minutes apart.
+     */
+    public synchronized boolean shouldMentionListenerNameNow() {
+        String listener = DjSettings.getListenerName();
+        if (listener == null || listener.trim().isEmpty()) return false;
+        if (sessionInterventions == 0 && lastNameMentionMs == 0L) return true;
+        int sinceCount = sessionInterventions - lastNameMentionIntervention;
+        long sinceMs = lastNameMentionMs == 0L ? Long.MAX_VALUE : (System.currentTimeMillis() - lastNameMentionMs);
+        return sinceCount >= 5 && sinceMs >= 8 * 60_000L;
+    }
+
     public synchronized long getSessionAgeMs() {
         return Math.max(0L, System.currentTimeMillis() - sessionStartMs);
     }
@@ -148,6 +171,8 @@ public final class DjMemoryEngine {
         sessionStartMs = System.currentTimeMillis();
         sessionGreetings = 0;
         sessionInterventions = 0;
+        lastNameMentionIntervention = -10;
+        lastNameMentionMs = 0L;
         sessionTracks.clear();
         sessionDiscoveries.clear();
         sessionScripts.clear();
@@ -179,7 +204,18 @@ public final class DjMemoryEngine {
             out.put("session_interventions", sessionInterventions);
             out.put("already_greeted_this_session", sessionGreetings > 0);
             out.put("recent_session_tracks", new JSONArray(tailList(sessionTracks, 8)));
-            out.put("recent_scripts_do_not_repeat", new JSONArray(getRecentScripts(6)));
+            List<String> recentForLlm = getRecentScripts(6);
+            String listener = DjSettings.getListenerName();
+            if (!listener.isEmpty() && !shouldMentionListenerNameNow()) {
+                // Scrub listener name from prior scripts in context so the LLM doesn't parrot it every turn
+                String pattern = "(?i)\\b" + java.util.regex.Pattern.quote(listener) + "\\b";
+                List<String> scrubbed = new ArrayList<>(recentForLlm.size());
+                for (String s : recentForLlm) {
+                    scrubbed.add(s.replaceAll(pattern, "").replaceAll("\\s+", " ").trim());
+                }
+                recentForLlm = scrubbed;
+            }
+            out.put("recent_scripts_do_not_repeat", new JSONArray(recentForLlm));
             out.put("recent_topics_avoid_repeating", new JSONArray(tailList(sessionTopics, 6)));
             out.put("recent_artists_mentioned", new JSONArray(tailList(sessionArtistsMentioned, 6)));
             out.put("session_feedback_signals", new JSONArray(tailList(sessionFeedback, 6)));

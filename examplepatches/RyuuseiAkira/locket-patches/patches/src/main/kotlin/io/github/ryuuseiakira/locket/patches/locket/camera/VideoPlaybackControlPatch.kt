@@ -90,7 +90,6 @@ val videoPlaybackControlPatch = patch(
 
         queueBundleMutations(
             "Video autoplay & data saver",
-            HermesMutation.CommandChannel,
             HermesMutation.VideoPlaybackControl(
                 configKey = "videoPlaybackEnabled",
                 autoplayModeValueKey = "autoPlay",

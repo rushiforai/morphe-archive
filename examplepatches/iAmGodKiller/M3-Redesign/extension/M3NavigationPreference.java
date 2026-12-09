@@ -46,6 +46,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -69,10 +70,6 @@ public class M3NavigationPreference extends Preference {
             ResourceUtils.getIdentifier(ResourceType.LAYOUT, "morphe_preference_with_icon");
 
     private static WeakReference<PreferenceGroup> rootSettingsGroupRef = new WeakReference<>(null);
-
-    static {
-        M3NavigationFilter.initSettings();
-    }
 
     private boolean nestedScreenAdded = false;
 
@@ -101,7 +98,8 @@ public class M3NavigationPreference extends Preference {
     private static boolean shouldShowMenuIcon() {
         try {
             return SharedSettings.SHOW_MENU_ICONS.get();
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printException(() -> "shouldShowMenuIcon failure", ex);
             return true;
         }
     }
@@ -116,7 +114,9 @@ public class M3NavigationPreference extends Preference {
             } else {
                 target.setIcon(null);
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "applyMenuIconAndLayout failure", ex);
+        }
     }
 
     @Override
@@ -138,7 +138,7 @@ public class M3NavigationPreference extends Preference {
             PreferenceGroup parent = resolveParentGroup(pm, rootGroup);
             if (parent == null) return;
 
-            final PreferenceScreen nestedScreen;
+            PreferenceScreen nestedScreen;
             Preference existing = parent.findPreference(NESTED_SCREEN_KEY);
             if (existing instanceof PreferenceScreen existingScreen) {
                 nestedScreen = existingScreen;
@@ -161,9 +161,13 @@ public class M3NavigationPreference extends Preference {
                         });
                     }
                     M3NavigationFilter.syncOfficialPreferencesUi(rootSettingsGroupRef.get());
-                } catch (Throwable ignored) {}
+                } catch (Exception ex) {
+                    Logger.printException(() -> "M3NavigationPreference attach runnable failure", ex);
+                }
             });
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "M3NavigationPreference.onAttachedToActivity failure", ex);
+        }
     }
 
     /**
@@ -202,7 +206,9 @@ public class M3NavigationPreference extends Preference {
             if (listView != null) {
                 listView.setBackgroundColor(bgColor);
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "ensureOpaqueSettingsBackground failure", ex);
+        }
     }
 
     @Nullable
@@ -223,7 +229,9 @@ public class M3NavigationPreference extends Preference {
             if (rootObj instanceof PreferenceGroup rootGroup) {
                 return rootGroup;
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ex) {
+            Logger.printException(() -> "resolveRootPreferenceScreen failure", ex);
+        }
         return null;
     }
 
@@ -250,20 +258,20 @@ public class M3NavigationPreference extends Preference {
         return null;
     }
 
-    private static PreferenceScreen buildNestedPreferenceScreen(final Context context, PreferenceManager pm) {
+    private static PreferenceScreen buildNestedPreferenceScreen(Context context, PreferenceManager pm) {
         M3NavigationFilter.initSettings(context);
 
-        final PreferenceScreen screen = pm.createPreferenceScreen(context);
+        PreferenceScreen screen = pm.createPreferenceScreen(context);
         screen.setKey(NESTED_SCREEN_KEY);
         screen.setTitle("M3 Redesign addon");
 
-        final List<Preference> m3DependentPrefs = new ArrayList<>();
-        final List<Runnable> uiSyncCallbacks = new ArrayList<>();
-        final Preference[] rotationSpeedPrefHolder = {null};
-        final Preference[] ambientIntensityPrefHolder = {null};
-        final Preference[] miniArtRadiusPrefHolder = {null};
+        List<Preference> m3DependentPrefs = new ArrayList<>();
+        List<Runnable> uiSyncCallbacks = new ArrayList<>();
+        Preference[] rotationSpeedPrefHolder = {null};
+        Preference[] ambientIntensityPrefHolder = {null};
+        Preference[] miniArtRadiusPrefHolder = {null};
 
-        final Runnable refreshAvailability = () -> {
+        Runnable refreshAvailability = () -> {
             boolean m3On = M3NavigationFilter.ENABLED.get();
             boolean rotateOn = M3NavigationFilter.ROTATE_SEARCH.get();
             boolean ambientOn = M3NavigationFilter.AMBIENT_MODE.get();
@@ -470,12 +478,12 @@ public class M3NavigationPreference extends Preference {
         return cat;
     }
 
-    private static void styleSubScreenDialogWithToolbar(final PreferenceScreen screen) {
-        final Dialog dialog = screen.getDialog();
+    private static void styleSubScreenDialogWithToolbar(PreferenceScreen screen) {
+        Dialog dialog = screen.getDialog();
         if (dialog == null || dialog.getWindow() == null) return;
 
-        final Window window = dialog.getWindow();
-        final View decor = window.getDecorView();
+        Window window = dialog.getWindow();
+        View decor = window.getDecorView();
 
         if (findToolbarRecursive(decor) != null) return;
 
@@ -483,7 +491,7 @@ public class M3NavigationPreference extends Preference {
         if (!(rawList instanceof ListView listView)) return;
         if (!(listView.getParent() instanceof ViewGroup parentGroup)) return;
 
-        final Context context = dialog.getContext();
+        Context context = dialog.getContext();
         final int bgColor = ThemeUtils.getAppBackgroundColor() | 0xFF000000;
         final int fgColor = ThemeUtils.getAppForegroundColor();
 
@@ -686,20 +694,20 @@ public class M3NavigationPreference extends Preference {
     }
 
     private static Preference addAutoHideModePreference(
-            final Context context,
+            Context context,
             PreferenceGroup parent,
             List<Runnable> uiSyncCallbacks,
-            final StringSetting setting
+            StringSetting setting
     ) {
-        final String[] values = {"BOTH", "SEARCH_ONLY", "NAV_ONLY", "OFF"};
-        final String[] labels = {
+        String[] values = {"BOTH", "SEARCH_ONLY", "NAV_ONLY", "OFF"};
+        String[] labels = {
                 "Both (Navigation bar & Search)",
                 "Search button only",
                 "Navigation bar only",
                 "Off (Do not auto-hide)"
         };
 
-        final Preference pref = new Preference(context);
+        Preference pref = new Preference(context);
         pref.setKey(setting.key);
         pref.setPersistent(false);
         pref.setTitle("Auto-hide on scroll");
@@ -742,8 +750,8 @@ public class M3NavigationPreference extends Preference {
         final int accentColor = accent.data;
         final int fgColor = ThemeUtils.getAppForegroundColor();
 
-        final String current = setting.get();
-        final String[] pending = {current};
+        String current = setting.get();
+        String[] pending = {current};
 
         RadioGroup radioGroup = new RadioGroup(context);
         radioGroup.setOrientation(RadioGroup.VERTICAL);
@@ -786,28 +794,28 @@ public class M3NavigationPreference extends Preference {
     }
 
     private static Preference addSliderPreference(
-            final Context context,
+            Context context,
             PreferenceGroup parent,
             List<Runnable> uiSyncCallbacks,
-            final IntegerSetting setting,
-            final String title,
-            final int min,
-            final int max,
-            final String unit,
-            final boolean requireRestart
+            IntegerSetting setting,
+            String title,
+            int min,
+            int max,
+            String unit,
+            boolean requireRestart
     ) {
-        final Preference pref = new Preference(context);
+        Preference pref = new Preference(context);
         pref.setKey(setting.key);
         pref.setPersistent(false);
         pref.setTitle(title);
-        pref.setSummary(String.format(Locale.US, "%d %s", setting.get(), unit));
+        pref.setSummary(String.format(Locale.US, "%1$s %2$s", setting.get(), unit));
 
         pref.setOnPreferenceClickListener(p -> {
             int currentVal = setting.get();
             int defaultVal = setting.defaultValue;
             showMorpheSliderDialog(context, title, min, max, currentVal, defaultVal, unit, newVal -> {
                 setting.save(newVal);
-                pref.setSummary(String.format(Locale.US, "%d %s", newVal, unit));
+                pref.setSummary(String.format(Locale.US, "%1$s %2$s", newVal, unit));
                 M3NavigationFilter.syncFromSettings(context);
                 if (requireRestart) {
                     M3NavigationFilter.promptRestart(context);
@@ -816,7 +824,7 @@ public class M3NavigationPreference extends Preference {
             return true;
         });
         parent.addPreference(pref);
-        uiSyncCallbacks.add(() -> pref.setSummary(String.format(Locale.US, "%d %s", setting.get(), unit)));
+        uiSyncCallbacks.add(() -> pref.setSummary(String.format(Locale.US, "%1$s %2$s", setting.get(), unit)));
         return pref;
     }
 
@@ -827,31 +835,31 @@ public class M3NavigationPreference extends Preference {
     private static void showMorpheSliderDialog(
             Context context,
             String title,
-            final int min,
-            final int max,
+            int min,
+            int max,
             int currentVal,
-            final int defaultVal,
-            final String unit,
-            final SliderCallback callback
+            int defaultVal,
+            String unit,
+            SliderCallback callback
     ) {
         TypedValue accent = new TypedValue();
         context.getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true);
         final int accentColor = accent.data;
 
-        final int[] pending = {Math.max(min, Math.min(max, currentVal))};
+        int[] pending = {Math.max(min, Math.min(max, currentVal))};
 
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(0, Dim.dp8, 0, Dim.dp8);
 
-        final TextView valueLabel = new TextView(context);
+        TextView valueLabel = new TextView(context);
         valueLabel.setTextColor(accentColor);
         valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         valueLabel.setGravity(Gravity.CENTER_HORIZONTAL);
-        valueLabel.setText(String.format(Locale.US, "%d %s", pending[0], unit));
+        valueLabel.setText(String.format(Locale.US, "%1$s %2$s", pending[0], unit));
         content.addView(valueLabel);
 
-        final SeekBar seekBar = new SeekBar(context);
+        SeekBar seekBar = new SeekBar(context);
         seekBar.setMax(max - min);
         seekBar.setProgress(pending[0] - min);
         seekBar.setProgressTintList(ColorStateList.valueOf(accentColor));
@@ -860,7 +868,7 @@ public class M3NavigationPreference extends Preference {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 pending[0] = min + progress;
-                valueLabel.setText(String.format(Locale.US, "%d %s", pending[0], unit));
+                valueLabel.setText(String.format(Locale.US, "%1$s %2$s", pending[0], unit));
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -889,30 +897,30 @@ public class M3NavigationPreference extends Preference {
     private static String formatOpacityBlurSummary(int opacityPct, int blurRadiusDp) {
         String blurText = (blurRadiusDp <= 0)
                 ? "Off"
-                : String.format(Locale.US, "%d dp", blurRadiusDp);
-        return String.format(Locale.US, "Opacity: %d%% · Blur: %s", opacityPct, blurText);
+                : String.format(Locale.US, "%s dp", blurRadiusDp);
+        return String.format(Locale.US, "Opacity: %1$s%% · Blur: %2$s", opacityPct, blurText);
     }
 
     private static String formatBlurValue(int blurRadiusDp) {
         return (blurRadiusDp <= 0)
                 ? "Off"
-                : String.format(Locale.US, "%d dp", blurRadiusDp);
+                : String.format(Locale.US, "%s dp", blurRadiusDp);
     }
 
     private static Preference addOpacityAndBlurPreference(
-            final Context context,
+            Context context,
             PreferenceGroup parent,
             List<Runnable> uiSyncCallbacks,
-            final IntegerSetting opacitySetting,
-            final IntegerSetting blurSetting,
-            final String title,
-            final int opacityMin,
-            final int opacityMax,
-            final int blurMin,
-            final int blurMax,
-            final boolean requireRestart
+            IntegerSetting opacitySetting,
+            IntegerSetting blurSetting,
+            String title,
+            int opacityMin,
+            int opacityMax,
+            int blurMin,
+            int blurMax,
+            boolean requireRestart
     ) {
-        final Preference pref = new Preference(context);
+        Preference pref = new Preference(context);
         pref.setKey(opacitySetting.key);
         pref.setPersistent(false);
         pref.setTitle(title);
@@ -998,19 +1006,19 @@ public class M3NavigationPreference extends Preference {
         final int accentColor = accent.data;
         final int fgColor = ThemeUtils.getAppForegroundColor();
 
-        final int[] pendingOpacity = {Math.max(opacityMin, Math.min(opacityMax, currentOpacity))};
-        final int[] pendingBlur = {Math.max(blurMin, Math.min(blurMax, currentBlur))};
+        int[] pendingOpacity = {Math.max(opacityMin, Math.min(opacityMax, currentOpacity))};
+        int[] pendingBlur = {Math.max(blurMin, Math.min(blurMax, currentBlur))};
 
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(0, Dim.dp8, 0, Dim.dp8);
 
         // 1. Opacity slider section
-        final TextView[] opacityValueHolder = {null};
+        TextView[] opacityValueHolder = {null};
         LinearLayout opacityHeader = createSliderHeaderRow(
                 context,
                 "Opacity",
-                String.format(Locale.US, "%d%%", pendingOpacity[0]),
+                String.format(Locale.US, "%s%%", pendingOpacity[0]),
                 fgColor,
                 accentColor,
                 opacityValueHolder
@@ -1018,7 +1026,7 @@ public class M3NavigationPreference extends Preference {
         content.addView(opacityHeader, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        final SeekBar opacitySeekBar = new SeekBar(context);
+        SeekBar opacitySeekBar = new SeekBar(context);
         opacitySeekBar.setMax(opacityMax - opacityMin);
         opacitySeekBar.setProgress(pendingOpacity[0] - opacityMin);
         opacitySeekBar.setProgressTintList(ColorStateList.valueOf(accentColor));
@@ -1027,7 +1035,7 @@ public class M3NavigationPreference extends Preference {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 pendingOpacity[0] = opacityMin + progress;
-                opacityValueHolder[0].setText(String.format(Locale.US, "%d%%", pendingOpacity[0]));
+                opacityValueHolder[0].setText(String.format(Locale.US, "%s%%", pendingOpacity[0]));
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -1042,7 +1050,7 @@ public class M3NavigationPreference extends Preference {
         String blurTitle = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                 ? "Blur radius (0 = off)"
                 : "Blur radius (Android 12+)";
-        final TextView[] blurValueHolder = {null};
+        TextView[] blurValueHolder = {null};
         LinearLayout blurHeader = createSliderHeaderRow(
                 context,
                 blurTitle,
@@ -1056,7 +1064,7 @@ public class M3NavigationPreference extends Preference {
         blurHeaderParams.topMargin = Dim.dp(18);
         content.addView(blurHeader, blurHeaderParams);
 
-        final SeekBar blurSeekBar = new SeekBar(context);
+        SeekBar blurSeekBar = new SeekBar(context);
         blurSeekBar.setMax(blurMax - blurMin);
         blurSeekBar.setProgress(pendingBlur[0] - blurMin);
         blurSeekBar.setProgressTintList(ColorStateList.valueOf(accentColor));
@@ -1094,19 +1102,19 @@ public class M3NavigationPreference extends Preference {
     }
 
     private static String formatCornerRoundnessSummary(int outerPct, int innerPct) {
-        return String.format(Locale.US, "Outer: %d%% · Inner: %d%%", outerPct, innerPct);
+        return String.format(Locale.US, "Outer: %1$s%% · Inner: %2$s%%", outerPct, innerPct);
     }
 
     private static Preference addCornerRoundnessPreference(
-            final Context context,
+            Context context,
             PreferenceGroup parent,
             List<Runnable> uiSyncCallbacks,
-            final IntegerSetting outerSetting,
-            final IntegerSetting innerSetting,
-            final String title,
-            final boolean requireRestart
+            IntegerSetting outerSetting,
+            IntegerSetting innerSetting,
+            String title,
+            boolean requireRestart
     ) {
-        final Preference pref = new Preference(context);
+        Preference pref = new Preference(context);
         pref.setKey(outerSetting.key);
         pref.setPersistent(false);
         pref.setTitle(title);
@@ -1141,29 +1149,29 @@ public class M3NavigationPreference extends Preference {
             Context context,
             String title,
             int currentOuter,
-            final int defaultOuter,
+            int defaultOuter,
             int currentInner,
-            final int defaultInner,
-            final CornerRoundnessCallback callback
+            int defaultInner,
+            CornerRoundnessCallback callback
     ) {
         TypedValue accent = new TypedValue();
         context.getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true);
         final int accentColor = accent.data;
         final int fgColor = ThemeUtils.getAppForegroundColor();
 
-        final int[] pendingOuter = {Math.max(0, Math.min(100, currentOuter))};
-        final int[] pendingInner = {Math.max(0, Math.min(100, currentInner))};
+        int[] pendingOuter = {Math.max(0, Math.min(100, currentOuter))};
+        int[] pendingInner = {Math.max(0, Math.min(100, currentInner))};
 
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(0, Dim.dp8, 0, Dim.dp8);
 
         // 1. Outer corners slider (Home left & Library right edges)
-        final TextView[] outerValueHolder = {null};
+        TextView[] outerValueHolder = {null};
         LinearLayout outerHeader = createSliderHeaderRow(
                 context,
                 "Outer corners (Home & Library)",
-                String.format(Locale.US, "%d%%", pendingOuter[0]),
+                String.format(Locale.US, "%s%%", pendingOuter[0]),
                 fgColor,
                 accentColor,
                 outerValueHolder
@@ -1171,7 +1179,7 @@ public class M3NavigationPreference extends Preference {
         content.addView(outerHeader, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        final SeekBar outerSeekBar = new SeekBar(context);
+        SeekBar outerSeekBar = new SeekBar(context);
         outerSeekBar.setMax(100);
         outerSeekBar.setProgress(pendingOuter[0]);
         outerSeekBar.setProgressTintList(ColorStateList.valueOf(accentColor));
@@ -1180,7 +1188,7 @@ public class M3NavigationPreference extends Preference {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 pendingOuter[0] = progress;
-                outerValueHolder[0].setText(String.format(Locale.US, "%d%%", pendingOuter[0]));
+                outerValueHolder[0].setText(String.format(Locale.US, "%s%%", pendingOuter[0]));
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -1192,11 +1200,11 @@ public class M3NavigationPreference extends Preference {
         content.addView(outerSeekBar, outerSbParams);
 
         // 2. Inner corners slider (inner button edges & miniplayer capsule)
-        final TextView[] innerValueHolder = {null};
+        TextView[] innerValueHolder = {null};
         LinearLayout innerHeader = createSliderHeaderRow(
                 context,
                 "Inner corners (buttons & miniplayer)",
-                String.format(Locale.US, "%d%%", pendingInner[0]),
+                String.format(Locale.US, "%s%%", pendingInner[0]),
                 fgColor,
                 accentColor,
                 innerValueHolder
@@ -1206,7 +1214,7 @@ public class M3NavigationPreference extends Preference {
         innerHeaderParams.topMargin = Dim.dp(18);
         content.addView(innerHeader, innerHeaderParams);
 
-        final SeekBar innerSeekBar = new SeekBar(context);
+        SeekBar innerSeekBar = new SeekBar(context);
         innerSeekBar.setMax(100);
         innerSeekBar.setProgress(pendingInner[0]);
         innerSeekBar.setProgressTintList(ColorStateList.valueOf(accentColor));
@@ -1215,7 +1223,7 @@ public class M3NavigationPreference extends Preference {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 pendingInner[0] = progress;
-                innerValueHolder[0].setText(String.format(Locale.US, "%d%%", pendingInner[0]));
+                innerValueHolder[0].setText(String.format(Locale.US, "%s%%", pendingInner[0]));
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {}

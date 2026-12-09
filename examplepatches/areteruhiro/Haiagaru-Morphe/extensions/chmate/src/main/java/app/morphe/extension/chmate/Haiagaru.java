@@ -112,7 +112,7 @@ public final class Haiagaru {
     private static final int EDDI_ARCHIVE_TOOLBAR_ID = 0x7e000001;
     private static final int MARK_ALL_READ_TOOLBAR_ID = 0x7e000003;
     private static final int DIRECT_COPY_TOOLBAR_ID = DirectCopyGesture.TOOLBAR_ACTION;
-    private static final String PREFS_NAME =
+    static final String PREFS_NAME =
             "io.github.areteruhiro.chmate.haiagaru.ui-config";
     private static final String LEGACY_TALK_PREFS_NAME = "talk";
     private static final String LEGACY_TALK_SESSION_REPAIR_KEY =
@@ -446,13 +446,13 @@ public final class Haiagaru {
         EmojiFontFallback.initialize(context);
     }
 
-    /** Fallback for processes that do not create ChMate's startup provider. */
+    /** Completes startup before ChMate initializes its application and starts network work. */
     public static void onApplicationPreCreate(Application application) {
         if (application == null) return;
         initializeApplicationContext(application);
         syncHissiMenuEntry(application);
         FoldLayout.install(application);
-        AppTrafficUsage.start(application);
+        SiteBoardGateway.initialize(application);
         NativeRestore191.initialize(application);
         EmojiFontFallback.initialize(application);
     }
@@ -472,7 +472,8 @@ public final class Haiagaru {
                         @Override public void onActivityStarted(Activity activity) { }
                         @Override public void onActivityResumed(Activity activity) {
                             resumedActivity = new WeakReference<>(activity);
-                            AppTrafficUsage.sampleSoon(activity);
+                            scheduleStartupAfterDraw(activity, application);
+                            if (startupJobsStarted.get()) AppTrafficUsage.sampleSoon(activity);
                             MediaUploadHosts.resumed(activity);
                             View decor=activity.getWindow().peekDecorView();
                             if(decor!=null&&shouldHideAds())hideRememberedAdViews(decor);
@@ -497,12 +498,52 @@ public final class Haiagaru {
         LocalAutoBackup.initialize(application);
         MediaCacheMaintenance.install(application);
         HaiagaruMegaSync.maybeBackupOnStartup(application);
-        if (startupJobsQueued.compareAndSet(false, true)) {
-            new Thread(() -> {
-                try { ThreadWatch.schedule(application); }
-                catch (RuntimeException error) { Log.w(LOG_TAG, "Unable to schedule thread monitoring", error); }
-            }, "Haiagaru-startup-jobs").start();
-        }
+        // Services can start the process without ever showing an Activity.
+        STARTUP_MAIN.postDelayed(() -> runStartupJobs(application), 5000);
+    }
+
+    private static void scheduleStartupAfterDraw(Activity activity, Application application) {
+        View decor = activity.getWindow().peekDecorView();
+        if (startupJobsStarted.get() || decor == null || !decor.getViewTreeObserver().isAlive()) return;
+        decor.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
+            private boolean drawn;
+
+            @Override public void onDraw() {
+                if (drawn) return;
+                drawn = true;
+                // Remove the listener after traversal. Let the first frame reach the window
+                // before starting work that can contend with rendering.
+                STARTUP_MAIN.post(() -> {
+                    decor.getViewTreeObserver().removeOnDrawListener(this);
+                    STARTUP_MAIN.postDelayed(() -> runStartupJobs(application), 250);
+                });
+            }
+        });
+    }
+
+    private static void runStartupJobs(Application application) {
+        if (!startupJobsStarted.compareAndSet(false, true)) return;
+        new Thread(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            runStartupJob("NG expiry", () -> WacchoiSuffixNg.scheduleExpiry(application));
+            if (crashLoggerInstalled) {
+                runStartupJob("crash and ANR reports", () -> {
+                    AnrLogs.collect(application);
+                    if (Build.VERSION.SDK_INT < 30) CrashReportDelivery.flush(application);
+                });
+            }
+            runStartupJob("traffic accounting", () -> {
+                if (resumedActivity.get() != null) AppTrafficUsage.sampleSoon(application);
+                else AppTrafficUsage.start(application);
+            });
+            runStartupJob("F9 rules update", () -> F9NgUpdates.maybeUpdate(application));
+            runStartupJob("thread monitoring", () -> ThreadWatch.schedule(application));
+        }, "Haiagaru-startup-jobs").start();
+    }
+
+    private static void runStartupJob(String name, Runnable job) {
+        try { job.run(); }
+        catch (RuntimeException error) { Log.w(LOG_TAG, "Unable to start " + name, error); }
     }
 
     /** Adds the archive action to ChMate's own home-toolbar customization model. */
@@ -970,7 +1011,7 @@ public final class Haiagaru {
     }
 
     public static String cleanOutgoingBody(String body) {
-        return OutgoingPostCleanup.apply(body);
+        return EmojiTextCleanup.apply(OutgoingPostCleanup.apply(body));
     }
 
     public static CharSequence processEmojiTextForView(Object view,CharSequence source){
@@ -996,15 +1037,21 @@ public final class Haiagaru {
     }
 
     // Accessed only under initializeApplicationContext's lock.
-    private static Context migratedPackagePreferencesContext;
-    private static final java.util.concurrent.atomic.AtomicBoolean startupJobsQueued =
+    private static Context initializedStartupContext;
+    private static final Handler STARTUP_MAIN = new Handler(Looper.getMainLooper());
+    private static final java.util.concurrent.atomic.AtomicBoolean startupJobsStarted =
             new java.util.concurrent.atomic.AtomicBoolean();
 
     private static synchronized void initializeApplicationContext(Context context) {
         Context resolvedContext = context.getApplicationContext();
         Context appContext = resolvedContext == null ? context : resolvedContext;
-        applicationContext = appContext;
         SharedPreferences startupPreferences=preferences(appContext);
+        if (applicationContext == appContext && initializedStartupContext == appContext) {
+            if (!startupPreferences.getBoolean(ExpertSettings.MIGRATION_ONCE, true))
+                migrateRestoredPackageReferences(appContext, false);
+            return;
+        }
+        applicationContext = appContext;
         if(!startupPreferences.getBoolean("youtubeOembedCardsMigrationV1",false)){
             SharedPreferences.Editor edit=startupPreferences.edit();
             if("https://imgur.com/\nhttps://youtube.com/\nhttps://youtu.be/".equals(startupPreferences.getString(SiteCardExclusions.KEY,"")))
@@ -1017,16 +1064,11 @@ public final class Haiagaru {
                     .putBoolean("chtoioDefaultOnMigrationV1",true).apply();
         if(!startupPreferences.getBoolean("bottomFilterOpaqueMigrationV1",false))
             startupPreferences.edit().putBoolean("bottomFilterOpaqueMigrationV1",true).apply();
-        WacchoiSuffixNg.scheduleExpiry(appContext);
-        TemporaryIdNg.schedule(appContext);
         runtimePackageName = appContext.getPackageName();
         // Provider and Application callbacks run in the same process. Migrate before
         // ChMate reads its preferences, then avoid reopening every XML file again.
-        if (!startupPreferences.getBoolean(ExpertSettings.MIGRATION_ONCE, true)
-                || migratedPackagePreferencesContext != appContext) {
-            migrateRestoredPackageReferences(appContext);
-            migratedPackagePreferencesContext = appContext;
-        }
+        migrateRestoredPackageReferences(appContext, true);
+        TemporaryIdNg.schedule(appContext);
         BackgroundPostingUi.migrateSetting(startupPreferences);
         HistoryLimits.initialize(appContext);
         ImgurWebUpload.init(appContext);
@@ -1038,7 +1080,6 @@ public final class Haiagaru {
         ExternalBoardAuth.initialize(appContext);
         BoardCookies.initialize(appContext);
         ExternalBoardEditor.initialize(appContext);
-        SiteBoardGateway.initialize(appContext);
         LocalImageArchive.initialize(appContext);
         EdgeReporterHistory.initialize(appContext);
         EdgeReporterOptions.initialize(appContext);
@@ -1047,7 +1088,8 @@ public final class Haiagaru {
         HiddenIdNg.initialize(appContext);
         PosterHighlight.initialize(appContext);
         HttpsTransport.setEnabled(preferences(appContext).getBoolean("forceHttps", false));
-        ViewingUserAgent.init(preferences(appContext),BrowserUaTemplates.DEFAULT);
+        ViewingUserAgent.init(startupPreferences,BrowserUaTemplates.DEFAULT);
+        initializedStartupContext = appContext;
     }
 
     /** Synchronizes the optional Haiagaru Hissi menu setting with ChMate's native preference. */
@@ -1088,8 +1130,6 @@ public final class Haiagaru {
             }
         });
         crashLoggerInstalled = true;
-        AnrLogs.collect(crashContext);
-        if (Build.VERSION.SDK_INT < 30) CrashReportDelivery.flush(crashContext);
     }
 
     private static void writeCrashLog(Context context, Thread thread, Throwable error)
@@ -1331,7 +1371,7 @@ public final class Haiagaru {
      * created by the original package contains an absolute app-data path or content URI, remap
      * that value to the optional renamed package before ChMate reads the restored preferences.
      */
-    private static synchronized void migrateRestoredPackageReferences(Context application) {
+    private static synchronized void migrateRestoredPackageReferences(Context application, boolean preflight) {
         String originalPackage = originalPackageName();
         String currentPackage = application.getPackageName();
         if (originalPackage.equals(currentPackage)) return;
@@ -1354,6 +1394,7 @@ public final class Haiagaru {
 
         int changedValues = 0;
         for (File preferenceFile : preferenceFiles) {
+            if (preflight && !PreferencePackageScan.mayContainReference(preferenceFile, originalPackage)) continue;
             String fileName = preferenceFile.getName();
             String preferenceName = fileName.substring(0, fileName.length() - 4);
             try {
@@ -4182,6 +4223,16 @@ public final class Haiagaru {
         Button crashReporting = new Button(activity);
         CrashReportDelivery.bindSetting(activity, crashReporting);
         layout.addView(crashReporting);
+        Button edgeBrowser = new Button(activity);
+        edgeBrowser.setText(text("エッヂの閲覧確認をブラウザで開く", "Open Edge browsing verification in a browser"));
+        edgeBrowser.setOnClickListener(view ->
+                ExternalBoardAuth.openBrowser(activity, "https://bbs.eddibb.cc/liveedge/"));
+        layout.addView(edgeBrowser, rowParams(activity));
+        TextView edgeBrowserHelp = new TextView(activity);
+        edgeBrowserHelp.setText(text(
+                "VPN接続中などにCloudflareの確認が表示されたら、ブラウザでサイトの案内に従って操作してください。確認後はそのブラウザで閲覧を続けられます。",
+                "If Cloudflare asks for verification, such as on a VPN, follow the site's instructions in the browser. You can continue reading in that browser."));
+        layout.addView(edgeBrowserHelp, rowParams(activity));
         Switch animanchHeart = addSwitch(layout,activity,"あにまんのレスにハートボタンを表示",preferences(activity).getBoolean("animanchHeart",true));
         animanchHeart.setOnCheckedChangeListener((button,on)->preferences(activity).edit().putBoolean("animanchHeart",on).apply());
         SharedPreferences preferences = preferences(activity);

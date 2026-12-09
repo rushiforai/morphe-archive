@@ -22,7 +22,7 @@ public final class GboardSettingsHomepageSettingsFeature
     private static final String FALLBACK_HEADER_BADGE = "Rambler Bangla";
     private static final String FALLBACK_ENTRY_TITLE = "Settings Style";
     private static final String FALLBACK_ENTRY_SUMMARY =
-            "Choose whether Gboard settings use the new or legacy settings style.";
+            "Switch between new or legacy settings layout.";
     private static final String FALLBACK_HEADER_SUMMARY =
             "Control whether Gboard settings use the new or legacy settings experience. Reopen"
                     + " Gboard settings after changing this option.";

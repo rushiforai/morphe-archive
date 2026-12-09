@@ -300,6 +300,7 @@ internal class HbcDocument private constructor(
         newInfoOffset: Int = orig.infoOffset,
         newEnvSize: Int = orig.envSize,
         newParamCount: Int = orig.paramCount,
+        newFlags: Int = orig.flags,
     ) {
         require(newHighestReadCacheIndex in 0..0xff) {
             "Relocated fn#$funcIdx newHighestReadCacheIndex ($newHighestReadCacheIndex) out of 8-bit range [0, 255]."
@@ -310,6 +311,7 @@ internal class HbcDocument private constructor(
         require(newParamCount in 1..0x7f) {
             "Relocated fn#$funcIdx newParamCount ($newParamCount) out of SmallFuncHeader range [1, 127]."
         }
+        val cleanFlags = newFlags and FLAG_OVERFLOWED.inv() and FLAG_HAS_DEBUG_INFO.inv()
         val hOff = HEADER_SIZE + funcIdx * SMALL_FUNC_HEADER_SIZE
         val w0 = (newOffset and 0x1ffffff) or ((newParamCount and 0x7f) shl 25)
         val w1 = (newSize and 0x7fff) or ((orig.nameId and 0x1ffff) shl 15)
@@ -317,7 +319,59 @@ internal class HbcDocument private constructor(
         val w3 = (newEnvSize and 0xff) or
             ((newHighestReadCacheIndex and 0xff) shl 8) or
             ((orig.highestWriteCacheIndex and 0xff) shl 16) or
-            ((orig.flags and 0xff) shl 24)
+            ((cleanFlags and 0xff) shl 24)
+        HbcOpcodes.writeU32Le(base, hOff + 0, w0.toLong() and 0xffffffffL)
+        HbcOpcodes.writeU32Le(base, hOff + 4, w1.toLong() and 0xffffffffL)
+        HbcOpcodes.writeU32Le(base, hOff + 8, w2.toLong() and 0xffffffffL)
+        HbcOpcodes.writeU32Le(base, hOff + 12, w3.toLong() and 0xffffffffL)
+    }
+
+    /**
+     * Emits a 32-byte `LargeFuncHeader` in the append tail and rewrites the 16-byte function table
+     * entry at [funcIdx] as an overflowed pointer (`FLAG_OVERFLOWED = 0x20`).
+     */
+    fun writeLargeFuncRelocationHeader(
+        funcIdx: Int,
+        orig: FunctionMeta,
+        newOffset: Int,
+        newSize: Int,
+        newFrameSize: Int,
+        newHighestReadCacheIndex: Int,
+        newInfoOffset: Int = orig.infoOffset,
+        newEnvSize: Int = orig.envSize,
+        newParamCount: Int = orig.paramCount,
+        newFlags: Int = orig.flags,
+    ) {
+        require(newHighestReadCacheIndex in 0..0xff) {
+            "Relocated fn#$funcIdx newHighestReadCacheIndex ($newHighestReadCacheIndex) out of 8-bit range [0, 255]."
+        }
+        require(newEnvSize >= orig.envSize) {
+            "Relocated fn#$funcIdx newEnvSize ($newEnvSize) must be >= original (${orig.envSize})."
+        }
+        require(newParamCount >= 1) {
+            "Relocated fn#$funcIdx newParamCount ($newParamCount) must be >= 1."
+        }
+        val cleanFlags = newFlags and FLAG_OVERFLOWED.inv() and FLAG_HAS_DEBUG_INFO.inv()
+        val cacheAndFlagsWord = (newHighestReadCacheIndex and 0xff) or
+            ((orig.highestWriteCacheIndex and 0xff) shl 8) or
+            ((cleanFlags and 0xff) shl 16)
+        val largeWords = intArrayOf(
+            newOffset,
+            newParamCount,
+            newSize,
+            orig.nameId,
+            newInfoOffset,
+            newFrameSize,
+            newEnvSize,
+            cacheAndFlagsWord,
+        )
+        val largeOff = appendAligned4U32Array(largeWords)
+        val smallFlags = (cleanFlags or FLAG_OVERFLOWED) and 0xff
+        val hOff = HEADER_SIZE + funcIdx * SMALL_FUNC_HEADER_SIZE
+        val w0 = largeOff and 0xffff
+        val w1 = 0
+        val w2 = (largeOff ushr 16) and 0xffff
+        val w3 = smallFlags shl 24
         HbcOpcodes.writeU32Le(base, hOff + 0, w0.toLong() and 0xffffffffL)
         HbcOpcodes.writeU32Le(base, hOff + 4, w1.toLong() and 0xffffffffL)
         HbcOpcodes.writeU32Le(base, hOff + 8, w2.toLong() and 0xffffffffL)
@@ -355,18 +409,18 @@ internal class HbcDocument private constructor(
             writeCache = ((w3 ushr 16) and 0xffL).toInt()
         } else {
             val largeOffsetLong = (((w2 and 0xffffL) shl 16) or (w0 and 0xffffL))
-            require(largeOffsetLong + LARGE_FUNC_HEADER_SIZE <= origContentEnd) {
-                "LargeFuncHeader #$index out of bounds at offset $largeOffsetLong."
+            require(largeOffsetLong + LARGE_FUNC_HEADER_SIZE <= contentEnd.toLong()) {
+                "LargeFuncHeader #$index out of bounds at offset $largeOffsetLong (contentEnd=$contentEnd)."
             }
             val lo = largeOffsetLong.toInt()
-            codeOffset = HbcOpcodes.readU32Le(base, lo).toInt()
-            paramCount = HbcOpcodes.readU32Le(base, lo + 4).toInt()
-            codeSize = HbcOpcodes.readU32Le(base, lo + 8).toInt()
-            nameId = HbcOpcodes.readU32Le(base, lo + 12).toInt()
-            infoOffset = HbcOpcodes.readU32Le(base, lo + 16).toInt()
-            frameSize = HbcOpcodes.readU32Le(base, lo + 20).toInt()
-            envSize = HbcOpcodes.readU32Le(base, lo + 24).toInt()
-            val cacheWord = HbcOpcodes.readU32Le(base, lo + 28)
+            codeOffset = u32Le(lo).toInt()
+            paramCount = u32Le(lo + 4).toInt()
+            codeSize = u32Le(lo + 8).toInt()
+            nameId = u32Le(lo + 12).toInt()
+            infoOffset = u32Le(lo + 16).toInt()
+            frameSize = u32Le(lo + 20).toInt()
+            envSize = u32Le(lo + 24).toInt()
+            val cacheWord = u32Le(lo + 28)
             readCache = (cacheWord and 0xffL).toInt()
             writeCache = ((cacheWord ushr 8) and 0xffL).toInt()
         }
@@ -440,6 +494,54 @@ internal class HbcDocument private constructor(
         return resolved
     }
 
+    /**
+     * Scans the HBC string table for a unique string containing [needle] and returns its
+     * `(stringId, fullString)` pair. Throws if 0 or >1 strings match.
+     */
+    fun findUniqueStringContaining(needle: String, label: String): Pair<Int, String> {
+        require(needle.isNotEmpty()) { "Needle for $label must not be empty." }
+        var foundId = -1
+        var foundStr: String? = null
+        for (index in 0 until stringCount) {
+            val entry = HbcOpcodes.readI32Le(base, smallStrOff + index * 4)
+            val isUtf16 = (entry and 1) != 0
+            var off = (entry ushr 1) and 0x7fffff
+            var len = (entry ushr 24) and 0xff
+            if (len == 0xff) {
+                require(off < overflowStringCount) {
+                    "Overflow string index $off out of bounds ($overflowStringCount)."
+                }
+                val ovfPos = ovfStrOff + off * OVERFLOW_STRING_ENTRY_SIZE
+                off = HbcOpcodes.readU32Le(base, ovfPos).toInt()
+                len = HbcOpcodes.readU32Le(base, ovfPos + 4).toInt()
+            }
+            if (len < needle.length) continue
+            val byteLen = if (isUtf16) len * 2 else len
+            require(off >= 0 && off.toLong() + byteLen.toLong() <= stringStorageSize.toLong()) {
+                "String #$index storage span out of bounds."
+            }
+            val start = strStorageOff + off
+            val decoded = if (!isUtf16) {
+                val chars = CharArray(len) { i -> (base[start + i].toInt() and 0xff).toChar() }
+                String(chars)
+            } else {
+                val chars = CharArray(len) { i -> HbcOpcodes.readU16Le(base, start + i * 2).toChar() }
+                String(chars)
+            }
+            if (decoded.contains(needle)) {
+                require(foundId < 0) {
+                    "Ambiguous match for $label containing '$needle' (str#$foundId and str#$index)."
+                }
+                foundId = index
+                foundStr = decoded
+            }
+        }
+        require(foundId >= 0 && foundStr != null) {
+            "Could not locate $label containing '$needle' in HBC string table."
+        }
+        return foundId to foundStr
+    }
+
     /** Populates function lookup buckets for all functions whose `nameId` is in [wantedNameIds]. */
     fun indexWantedFunctions(wantedNameIds: Set<Int>) {
         functionsByName.clear()
@@ -455,8 +557,12 @@ internal class HbcDocument private constructor(
             val nameId = if (!overflowed) {
                 ((w1 ushr 15) and 0x1ffffL).toInt()
             } else {
-                val lo = (((w2 and 0xffffL) shl 16) or (w0 and 0xffffL)).toInt()
-                HbcOpcodes.readU32Le(base, lo + 12).toInt()
+                val largeOffsetLong = (((w2 and 0xffffL) shl 16) or (w0 and 0xffffL))
+                require(largeOffsetLong + LARGE_FUNC_HEADER_SIZE <= contentEnd.toLong()) {
+                    "LargeFuncHeader #$index out of bounds at offset $largeOffsetLong (contentEnd=$contentEnd)."
+                }
+                val lo = largeOffsetLong.toInt()
+                u32Le(lo + 12).toInt()
             }
             if (nameId !in wantedNameIds) continue
             functionsByName.getOrPut(nameId) { ArrayList(2) }.add(readFunctionMeta(index))
@@ -480,46 +586,41 @@ internal class HbcDocument private constructor(
      *
      * Uses cached sorted `[start, end)` storage intervals + prefix-max end bounds so overlap
      * verification runs in $O(\log S)$ per candidate without boxing 65,000 span objects.
+     *
+     * @param maxStringId Optional upper bound on the accepted string ID (inclusive), e.g. `0xffff`
+     *   when callers prefer a 16-bit string table slot.
      */
     fun repurposeExclusiveStringInPlace(
         candidates: List<String>,
         targetValue: String,
         requireIdentifier: Boolean,
+        maxStringId: Int = Int.MAX_VALUE,
     ) {
         require(targetValue.isNotEmpty()) { "Cannot repurpose an empty string slot." }
         require(targetValue.all { it.code <= 0xff }) {
             "Cannot write non-Latin-1 string '$targetValue' into 8-bit HBC string storage."
         }
         val targetBytes = ByteArray(targetValue.length) { targetValue[it].code.toByte() }
-        val candidateSpans = HashMap<String, StringStorageSpan>(candidates.size * 2)
+        val candidateSpans = HashMap<String, MutableList<StringStorageSpan>>(candidates.size * 2)
+        val scanLimit = minOf(stringCount, if (maxStringId == Int.MAX_VALUE) stringCount else maxStringId + 1)
 
-        for (index in 0 until stringCount) {
-            val entry = HbcOpcodes.readI32Le(base, smallStrOff + index * 4)
-            if ((entry and 1) != 0) continue // Skip UTF-16 entries
-            var off = (entry ushr 1) and 0x7fffff
-            var len = (entry ushr 24) and 0xff
-            if (len == 0xff) {
-                val ovfPos = ovfStrOff + off * OVERFLOW_STRING_ENTRY_SIZE
-                off = HbcOpcodes.readU32Le(base, ovfPos).toInt()
-                len = HbcOpcodes.readU32Le(base, ovfPos + 4).toInt()
-            }
-            if (len != targetBytes.size) continue
+        for (index in 0 until scanLimit) {
+            val span = readStringEntry(index)
+            if (span.isUtf16) continue // Skip UTF-16 entries
+            if (span.byteLength != targetBytes.size) continue
 
-            val absOff = strStorageOff + off
+            val absOff = strStorageOff + span.byteOffset
             if (matchesCodeUnits(absOff, false, targetValue)) {
                 if (!requireIdentifier || isIdentifier(index)) {
-                    return // Already present with compatible string kind.
+                    return // Already present with compatible string kind and ID <= maxStringId.
                 }
             }
             if (index in repurposedStringIds) continue
             if (requireIdentifier && !isIdentifier(index)) continue
 
             for (candName in candidates) {
-                if (candName !in candidateSpans &&
-                    candName.length == len &&
-                    matchesCodeUnits(absOff, false, candName)
-                ) {
-                    candidateSpans[candName] = StringStorageSpan(index, false, off, len)
+                if (candName.length == span.byteLength && matchesCodeUnits(absOff, false, candName)) {
+                    candidateSpans.getOrPut(candName) { ArrayList(2) }.add(span)
                 }
             }
         }
@@ -561,24 +662,54 @@ internal class HbcDocument private constructor(
         }
 
         for (candName in candidates) {
-            val span = candidateSpans[candName] ?: continue
-            if (requireIdentifier && !isIdentifier(span.index)) continue
-            if (!isExclusiveSpan(span)) continue
+            val spans = candidateSpans[candName] ?: continue
+            for (span in spans) {
+                if (requireIdentifier && !isIdentifier(span.index)) continue
+                if (!isExclusiveSpan(span)) continue
 
-            val identIdx = identifierIndexFor(span.index)
-            val absOff = strStorageOff + span.byteOffset
-            System.arraycopy(targetBytes, 0, base, absOff, targetBytes.size)
-            if (identIdx != null && identIdx < identifierCount) {
-                val newHash = hermesIdentifierHash(targetValue)
-                HbcOpcodes.writeU32Le(base, identifierOff + identIdx * 4, newHash.toLong() and 0xffffffffL)
+                val identIdx = identifierIndexFor(span.index)
+                val absOff = strStorageOff + span.byteOffset
+                System.arraycopy(targetBytes, 0, base, absOff, targetBytes.size)
+                if (identIdx != null && identIdx < identifierCount) {
+                    val newHash = hermesIdentifierHash(targetValue)
+                    HbcOpcodes.writeU32Le(base, identifierOff + identIdx * 4, newHash.toLong() and 0xffffffffL)
+                }
+                repurposedStringIds.add(span.index)
+                return
             }
-            repurposedStringIds.add(span.index)
-            return
         }
 
         throw IllegalArgumentException(
             "Unable to find a non-overlapping ${targetBytes.size}-byte candidate string to repurpose for '$targetValue' (tried $candidates).",
         )
+    }
+
+    private fun readStringEntry(index: Int): StringStorageSpan {
+        require(index in 0 until stringCount) {
+            "String index $index out of bounds [0, $stringCount)."
+        }
+        val entry = HbcOpcodes.readI32Le(base, smallStrOff + index * 4)
+        val isUtf16 = (entry and 1) != 0
+        var off = (entry ushr 1) and 0x7fffff
+        var len = (entry ushr 24) and 0xff
+        if (len == 0xff) {
+            require(off in 0 until overflowStringCount) {
+                "Overflow string index $off out of bounds ($overflowStringCount) for string #$index."
+            }
+            val ovfPos = ovfStrOff + off * OVERFLOW_STRING_ENTRY_SIZE
+            val offLong = HbcOpcodes.readU32Le(base, ovfPos)
+            val lenLong = HbcOpcodes.readU32Le(base, ovfPos + 4)
+            require(offLong <= Int.MAX_VALUE && lenLong <= Int.MAX_VALUE) {
+                "Overflow string #$index offset/length exceeds 31-bit bounds."
+            }
+            off = offLong.toInt()
+            len = lenLong.toInt()
+        }
+        val byteLenLong = if (isUtf16) len.toLong() * 2L else len.toLong()
+        require(off >= 0 && byteLenLong >= 0 && off.toLong() + byteLenLong <= stringStorageSize.toLong()) {
+            "String #$index storage span [$off, ${off.toLong() + byteLenLong}) exceeds stringStorageSize ($stringStorageSize)."
+        }
+        return StringStorageSpan(index, isUtf16, off, byteLenLong.toInt())
     }
 
     private fun ensureSortedSpanIndex(): Pair<LongArray, IntArray> {
@@ -590,18 +721,10 @@ internal class HbcDocument private constructor(
         val raw = LongArray(stringCount)
         var n = 0
         for (index in 0 until stringCount) {
-            val entry = HbcOpcodes.readI32Le(base, smallStrOff + index * 4)
-            val isUtf16 = (entry and 1) != 0
-            var off = (entry ushr 1) and 0x7fffff
-            var len = (entry ushr 24) and 0xff
-            if (len == 0xff) {
-                val ovfPos = ovfStrOff + off * OVERFLOW_STRING_ENTRY_SIZE
-                off = HbcOpcodes.readU32Le(base, ovfPos).toInt()
-                len = HbcOpcodes.readU32Le(base, ovfPos + 4).toInt()
-            }
-            val byteLen = if (isUtf16) len * 2 else len
-            if (byteLen > 0) {
-                raw[n++] = (off.toLong() shl 32) or ((off + byteLen).toLong() and 0xffffffffL)
+            val span = readStringEntry(index)
+            if (span.byteLength > 0) {
+                raw[n++] = (span.byteOffset.toLong() shl 32) or
+                    ((span.byteOffset + span.byteLength).toLong() and 0xffffffffL)
             }
         }
         val spans = raw.copyOf(n)

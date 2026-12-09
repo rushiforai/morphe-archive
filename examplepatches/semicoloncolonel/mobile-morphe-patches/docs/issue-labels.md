@@ -1,7 +1,7 @@
 # Issue labels
 
 Every issue carries labels that say what it is, where it stands, and how it
-ended. The labels are grouped into four namespaces, each with its own prefix
+ended. The labels are grouped into five namespaces, each with its own prefix
 and color, so an issue can be read at a glance. This page lists every label and
 the lifecycle an issue follows from open to resolved.
 
@@ -41,6 +41,20 @@ automation that triages reports and tracks app updates.
 | `status: testing on dev` | The change is in a dev pre-release, awaiting confirmation on a device. |
 | `status: dev pre-release` | Reported against a dev pre-release of the patches. |
 | `status: may reopen` | Closed for now, and reopened if new details arrive within 7 days. |
+
+## priority: what comes first
+
+A bug report or an enhancement request gets one of these from its Kind of
+problem or Kind of change field. Problems that stop a patch or the app from
+working come first, and so do privacy and security. Cosmetic problems and small
+tweaks are handled when time allows. A priority can be changed by hand, and the
+automation does not change it back.
+
+| Label | Meaning |
+| --- | --- |
+| `priority: high` | A patch fails, the patched app does not install, open, or sign in, or there is a privacy or security problem. |
+| `priority: medium` | Something does not work as it should, such as a feature or an ad that still shows, or a usability change. |
+| `priority: low` | A cosmetic problem or change, such as an empty space or layout. |
 
 ## resolution: how it ended
 

@@ -42,7 +42,7 @@ class VolumeZoomAndTimerPatchTest {
 
     @Test
     fun `VolumeZoomAndTimer rewrites listener, Home onPress + mode change, and CaptureSendButton photo + video self-timer`() {
-        val bundle = HbcTestFixtures.readRealBundleIfAvailable() ?: return
+        val bundle = HbcTestFixtures.requireRealBundle()
         val origDoc = HbcDocument.parse(bundle)
 
         val result = HermesPatcher.patch(
@@ -103,7 +103,7 @@ class VolumeZoomAndTimerPatchTest {
 
     @Test
     fun `all Wave-4 Phase 1 and Phase 2 Hermes mutations compose cleanly on the real bundle`() {
-        val bundle = HbcTestFixtures.readRealBundleIfAvailable() ?: return
+        val bundle = HbcTestFixtures.requireRealBundle()
         val result = HermesPatcher.patch(
             bundle,
             listOf(

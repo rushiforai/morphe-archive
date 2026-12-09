@@ -127,7 +127,8 @@ public class PatchFamilyTest {
         Set<PatchFamily.Capability> installedAds = EnumSet.of(PatchFamily.Capability.FEED_ADS);
         assertEquals(expectedAds, PatchFamily.HIDE_ADS.expectedCapabilities());
         assertEquals(installedAds, PatchFamily.HIDE_ADS.installedCapabilities());
-        assertEquals(EnumSet.of(PatchFamily.Capability.FEED_AI_PINS, PatchFamily.Capability.AI_LABEL),
+        assertEquals(EnumSet.of(PatchFamily.Capability.FEED_AI_PINS, PatchFamily.Capability.AI_LABEL,
+                PatchFamily.Capability.AI_LABEL_FIRST),
                 PatchFamily.HIDE_AI_PINS.expectedCapabilities());
         assertTrue(PatchFamily.HIDE_AI_PINS.installedCapabilities().isEmpty());
         assertThrows(UnsupportedOperationException.class, () -> PatchFamily.HIDE_ADS.expectedCapabilities().clear());
@@ -353,11 +354,11 @@ public class PatchFamilyTest {
         assertEquals(Arrays.asList(
                 "Hide ads: on (hushpinterest_hide_ads=on)",
                 "Hide AI-labeled pins: disabled by its switch (hushpinterest_hide_ai_pins=off, "
-                        + "hushpinterest_hide_ai_self_described=off)"),
+                        + "hushpinterest_hide_ai_self_described=off, hushpinterest_early_ai_label=off)"),
                 running.subList(0, 2));
         assertEquals(Arrays.asList(
                 "Hide ads coverage: promoted pins in lists, ad-only views, Google ad SDK start, Meta ad SDK, full-screen ads when opening a pin",
-                "Hide AI-labeled pins coverage: AI-labeled pins in lists, AI label"),
+                "Hide AI-labeled pins coverage: AI-labeled pins in lists, AI label, AI label with the pin"),
                 coverageLines(running));
         assertTrue(PatchFamily.reportLines(EnumSet.of(PatchFamily.HIDE_ADS), false)
                 .stream().anyMatch(line -> line.startsWith("not in this build: Hide AI-labeled pins")));
@@ -373,7 +374,7 @@ public class PatchFamilyTest {
         assertEquals("Hide ads: disabled while paused (saved hushpinterest_hide_ads=on); stays in while paused: "
                 + "the sponsored panel override set when you patched", paused.get(0));
         assertEquals("Hide AI-labeled pins: disabled while paused (saved hushpinterest_hide_ai_pins=off, "
-                + "hushpinterest_hide_ai_self_described=off)", paused.get(1));
+                + "hushpinterest_hide_ai_self_described=off, hushpinterest_early_ai_label=off)", paused.get(1));
         assertEquals("Pause must keep patch-time coverage facts", coverageLines(running), coverageLines(paused));
     }
 
@@ -386,18 +387,18 @@ public class PatchFamilyTest {
             assertEquals("Filter feed: disabled by its switch (hushpinterest_hide_video_pins=off, hushpinterest_hide_saved_pins=off, "
                     + "hushpinterest_hide_saved_pins_elsewhere=off, hushpinterest_hide_seen_pins=off, hushpinterest_hide_seen_pins_search=off, "
                     + "hushpinterest_hide_home_suggestions=off, "
-                    + "hushpinterest_hide_refine_search=off, hushpinterest_muted_words=0)", PatchFamily.reportLines(build, false).get(0));
+                    + "hushpinterest_hide_refine_search=off, hushpinterest_hide_blocked_people=off, hushpinterest_muted_words=0)", PatchFamily.reportLines(build, false).get(0));
             Settings.MUTED_WORDS.save("cake\nwedding dress");
             String line = PatchFamily.reportLines(build, false).get(0);
             assertEquals("Filter feed: on (hushpinterest_hide_video_pins=off, hushpinterest_hide_saved_pins=off, "
                     + "hushpinterest_hide_saved_pins_elsewhere=off, hushpinterest_hide_seen_pins=off, hushpinterest_hide_seen_pins_search=off, "
                     + "hushpinterest_hide_home_suggestions=off, "
-                    + "hushpinterest_hide_refine_search=off, hushpinterest_muted_words=2)", line);
+                    + "hushpinterest_hide_refine_search=off, hushpinterest_hide_blocked_people=off, hushpinterest_muted_words=2)", line);
             assertFalse(line, line.contains("cake") || line.contains("wedding"));
             assertEquals("Filter feed: disabled while paused (saved hushpinterest_hide_video_pins=off, hushpinterest_hide_saved_pins=off, "
                     + "hushpinterest_hide_saved_pins_elsewhere=off, hushpinterest_hide_seen_pins=off, hushpinterest_hide_seen_pins_search=off, "
                     + "hushpinterest_hide_home_suggestions=off, "
-                    + "hushpinterest_hide_refine_search=off, hushpinterest_muted_words=2)", PatchFamily.reportLines(build, true).get(0));
+                    + "hushpinterest_hide_refine_search=off, hushpinterest_hide_blocked_people=off, hushpinterest_muted_words=2)", PatchFamily.reportLines(build, true).get(0));
         } finally {
             Settings.MUTED_WORDS.resetToDefault();
         }
@@ -410,7 +411,7 @@ public class PatchFamilyTest {
         PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.FEED_ADS);
         List<String> running = PatchFamily.reportLines(build, false);
         assertTrue(running.toString(), running.contains("Hide ads coverage: promoted pins in lists; missing: ad-only views, Google ad SDK start, Meta ad SDK, full-screen ads when opening a pin"));
-        assertTrue(running.toString(), running.contains("Hide AI-labeled pins coverage: none; missing: AI-labeled pins in lists, AI label"));
+        assertTrue(running.toString(), running.contains("Hide AI-labeled pins coverage: none; missing: AI-labeled pins in lists, AI label, AI label with the pin"));
         Settings.HIDE_ADS.save(false);
         Settings.HIDE_AI_PINS.save(false);
         List<String> disabled = PatchFamily.reportLines(build, false);
@@ -420,7 +421,7 @@ public class PatchFamilyTest {
         PatchFamily.capabilitiesForTests = EnumSet.noneOf(PatchFamily.Capability.class);
         List<String> none = PatchFamily.reportLines(build, false);
         assertTrue(none.toString(), none.contains("Hide ads coverage: none; missing: promoted pins in lists, ad-only views, Google ad SDK start, Meta ad SDK, full-screen ads when opening a pin"));
-        assertTrue(none.toString(), none.contains("Hide AI-labeled pins coverage: none; missing: AI-labeled pins in lists, AI label"));
+        assertTrue(none.toString(), none.contains("Hide AI-labeled pins coverage: none; missing: AI-labeled pins in lists, AI label, AI label with the pin"));
     }
 
     /**

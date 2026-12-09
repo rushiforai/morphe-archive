@@ -25,6 +25,7 @@ import app.zaxor.patches.facebook.shared.FacebookConstants.HOOKS_CLASS
 import app.zaxor.patches.facebook.shared.FacebookConstants.LIVE_SHARE_DIALOG_MODEL_DESC
 import app.zaxor.patches.facebook.shared.FacebookConstants.SCREENSHOT_OBSERVER_DESC
 import app.zaxor.patches.facebook.shared.FacebookFeatureId
+import app.zaxor.patches.facebook.shared.ensureFacebookBrowserLiteHooked
 import app.zaxor.patches.facebook.shared.fbLocalRegisterCount
 import app.zaxor.patches.facebook.shared.fbMethodRef
 import app.zaxor.patches.facebook.shared.findMutableFbMethod
@@ -327,7 +328,7 @@ private fun sanitizeStringReturns(method: MutableMethod): Int {
     return retSites.size
 }
 
-// 4. Open web links in external browser
+// 4. Open web links in external browser (uses shared idempotent BrowserLite hook also used by Link Forensics)
 @Suppress("unused")
 val facebookOpenLinksExternallyPatch = patch(
     name = "Open web links in external browser",
@@ -339,104 +340,9 @@ val facebookOpenLinksExternallyPatch = patch(
     compatibleWith(COMPATIBILITY_FACEBOOK)
 
     execute {
-        val browserDescs = listOf(BROWSER_LITE_DI_DESC, BROWSER_LITE_ORIG_DESC)
-        var hooked = 0
-        for (desc in browserDescs) {
-            val cd = classDefByOrNull(desc) ?: continue
-            val mut = mutableClassDefBy(cd.type)
-            val onCreate = mut.methods.singleOrNull {
-                it.name == "onCreate" &&
-                    it.returnType == "V" &&
-                    it.parameterTypes.map { p -> p.toString() } == listOf("Landroid/os/Bundle;") &&
-                    it.implementation != null
-            }
-            if (onCreate != null && hookBrowserRedirect(onCreate, intentFromActivity = true)) hooked++
-
-            val onNewIntent = mut.methods.singleOrNull {
-                it.name == "onNewIntent" &&
-                    it.returnType == "V" &&
-                    it.parameterTypes.map { p -> p.toString() } == listOf("Landroid/content/Intent;") &&
-                    it.implementation != null
-            }
-            if (onNewIntent != null && hookBrowserRedirect(onNewIntent, intentFromActivity = false)) hooked++
-        }
-        if (hooked == 0) {
-            throw PatchException("Facebook Open Links Externally: No BrowserLite activity lifecycle methods were hooked.")
-        }
+        ensureFacebookBrowserLiteHooked()
         markFacebookFeatureApplied(FacebookFeatureId.OPEN_LINKS_EXTERNALLY)
     }
-}
-
-private fun collectTouchedRegisters(insns: List<Instruction>): Set<Int> {
-    val used = hashSetOf<Int>()
-    for (insn in insns) {
-        when (insn) {
-            is ThreeRegisterInstruction -> {
-                used += insn.registerA; used += insn.registerA + 1
-                used += insn.registerB; used += insn.registerB + 1
-                used += insn.registerC; used += insn.registerC + 1
-            }
-            is TwoRegisterInstruction -> {
-                used += insn.registerA; used += insn.registerA + 1
-                used += insn.registerB; used += insn.registerB + 1
-            }
-            is OneRegisterInstruction -> {
-                used += insn.registerA; used += insn.registerA + 1
-            }
-            is FiveRegisterInstruction -> {
-                val regs = listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
-                for (r in regs.take(insn.registerCount)) used += r
-            }
-            is RegisterRangeInstruction -> {
-                for (r in insn.startRegister until (insn.startRegister + insn.registerCount)) used += r
-            }
-        }
-    }
-    return used
-}
-
-private fun hookBrowserRedirect(method: MutableMethod, intentFromActivity: Boolean): Boolean {
-    val insns = method.instructions.toList()
-    val superIdx = insns.indexOfFirst { insn ->
-        (insn.opcode == Opcode.INVOKE_SUPER || insn.opcode == Opcode.INVOKE_SUPER_RANGE) &&
-            insn.fbMethodRef()?.name == method.name
-    }
-    if (superIdx < 0) return false
-    val locals = method.fbLocalRegisterCount()
-    if (locals < 1) return false
-
-    val injectIdx = superIdx + 1
-    if (injectIdx >= insns.size) return false
-
-    val touchedBefore = collectTouchedRegisters(insns.take(superIdx + 1))
-    val freeReg = (0 until minOf(locals, 256)).firstOrNull { it !in touchedBefore }
-        ?: if (insns[injectIdx].opcode == Opcode.RETURN_VOID) 0 else return false
-
-    val firstAfter = method.getInstruction(injectIdx)
-    if (intentFromActivity) {
-        method.addInstructionsWithLabels(
-            injectIdx,
-            """
-                invoke-static/range { p0 .. p0 }, $HOOKS_CLASS->redirectExternalBrowser(Landroid/app/Activity;)Z
-                move-result v$freeReg
-                if-eqz v$freeReg, :zaxor_browser_stay
-                return-void
-            """.trimIndent(),
-            ExternalLabel("zaxor_browser_stay", firstAfter),
-        )
-    } else {
-        method.addInstructionsWithLabels(
-            injectIdx,
-            """
-                invoke-static/range { p0 .. p1 }, $HOOKS_CLASS->redirectExternalBrowser(Landroid/app/Activity;Landroid/content/Intent;)Z
-                move-result v$freeReg
-                if-eqz v$freeReg, :zaxor_browser_stay_new
-                return-void
-            """.trimIndent(),
-            ExternalLabel("zaxor_browser_stay_new", firstAfter),
-        )
-    }
-    return true
 }
 
 // 5. Allow screenshots on restricted screens (1-for-1 IPUT replacement, zero VerifyError risk)

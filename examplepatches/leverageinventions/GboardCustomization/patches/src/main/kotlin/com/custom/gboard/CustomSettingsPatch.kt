@@ -2,6 +2,7 @@ package com.custom.gboard
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -38,6 +39,7 @@ private const val CUSTOM_ENTRY_TITLE = "Tweaks"
 private const val CUSTOM_OPEN_ACTION = "com.custom.gboard.OPEN_CUSTOMIZATION"
 
 private const val UNDO_MAX_CHUNK_FLAG_NAME = "undo_max_chunk"
+private const val EMOJI_PICKER_COLUMNS_FLAG_NAME = "emoji_picker_columns"
 
 private val GBOARD_SETTINGS_XML_PATHS = listOf(
     "res/xml/settings.xml",
@@ -52,6 +54,10 @@ private val customSettingsStartInputViewFingerprint = Fingerprint(
 
 private val undoMaxChunkFlagFingerprint = Fingerprint(
     strings = listOf(UNDO_MAX_CHUNK_FLAG_NAME),
+)
+
+private val emojiPickerColumnsFlagFingerprint = Fingerprint(
+    strings = listOf(EMOJI_PICKER_COLUMNS_FLAG_NAME),
 )
 
 private val customSettingsRootEntryResourcePatch = resourcePatch {
@@ -73,7 +79,8 @@ private val customSettingsRootEntryResourcePatch = resourcePatch {
                         it.getAttribute("android:key") == PATCHES_ENTRY_KEY
                     }
                     val rateUsPreference = allElements.firstOrNull {
-                        it.tagName == RATE_US_PREFERENCE_TAG
+                        it.getAttribute("android:key") == RATE_US_PREFERENCE_TAG ||
+                            it.tagName == RATE_US_PREFERENCE_TAG
                     }
 
                     // Always create a clean HeaderPreference (never clone RateUsPreference).
@@ -190,6 +197,152 @@ private fun collectElements(root: Element): List<Element> {
     return result
 }
 
+private fun BytecodePatchContext.registerAndHookNumericFlag(
+    fingerprint: Fingerprint,
+    flagName: String,
+    registerHelperMethod: String,
+    hookedGetterMethods: MutableSet<String>,
+) {
+    runCatching {
+        val initMethod = fingerprint.method
+        val instructions = initMethod.implementation?.instructions ?: return@runCatching
+
+        val stringIndex = instructions.indexOfFirst { instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? StringReference
+            ref?.string == flagName
+        }
+        if (stringIndex < 0) {
+            return@runCatching
+        }
+
+        // Locate the flag factory invocation right after the flag name literal (supports 2+ args, J or I).
+        var invokeIndex = -1
+        var factoryRef: MethodReference? = null
+        var isIntFlag = false
+        val searchLimit = minOf(stringIndex + 15, instructions.size - 1)
+        for (i in (stringIndex + 1)..searchLimit) {
+            val ref = (instructions[i] as? ReferenceInstruction)?.reference as? MethodReference
+            if (ref != null &&
+                ref.returnType.startsWith("L") &&
+                ref.returnType != "Ljava/lang/String;" &&
+                ref.parameterTypes.contains("Ljava/lang/String;") &&
+                (ref.parameterTypes.contains("J") || ref.parameterTypes.contains("I"))
+            ) {
+                invokeIndex = i
+                factoryRef = ref
+                isIntFlag = ref.parameterTypes.contains("I") && !ref.parameterTypes.contains("J")
+                break
+            }
+        }
+        if (invokeIndex < 0 || factoryRef == null || invokeIndex + 1 >= instructions.size) {
+            return@runCatching
+        }
+
+        val moveResult = instructions[invokeIndex + 1] as? OneRegisterInstruction ?: return@runCatching
+        val flagReg = moveResult.registerA
+        val resolvedHelperMethod = if (isIntFlag) "${registerHelperMethod}Int" else "${registerHelperMethod}Long"
+
+        // Register the Flag object instance without touching any other register in <clinit>.
+        initMethod.addInstructions(
+            invokeIndex + 2,
+            """
+                invoke-static { v$flagReg }, $CUSTOM_SETTINGS_HELPER->$resolvedHelperMethod(Ljava/lang/Object;)V
+            """.trimIndent(),
+        )
+
+        // Resolve the concrete Flag class and hook all 0-arg Object value getters on it.
+        val flagReturnType = factoryRef.returnType
+        val concreteFlagTypes = mutableSetOf<String>()
+        val returnClassDef = runCatching { mutableClassDefBy(flagReturnType) }.getOrNull()
+        if (returnClassDef != null &&
+            (returnClassDef.accessFlags and (AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value)) == 0
+        ) {
+            concreteFlagTypes.add(flagReturnType)
+        } else {
+            val visited = mutableSetOf<String>()
+            val queue = ArrayDeque<MethodReference>()
+            queue.add(factoryRef)
+
+            var depth = 0
+            while (queue.isNotEmpty() && depth <= 2 && concreteFlagTypes.isEmpty()) {
+                val levelSize = queue.size
+                repeat(levelSize) {
+                    val ref = queue.removeFirst()
+                    val key = "${ref.definingClass}->${ref.name}${ref.parameterTypes}"
+                    if (!visited.add(key)) return@repeat
+
+                    val ownerClass = runCatching { mutableClassDefBy(ref.definingClass) }.getOrNull()
+                        ?: return@repeat
+                    val targetMethod = ownerClass.methods.firstOrNull { m ->
+                        m.name == ref.name && m.parameterTypes == ref.parameterTypes
+                    } ?: return@repeat
+
+                    val body = targetMethod.implementation?.instructions ?: return@repeat
+                    for (inst in body) {
+                        when (inst.opcode) {
+                            Opcode.NEW_INSTANCE -> {
+                                val typeRef = (inst as? ReferenceInstruction)?.reference as? TypeReference
+                                val candidateType = typeRef?.type ?: continue
+                                val candidateClass = runCatching { mutableClassDefBy(candidateType) }.getOrNull()
+                                    ?: continue
+                                if (flagReturnType in candidateClass.interfaces ||
+                                    candidateClass.superclass == flagReturnType
+                                ) {
+                                    concreteFlagTypes.add(candidateType)
+                                }
+                            }
+                            Opcode.INVOKE_STATIC, Opcode.INVOKE_DIRECT, Opcode.INVOKE_VIRTUAL -> {
+                                val nextRef = (inst as? ReferenceInstruction)?.reference as? MethodReference
+                                    ?: continue
+                                if (nextRef.definingClass == factoryRef.definingClass ||
+                                    nextRef.returnType == flagReturnType
+                                ) {
+                                    queue.add(nextRef)
+                                }
+                            }
+                            else -> {}
+                        }
+                    }
+                }
+                depth++
+            }
+        }
+
+        for (flagType in concreteFlagTypes) {
+            var currentType: String? = flagType
+            while (currentType != null && currentType != "Ljava/lang/Object;") {
+                val cls = runCatching { mutableClassDefBy(currentType) }.getOrNull() ?: break
+                val getters = cls.methods.filter { method ->
+                    (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                        (method.accessFlags and AccessFlags.ABSTRACT.value) == 0 &&
+                        (method.accessFlags and AccessFlags.SYNTHETIC.value) == 0 &&
+                        method.parameterTypes.isEmpty() &&
+                        method.returnType == "Ljava/lang/Object;" &&
+                        method.name != "toString" &&
+                        method.name != "clone"
+                }
+                for (getter in getters) {
+                    val impl = getter.implementation
+                    val methodKey = "${cls.type}->${getter.name}"
+                    if (impl != null && impl.registerCount >= 2 && hookedGetterMethods.add(methodKey)) {
+                        getter.addInstructions(
+                            0,
+                            """
+                                invoke-static { p0 }, $CUSTOM_SETTINGS_HELPER->getFlagOverride(Ljava/lang/Object;)Ljava/lang/Object;
+                                move-result-object v0
+                                if-eqz v0, :original_get
+                                return-object v0
+                                :original_get
+                            """.trimIndent(),
+                        )
+                    }
+                }
+                currentType = cls.superclass
+            }
+        }
+    }
+}
+
 @Suppress("unused")
 val customSettingsPatch = bytecodePatch(
     name = "Customization Settings",
@@ -210,146 +363,20 @@ val customSettingsPatch = bytecodePatch(
             )
         }
 
-        // 2. Capture the undo_max_chunk Flag instance and dynamically override its getter when toggled on.
-        runCatching {
-            val initMethod = undoMaxChunkFlagFingerprint.method
-            val instructions = initMethod.implementation?.instructions ?: return@runCatching
-
-            val stringIndex = instructions.indexOfFirst { instruction ->
-                val ref = (instruction as? ReferenceInstruction)?.reference as? StringReference
-                ref?.string == UNDO_MAX_CHUNK_FLAG_NAME
-            }
-            if (stringIndex < 0) {
-                return@runCatching
-            }
-
-            // Locate the flag factory invocation right after "undo_max_chunk".
-            var invokeIndex = -1
-            var factoryRef: MethodReference? = null
-            val searchLimit = minOf(stringIndex + 10, instructions.size - 1)
-            for (i in (stringIndex + 1)..searchLimit) {
-                val ref = (instructions[i] as? ReferenceInstruction)?.reference as? MethodReference
-                if (ref != null &&
-                    ref.parameterTypes.size == 2 &&
-                    ref.parameterTypes[0] == "Ljava/lang/String;" &&
-                    ref.parameterTypes[1] == "J" &&
-                    ref.returnType.startsWith("L")
-                ) {
-                    invokeIndex = i
-                    factoryRef = ref
-                    break
-                }
-            }
-            if (invokeIndex < 0 || factoryRef == null || invokeIndex + 1 >= instructions.size) {
-                return@runCatching
-            }
-
-            val moveResult = instructions[invokeIndex + 1] as? OneRegisterInstruction ?: return@runCatching
-            val flagReg = moveResult.registerA
-
-            // Register the Flag object instance in CustomSettingsHelper.
-            initMethod.addInstructions(
-                invokeIndex + 2,
-                """
-                    invoke-static { v$flagReg }, $CUSTOM_SETTINGS_HELPER->registerUndoMaxChunkFlag(Ljava/lang/Object;)V
-                """.trimIndent(),
-            )
-
-            // Resolve the concrete Flag class and hook its 0-arg Object getter.
-            val flagReturnType = factoryRef.returnType
-            val concreteFlagTypes = mutableSetOf<String>()
-            val returnClassDef = runCatching { mutableClassDefBy(flagReturnType) }.getOrNull()
-            if (returnClassDef != null &&
-                (returnClassDef.accessFlags and (AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value)) == 0
-            ) {
-                concreteFlagTypes.add(flagReturnType)
-            } else {
-                // Scan the factory method (and 1 level of helpers) for NEW_INSTANCE of a class implementing flagReturnType.
-                val visited = mutableSetOf<String>()
-                val queue = ArrayDeque<MethodReference>()
-                queue.add(factoryRef)
-
-                var depth = 0
-                while (queue.isNotEmpty() && depth <= 2 && concreteFlagTypes.isEmpty()) {
-                    val levelSize = queue.size
-                    repeat(levelSize) {
-                        val ref = queue.removeFirst()
-                        val key = "${ref.definingClass}->${ref.name}${ref.parameterTypes}"
-                        if (!visited.add(key)) return@repeat
-
-                        val ownerClass = runCatching { mutableClassDefBy(ref.definingClass) }.getOrNull()
-                            ?: return@repeat
-                        val targetMethod = ownerClass.methods.firstOrNull { m ->
-                            m.name == ref.name && m.parameterTypes == ref.parameterTypes
-                        } ?: return@repeat
-
-                        val body = targetMethod.implementation?.instructions ?: return@repeat
-                        for (inst in body) {
-                            when (inst.opcode) {
-                                Opcode.NEW_INSTANCE -> {
-                                    val typeRef = (inst as? ReferenceInstruction)?.reference as? TypeReference
-                                    val candidateType = typeRef?.type ?: continue
-                                    val candidateClass = runCatching { mutableClassDefBy(candidateType) }.getOrNull()
-                                        ?: continue
-                                    if (flagReturnType in candidateClass.interfaces ||
-                                        candidateClass.superclass == flagReturnType
-                                    ) {
-                                        concreteFlagTypes.add(candidateType)
-                                    }
-                                }
-                                Opcode.INVOKE_STATIC, Opcode.INVOKE_DIRECT, Opcode.INVOKE_VIRTUAL -> {
-                                    val nextRef = (inst as? ReferenceInstruction)?.reference as? MethodReference
-                                        ?: continue
-                                    if (nextRef.definingClass == factoryRef.definingClass ||
-                                        nextRef.returnType == flagReturnType
-                                    ) {
-                                        queue.add(nextRef)
-                                    }
-                                }
-                                else -> {}
-                            }
-                        }
-                    }
-                    depth++
-                }
-            }
-
-            // Hook the 0-arg ()Ljava/lang/Object; getter on each discovered concrete Flag class (or its superclass).
-            val hookedMethods = mutableSetOf<String>()
-            for (flagType in concreteFlagTypes) {
-                var currentType: String? = flagType
-                while (currentType != null && currentType != "Ljava/lang/Object;") {
-                    val cls = runCatching { mutableClassDefBy(currentType) }.getOrNull() ?: break
-                    val getter = cls.methods.firstOrNull { method ->
-                        (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
-                            (method.accessFlags and AccessFlags.ABSTRACT.value) == 0 &&
-                            (method.accessFlags and AccessFlags.SYNTHETIC.value) == 0 &&
-                            method.parameterTypes.isEmpty() &&
-                            method.returnType == "Ljava/lang/Object;" &&
-                            method.name != "toString" &&
-                            method.name != "clone"
-                    }
-                    if (getter != null) {
-                        val impl = getter.implementation
-                        val methodKey = "${cls.type}->${getter.name}"
-                        if (impl != null && impl.registerCount >= 2 && hookedMethods.add(methodKey)) {
-                            getter.addInstructions(
-                                0,
-                                """
-                                    invoke-static { p0 }, $CUSTOM_SETTINGS_HELPER->getUndoMaxChunkOverride(Ljava/lang/Object;)Ljava/lang/Long;
-                                    move-result-object v0
-                                    if-eqz v0, :original_get
-                                    return-object v0
-                                    :original_get
-                                """.trimIndent(),
-                            )
-                        }
-                        break
-                    }
-                    currentType = cls.superclass
-                }
-            }
-        }
+        // 2. Register dynamic Flag overrides for undo_max_chunk and emoji_picker_columns.
+        val hookedGetterMethods = mutableSetOf<String>()
+        registerAndHookNumericFlag(
+            fingerprint = undoMaxChunkFlagFingerprint,
+            flagName = UNDO_MAX_CHUNK_FLAG_NAME,
+            registerHelperMethod = "registerUndoMaxChunkFlag",
+            hookedGetterMethods = hookedGetterMethods,
+        )
+        registerAndHookNumericFlag(
+            fingerprint = emojiPickerColumnsFlagFingerprint,
+            flagName = EMOJI_PICKER_COLUMNS_FLAG_NAME,
+            registerHelperMethod = "registerEmojiPickerColumnsFlag",
+            hookedGetterMethods = hookedGetterMethods,
+        )
     }
 
     finalize {

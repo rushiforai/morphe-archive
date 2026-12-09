@@ -138,7 +138,7 @@ Lets you enhance clipboard retention time, item count limits, preview lines, cou
 <details>
   <summary><code>Web Clipboard</code></summary>
 
-Hosts a phone-powered Web Clipboard portal that lets desktop browsers sync with Gboard over the same LAN, with a rate-limited pairing code gate, a per-phone HTTPS key and an optional Quick Settings Tile.
+Hosts a phone-powered Web Clipboard portal that lets desktop browsers sync with Gboard over the same LAN, with a pairing code gate (your own code of 4 to 20 letters or digits; 5 wrong codes block that address for 1 minute), a per-phone HTTPS key and an optional Quick Settings Tile.
 
 Preview:
 

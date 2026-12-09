@@ -31,6 +31,7 @@ import io.github.ryuuseiakira.locket.patches.shared.applyPatchDefaultInMainAppli
 import io.github.ryuuseiakira.locket.patches.shared.ensureMainActivityTouchHooked
 import io.github.ryuuseiakira.locket.patches.shared.ensurePreviewGridDrawableHooked
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
+import io.github.ryuuseiakira.locket.patches.shared.hookBeforeAllReturns
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
@@ -56,7 +57,7 @@ private val nitroCameraControllerSetZoomFingerprint = Fingerprint(
 @Suppress("unused")
 val cameraExposureAndFocusPatch = patch(
     name = "Pro exposure (EV) & focus ring",
-    description = "Adds live hardware EV exposure compensation (-2.0..+2.0 EV), a viewfinder EV button, and an animated golden Tap-to-Focus reticle. [Toggle in Settings: Live, default OFF]",
+    description = "Adds live hardware EV exposure compensation (-2.0..+2.0 EV), a viewfinder EV button, an animated golden Tap-to-Focus reticle, and VisionCamera 5 optical pro controls (Night Low-Light Boost, Smooth Auto-Focus, Lens Distortion Correction, and dimmable LED torch strength). [Toggle in Settings: Live, default OFF]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -88,13 +89,50 @@ val cameraExposureAndFocusPatch = patch(
         required = false,
     ) { value -> value == null || value == true || value == false }
 
+    val enableLowLightBoost by booleanOption(
+        key = "enableLowLightBoost",
+        default = false,
+        title = "Enable Night Low-Light Boost",
+        description = "Activates hardware low-light camera boost in dim environments when supported by the sensor.",
+        required = false,
+    ) { value -> value == null || value == true || value == false }
+
+    val enableSmoothAutoFocus by booleanOption(
+        key = "enableSmoothAutoFocus",
+        default = true,
+        title = "Enable smooth auto-focus",
+        description = "Uses smooth continuous autofocus transitions on supported VisionCamera 5 sensors.",
+        required = false,
+    ) { value -> value == null || value == true || value == false }
+
+    val enableDistortionCorrection by booleanOption(
+        key = "enableDistortionCorrection",
+        default = true,
+        title = "Enable lens distortion correction",
+        description = "Enables hardware optical lens distortion correction on supported wide/ultrawide cameras.",
+        required = false,
+    ) { value -> value == null || value == true || value == false }
+
+    val torchStrengthPct by intOption(
+        key = "torchStrengthPct",
+        default = 100,
+        title = "LED torch strength (%)",
+        description = "Hardware LED torch brightness level on Android 13+ dimmable flash devices (10-100%).",
+        required = false,
+    ) { value -> value == null || value in 10..100 }
+
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.CAMERA_EXPOSURE_FOCUS)
 
         val resolvedEv = (defaultExposureEvTenths ?: 0).coerceIn(-20, 20)
+        val resolvedTorchStrength = (torchStrengthPct ?: 100).coerceIn(10, 100)
         applyPatchDefaultInMainApplication(PatchOptionId.CAMERA_EXPOSURE_EV_TENTHS, resolvedEv.toString())
         applyPatchDefaultInMainApplication(PatchOptionId.EXPOSURE_QUICK_TOGGLE, (showExposureButton ?: true).toString())
         applyPatchDefaultInMainApplication(PatchOptionId.FOCUS_RING_HUD, (showFocusRingHud ?: true).toString())
+        applyPatchDefaultInMainApplication(PatchOptionId.CAMERA_LOW_LIGHT_BOOST, (enableLowLightBoost ?: false).toString())
+        applyPatchDefaultInMainApplication(PatchOptionId.CAMERA_SMOOTH_AUTO_FOCUS, (enableSmoothAutoFocus ?: true).toString())
+        applyPatchDefaultInMainApplication(PatchOptionId.CAMERA_DISTORTION_CORRECTION, (enableDistortionCorrection ?: true).toString())
+        applyPatchDefaultInMainApplication(PatchOptionId.CAMERA_TORCH_STRENGTH_PCT, resolvedTorchStrength.toString())
 
         // 1. Dynamically hook concrete Nitro HybridCameraControllerSpec <init> & focusTo.
         val controllerClassType = nitroCameraControllerSetZoomFingerprint.classDef.type
@@ -113,18 +151,8 @@ val cameraExposureAndFocusPatch = patch(
         } ?: ctors.firstOrNull()
             ?: throw PatchException("Could not locate <init> on $controllerClassType.")
 
-        val ctorReturnIndices = ctor.instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-            .sortedDescending()
-        if (ctorReturnIndices.isEmpty()) {
-            throw PatchException("Expected return-void in $controllerClassType.<init>.")
-        }
-        for (retIdx in ctorReturnIndices) {
-            ctor.addInstructions(
-                retIdx,
-                "invoke-static/range {p0 .. p0}, $LOCKET_CAMERA_PRO_CONTROLLER_CLASS->onControllerCreated(Ljava/lang/Object;)V",
-            )
+        ctor.hookBeforeAllReturns(Opcode.RETURN_VOID) { _, _ ->
+            "invoke-static/range {p0 .. p0}, $LOCKET_CAMERA_PRO_CONTROLLER_CLASS->onControllerCreated(Ljava/lang/Object;)V"
         }
 
         val focusMethod = controllerClass.methods.firstOrNull { m ->

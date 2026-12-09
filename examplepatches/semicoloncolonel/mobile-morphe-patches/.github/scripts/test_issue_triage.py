@@ -207,6 +207,7 @@ class CommentTest(unittest.TestCase):
                   "Where the APK came from": "Aurora Store", "Patches version": "1.0.20", "Patches release": "Main release",
                   "Morphe Manager version": "2.5.0", "Patches selected": "Defaults", "Device": "Samsung Galaxy S25 Ultra",
                   "Android version": "Android 17", "Ad blockers or DNS filters": "No ad blocker or DNS filter",
+                  "Kind of problem": "The patched app will not install, open, play, or sign in, or it crashes",
                   "What happened": "It crashes.", "Steps to reproduce": "Open it.",
                   "Screenshots or video": "![s](https://github.com/user-attachments/assets/296dd177-da97-4036-8257-e28ab9753434)"}
         body = "".join(f"### {k}\n\n{v}\n\n" for k, v in values.items())
@@ -310,3 +311,33 @@ class TvRedirectTest(unittest.TestCase):
     def test_no_redirect_without_a_tv_source(self):
         t.TV_REPO = ""
         self.assertIsNone(self.check("Hulu", "C59F39CFP3.10.33", build="Android TV or Google TV"))
+
+
+class PriorityTest(unittest.TestCase):
+    def test_every_form_option_has_a_priority(self):
+        import re
+        for form in ("1-bug-report.yml", "2-enhancement.yml"):
+            text = open(f".github/ISSUE_TEMPLATE/{form}").read()
+            block = re.search(r"id: kind\n.*?options:\n(.*?)\n    validations:", text, re.S)
+            self.assertIsNotNone(block, form)
+            options = re.findall(r'^        - "(.+)"$', block.group(1), re.M)
+            self.assertTrue(options, form)
+            for option in options:
+                self.assertIn(option, t.PRIORITIES, f"{form}: {option}")
+
+    def test_mapping(self):
+        self.assertEqual(t.priority_of({"Kind of problem": "An empty space or another cosmetic problem"}), "priority: low")
+        self.assertEqual(t.priority_of({"Kind of problem": "A privacy or security problem"}), "priority: high")
+        self.assertEqual(t.priority_of({"Kind of change": "A new option or a change to how a patch behaves"}), "priority: medium")
+
+    def test_no_field_or_unknown_answer(self):
+        self.assertIsNone(t.priority_of({"What happened": "It crashed"}))
+        self.assertIsNone(t.priority_of({"Kind of problem": None}))
+        self.assertIsNone(t.priority_of({"Kind of problem": "Something else"}))
+
+    def test_an_older_report_is_not_asked_for_the_kind(self):
+        body = "### App\n\nDisney+\n\n### What happened\n\nIt crashes.\n"
+        fields = t.parse_form(body)
+        self.assertNotIn("Kind of problem", t.missing(body, fields, "1-bug-report.yml"))
+        empty = body + "### Kind of problem\n\nNone\n"
+        self.assertIn("Kind of problem", t.missing(empty, t.parse_form(empty), "1-bug-report.yml"))

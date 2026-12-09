@@ -3,7 +3,10 @@
 Run from the repository root: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 """
 
+import tempfile
 import unittest
+import zipfile
+from pathlib import Path
 from unittest import mock
 
 import launch_check
@@ -14,6 +17,9 @@ E AndroidRuntime: FATAL EXCEPTION: main
 E AndroidRuntime: Process: {PACKAGE}, PID: 4242
 E AndroidRuntime: java.lang.IllegalStateException: boom
 """
+SOLOADER_LOG = CRASH_LOG.replace(
+    "java.lang.IllegalStateException: boom",
+    "com.facebook.soloader.SoLoaderDSONotFoundError: couldn't find DSO to load: libreactnative.so")
 
 
 class VerdictTest(unittest.TestCase):
@@ -41,6 +47,38 @@ class VerdictTest(unittest.TestCase):
     def test_restart_is_not_a_failure(self):
         # main() treats these prefixes as a failure that needs a manual check.
         self.assertFalse(launch_check.RESTARTED.startswith(("crashed", "closed", "did not install")))
+
+    def test_soloader_crash_under_translation_is_not_tested(self):
+        self.assertEqual(launch_check.verdict(PACKAGE, 20, "", SOLOADER_LOG, False, translated=True),
+                         launch_check.TRANSLATED)
+        self.assertFalse(launch_check.TRANSLATED.startswith(("crashed", "closed", "did not install")))
+
+    def test_soloader_crash_with_native_code_is_a_crash(self):
+        result = launch_check.verdict(PACKAGE, 20, "", SOLOADER_LOG, False, translated=False)
+        self.assertTrue(result.startswith("crashed on launch"))
+
+    def test_other_crash_under_translation_is_a_crash(self):
+        result = launch_check.verdict(PACKAGE, 20, "", CRASH_LOG, False, translated=True)
+        self.assertTrue(result.startswith("crashed on launch"))
+
+
+class NativeAbisTest(unittest.TestCase):
+    def abis(self, names):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp, "app.apk")
+            with zipfile.ZipFile(apk, "w") as z:
+                for name in names:
+                    z.writestr(name, b"")
+            return launch_check.native_abis(apk)
+
+    def test_reads_lib_folders(self):
+        self.assertEqual(self.abis(["classes.dex", "lib/arm64-v8a/libreactnative.so",
+                                    "lib/arm64-v8a/libfbjni.so", "lib/x86_64/libfoo.so"]),
+                         {"arm64-v8a", "x86_64"})
+
+    def test_no_native_code(self):
+        self.assertEqual(self.abis(["classes.dex", "assets/lib/arm64-v8a/x.so", "lib/arm64-v8a/readme.txt"]),
+                         set())
 
 
 class RestartedSinceTest(unittest.TestCase):

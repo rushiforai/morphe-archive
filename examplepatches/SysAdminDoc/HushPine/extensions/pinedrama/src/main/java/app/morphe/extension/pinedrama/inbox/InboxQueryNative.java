@@ -66,7 +66,7 @@ final class InboxQueryNative {
                     || other.adapter.get() == owner.adapter.get())) return false;
         }
         return Reflect.readField(owner.state.get(), "LJFF") instanceof Lock
-                && Reflect.readField(owner.state.get(), "LJ") instanceof List
+                && Reflect.readField(owner.state.get(), InboxQueryOwners.STATE_BACKING) instanceof List
                 && Reflect.readField(owner.adapter.get(), InboxQueryOwners.ADAPTER_DIFF) != null
                 && Reflect.method(owner.fragment.get().getClass(), "hushLoadedInboxIndicesEnabled") != null;
     }
@@ -390,7 +390,7 @@ final class InboxQueryNative {
     }
 
     private static List<?> backing(Object state, int maximum) {
-        Object lock = Reflect.readField(state, "LJFF"), backing = Reflect.readField(state, "LJ");
+        Object lock = Reflect.readField(state, "LJFF"), backing = Reflect.readField(state, InboxQueryOwners.STATE_BACKING);
         if (!(lock instanceof Lock) || !(backing instanceof List)) return null;
         ((Lock) lock).lock();
         try { return ((List<?>) backing).size() > maximum ? null : new ArrayList<>((List<?>) backing); }

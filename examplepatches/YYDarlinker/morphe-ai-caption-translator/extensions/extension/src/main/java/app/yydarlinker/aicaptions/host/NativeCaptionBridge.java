@@ -105,7 +105,7 @@ public final class NativeCaptionBridge {
     }
 
     static void syncDrawOwnership() {
-        setOverlayOwnsDraw(CaptionSession.displayAllowed() && CaptionPlayer.displayPermitted()
+        setOverlayOwnsDraw(CaptionSession.displayAllowed() && CaptionPlayer.maskPermitted()
                 && !communityOwnsDisplay && CaptionRuntimePorts.sessionOwnsDisplay());
     }
 
@@ -317,7 +317,7 @@ public final class NativeCaptionBridge {
             if (explicit && ccState != (off ? OFF : ON)) CaptionSession.onNativeSelection(off, true);
             return;
         }
-        if (off || !translated) setOverlayOwnsDraw(false);
+        if (off) setOverlayOwnsDraw(false);
         if (AiCaptionHook.enabled()) refreshCatalog();
         CaptionSession.onNativeSelection(off, explicit);
     }

@@ -397,6 +397,7 @@ public final class SelectionCheck {
         hook(calls, flags, "quietSignUp", "misc/QuietSignUp", "noJoinedNotifications");
         hook(calls, flags, "duressWipe", "misc/DuressWipe", "enter", "afterCheck");
         hook(calls, flags, "proxyOrder", "misc/ProxyOrder", "sort");
+        hook(calls, flags, "proxyCheckAll", "misc/ProxyCheck", "resumed");
         hook(calls, flags, "callDebugUpload", "misc/CallDebug", "skipCallDebugUpload");
         hook(calls, flags, "callLogFileUpload", "misc/CallDebug", "skipCallLogFileUpload");
         hook(calls, flags, "callLogUpload", "misc/CallDebug", "skipCallLogUpload");
@@ -476,6 +477,7 @@ public final class SelectionCheck {
         hook(calls, flags, "videoStartsSilent", "misc/VideoSound", "setMute", "setVolume");
         hook(calls, flags, "videoTracks", "misc/VideoTracks", "menu", "menuChoice", "cues");
         hook(calls, flags, "externalPlayer", "misc/ExternalVideo", "open", "pressed");
+        hook(calls, flags, "videoSeek", "misc/VideoSeek", "seekMillis", "seekStep", "seekFloor");
         hook(calls, flags, "swipeBackOnProfiles", "misc/SwipeBack", "touchBlocks");
         hook(calls, flags, "hidePhoneNumber", "misc/HidePhone", "shown");
         hook(calls, flags, "shareNumberUnticked", "misc/ContactShare", "startsTicked");
@@ -491,6 +493,8 @@ public final class SelectionCheck {
         hook(calls, flags, "emojiPackNote", "misc/DoubleTapReactions", "packNote");
         hook(calls, flags, "allowScreenshots", "misc/Screenshots", "protectedContent", "storyAllowed", "secretChat");
         hook(calls, flags, "timedScreenshots", "misc/Screenshots", "timedViewer");
+        hook(calls, flags, "viewThread", "misc/ViewThread", "linked");
+        hook(calls, flags, "chatButtons", "misc/ChatButtons", "attached");
         hook(calls, flags, "hideFolderCounters", "misc/FolderTabs", "countersHidden");
         hook(calls, flags, "launchFolder", "misc/LaunchFolder", "firstTabs");
         hook(calls, flags, "hideAllChats", "misc/LaunchFolder", "allChatsTab", "tabsAdded", "editing", "skipsDone");
@@ -507,6 +511,7 @@ public final class SelectionCheck {
         hook(calls, flags, "stickerSize", "misc/StickerSize", "size");
         hook(calls, flags, "keepStickerCache", "misc/StickerCache", "kept");
         hook(calls, flags, "stickerPanelSize", "misc/StickerPanel", "column", "cell", "height", "cap");
+        hook(calls, flags, "recentStickers", "misc/RecentStickers", "kind", "shown", "kept");
         hook(calls, flags, "ignoreMutedMentions", "misc/MutedMentions", "notifyDialog");
         hook(calls, flags, "hideBlockedInGroups", "misc/BlockedSenders", "type", "hideReply");
         hook(calls, flags, "hideFeaturesAndInvite", "misc/FeaturesInvite", "addFeaturesRow", "listShown");
@@ -531,6 +536,7 @@ public final class SelectionCheck {
         hook(calls, flags, "barOutline", "misc/MainTabs", "barGlass", "barOutlineColor", "barOutlineWidth");
         hook(calls, flags, "hideDownloadsButton", "misc/MainTabs", "downloadsButton", "downloadsDrawn");
         hook(calls, flags, "alwaysShowDownloadsButton", "misc/MainTabs", "downloadsWanted", "downloadsKept");
+        hook(calls, flags, "keepSearchField", "misc/PinnedSearch", "offset");
         hook(calls, flags, "forwardDates", "misc/ForwardDates", "header", "compact");
         hook(calls, flags, "localNames", "misc/LocalNames", "user", "chat", "updates", "storedUser", "storedChat", "outgoing",
                 "mentionName", "phoneBookUser");

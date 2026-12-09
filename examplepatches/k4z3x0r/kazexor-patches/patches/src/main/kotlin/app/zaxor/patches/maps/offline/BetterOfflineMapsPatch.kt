@@ -169,7 +169,10 @@ val betterOfflineMapsPatch = bytecodePatch(
                         instructions[i + 1].opcode == Opcode.IF_LEZ &&
                         (instructions[i] as ThreeRegisterInstruction).registerA == reg(i + 1)
                 } ?: throw PatchException("area-vs-cap test not found")
-                val flag = (instructions[test] as ThreeRegisterInstruction).registerA
+                val cmpInsn = instructions[test] as ThreeRegisterInstruction
+                val flag = cmpInsn.registerA
+                val cmpAliasesFlag = flag == cmpInsn.registerB || flag == cmpInsn.registerB + 1 ||
+                    flag == cmpInsn.registerC || flag == cmpInsn.registerC + 1
                 val notTooBig = (instructions[test + 1] as BuilderOffsetInstruction).target.location.instruction
                     ?: throw PatchException("area-vs-cap branch has no target")
                 val target = instructions.indexOfFirst { it === notTooBig }
@@ -179,44 +182,46 @@ val betterOfflineMapsPatch = bytecodePatch(
                     (insn.opcode == Opcode.MOVE_OBJECT || insn.opcode == Opcode.MOVE_OBJECT_FROM16) &&
                         (insn as TwoRegisterInstruction).registerA == flag && insn.registerB != flag
                 }
-                fun isFlagDeadFromTarget(): Boolean {
-                    for (k in target..caseEnd) {
+                fun isRegDeadRange(regIdx: Int, start: Int, endInclusive: Int): Boolean {
+                    for (k in start..endInclusive) {
                         val insn = instructions[k]
                         val op = insn.opcode
                         when (insn) {
                             is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction -> {
                                 val regs = listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
                                     .take(insn.registerCount)
-                                if (flag in regs) return false
+                                if (regIdx in regs) return false
                             }
                             is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction -> {
-                                if (flag in insn.startRegister until insn.startRegister + insn.registerCount) return false
+                                if (regIdx in insn.startRegister until insn.startRegister + insn.registerCount) return false
                             }
                             is ThreeRegisterInstruction -> {
                                 val isArrayPut = op.name.startsWith("APUT")
                                 if (isArrayPut) {
-                                    if (flag == insn.registerA || flag == insn.registerB || flag == insn.registerC) return false
+                                    if (regIdx == insn.registerA || regIdx == insn.registerB || regIdx == insn.registerC) return false
                                 } else {
-                                    if (flag == insn.registerB || flag == insn.registerC) return false
-                                    if (flag == insn.registerA) return true
+                                    if (regIdx == insn.registerB || regIdx == insn.registerC) return false
+                                    if (regIdx == insn.registerA) return true
                                 }
                             }
                             is TwoRegisterInstruction -> {
                                 val readsBoth = op.name.startsWith("IPUT") || op.name.startsWith("IF_") || op.name.endsWith("_2ADDR")
+                                val wideSrc = op.name.startsWith("LONG_TO_") || op.name.startsWith("DOUBLE_TO_") || op.name.startsWith("MOVE_WIDE")
+                                val wideDst = op.name.endsWith("_TO_LONG") || op.name.endsWith("_TO_DOUBLE") || op.name.startsWith("MOVE_WIDE")
                                 if (readsBoth) {
-                                    if (flag == insn.registerA || flag == insn.registerB) return false
+                                    if (regIdx == insn.registerA || regIdx == insn.registerB) return false
                                 } else {
-                                    if (flag == insn.registerB) return false
-                                    if (flag == insn.registerA) return true
+                                    if (regIdx == insn.registerB || (wideSrc && regIdx == insn.registerB + 1)) return false
+                                    if (regIdx == insn.registerA || (wideDst && regIdx == insn.registerA + 1)) return true
                                 }
                             }
                             is OneRegisterInstruction -> {
                                 val writesA = op.name.startsWith("CONST") || op.name.startsWith("SGET") ||
                                     op == Opcode.NEW_INSTANCE || op.name.startsWith("MOVE_RESULT") || op == Opcode.MOVE_EXCEPTION
                                 if (writesA) {
-                                    if (flag == insn.registerA) return true
+                                    if (regIdx == insn.registerA) return true
                                 } else {
-                                    if (flag == insn.registerA) return false
+                                    if (regIdx == insn.registerA) return false
                                 }
                             }
                         }
@@ -224,8 +229,27 @@ val betterOfflineMapsPatch = bytecodePatch(
                     }
                     return true
                 }
-                if (!overwrites && !isFlagDeadFromTarget()) {
+                if (!overwrites && !isRegDeadRange(flag, target, caseEnd)) {
                     throw PatchException("the not-too-big path reads the test register v$flag before overwriting it")
+                }
+                // On 26.49, D8 encodes `cmpg-double v3, v3, v11`, where `flag` (v3) aliases the low half
+                // of the live Double operand before `cmpg-double`. Writing `sget-boolean v3` BEFORE `test`
+                // causes an ART VerifyError ("v3 has type Boolean but expected Double (Low Half)").
+                // Inserting the gate AFTER `if-lez` (at `test + 2`) avoids clobbering the live Double while
+                // still skipping the shrink block whenever BETTER_OFFLINE is true.
+                val gateInsertAt = if (cmpAliasesFlag) {
+                    if (test + 2 >= target) {
+                        throw PatchException("area-vs-cap shrink block is empty after cmpg-double")
+                    }
+                    if (instructions[test + 2].location.labels.isNotEmpty()) {
+                        throw PatchException("area-vs-cap shrink entry is a branch target")
+                    }
+                    if (!isRegDeadRange(flag, test + 2, target - 1)) {
+                        throw PatchException("area-vs-cap shrink path reads v$flag before overwriting it")
+                    }
+                    test + 2
+                } else {
+                    test
                 }
 
                 val localWrites = ((test + 1) until caseEnd).filter { i ->
@@ -307,7 +331,7 @@ val betterOfflineMapsPatch = bytecodePatch(
                     """,
                 )
                 addInstructionsWithLabels(
-                    test,
+                    gateInsertAt,
                     """
                         sget-boolean v$flag, $SHAPES->BETTER_OFFLINE:Z
                         if-nez v$flag, :not_too_big

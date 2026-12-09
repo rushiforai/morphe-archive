@@ -73,6 +73,7 @@ val noRecentDestinationsPatch = bytecodePatch(
     category("Privacy & Updates")
 
     execute {
+    markPresent("hide-recent-destinations")
         // Pick by CONTENT, not by "first fingerprint that binds": on 5.27.90.900 the old dispatcher
         // class still exists without this call, so a bind-order pick would stop at a dead namesake.
         var bound: MutableMethod? = null

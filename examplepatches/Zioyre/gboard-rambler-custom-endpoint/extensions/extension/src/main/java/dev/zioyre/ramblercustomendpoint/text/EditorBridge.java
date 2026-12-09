@@ -7,6 +7,7 @@ import android.view.inputmethod.InputConnection;
 import dev.zioyre.ramblercustomendpoint.CustomEndpointConfig;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
@@ -19,6 +20,16 @@ import java.lang.reflect.Method;
  * {@link InputConnection} of the hosting {@link InputMethodService}.</p>
  */
 public final class EditorBridge {
+    /** Outcome of {@link #commit(CharSequence)}. */
+    public enum CommitResult {
+        /** The editor accepted the text. */
+        COMMITTED,
+        /** Nothing was written (no editor, or both paths reported failure). */
+        FAILED,
+        /** Gboard's wrapper threw while committing; the text may or may not have been written. */
+        UNCERTAIN
+    }
+
     private final Object pcn;
     private final InputConnection ic;
 
@@ -72,6 +83,11 @@ public final class EditorBridge {
         return ic == null ? null : new EditorBridge(null, ic);
     }
 
+    /** Test constructor: a pcn-like wrapper plus a standard {@link InputConnection} fallback. */
+    public static EditorBridge forWrapperAndInputConnection(Object pcn, InputConnection ic) {
+        return pcn == null && ic == null ? null : new EditorBridge(pcn, ic);
+    }
+
     /** Test constructor for an arbitrary pcn-like wrapper object. */
     public static EditorBridge forWrapper(Object pcn) {
         return pcn == null ? null : new EditorBridge(pcn, null);
@@ -122,15 +138,45 @@ public final class EditorBridge {
     }
 
     public boolean commitText(CharSequence text) {
-        if (commitText != null && invoke(commitText, text, 1)) {
-            return true;
+        return commit(text) == CommitResult.COMMITTED;
+    }
+
+    /**
+     * Commits through Gboard's wrapper, falling back to the standard {@link InputConnection} only
+     * when the wrapper method is missing, could not be invoked, or returned {@code false}. If the
+     * wrapper threw from inside Gboard the text may already be in the field, so there is no
+     * fallback (it could duplicate the text) and {@link CommitResult#UNCERTAIN} is returned.
+     */
+    public CommitResult commit(CharSequence text) {
+        if (commitText != null) {
+            Object r;
+            try {
+                r = commitText.invoke(pcn, text, 1);
+            } catch (InvocationTargetException threwInside) {
+                return CommitResult.UNCERTAIN;
+            } catch (Throwable notInvoked) {
+                r = Boolean.FALSE; // Reflection failed before Gboard's code ran.
+            }
+            if (!Boolean.FALSE.equals(r)) {
+                return CommitResult.COMMITTED; // true, or a void wrapper method that returned.
+            }
         }
-        return ic != null && Boolean.TRUE.equals(safe(() -> ic.commitText(text, 1)));
+        if (ic == null) {
+            return CommitResult.FAILED;
+        }
+        return Boolean.TRUE.equals(safe(() -> ic.commitText(text, 1)))
+                ? CommitResult.COMMITTED : CommitResult.FAILED;
     }
 
     public boolean finishComposingText() {
-        if (finishComposing != null && invoke(finishComposing)) {
-            return true;
+        if (finishComposing != null) {
+            try {
+                if (!Boolean.FALSE.equals(finishComposing.invoke(pcn))) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+                // Finishing twice is harmless: fall back to the standard InputConnection.
+            }
         }
         return ic != null && Boolean.TRUE.equals(safe(ic::finishComposingText));
     }

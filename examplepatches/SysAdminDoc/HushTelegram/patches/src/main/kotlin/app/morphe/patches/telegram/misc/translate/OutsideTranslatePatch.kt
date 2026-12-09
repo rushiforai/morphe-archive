@@ -44,6 +44,12 @@ import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import app.morphe.patches.telegram.misc.analytics.READS_MENU_ITEM
+import app.morphe.patches.telegram.misc.mymessages.ADMIN_TOOLS_ITEM
+import app.morphe.patches.telegram.misc.mymessages.MY_MESSAGES_ITEM
+import app.morphe.patches.telegram.misc.spoilers.QUOTES_ITEM
+import app.morphe.patches.telegram.misc.spoilers.SPOILERS_ITEM
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -82,8 +88,47 @@ private const val LIST = "Ljava/util/ArrayList;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val NAME = "Translate with an outside service"
 
+/** OutsideTranslate's Translate this chat and Translate into in the chat's menu at the top. */
+internal const val TRANSLATE_HEADER_ITEM = -72
+internal const val TRANSLATE_HEADER_LANGUAGE = -71
+
 /** The extension's option numbers, which Telegram's own may never use. */
-internal val TRANSLATE_NUMBERS = listOf(0x48545405, 0x48545406, 0x48545407)
+internal val TRANSLATE_NUMBERS = listOf(0x48545405, TRANSLATE_HEADER_ITEM, TRANSLATE_HEADER_LANGUAGE)
+
+/**
+ * Every number the extension gives an item it adds to the chat's menu at the top. Telegram 13.4's
+ * R8 keeps a lazily added item's number in a byte, so each has to fit one and stay off Telegram's
+ * own: the old numbers reached the delegate as 6 to 15, Telegram's items (#162, #156).
+ */
+internal val CHAT_HEADER_ITEMS = listOf(TRANSLATE_HEADER_ITEM, TRANSLATE_HEADER_LANGUAGE, MY_MESSAGES_ITEM, SPOILERS_ITEM,
+    QUOTES_ITEM, READS_MENU_ITEM, ADMIN_TOOLS_ITEM)
+
+private val ITEM_NUMBER_STORES = setOf(Opcode.IPUT, Opcode.IPUT_BYTE, Opcode.IPUT_SHORT, Opcode.IPUT_CHAR)
+
+/**
+ * How [adder], a menu's lazy item adder, keeps the item's number, its first argument: the write of
+ * it into the item it returns, made before anything else writes that register. Null when there is
+ * no such single write.
+ */
+internal fun itemNumberStore(adder: Method): Opcode? {
+    val number = (adder.implementation?.registerCount ?: return null) - 3
+    val body = adder.controlBody()
+    val stores = body.indices.filter { i ->
+        body[i].opcode in ITEM_NUMBER_STORES && body[i].namedRegisters().firstOrNull() == number &&
+            body[i].controlField()?.definingClass == adder.returnType
+    }
+    val at = stores.singleOrNull() ?: return null
+    if ((0 until at).any { body[it].opcode.setsRegister() && body[it].namedRegisters().firstOrNull() == number }) return null
+    return body[at].opcode
+}
+
+/** [number] as it comes back from a field [store] wrote. */
+internal fun keptAs(store: Opcode, number: Int): Int = when (store) {
+    Opcode.IPUT_BYTE -> number.toByte().toInt()
+    Opcode.IPUT_SHORT -> number.toShort().toInt()
+    Opcode.IPUT_CHAR -> number and 0xFFFF
+    else -> number
+}
 
 @Suppress("unused")
 val outsideTranslatePatch = bytecodePatch(
@@ -305,6 +350,12 @@ internal fun BytecodePatchContext.resolveChatHeader(chat: String, chatClass: Mut
     controlShape(lazyOwner != null && AccessFlags.PUBLIC.isSet(lazyOwner.accessFlags) && lazyOwner.methods.any {
         signature(it) == lazyCall.origString() && AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
     }, "the header menu's item adder is inaccessible")
+    // R8 keeps the item's number in the narrowest type Telegram's own numbers fit, a byte on 13.4, and
+    // the menu hands the delegate what that field holds (#162, #156).
+    val store = itemNumberStore(lazyOwner!!.methods.first { signature(it) == lazyCall.origString() })
+    controlShape(store != null, "the header menu's item adder no longer keeps the item's number in one field")
+    controlShape(CHAT_HEADER_ITEMS.all { keptAs(store!!, it) == it },
+        "the header menu keeps an item's number in a field too narrow for the extension's numbers")
     val itemOwner = tgClassDefByOrNull(lazyCall.returnType)
     controlShape(itemOwner != null && AccessFlags.PUBLIC.isSet(itemOwner.accessFlags), "the header item's class is inaccessible")
     // R8 renames Item.setText, unlike the submenu view's TextView override. Bind the wrapper's
@@ -339,6 +390,10 @@ internal fun BytecodePatchContext.resolveChatHeader(chat: String, chatClass: Mut
         "something jumps back to the start of the header click delegate")
     delegate.requireThisIntact(patch, listOf(0))
     delegate.requireParameterIntact(patch, 0, listOf(0))
+    val clicks = delegate.controlBody()
+    controlShape(clicks.filterIsInstance<SwitchPayload>().none { p -> p.switchElements.any { it.key in CHAT_HEADER_ITEMS } } &&
+        clicks.none { (it as? NarrowLiteralInstruction)?.narrowLiteral in CHAT_HEADER_ITEMS },
+        "the header menu already uses one of the extension's numbers")
     val outer = delegateClass.fields.filter { it.origType == chat && !AccessFlags.STATIC.isSet(it.accessFlags) }.controlSingle("the delegate's chat field")
     controlShape(AccessFlags.PUBLIC.isSet(outer.accessFlags), "the delegate's chat field is inaccessible")
 

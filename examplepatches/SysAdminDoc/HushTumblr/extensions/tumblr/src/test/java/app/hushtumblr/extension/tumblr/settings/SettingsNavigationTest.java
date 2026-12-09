@@ -70,12 +70,12 @@ import org.robolectric.shadows.ShadowToast;
 @SuppressWarnings("deprecation")
 public class SettingsNavigationTest {
     /**
-     * The home page's rows with every patch in the build: Status, Quick setups, the Browse settings
-     * heading over Feed, Posts, Interface and Privacy, the More settings heading over Links,
-     * Notifications, Tumblr's own settings, Updates, Pause, backup and diagnostics and About, then
-     * Report a problem and Support HushTumblr. Every page is one tap from home.
+     * The home page's rows with every patch in the build and nothing for the status card to say:
+     * four group labels (Privacy, Content, Look, App) over the ten page links, then Report a
+     * problem, the two view switches, Export, Import, the suspended-account help and Support
+     * HushTumblr. Every page is one tap from home.
      */
-    private static final int HOME_ROWS = 16;
+    private static final int HOME_ROWS = 21;
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
     private ActivityController<Activity> controller;
     private SettingsDialog dialog;
@@ -105,13 +105,28 @@ public class SettingsNavigationTest {
         Settings.HIDE_ADS.resetToDefault();
         app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.remove(
                 Settings.HIDE_ADS.key);
-        SettingsNavigation.HIDE_QUICK_SETUPS.resetToDefault();
+        SettingsNavigation.CATEGORY_PAGES.resetToDefault();
+        SettingsNavigation.CATEGORY_GRID.resetToDefault();
+        SettingsNavigation.RISK_NOTICE_DISMISSED.resetToDefault();
         BaseSettings.PAUSED.resetToDefault();
         app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.remove(
                 Settings.HIDE_ADVERTISING_ID.key);
         app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.remove(
                 BaseSettings.DEBUG.key);
         PauseForTests.resume();
+        ReleaseCheckForTests.forget();
+        ReleaseCheck.versionForTests = null;
+    }
+
+    /**
+     * The status card shows only with something to say. A newer release is something, and leaves
+     * the card's Pause where these tests press it, at the top of home.
+     */
+    private void showTheCard() {
+        ReleaseCheck.versionForTests = "0.1.8";
+        ReleaseCheck.Stored.NEWEST.save("0.2.0");
+        recreate();
+        assertNotNull("the card has nothing to say", ReleaseCheck.statusLine());
     }
 
     @Test @Config(sdk = {29, 30, 33, 36, 37})
@@ -124,7 +139,8 @@ public class SettingsNavigationTest {
         int total = page.getPreferenceScreen().getRootAdapter().getCount();
         for (Preference section : page.sections()) {
             assertTrue(page.navigation.open(section));
-            assertEquals(((PreferenceCategory) section).getPreferenceCount(), list().getCount());
+            // The page's name over its rows, then Reset to defaults under them.
+            assertEquals(((PreferenceCategory) section).getPreferenceCount() + 2, list().getCount());
             assertEquals(total, page.getPreferenceScreen().getRootAdapter().getCount());
             assertNotNull(page.findPreference(Settings.HIDE_ADVERTISING_ID.key));
             assertTrue(page.navigation.back());
@@ -140,8 +156,11 @@ public class SettingsNavigationTest {
         assertEquals(HushTumblrPreferenceFragment.SUPPORT, row.getKey());
         assertEquals("Support HushTumblr", String.valueOf(row.getTitle()));
         assertNull("the Ko-fi row carries a title and nothing under it", row.getSummary());
-        assertEquals("Report a problem", String.valueOf(((Preference) list().getItemAtPosition(last - 1)).getTitle()));
-        assertEquals("About", String.valueOf(((Preference) list().getItemAtPosition(last - 2)).getTitle()));
+        assertEquals(SettingsNavigation.SUSPENDED, ((Preference) list().getItemAtPosition(last - 1)).getKey());
+        assertEquals("If your account gets suspended", String.valueOf(((Preference) list().getItemAtPosition(last - 1)).getTitle()));
+        int report = position(SettingsNavigation.REPORT);
+        assertEquals("Report a problem", String.valueOf(((Preference) list().getItemAtPosition(report)).getTitle()));
+        assertEquals("About", String.valueOf(((Preference) list().getItemAtPosition(report - 1)).getTitle()));
         assertTrue(list().getAdapter().isEnabled(last));
 
         tap(HushTumblrPreferenceFragment.SUPPORT);
@@ -172,8 +191,50 @@ public class SettingsNavigationTest {
         assertTrue(Settings.FIX_PUSH_NOTIFICATIONS.savedValue());
     }
 
+    /**
+     * The switches that came after the settings took their category pages each open on their own
+     * category's page, as a row with the "?" that holds its description.
+     */
+    @Test public void theNewerSwitchesSitOnTheirCategoryPagesWithTheirHelp() {
+        Object[][] rows = {
+                {Settings.HIDE_COMMUNITY_POSTS, "Feed"},
+                {Settings.HIDE_UNJOINED_COMMUNITY_POSTS, "Feed"},
+                {Settings.TEXT_POSTS_ONLY_FOLLOWED, "Feed"},
+                {Settings.HIDE_COMMUNITY_TEXT_POSTS, "Feed"},
+                {Settings.UNFOLD_LONG_TEXT, "Posts"},
+                {Settings.HIDE_JOIN_BUTTONS, "Posts"},
+                {Settings.HIDE_SIDE_MENU, "Interface"},
+                {Settings.HIDE_BLOG_HEADER_IMAGES, "Interface"}};
+        for (Object[] each : rows) {
+            String key = ((BooleanSetting) each[0]).key;
+            Preference row = page.findPreference(key);
+            assertNotNull(key + " has no row", row);
+            PreferenceCategory home = null;
+            for (Preference section : page.sections()) {
+                PreferenceCategory category = (PreferenceCategory) section;
+                for (int i = 0; i < category.getPreferenceCount(); i++) {
+                    if (category.getPreference(i) == row) home = category;
+                }
+            }
+            assertNotNull(key + " isn't on a page", home);
+            assertEquals(key, each[1], String.valueOf(home.getTitle()));
+            assertTrue(page.navigation.open(row));
+            int at = position(key);
+            assertTrue(key + " isn't in its page's list", at >= 0);
+            View view = list().getAdapter().getView(at, null, list());
+            view.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+            TextView title = view.findViewById(android.R.id.title);
+            assertEquals(key + " has no \"?\"", DescriptionInfo.TAG, title.getTag());
+            assertTrue(key, title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
+            while (page.navigation.back()) { }
+        }
+    }
+
     @Test @Config(sdk = {30, 37})
     public void overviewPauseAndUndoUpdateTheSavedSwitchAndRestartNotice() {
+        showTheCard();
         layout(dialog.getView());
         android.widget.Button action = statusAction();
         assertEquals("Pause", action.getText().toString());
@@ -196,6 +257,7 @@ public class SettingsNavigationTest {
 
     @Test @Config(sdk = {30, 37})
     public void overviewPauseUsesTheSwitchWorkerAndPreventsRepeatedSaves() {
+        showTheCard();
         List<Runnable> writes = new ArrayList<>();
         HushTumblrPreferenceFragment.editWorkerForTests = writes::add;
         try {
@@ -270,12 +332,14 @@ public class SettingsNavigationTest {
         }
         layout(dialog.getView(), 1200);
         assertTrue(BaseSettings.PAUSED.savedValue());
-        Preference line = (Preference) list().getItemAtPosition(0);
+        int at = position(SettingsNavigation.PAGE_STATUS);
+        assertEquals("the pause line sits under the page's name", 1, at);
+        Preference line = (Preference) list().getItemAtPosition(at);
         String left = SettingsFeedbackTest.message(line);
         assertNotNull("the pause line that was tapped doesn't say what to do", left);
         assertNull("said under the home card, which isn't in view",
                 SettingsFeedbackTest.message(page.getPreferenceScreen().getPreference(0)));
-        View row = list().getChildAt(0);
+        View row = list().getChildAt(at - list().getFirstVisiblePosition());
         TextView said = row.findViewWithTag(SettingsFeedback.MESSAGE_TAG);
         assertNotNull(said);
         assertEquals(left, said.getText().toString());
@@ -349,7 +413,7 @@ public class SettingsNavigationTest {
             pageAction().performClick();
             ShadowLooper.idleMainLooper();
         }
-        Preference line = (Preference) list().getItemAtPosition(0);
+        Preference line = (Preference) list().getItemAtPosition(position(SettingsNavigation.PAGE_STATUS));
         assertNotNull(SettingsFeedbackTest.message(line));
         page.navigation.navigate("");
         layout(dialog.getView());
@@ -359,7 +423,10 @@ public class SettingsNavigationTest {
         assertNull("the pause line still says the last Resume failed", SettingsFeedbackTest.message(line));
     }
 
-    /** A page opened with a keyboard starts at its pause line, which no key lands on, not at the first row a key does. */
+    /**
+     * A page opened with a keyboard starts at its top, the page's name and then its pause line,
+     * which no key lands on, not at the first row a key does.
+     */
     @Test public void aPageOpenedWithoutTouchStartsAtItsPauseLine() {
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
@@ -368,8 +435,8 @@ public class SettingsNavigationTest {
         page.navigation.navigate("Pause, backup and diagnostics");
         layout(dialog.getView());
         assertEquals(0, list().getFirstVisiblePosition());
-        assertEquals(SettingsNavigation.PAGE_STATUS, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertTrue("a key still lands on the first setting", list().getSelectedItemPosition() > 0);
+        assertEquals(1, position(SettingsNavigation.PAGE_STATUS));
+        assertTrue("a key still lands on the first setting", list().getSelectedItemPosition() > 1);
     }
 
     /**
@@ -493,39 +560,119 @@ public class SettingsNavigationTest {
 
     /**
      * Without touch, a row that goes from above home's place while home isn't showing (here the
-     * restart row, once nothing waits for a restart) can't leave a key landing past the first row
-     * in view that takes one.
+     * status card, once the release it told of is no longer news) can't leave a key landing past
+     * the first row in view that takes one.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w390dp-h600dp-night-xhdpi")
     public void homeWithoutTouchStillSelectsTheFirstKeyRowWhenARowAboveWentWhileAway() {
-        app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
-                BaseSettings.DEBUG.key);
-        recreate();
+        showTheCard();
         touchMode(false);
         layout(dialog.getView(), 1200);
-        assertEquals("Restart Tumblr to apply this change",
-                String.valueOf(((Preference) list().getItemAtPosition(1)).getTitle()));
+        assertEquals(HushTumblrPreferenceFragment.STATUS_CARD, ((Preference) list().getItemAtPosition(0)).getKey());
+        // The second group's label, so home's place is a real scroll.
         int heading = -1;
         for (int i = 2; i + 1 < list().getCount() && heading < 0; i++) {
             if (!list().getAdapter().isEnabled(i) && list().getAdapter().isEnabled(i + 1)) heading = i;
         }
-        assertTrue("home has a heading below the restart row", heading > 1);
+        assertTrue("home has a label below the card's", heading > 1);
         putAtTop(heading);
 
         page.navigation.navigate("About");
         layout(dialog.getView(), 1200);
-        app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.remove(
-                BaseSettings.DEBUG.key);
+        ReleaseCheck.Stored.NEWEST.save("");
+        assertNull(ReleaseCheck.statusLine());
         assertTrue(page.navigation.back());
         layout(dialog.getView(), 1200);
-        assertFalse("the restart row is gone", titles().contains("Restart Tumblr to apply this change"));
+        assertNotEquals("the card is gone", HushTumblrPreferenceFragment.STATUS_CARD,
+                ((Preference) list().getItemAtPosition(0)).getKey());
         int firstKeyRow = -1;
         for (int i = list().getFirstVisiblePosition(); i <= list().getLastVisiblePosition() && firstKeyRow < 0; i++) {
             if (list().getAdapter().isEnabled(i)) firstKeyRow = i;
         }
         assertTrue(firstKeyRow >= 0);
         assertEquals("a key lands on the first row in view that takes one", firstKeyRow, list().getSelectedItemPosition());
+    }
+
+    /**
+     * Without touch, a status card that comes with a recreation (here a release check found a
+     * newer HushTumblr while settings were open, then the phone turned) shows at the top of home,
+     * all of it in view, with the keys on the first row under it. It used to come back one row
+     * above the view, where only D-pad up brought it in.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = {30, 37}, qualifiers = "w390dp-h600dp-night-xhdpi")
+    public void aStatusCardThatComesWithARecreationShowsInViewWithoutTouch() {
+        statusCardComesWithARecreation(true);
+    }
+
+    /** The same, with the screen turned before it was ever drawn. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = {30, 37}, qualifiers = "w390dp-h600dp-night-xhdpi")
+    public void aStatusCardThatComesWithARecreationBeforeADrawShowsInViewWithoutTouch() {
+        statusCardComesWithARecreation(false);
+    }
+
+    private void statusCardComesWithARecreation(boolean drawnFirst) {
+        // Keys drive the whole screen, so the windows made again come up without touch too.
+        boolean sessionWas = sessionTouchMode(false);
+        try {
+            touchMode(false);
+            if (drawnFirst) layout(dialog.getView(), 1200);
+            assertFalse("the list is driven by keys here", list().isInTouchMode());
+            assertNotEquals("no card yet", HushTumblrPreferenceFragment.STATUS_CARD,
+                    ((Preference) list().getItemAtPosition(0)).getKey());
+            assertEquals(0, list().getFirstVisiblePosition());
+
+            showTheCard();
+            layout(dialog.getView(), 1200);
+            assertFalse("the window made again is driven by keys too", list().isInTouchMode());
+            assertEquals(HushTumblrPreferenceFragment.STATUS_CARD, ((Preference) list().getItemAtPosition(0)).getKey());
+            assertEquals("the card is the top row in view: " + rowsInView(), 0, list().getFirstVisiblePosition());
+            assertTrue("the card's top is in view: " + rowsInView(), list().getChildAt(0).getTop() >= list().getListPaddingTop());
+            int firstKeyRow = -1;
+            for (int i = 0; i < list().getCount() && firstKeyRow < 0; i++) {
+                if (list().getAdapter().isEnabled(i)) firstKeyRow = i;
+            }
+            assertTrue(firstKeyRow > 0);
+            assertEquals("a key lands on the first row under the card: " + rowsInView(), firstKeyRow, list().getSelectedItemPosition());
+
+            // And it stays there through another turn of the phone.
+            recreate();
+            layout(dialog.getView(), 1200);
+            assertFalse(list().isInTouchMode());
+            assertEquals(HushTumblrPreferenceFragment.STATUS_CARD, ((Preference) list().getItemAtPosition(0)).getKey());
+            assertEquals("the card is still the top row in view: " + rowsInView(), 0, list().getFirstVisiblePosition());
+            assertTrue(rowsInView(), list().getChildAt(0).getTop() >= list().getListPaddingTop());
+            assertEquals(rowsInView(), firstKeyRow, list().getSelectedItemPosition());
+        } finally {
+            sessionTouchMode(sessionWas);
+        }
+    }
+
+    /**
+     * Sets the touch mode Robolectric's window session gives every window made after this, and
+     * returns the one it had. On a phone touch mode belongs to the whole screen, so a screen made
+     * again comes up in the mode the old one was in. The session starts in touch mode under native
+     * graphics, and on Android 17 a view root leaving touch mode doesn't reach it (on Android 11 it
+     * does), so there a recreation came up in touch mode whatever the old window was in.
+     */
+    private static boolean sessionTouchMode(boolean on) {
+        boolean was = org.robolectric.shadows.ShadowWindowManagerGlobal.getInTouchMode();
+        org.robolectric.util.ReflectionHelpers.callStaticMethod(org.robolectric.shadows.ShadowWindowManagerGlobal.class,
+                "setInTouchMode", org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class, on));
+        return was;
+    }
+
+    /** The rows in view as position, + or - for whether a key lands on it, and top; then the selection. */
+    private String rowsInView() {
+        StringBuilder rows = new StringBuilder("padding ").append(list().getListPaddingTop()).append(": ");
+        int first = list().getFirstVisiblePosition();
+        for (int i = 0; i < list().getChildCount(); i++) {
+            rows.append(first + i).append(list().getAdapter().isEnabled(first + i) ? "+" : "-")
+                    .append('@').append(list().getChildAt(i).getTop()).append(' ');
+        }
+        return rows.append("selected ").append(list().getSelectedItemPosition()).toString();
     }
 
     /** Scrolls home until [row] is the top row, 10 pixels above the top of the list. */
@@ -557,7 +704,8 @@ public class SettingsNavigationTest {
             pageAction().performClick();
             ShadowLooper.idleMainLooper();
         }
-        Preference line = (Preference) list().getItemAtPosition(0);
+        // Under the page's name.
+        Preference line = (Preference) list().getItemAtPosition(1);
         assertEquals(SettingsNavigation.PAGE_STATUS, line.getKey());
         assertNotNull(SettingsFeedbackTest.message(line));
         // An earlier Resume from home that finished while this page showed waits for the card.
@@ -595,7 +743,7 @@ public class SettingsNavigationTest {
             HushTumblrPreferenceFragment.editWorkerForTests = Runnable::run;
         }
         assertTrue(BaseSettings.PAUSED.savedValue());
-        Preference line = (Preference) list().getItemAtPosition(0);
+        Preference line = (Preference) list().getItemAtPosition(1);
         assertEquals(SettingsNavigation.PAGE_STATUS, line.getKey());
         assertEquals("Couldn't turn HushTumblr back on. Try again.", SettingsFeedbackTest.message(line));
         assertNull("said under the home card, which isn't in view",
@@ -648,10 +796,11 @@ public class SettingsNavigationTest {
 
         page.navigation.navigate("Privacy");
         layout(dialog.getView(), 1200);
-        Preference line = (Preference) list().getItemAtPosition(0);
+        // The line sits under the page's name.
+        Preference line = (Preference) list().getItemAtPosition(1);
         assertEquals("HushTumblr is paused", String.valueOf(line.getTitle()));
         assertEquals(PAUSED_LINE, String.valueOf(line.getSummary()));
-        assertFalse("the line reads as a button of its own", list().getAdapter().isEnabled(0));
+        assertFalse("the line reads as a button of its own", list().getAdapter().isEnabled(1));
         assertTrue("a saved choice was changed to look paused",
                 ((SwitchPreference) page.findPreference(Settings.HIDE_ADVERTISING_ID.key)).isChecked());
         assertTrue(Settings.HIDE_ADVERTISING_ID.savedValue());
@@ -668,7 +817,7 @@ public class SettingsNavigationTest {
         layout(dialog.getView(), 1200);
         assertFalse(BaseSettings.PAUSED.savedValue());
         assertEquals("HushTumblr turns back on when Tumblr restarts.",
-                String.valueOf(((Preference) list().getItemAtPosition(0)).getSummary()));
+                String.valueOf(((Preference) list().getItemAtPosition(1)).getSummary()));
         assertTrue("Resume left the page", contains(Settings.HIDE_ADVERTISING_ID.key));
         assertEquals(position, list().getFirstVisiblePosition());
         assertEquals(offset, list().getChildAt(0).getTop());
@@ -679,7 +828,7 @@ public class SettingsNavigationTest {
         ShadowLooper.idleMainLooper();
         layout(dialog.getView(), 1200);
         assertTrue(BaseSettings.PAUSED.savedValue());
-        assertEquals(PAUSED_LINE, String.valueOf(((Preference) list().getItemAtPosition(0)).getSummary()));
+        assertEquals(PAUSED_LINE, String.valueOf(((Preference) list().getItemAtPosition(1)).getSummary()));
         assertEquals("Resume", pageAction().getText().toString());
         assertEquals(position, list().getFirstVisiblePosition());
         assertEquals(offset, list().getChildAt(0).getTop());
@@ -730,9 +879,9 @@ public class SettingsNavigationTest {
         assertFalse(HushTumblrPause.isPaused());
         assertEquals(position, list().getFirstVisiblePosition());
         assertEquals(offset, list().getChildAt(0).getTop());
-        if (restart) assertEquals("Restart Tumblr to apply this change",
-                String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
-        else assertFalse(titles().contains("HushTumblr is on"));
+        // A restart owed for another change is the green button's to say, under the page.
+        assertEquals("the green button", restart, restartShown());
+        assertFalse(titles().contains("HushTumblr is on"));
         capture("undo-pending-" + (restart ? "restart" : search == null ? "category" : "search"), 1200);
 
         page.navigation.navigate("About");
@@ -756,24 +905,25 @@ public class SettingsNavigationTest {
         assertTrue(contains(Settings.HIDE_ADVERTISING_ID.key));
         page.navigation.back();
         page.navigation.navigate("Links");
-        // Android's link settings and a note about them: nothing here is Pause's to turn off.
-        assertEquals("Links has nothing Pause turns off", categoryCount("Links"), list().getCount());
+        // Android's link settings and a note about them: nothing here is Pause's to turn off. Every
+        // page has its name over its rows and Reset to defaults under them.
+        assertEquals("Links has nothing Pause turns off", categoryCount("Links") + 2, list().getCount());
         assertFalse(contains(Settings.HIDE_ADVERTISING_ID.key));
         while (page.navigation.back()) { }
-        // The push notifications switch follows Pause, so its page starts with the line.
+        // The push notifications switch follows Pause, so its page starts with the line, under its name.
         page.navigation.navigate("Notifications");
-        assertEquals("Notifications has a Pause-controlled switch", categoryCount("Notifications") + 1, list().getCount());
+        assertEquals("Notifications has a Pause-controlled switch", categoryCount("Notifications") + 3, list().getCount());
         assertTrue(contains(Settings.FIX_PUSH_NOTIFICATIONS.key));
-        assertEquals(PAUSED_LINE, String.valueOf(((Preference) list().getItemAtPosition(0)).getSummary()));
+        assertEquals(PAUSED_LINE, String.valueOf(((Preference) list().getItemAtPosition(1)).getSummary()));
         while (page.navigation.back()) { }
         page.navigation.navigate("About");
-        assertEquals("About", categoryCount("About"), list().getCount());
+        assertEquals("About", categoryCount("About") + 2, list().getCount());
         while (page.navigation.back()) { }
         // The Privacy page holds a switch Pause turns off, so it starts with the line.
         page.navigation.navigate("Privacy");
-        assertEquals("Privacy has a Pause-controlled switch", categoryCount("Privacy") + 1, list().getCount());
-        assertEquals("HushTumblr is paused", String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
-        assertEquals(PAUSED_LINE, String.valueOf(((Preference) list().getItemAtPosition(0)).getSummary()));
+        assertEquals("Privacy has a Pause-controlled switch", categoryCount("Privacy") + 3, list().getCount());
+        assertEquals("HushTumblr is paused", String.valueOf(((Preference) list().getItemAtPosition(1)).getTitle()));
+        assertEquals(PAUSED_LINE, String.valueOf(((Preference) list().getItemAtPosition(1)).getSummary()));
         assertTrue(contains(Settings.HIDE_ADVERTISING_ID.key));
     }
 
@@ -796,57 +946,73 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Pause switched on from its own page is owed a restart: the page says so, the restart row
-     * sits under that line, and Undo takes both back. A change owed a restart brings the row up
-     * on every page, first on a page without a pause line and under the home page's status card.
+     * Pause switched on from its own page is owed a restart: the page says so, the green button
+     * comes up under the page, and Undo takes both back. A change owed a restart brings the button
+     * up on every page and adds no row to any of them.
      */
     @Test @Config(sdk = {30, 37})
-    public void aPauseOrAChangeWaitingOnARestartBringsUpTheRestartRow() {
+    public void aPauseOrAChangeWaitingOnARestartBringsUpTheGreenButton() {
         touchMode(true);
+        assertFalse("the button showed with nothing waiting", restartShown());
         page.navigation.navigate("Pause, backup and diagnostics");
+        int rows = list().getCount();
         tap(BaseSettings.PAUSED.key);
         layout(dialog.getView());
-        Preference line = (Preference) list().getItemAtPosition(0);
+        Preference line = (Preference) list().getItemAtPosition(1);
         assertEquals("HushTumblr is on", String.valueOf(line.getTitle()));
         assertEquals("HushTumblr pauses when Tumblr restarts.", String.valueOf(line.getSummary()));
-        Preference restart = (Preference) list().getItemAtPosition(1);
-        assertEquals(SettingsNavigation.RESTART, restart.getKey());
-        assertEquals("Restart Tumblr to apply this change", String.valueOf(restart.getTitle()));
-        assertEquals("Tumblr closes and reopens on this page.", String.valueOf(restart.getSummary()));
-        assertTrue("the restart row can't be tapped", list().getAdapter().isEnabled(1));
+        assertTrue("no button for the restart", restartShown());
+        assertEquals("Tap to apply changes", restartBar().getText().toString());
+        assertTrue(restartBar().isEnabled() && restartBar().isClickable());
         assertNull("a restart saved message went to a toast instead of the row", ShadowToast.getLatestToast());
         pageAction().performClick();
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
         assertFalse(BaseSettings.PAUSED.savedValue());
-        assertEquals(BaseSettings.PAUSED.key, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertEquals(rows, list().getCount());
+        assertFalse(restartShown());
 
         page.navigation.back();
         app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                 Settings.HIDE_ADVERTISING_ID.key);
         page.navigation.navigate("Privacy");
         layout(dialog.getView());
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertEquals(categoryCount("Privacy") + 1, list().getCount());
+        assertTrue(restartShown());
+        // The page's name over its rows, then Reset to defaults under them.
+        assertEquals(categoryCount("Privacy") + 2, list().getCount());
         page.navigation.back();
         page.navigation.navigate("Links");
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertEquals(categoryCount("Links") + 1, list().getCount());
+        assertTrue(restartShown());
+        assertEquals(categoryCount("Links") + 2, list().getCount());
         while (page.navigation.back()) { }
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(1)).getKey());
-        assertEquals(HOME_ROWS + 1, list().getCount());
+        assertTrue(restartShown());
+        assertEquals(HOME_ROWS, list().getCount());
 
-        // Two changes are counted, and the row goes once neither is owed.
+        // The button goes once nothing is owed.
         app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                 Settings.FIX_PUSH_NOTIFICATIONS.key);
         page.navigation.restartChanged();
-        assertEquals("Restart Tumblr to apply 2 changes",
-                String.valueOf(((Preference) list().getItemAtPosition(1)).getTitle()));
+        assertTrue(restartShown());
         app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
         page.navigation.restartChanged();
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
         assertEquals(HOME_ROWS, list().getCount());
+    }
+
+    private android.widget.Button restartBar() {
+        android.widget.Button bar = dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR);
+        assertNotNull("the screen has no restart button", bar);
+        return bar;
+    }
+
+    private boolean restartShown() {
+        return restartBar().getVisibility() == View.VISIBLE;
+    }
+
+    private void tapRestart() {
+        assertTrue("the restart button isn't showing", restartShown());
+        assertTrue(restartBar().performClick());
+        ShadowLooper.idleMainLooper();
     }
 
     /**
@@ -867,7 +1033,7 @@ public class SettingsNavigationTest {
             tap(key);
             layout(dialog.getView());
             ShadowLooper.idleMainLooper();
-            assertTrue(contains(SettingsNavigation.RESTART));
+            assertTrue(restartShown());
             assertEquals(saved, SettingsFeedbackTest.message(row(key)));
             List<TextView> shown = new ArrayList<>();
             feedbackTexts(list(), shown);
@@ -888,7 +1054,7 @@ public class SettingsNavigationTest {
             // Put back, the switch owes nothing, and neither its note nor the restart row stays.
             tap(key);
             layout(dialog.getView());
-            assertFalse(contains(SettingsNavigation.RESTART));
+            assertFalse(restartShown());
             assertNull(SettingsFeedbackTest.message(row(key)));
 
             // A note left after another route took the change back goes once nothing waits.
@@ -910,9 +1076,44 @@ public class SettingsNavigationTest {
             page.onRestartPendingChanged();
             ShadowLooper.idleMainLooper();
             assertNull("the note outlived its change", SettingsFeedbackTest.message(row(key)));
-            assertTrue("the other change no longer shows", contains(SettingsNavigation.RESTART));
+            assertTrue("the other change no longer shows", restartShown());
             assertEquals(0, announcements(a11y));
         } finally {
+            app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
+        }
+    }
+
+    /**
+     * With animations off, as many screen reader users keep them, no frame comes between the row
+     * that shows the restart note being laid out and the note's turn to be read, so the list's
+     * redraw for the saved change lands after it. The note is still read on the row left on screen,
+     * never on the one the redraw drops. With the switch's thumb animating, the same test could pass
+     * or fail by which came first.
+     */
+    @Test @Config(sdk = {26, 36})
+    public void aRestartNoteIsReadOnTheRowLeftOnScreenWithAnimationsOff() throws Exception {
+        java.lang.reflect.Method durationScale = android.animation.ValueAnimator.class.getMethod("setDurationScale", float.class);
+        float animations = android.animation.ValueAnimator.getDurationScale();
+        android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
+        String saved = "Saved. Restart Tumblr to apply this change.";
+        String key = Settings.FIX_PUSH_NOTIFICATIONS.key;
+        durationScale.invoke(null, 0f);
+        try {
+            page.navigation.navigate("Notifications");
+            layout(dialog.getView());
+            tap(key);
+            layout(dialog.getView());
+            ShadowLooper.idleMainLooper();
+            assertEquals(saved, SettingsFeedbackTest.message(row(key)));
+            List<TextView> shown = new ArrayList<>();
+            feedbackTexts(list(), shown);
+            assertEquals(Arrays.asList(saved), texts(shown));
+            assertEquals("the note was read on a row the list then dropped", View.ACCESSIBILITY_LIVE_REGION_POLITE,
+                    shown.get(0).getAccessibilityLiveRegion());
+            assertEquals(0, announcements(a11y));
+        } finally {
+            durationScale.invoke(null, animations);
             app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
         }
     }
@@ -934,20 +1135,23 @@ public class SettingsNavigationTest {
             assertEquals(0, app.hushtumblr.extension.shared.settings.preference.ReopenSettingsAfterRestart
                     .changesWaiting(controller.get()));
             page.restartOwed(BaseSettings.PAUSED.key, note);
+            page.onRestartPendingChanged();
             ShadowLooper.idleMainLooper();
             assertNull("a restart was said to be owed in a toast", ShadowToast.getLatestToast());
             List<TextView> shown = new ArrayList<>();
             feedbackTexts(list(), shown);
             assertTrue("a restart was said to be owed: " + texts(shown), shown.isEmpty());
+            assertFalse("the green button asked for a restart nothing needs", restartShown());
 
+            // A change that waits brings up the green button. Its switch is on another page, so
+            // the button says it for the home page, with no toast.
             app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                     Settings.FIX_PUSH_NOTIFICATIONS.key);
             page.restartOwed(Settings.FIX_PUSH_NOTIFICATIONS.key, note);
+            page.onRestartPendingChanged();
             ShadowLooper.idleMainLooper();
-            shown.clear();
-            feedbackTexts(list(), shown);
-            String toast = ShadowToast.getTextOfLatestToast();
-            assertTrue("a change that waits said nothing", texts(shown).contains(note) || note.equals(toast));
+            assertTrue("a change that waits said nothing", restartShown());
+            assertNull("the waiting change went to a toast", ShadowToast.getLatestToast());
         } finally {
             BaseSettings.SAFE_MODE.resetToDefault();
             app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
@@ -1006,7 +1210,7 @@ public class SettingsNavigationTest {
                 Settings.FIX_PUSH_NOTIFICATIONS.key);
         page.navigation.navigate("Notifications");
         Map<String, Object> before = savedValues();
-        tap(SettingsNavigation.RESTART);
+        tapRestart();
         assertEquals(1, restarted.size());
         assertEquals(before, savedValues());
         assertEquals("Notifications", app.hushtumblr.extension.shared.settings.preference.ReopenSettingsAfterRestart
@@ -1029,8 +1233,8 @@ public class SettingsNavigationTest {
             page.navigation.navigate("Notifications");
             assertTrue(HushTumblrPreferenceFragment.submitEdit(() -> { }));
 
-            tap(SettingsNavigation.RESTART);
-            tap(SettingsNavigation.RESTART);
+            tapRestart();
+            tapRestart();
             ShadowLooper.idleMainLooper(SettingsNavigation.RESTART_WAIT_MS * 4, java.util.concurrent.TimeUnit.MILLISECONDS);
             assertTrue("Tumblr restarted with a save still running", restarted.isEmpty());
 
@@ -1045,7 +1249,7 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** Asked to open on a page, as after that restart, the screen starts there with its title and no search. */
+    /** Asked to open on a page, as after that restart, the screen starts there with its name under Search. */
     @Test public void aScreenAskedToStartOnAPageOpensThere() {
         dialog.dismissAllowingStateLoss();
         ShadowLooper.idleMainLooper();
@@ -1055,8 +1259,9 @@ public class SettingsNavigationTest {
         ShadowLooper.idleMainLooper();
         page = page(dialog);
         assertTrue(contains(HushTumblrPreferenceFragment.SUPPORTED_LINKS));
-        assertEquals(categoryCount("Links"), list().getCount());
-        assertEquals(View.GONE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+        assertEquals("the page's name, its rows and Reset", categoryCount("Links") + 2, list().getCount());
+        assertEquals(View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+        assertEquals("", findSearch(dialog.getView()).getText().toString());
         assertTrue(page.navigation.back());
         assertTrue("Back from Links goes home, where Links has its own row",
                 contains("section_Links") && contains(HushTumblrPreferenceFragment.SUPPORT));
@@ -1075,71 +1280,27 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** A long press on Quick setups takes it off the home page for good, says where it went, and leaves other rows alone. */
-    @Test public void aLongPressHidesQuickSetupsAndStoresTheFlag() {
-        Preference row = (Preference) list().getItemAtPosition(position(SettingsNavigation.QUICK_SETUPS));
-        assertTrue(String.valueOf(row.getSummary()).endsWith(" Press and hold to hide this row."));
-        assertFalse(SettingsNavigation.HIDE_QUICK_SETUPS.savedValue());
-        assertTrue("the flag has to answer while paused", SettingsNavigation.HIDE_QUICK_SETUPS.isKeptWhenPaused());
-        assertFalse("another row took the long press", longPress(SettingsNavigation.REPORT));
-        assertFalse(SettingsNavigation.HIDE_QUICK_SETUPS.savedValue());
-        assertEquals(HOME_ROWS, list().getCount());
-
-        assertTrue(longPress(SettingsNavigation.QUICK_SETUPS));
-        assertTrue(SettingsNavigation.HIDE_QUICK_SETUPS.savedValue());
-        assertFalse(contains(SettingsNavigation.QUICK_SETUPS));
-        assertEquals(HOME_ROWS - 1, list().getCount());
-        // Said under the link it names, where it stays after a toast would have gone.
-        HushTumblrPreferenceFragment.Row tools = page.navigation.sectionLink(SettingsNavigation.TOOLS_PAGE);
-        String hint = "Quick setups hidden. Bring it back from Pause, backup and diagnostics.";
-        assertEquals(hint, SettingsFeedbackTest.message(tools));
-        assertTrue("the hint isn't on the home page", contains(tools.getKey()));
-        page.navigation.search("quick");
-        page.navigation.search("");
-        assertEquals("a search took the hint away", hint, SettingsFeedbackTest.message(tools));
-
-        // Opening the page it names finishes it.
-        tap(tools.getKey());
-        assertNull(SettingsFeedbackTest.message(tools));
-        while (page.navigation.back()) { }
-
-        // So does bringing Quick setups back some other way, such as from a search.
-        page.navigation.navigate(SettingsNavigation.TOOLS_PAGE);
-        tap(SettingsNavigation.RESTORE_QUICK_SETUPS);
-        while (page.navigation.back()) { }
-        assertTrue(longPress(SettingsNavigation.QUICK_SETUPS));
-        assertEquals(hint, SettingsFeedbackTest.message(tools));
-        page.navigation.search("quick setups");
-        tap(SettingsNavigation.RESTORE_QUICK_SETUPS);
-        page.navigation.search("");
-        assertTrue(contains(SettingsNavigation.QUICK_SETUPS));
-        assertNull("the hint outlived Quick setups coming back", SettingsFeedbackTest.message(tools));
-    }
-
     /** What a row says after an action stays through Android rebuilding the screen, and isn't read out again. */
     @Test public void resultsUnderRowsComeBackWhenTheScreenIsRebuilt() {
         org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).checkActivities(true);
         tap(HushTumblrPreferenceFragment.SUPPORT);
         String support = SettingsFeedbackTest.message(row(HushTumblrPreferenceFragment.SUPPORT));
         assertNotNull("the Support row said nothing", support);
-        assertTrue(longPress(SettingsNavigation.QUICK_SETUPS));
-        String hint = SettingsFeedbackTest.message(page.navigation.sectionLink(SettingsNavigation.TOOLS_PAGE));
-        assertNotNull(hint);
         String refused = "Settings weren't exported.";
         ((SettingsBackupPreference) page.findPreference("action_export_settings")).feedback.show(refused);
         ShadowLooper.idleMainLooper();
 
         recreate();
         assertEquals(support, SettingsFeedbackTest.message(row(HushTumblrPreferenceFragment.SUPPORT)));
-        assertEquals(hint, SettingsFeedbackTest.message(page.navigation.sectionLink(SettingsNavigation.TOOLS_PAGE)));
         assertEquals(refused, SettingsFeedbackTest.message(page.findPreference("action_export_settings")));
 
         // On screen again, each is shown and none is announced a second time.
         layout(dialog.getView(), 6000);
         List<TextView> home = new ArrayList<>();
         feedbackTexts(list(), home);
-        assertEquals(Arrays.asList(hint, support), texts(home));
-        page.navigation.navigate(SettingsNavigation.TOOLS_PAGE);
+        // Export sits on the main page too, above Support.
+        assertEquals(Arrays.asList(refused, support), texts(home));
+        page.navigation.navigate("Pause, backup and diagnostics");
         layout(dialog.getView(), 6000);
         List<TextView> tools = new ArrayList<>();
         feedbackTexts(list(), tools);
@@ -1190,144 +1351,14 @@ public class SettingsNavigationTest {
         return texts;
     }
 
-    /** The row on Pause, backup and diagnostics shows the state, brings Quick setups back and hides it again. */
-    @Test public void theRestoreRowBringsQuickSetupsBack() {
-        page.navigation.navigate("Pause, backup and diagnostics");
-        Preference restore = page.findPreference(SettingsNavigation.RESTORE_QUICK_SETUPS);
-        assertEquals("Quick setups on the home page", String.valueOf(restore.getTitle()));
-        assertEquals("Shown. Tap to hide it.", String.valueOf(restore.getSummary()));
-        page.navigation.search("quick setups");
-        assertTrue("search lost the restore row", contains(SettingsNavigation.RESTORE_QUICK_SETUPS));
-        page.navigation.search("");
-        while (page.navigation.back()) { }
-
-        longPress(SettingsNavigation.QUICK_SETUPS);
-        page.navigation.navigate("Pause, backup and diagnostics");
-        assertEquals("Hidden. Tap to show it again.", String.valueOf(restore.getSummary()));
-        tap(SettingsNavigation.RESTORE_QUICK_SETUPS);
-        assertEquals("Shown. Tap to hide it.", String.valueOf(restore.getSummary()));
-        assertFalse(SettingsNavigation.HIDE_QUICK_SETUPS.savedValue());
-        while (page.navigation.back()) { }
-        assertTrue(contains(SettingsNavigation.QUICK_SETUPS));
-        assertEquals(HOME_ROWS, list().getCount());
-
-        page.navigation.navigate("Pause, backup and diagnostics");
-        tap(SettingsNavigation.RESTORE_QUICK_SETUPS);
-        assertEquals("Hidden. Tap to show it again.", String.valueOf(restore.getSummary()));
-        assertTrue(SettingsNavigation.HIDE_QUICK_SETUPS.savedValue());
-        while (page.navigation.back()) { }
-        assertFalse(contains(SettingsNavigation.QUICK_SETUPS));
-    }
-
-    /** The flag is the screen's own: no settings file carries it and no Quick setups choice moves it. */
-    @Test public void theHideFlagStaysOutOfSettingsFilesAndQuickSetups() throws Exception {
-        SettingsNavigation.HIDE_QUICK_SETUPS.save(true);
-        assertFalse(SettingsBackup.create().contains(SettingsNavigation.HIDE_QUICK_SETUPS.key));
-        try {
-            for (Map<BooleanSetting, Boolean> preset : Arrays.asList(
-                    QuickSetupKeys.quiet(), QuickSetupKeys.privacy(), QuickSetupKeys.defaults())) {
-                assertFalse(preset.containsKey(SettingsNavigation.HIDE_QUICK_SETUPS));
-                page.applyQuickSetup(preset);
-                ShadowLooper.idleMainLooper();
-                assertTrue(SettingsNavigation.HIDE_QUICK_SETUPS.savedValue());
-            }
-        } finally {
-            for (BooleanSetting setting : QuickSetupKeys.DEFAULTS) setting.resetToDefault();
-            app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
-        }
-    }
-
-    /** Each Quick setups choice saves its switches on the worker, shows them on their rows and says how many changed. */
-    @Test public void quickSetupsChangeTheirSwitchesAndSayHowMany() {
-        Preference row = (Preference) list().getItemAtPosition(1);
-        assertEquals(SettingsNavigation.QUICK_SETUPS, row.getKey());
-        assertEquals("Quick setups", String.valueOf(row.getTitle()));
-        tap(SettingsNavigation.QUICK_SETUPS);
-        AlertDialog choices = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        assertNotNull("Quick setups opened no dialog", choices);
-        android.widget.ListAdapter cards = choices.getListView().getAdapter();
-        assertEquals(3, cards.getCount());
-        assertTrue(String.valueOf(cards.getItem(0)).startsWith("Quiet\n"));
-        assertTrue(String.valueOf(cards.getItem(1)).startsWith("Privacy\n"));
-        assertTrue(String.valueOf(cards.getItem(2)).startsWith("Back to defaults\n"));
-        try {
-            // Hide ads starts on, so Quiet turns on the other sixteen.
-            choices.getListView().performItemClick(null, 0, 0);
-            ShadowLooper.idleMainLooper();
-            for (BooleanSetting setting : QuickSetupKeys.QUIET) {
-                assertTrue(setting.key, setting.savedValue());
-                assertTrue(setting.key + " was saved but its row still shows off",
-                        ((SwitchPreference) page.findPreference(setting.key)).isChecked());
-            }
-            assertEquals("Changed 16 settings", ShadowToast.getTextOfLatestToast());
-            // Turning off screenshot sharing waits for a restart, so the row is up under the status card.
-            assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(1)).getKey());
-
-            page.applyQuickSetup(QuickSetupKeys.quiet());
-            ShadowLooper.idleMainLooper();
-            assertEquals("Changed 0 settings", ShadowToast.getTextOfLatestToast());
-            page.applyQuickSetup(QuickSetupKeys.defaults());
-            ShadowLooper.idleMainLooper();
-            assertEquals("Changed 16 settings", ShadowToast.getTextOfLatestToast());
-            for (BooleanSetting setting : QuickSetupKeys.DEFAULTS) {
-                assertEquals(setting.key, setting.defaultValue, setting.savedValue());
-            }
-            assertFalse("putting the switches back left a restart owed", contains(SettingsNavigation.RESTART));
-
-            // Privacy on top of the defaults changes only screenshot sharing.
-            page.applyQuickSetup(QuickSetupKeys.privacy());
-            ShadowLooper.idleMainLooper();
-            assertEquals("Changed 1 setting", ShadowToast.getTextOfLatestToast());
-            assertTrue(Settings.TURN_OFF_SCREENSHOT_SHARING.savedValue());
-        } finally {
-            for (BooleanSetting setting : QuickSetupKeys.DEFAULTS) setting.resetToDefault();
-            app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
-        }
-    }
-
-    /** While a switch is still saving, a Quick setup changes nothing and says to try again. */
-    @Test @Config(sdk = {30, 37})
-    public void aQuickSetupWaitsForASwitchStillSaving() {
-        List<Runnable> writes = new ArrayList<>();
-        HushTumblrPreferenceFragment.editWorkerForTests = writes::add;
-        try {
-            page.navigation.navigate("Feed");
-            tap(Settings.HIDE_SUGGESTED_BLOGS.key);
-            assertEquals(1, writes.size());
-            // Quick setups is offered from home, where its row and the note under it are.
-            page.navigation.navigate("");
-            page.applyQuickSetup(QuickSetupKeys.quiet());
-            ShadowLooper.idleMainLooper();
-            assertEquals(1, writes.size());
-            assertEquals("Couldn't start that. Try again in a moment.",
-                    SettingsFeedbackTest.message(page.navigation.ownRow(SettingsNavigation.QUICK_SETUPS)));
-            assertFalse(Settings.HIDE_WATCH_IT_ROWS.savedValue());
-
-            // Once the switch has saved, the same choice goes through, and the note under the row
-            // says it waits for a restart in place of the refusal.
-            HushTumblrPreferenceFragment.editWorkerForTests = Runnable::run;
-            writes.remove(0).run();
-            ShadowLooper.idleMainLooper();
-            page.applyQuickSetup(QuickSetupKeys.quiet());
-            ShadowLooper.idleMainLooper();
-            assertTrue(Settings.HIDE_WATCH_IT_ROWS.savedValue());
-            assertEquals("Saved. Restart Tumblr to apply this change.",
-                    SettingsFeedbackTest.message(page.navigation.ownRow(SettingsNavigation.QUICK_SETUPS)));
-        } finally {
-            // The worker first: the save's own refresh would otherwise queue behind it and never run.
-            HushTumblrPreferenceFragment.editWorkerForTests = Runnable::run;
-            for (Runnable write : writes) write.run();
-            ShadowLooper.idleMainLooper();
-            for (BooleanSetting setting : QuickSetupKeys.DEFAULTS) setting.resetToDefault();
-            app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
-        }
-    }
-
     /** Report a problem opens GitHub's bug form in a browser with the versions and switches filled in. */
     @Test public void reportAProblemOpensAFilledInGitHubForm() throws Exception {
         Map<String, Object> before = savedValues();
-        int last = list().getCount() - 1;
-        assertEquals(SettingsNavigation.REPORT, ((Preference) list().getItemAtPosition(last - 1)).getKey());
+        // Under the categories, ahead of the view switches, Export and Import, the suspension help
+        // and Support, which is last.
+        assertTrue("no Report a problem row", contains(SettingsNavigation.REPORT));
+        assertEquals(HushTumblrPreferenceFragment.SUPPORT,
+                ((Preference) list().getItemAtPosition(list().getCount() - 1)).getKey());
         tap(SettingsNavigation.REPORT);
         Intent started = org.robolectric.Shadows.shadowOf(controller.get()).getNextStartedActivity();
         assertNotNull("nothing opened", started);
@@ -1353,7 +1384,7 @@ public class SettingsNavigationTest {
         tap(SettingsNavigation.REPORT);
         assertEquals("No app on this phone can open the link. The address is "
                 + L10n.isolate("github.com/SysAdminDoc/HushTumblr") + ".",
-                SettingsFeedbackTest.message((Preference) list().getItemAtPosition(last - 1)));
+                SettingsFeedbackTest.message(row(SettingsNavigation.REPORT)));
         assertFalse(controller.get().isFinishing());
     }
 
@@ -1369,12 +1400,12 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * A flag-backed switch owes a restart like any other restart-needing one: the restart row comes
+     * A flag-backed switch owes a restart like any other restart-needing one: the green button comes
      * up the moment it's flipped, with no toast that offers nothing to tap, and its own summary no
      * longer says the same thing. Turned back to what the running Tumblr has, it owes nothing and
-     * the row goes.
+     * the button goes.
      */
-    @Test public void flippingARestartGatedSwitchShowsTheRowAtOnce() {
+    @Test public void flippingARestartGatedSwitchShowsTheButtonAtOnce() {
         for (BooleanSetting setting : flagBacked()) {
             assertTrue(setting.key, setting.rebootApp);
             Preference row = page.findPreference(setting.key);
@@ -1384,20 +1415,18 @@ public class SettingsNavigationTest {
         }
         page.navigation.navigate("Interface");
         layout(dialog.getView());
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
 
         tap(Settings.HIDE_TUMBLR_TV.key);
         layout(dialog.getView());
         assertTrue(Settings.HIDE_TUMBLR_TV.savedValue());
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertEquals("Restart Tumblr to apply this change",
-                String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
+        assertTrue(restartShown());
         assertNull("the restart was said in a toast with nothing to tap", ShadowToast.getLatestToast());
 
         tap(Settings.HIDE_TUMBLR_TV.key);
         layout(dialog.getView());
         assertFalse(Settings.HIDE_TUMBLR_TV.savedValue());
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
     }
 
     /**
@@ -1418,8 +1447,12 @@ public class SettingsNavigationTest {
             }
             BooleanSetting dark = Settings.DARK_BACKGROUND;
             BooleanSetting wallpaper = Settings.DARK_BACKGROUND_WALLPAPER;
-            assertEquals("the page doesn't end on Match my wallpaper: " + titles(),
-                    list().getCount() - 1, position(wallpaper.key));
+            // Reset to defaults is the page's last row, under Hide blog header images, which sits
+            // under Match my wallpaper.
+            assertEquals("the page doesn't end on Hide blog header images: " + titles(),
+                    list().getCount() - 2, position(Settings.HIDE_BLOG_HEADER_IMAGES.key));
+            assertEquals("Match my wallpaper isn't right above Hide blog header images: " + titles(),
+                    list().getCount() - 3, position(wallpaper.key));
             assertEquals("the list isn't at its end", list().getCount() - 1, list().getLastVisiblePosition());
             for (BooleanSetting setting : new BooleanSetting[] {dark, wallpaper, wallpaper, wallpaper, dark, dark, wallpaper, dark}) {
                 boolean was = setting.savedValue();
@@ -1431,7 +1464,7 @@ public class SettingsNavigationTest {
                 assertEquals(setting.key + " moved after its tap\nbefore " + before + "\nafter  " + children(),
                         top, rowTop(setting.key));
             }
-            assertFalse("both switches are back off, so no restart is owed", contains(SettingsNavigation.RESTART));
+            assertFalse("both switches are back off, so no restart is owed", restartShown());
         } finally {
             Settings.DARK_BACKGROUND.resetToDefault();
             Settings.DARK_BACKGROUND_WALLPAPER.resetToDefault();
@@ -1471,7 +1504,7 @@ public class SettingsNavigationTest {
                 assertEquals(setting.key + " moved after its tap\nbefore " + before + "\nafter  " + children(),
                         top, rowTop(setting.key));
             }
-            assertFalse("both switches are back off, so no restart is owed", contains(SettingsNavigation.RESTART));
+            assertFalse("both switches are back off, so no restart is owed", restartShown());
         } finally {
             for (Runnable write : writes) write.run();
             HushTumblrPreferenceFragment.editWorkerForTests = Runnable::run;
@@ -1627,7 +1660,9 @@ public class SettingsNavigationTest {
     }
 
     private android.widget.Button pageAction() {
-        android.widget.Button action = firstButton(list().getChildAt(0));
+        // Under a page's name, or first in a list with none.
+        int at = position(SettingsNavigation.PAGE_STATUS);
+        android.widget.Button action = firstButton(list().getChildAt(Math.max(0, at) - list().getFirstVisiblePosition()));
         assertNotNull("no status action", action);
         return action;
     }
@@ -1658,7 +1693,7 @@ public class SettingsNavigationTest {
     public void atLargeTextTheStatusActionSitsUnderItsText() {
         org.robolectric.RuntimeEnvironment.setFontScale(2f);
         try {
-            recreate();
+            showTheCard();
             layout(dialog.getView());
             View row = list().getChildAt(0);
             TextView title = row.findViewById(android.R.id.title);
@@ -1693,7 +1728,14 @@ public class SettingsNavigationTest {
 
     private android.widget.Button statusAction() {
         android.widget.Button action = firstButton(list().getChildAt(0));
-        assertNotNull("no overview status action", action);
+        if (action == null) {
+            View child = list().getChildAt(0);
+            fail("no overview status action: " + list().getChildCount() + " rows in view from "
+                    + list().getFirstVisiblePosition() + " in a list " + list().getHeight() + " high, the first "
+                    + (child == null ? "none" : child.getClass().getSimpleName() + " " + child.getHeight() + " high")
+                    + ", item 0 " + ((Preference) list().getItemAtPosition(0)).getKey()
+                    + ", touch mode " + list().isInTouchMode());
+        }
         return action;
     }
 
@@ -1731,28 +1773,31 @@ public class SettingsNavigationTest {
 
         page.navigation.navigate("Notifications");
         layout(dialog.getView());
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
         tap(Settings.FIX_PUSH_NOTIFICATIONS.key);
         layout(dialog.getView());
         assertFalse(Settings.FIX_PUSH_NOTIFICATIONS.savedValue());
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
+        assertTrue(restartShown());
         assertNull("the restart was said in a toast with nothing to tap", ShadowToast.getLatestToast());
         tap(Settings.FIX_PUSH_NOTIFICATIONS.key);
         layout(dialog.getView());
         assertTrue(Settings.FIX_PUSH_NOTIFICATIONS.savedValue());
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
     }
 
     @Test public void aliasesKeepAccentMatchingGroupingAndTheSpokenResultCount() {
         Map<String, Object> before = savedValues();
         EditText search = findSearch(dialog.getView());
-        // "Alerts" is only in the alias, "push" in the row's title and "notifications" in its heading.
+        // For the row, "alerts" is only in the alias, "push" in its title and "notifications" in its
+        // heading. The Notifications page's own line, "Activity filters and push alerts", brings
+        // its card in first, and a page's card isn't counted as a setting.
         search.setText("  ÁLERTS  push   notifications  ");
         ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
-        assertEquals(2, list().getCount());
-        assertTrue(list().getItemAtPosition(0) instanceof PreferenceCategory);
-        assertEquals("Notifications", ((Preference) list().getItemAtPosition(0)).getTitle());
-        assertSame(page.findPreference(Settings.FIX_PUSH_NOTIFICATIONS.key), list().getItemAtPosition(1));
+        assertEquals(3, list().getCount());
+        assertSame(page.navigation.sectionLink("Notifications"), list().getItemAtPosition(0));
+        assertTrue(list().getItemAtPosition(1) instanceof PreferenceCategory);
+        assertEquals("Notifications", ((Preference) list().getItemAtPosition(1)).getTitle());
+        assertSame(page.findPreference(Settings.FIX_PUSH_NOTIFICATIONS.key), list().getItemAtPosition(2));
         assertEquals("1 setting found", resultCount(dialog.getView()).getText().toString());
         assertEquals(before, savedValues());
         search.setText("push alerts noSuchTerm987654");
@@ -1768,6 +1813,8 @@ public class SettingsNavigationTest {
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_HASHTAGS);
         recreate();
         for (Map.Entry<String, String> alias : SettingsNavigation.localizedSearchAliases().entrySet()) {
+            // Support isn't a patch's row: every build shows it, so its words always find it.
+            if (alias.getKey().equals(HushTumblrPreferenceFragment.SUPPORT)) continue;
             assertNull(page.findPreference(alias.getKey()));
             findSearch(dialog.getView()).setText(alias.getValue());
             ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
@@ -1779,7 +1826,8 @@ public class SettingsNavigationTest {
     }
 
     @Test public void alternateSearchWordsFindTheActualRowsInEveryShippedLanguage() {
-        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"tr", "tr"}};
+        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"},
+                {"tr", "tr"}};
         Map<String, String> english = SettingsNavigation.localizedSearchAliases();
         for (String[] language : languages) {
             controller.close();
@@ -1796,7 +1844,11 @@ public class SettingsNavigationTest {
                 findSearch(dialog.getView()).setText(String.join("  ", terms));
                 ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
                 assertTrue(language[0] + ": " + words + " missed " + alias.getKey(), contains(alias.getKey()));
-                assertSame(page.findPreference(alias.getKey()), list().getItemAtPosition(position(alias.getKey())));
+                // Support is drawn by the navigation, not held on the page.
+                Preference row = page.findPreference(alias.getKey());
+                if (row == null) row = page.navigation.ownRow(alias.getKey());
+                assertNotNull(alias.getKey(), row);
+                assertSame(row, list().getItemAtPosition(position(alias.getKey())));
             }
         }
     }
@@ -1858,7 +1910,7 @@ public class SettingsNavigationTest {
         page.navigation.back();
         layout(dialog.getView());
         assertEquals("Privacy", focusedTitle(a11y));
-        // About's row sits under the More settings heading, below the first screen: scrolled to and
+        // About's row sits last under the App label, below the first screen: scrolled to and
         // tapped, it gets focus back where the list was left.
         list().setSelectionFromTop(position("section_About"), 0);
         layout(dialog.getView());
@@ -2103,6 +2155,7 @@ public class SettingsNavigationTest {
      * the keys back to the row, so Enter opened Quick setups.
      */
     @Test public void upFromTheFirstRowLeavesTheListRatherThanStoppingOnTheCardsPause() {
+        showTheCard();
         touchMode(false);
         layout(dialog.getView());
         assertTrue(list().requestFocus());
@@ -2226,6 +2279,7 @@ public class SettingsNavigationTest {
 
     private void pauseFromTheCardWithTheKeysOnARow(boolean reader, List<Runnable> writes, boolean rebuildBeforeTheMove, boolean undo,
             boolean rebuildBeforeTheUndoIsSaid) {
+        showTheCard();
         android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
         if (reader) {
             org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
@@ -2242,7 +2296,7 @@ public class SettingsNavigationTest {
         Object keyed = list().getAdapter().getItem(firstKey);
         assertEquals(0, list().getFirstVisiblePosition());
         int cardTop = list().getChildAt(0).getTop();
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
         android.widget.Button pause = statusAction();
         assertEquals("Pause", pause.getText().toString());
         ShadowLooper.idleMainLooper();
@@ -2252,12 +2306,12 @@ public class SettingsNavigationTest {
             // A phone's frame waits for the display, so what's already posted runs first. Here a
             // frame comes the moment a layout is asked for, unless frames are paused.
             org.robolectric.shadows.ShadowChoreographer.setPaused(true);
-            // The list lays out the press with the card pushed up and asks for the move, and the
-            // page rebuilds again before that runs.
+            // The list lays out the press, and the page rebuilds again before the next frame. The
+            // restart once came in as a row over the keys' row and pushed the card up; the green
+            // button under the page moves no row, and the card stays put through both.
             list().addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
                 @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
                         int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                    if (list().getChildAt(0).getTop() == cardTop) return;
                     list().removeOnLayoutChangeListener(this);
                     new android.os.Handler(android.os.Looper.getMainLooper()).postAtFrontOfQueue(() -> {
                         rebuilt[0] = true;
@@ -2295,7 +2349,7 @@ public class SettingsNavigationTest {
         }
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
-        assertTrue(contains(SettingsNavigation.RESTART));
+        assertTrue(restartShown());
         assertEquals("the status card went off screen", 0, list().getFirstVisiblePosition());
         assertEquals(cardTop, list().getChildAt(0).getTop());
         assertEquals("Undo", statusAction().getText().toString());
@@ -2305,16 +2359,14 @@ public class SettingsNavigationTest {
         android.widget.Button undoButton = statusAction();
         ShadowLooper.idleMainLooper();
         sent = org.robolectric.Shadows.shadowOf(a11y).getSentAccessibilityEvents().size();
-        int keysAt = list().getSelectedItemPosition();
         boolean[] rebuiltBeforeSaid = {false};
         if (rebuildBeforeTheUndoIsSaid) {
             org.robolectric.shadows.ShadowChoreographer.setPaused(true);
-            // The layout that gives the keys' row its new place posts the list's word on it, and
+            // The layout of the Undo posts whatever the list has to say about its keys' row, and
             // the page rebuilds before that runs.
             list().addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
                 @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
                         int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                    if (list().getSelectedItemPosition() == keysAt) return;
                     list().removeOnLayoutChangeListener(this);
                     new android.os.Handler(android.os.Looper.getMainLooper()).postAtFrontOfQueue(() -> {
                         rebuiltBeforeSaid[0] = true;
@@ -2348,7 +2400,7 @@ public class SettingsNavigationTest {
         }
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
         assertEquals("the status card went off screen", 0, list().getFirstVisiblePosition());
         assertEquals(cardTop, list().getChildAt(0).getTop());
         assertEquals("Pause", statusAction().getText().toString());
@@ -2370,16 +2422,16 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Without touch the restart row came in above the first row, the switch flipped by key, and
-     * the list kept that switch at the top, so the row asking for a restart was never seen. As
-     * with touch, a row added at the top of what's in view pushes the rows down.
+     * Without touch, a switch flipped by key at the top of its page keeps the keys and its place
+     * while the green button comes up under the page. The restart used to come in as a row above
+     * it, which the list hid by keeping the switch at the top.
      */
-    @Test public void theRestartRowAboveASwitchFlippedByKeyAtTheTopIsSeen() {
+    @Test public void aSwitchFlippedByKeyAtTheTopKeepsItsPlaceAsTheButtonComesUp() {
         page.navigation.navigate("Feed");
         touchMode(false);
         layout(dialog.getView());
         int at = position(Settings.HIDE_ADS.key);
-        assertEquals("Hide ads is the page's first row", 0, at);
+        assertEquals("Hide ads is the page's first row, under its name", 1, at);
         Preference hideAds = (Preference) list().getItemAtPosition(at);
         boolean before = Settings.HIDE_ADS.savedValue();
         List<Runnable> writes = new ArrayList<>();
@@ -2390,7 +2442,8 @@ public class SettingsNavigationTest {
             layout(dialog.getView());
             assertEquals(at, list().getSelectedItemPosition());
             int top = list().getSelectedView().getTop();
-            assertFalse(contains(SettingsNavigation.RESTART));
+            int first = list().getFirstVisiblePosition();
+            assertFalse(restartShown());
             assertTrue(list().dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)));
             assertTrue(list().dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER)));
             assertEquals(1, writes.size());
@@ -2400,13 +2453,10 @@ public class SettingsNavigationTest {
                 layout(dialog.getView());
             }
             assertEquals(!before, Settings.HIDE_ADS.savedValue());
-            assertEquals("the restart row is first", SettingsNavigation.RESTART,
-                    ((Preference) list().getItemAtPosition(0)).getKey());
-            assertEquals("the restart row is above the rows in view", 0, list().getFirstVisiblePosition());
-            assertEquals(top, list().getChildAt(0).getTop());
+            assertTrue("no button for the restart", restartShown());
+            assertEquals("the list scrolled", first, list().getFirstVisiblePosition());
             assertSame("the keys left Hide ads", hideAds, list().getSelectedItem());
-            assertEquals("Hide ads sits under the restart row", list().getChildAt(0).getBottom() + list().getDividerHeight(),
-                    list().getSelectedView().getTop());
+            assertEquals("Hide ads moved", top, list().getSelectedView().getTop());
         } finally {
             for (Runnable write : writes) write.run();
             HushTumblrPreferenceFragment.editWorkerForTests = Runnable::run;
@@ -2418,6 +2468,7 @@ public class SettingsNavigationTest {
 
     /** With touch, a screen reader that pressed the card's Pause is back on that button, now Undo. */
     @Test public void aScreenReaderThatPressedTheCardsPauseStaysOnItsButton() {
+        showTheCard();
         android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
         org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
         org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true);
@@ -2432,7 +2483,7 @@ public class SettingsNavigationTest {
         layout(dialog.getView());
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
-        assertTrue(contains(SettingsNavigation.RESTART));
+        assertTrue(restartShown());
         assertEquals(0, list().getFirstVisiblePosition());
         assertEquals(cardTop, list().getChildAt(0).getTop());
         assertEquals("Undo", statusAction().getText().toString());
@@ -2585,8 +2636,7 @@ public class SettingsNavigationTest {
         }
 
         assertFalse(Settings.HIDE_ADS.savedValue());
-        assertTrue("the restart row came in above the switch",
-                contains(SettingsNavigation.RESTART) && position(SettingsNavigation.RESTART) < position(Settings.HIDE_ADS.key));
+        assertTrue("no button for the restart", restartShown());
         List<String> after = focusedTitles(a11y).subList(before, focusedTitles(a11y).size());
         assertFalse("focus went back to the switch", after.isEmpty());
         // The flip and then the finished save each rebuild the page, and each hands focus to the
@@ -2600,11 +2650,11 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * A switch at the bottom of the screen is pushed off it by the restart row coming in at the top
-     * of the page. The list scrolls back to it, and focus lands on it then rather than whenever it
-     * was scrolled to later.
+     * A switch at the bottom of the screen is pushed off it by the green button coming up under
+     * the page. The list scrolls back to it, and focus lands on it then rather than whenever it was
+     * scrolled to later.
      */
-    @Test public void aFlippedSwitchPushedOffScreenByTheRestartRowIsBroughtBackForItsFocus() {
+    @Test public void aFlippedSwitchPushedOffScreenByTheButtonIsBroughtBackForItsFocus() {
         android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
         org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
         org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true);
@@ -2644,8 +2694,7 @@ public class SettingsNavigationTest {
         ShadowLooper.idleMainLooper();
 
         int now = position(Settings.TURN_OFF_SCREENSHOT_SHARING.key);
-        assertTrue("the restart row came in above the switch", contains(SettingsNavigation.RESTART)
-                && position(SettingsNavigation.RESTART) < now);
+        assertTrue("no button for the restart", restartShown());
         assertTrue("the switch is on screen", now >= list().getFirstVisiblePosition() && now <= list().getLastVisiblePosition());
         List<String> after = focusedTitles(a11y).subList(before, focusedTitles(a11y).size());
         assertFalse("focus went back to the switch", after.isEmpty());
@@ -2690,7 +2739,7 @@ public class SettingsNavigationTest {
         page.navigation.open(page.findPreference(Settings.CHECK_FOR_RELEASES.key));
         recreate();
         assertTrue(contains(Settings.CHECK_FOR_RELEASES.key));
-        assertEquals(categoryCount("Updates"), list().getCount());
+        assertEquals("the page's name, its rows and Reset", categoryCount("Updates") + 2, list().getCount());
         assertTrue(contains(HushTumblrPreferenceFragment.CHECK_NOW));
         page.navigation.back();
         findSearch(dialog.getView()).setText("new releases");
@@ -2758,14 +2807,16 @@ public class SettingsNavigationTest {
 
     @Test public void visibleNavigationAndSearchKeepTheirAccessibilityRoles() {
         layout(dialog.getView());
-        // Quick setups sits between the status card and the Browse settings heading.
-        View heading = list().getChildAt(2);
+        // The Content label sits under Privacy's label and row, over Feed's row.
+        int content = position("section_Feed") - 1;
+        assertTrue(list().getItemAtPosition(content) instanceof SettingsNavigation.GroupLabel);
+        View heading = list().getChildAt(content - list().getFirstVisiblePosition());
         assertTrue(heading.createAccessibilityNodeInfo().isHeading());
-        // The first page row is Feed's.
-        View feed = list().getChildAt(3);
+        View feed = list().getChildAt(content + 1 - list().getFirstVisiblePosition());
         assertEquals(android.widget.Button.class.getName(), feed.createAccessibilityNodeInfo().getClassName());
         assertTrue(feed.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null));
-        assertEquals("Hide ads", ((Preference) list().getItemAtPosition(0)).getTitle());
+        // Feed's first switch, under the page's name.
+        assertEquals("Hide ads", ((Preference) list().getItemAtPosition(1)).getTitle());
         page.navigation.back();
         findSearch(dialog.getView()).setText("Hide advertising");
         layout(dialog.getView());
@@ -2781,7 +2832,8 @@ public class SettingsNavigationTest {
      * all three in search.
      */
     @Test public void theAccountScopeIsSearchableInEveryShippedLanguage() {
-        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"tr", "tr"}};
+        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"},
+                {"tr", "tr"}};
         for (String[] language : languages) {
             controller.close();
             org.robolectric.RuntimeEnvironment.setQualifiers("+" + language[0]);
@@ -3029,27 +3081,45 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Home lists every page this build has, one tap away: Status, Quick setups, a heading over each
-     * group that has a page, every page's row, Report a problem and Support. Browse settings heads
-     * Feed, Posts, Interface and Privacy, and goes when the build has none of them.
+     * Home lists every page this build has, one tap away: the status card when it has something to
+     * say, a label over each group that has a page, every page's row, then Report a problem, the two view switches,
+     * Export and Import, the suspended-account help and Support. A group with no page in the build
+     * has no label.
      */
     private void assertHomeListsEveryPage() {
         int links = 0;
-        List<String> headings = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        List<String> after = new ArrayList<>();
         for (int i = 0; i < list().getCount(); i++) {
             Preference row = (Preference) list().getItemAtPosition(i);
-            if (row instanceof PreferenceCategory) headings.add(String.valueOf(row.getTitle()));
+            if (row instanceof SettingsNavigation.GroupLabel) labels.add(String.valueOf(row.getTitle()));
             else if (row.hasKey() && row.getKey().startsWith("section_")) links++;
+            else after.add(row.getKey());
         }
         assertEquals("every page has a row on the home page", page.sections().size(), links);
-        int browsed = 0;
-        for (String id : new String[] {"Feed", "Posts", "Interface", "Privacy"}) if (hasHomeRow(id)) browsed++;
+        String[][] groups = {
+                {"Privacy", "Privacy"},
+                {"Content", "Feed", "Posts", "Notifications"},
+                {"Look", "Interface"},
+                {"App", "Links", "Tumblr's own settings", "Updates", "Set when you patched",
+                        "Pause, backup and diagnostics", "About"}};
         List<String> expected = new ArrayList<>();
-        if (browsed > 0) expected.add("Browse settings");
-        if (links > browsed) expected.add("More settings");
-        assertEquals("a heading over each group with a page, and no empty one", expected, headings);
-        // Status, Quick setups, Report a problem and Support, around the headings and page rows.
-        assertEquals(4 + headings.size() + links, list().getCount());
+        for (String[] group : groups) {
+            for (int i = 1; i < group.length; i++) {
+                if (!hasHomeRow(group[i])) continue;
+                expected.add(group[0]);
+                break;
+            }
+        }
+        assertEquals("a label over each group with a page, and no empty one", expected, labels);
+        List<String> tail = new ArrayList<>(Arrays.asList(SettingsNavigation.REPORT,
+                SettingsNavigation.VIEW_TOGGLE, SettingsNavigation.GRID_TOGGLE));
+        for (String key : new String[] {"action_export_settings", "action_import_settings"}) {
+            if (page.findPreference(key) != null) tail.add(key);
+        }
+        tail.add(SettingsNavigation.SUSPENDED);
+        tail.add(HushTumblrPreferenceFragment.SUPPORT);
+        assertEquals("nothing else on home while the status card has nothing to say", tail, after);
     }
 
     private boolean contains(String key) {

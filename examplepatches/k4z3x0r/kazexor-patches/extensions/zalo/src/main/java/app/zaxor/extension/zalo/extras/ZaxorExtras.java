@@ -5,10 +5,14 @@ import android.view.View;
 
 import org.json.JSONObject;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Iterator;
 import java.util.Locale;
 
 import app.zaxor.extension.zalo.buglog.Hits;
@@ -915,6 +919,58 @@ public final class ZaxorExtras {
     public static String bakedTopBarQrFields() { return ""; }
     public static String bakedTopBarPlusFields() { return ""; }
 
+    private static final int MAX_PENDING_TOP_BAR_DEPTH = 8;
+    private static final ThreadLocal<Deque<WeakReference<Object>>> PENDING_TOP_BAR = new ThreadLocal<>();
+
+    /** Captures MainTabView at entry before D8 can reuse p0 (Issue #22 / ART VerifyError safe). */
+    public static void rememberMinimalTopBarTarget(Object mainTabView) {
+        if (mainTabView == null) return;
+        Deque<WeakReference<Object>> stack = PENDING_TOP_BAR.get();
+        if (stack == null) {
+            stack = new ArrayDeque<>(4);
+            PENDING_TOP_BAR.set(stack);
+        } else {
+            pruneClearedTopBarRefs(stack);
+        }
+        while (stack.size() >= MAX_PENDING_TOP_BAR_DEPTH) {
+            stack.removeFirst();
+        }
+        stack.addLast(new WeakReference<>(mainTabView));
+    }
+
+    /** Zero-arg exit hook paired with {@link #rememberMinimalTopBarTarget(Object)}. */
+    public static void applyMinimalTopBarPending() {
+        Deque<WeakReference<Object>> stack = PENDING_TOP_BAR.get();
+        if (stack == null) {
+            PENDING_TOP_BAR.remove();
+            return;
+        }
+        pruneClearedTopBarRefs(stack);
+        if (stack.isEmpty()) {
+            PENDING_TOP_BAR.remove();
+            return;
+        }
+        WeakReference<Object> ref = stack.pollLast();
+        pruneClearedTopBarRefs(stack);
+        if (stack.isEmpty()) {
+            PENDING_TOP_BAR.remove();
+        }
+        Object mainTabView = ref == null ? null : ref.get();
+        if (mainTabView != null) {
+            applyMinimalTopBar(mainTabView);
+        }
+    }
+
+    private static void pruneClearedTopBarRefs(Deque<WeakReference<Object>> stack) {
+        Iterator<WeakReference<Object>> it = stack.iterator();
+        while (it.hasNext()) {
+            WeakReference<Object> ref = it.next();
+            if (ref == null || ref.get() == null) {
+                it.remove();
+            }
+        }
+    }
+
     private static final String[] TOP_BAR_PLUS_IDS = {
         "action_bar_plus_btn",
         "action_bar_add_friend_btn",
@@ -1037,10 +1093,15 @@ public final class ZaxorExtras {
         }
     }
 
-    /** Unhide Zalo's hidden / maintenance-only Google Drive backup UI sections; opt-in default off. */
+    /** Unhide Zalo's hidden / maintenance-only Google Drive backup UI sections (default ON when patched; #27). */
     public static boolean isRestoreGoogleDriveBackupEnabled() {
         Context context = ZaloEnv.appContext(Patch.RESTORE_GOOGLE_DRIVE_BACKUP);
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RESTORE_GOOGLE_DRIVE_BACKUP, false);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RESTORE_GOOGLE_DRIVE_BACKUP, true);
+    }
+
+    /** Pure default resolver for unit tests (null preference defaults to enabled). */
+    public static boolean resolveRestoreGoogleDriveBackupDefault(Boolean savedPreference) {
+        return savedPreference == null || savedPreference.booleanValue();
     }
 
     /** Pure normalizer for custom disappearing-message TTL in seconds (0 = Zalo default, max 30d). */

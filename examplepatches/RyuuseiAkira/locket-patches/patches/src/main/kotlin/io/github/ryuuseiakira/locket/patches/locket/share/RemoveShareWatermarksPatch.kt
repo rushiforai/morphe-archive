@@ -19,9 +19,11 @@ import io.github.ryuuseiakira.locket.patches.shared.guardEmptyArrayReturnEarly
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 
 private val imageMarkerDrawFingerprint = Fingerprint(
-    definingClass = "Lcom/jimmydaddy/imagemarker/a;",
     returnType = "Landroid/graphics/Bitmap;",
     strings = listOf("Watermark bitmap at index "),
+    custom = { _, classDef ->
+        classDef.type.startsWith("Lcom/jimmydaddy/imagemarker/")
+    },
 )
 
 @Suppress("unused")

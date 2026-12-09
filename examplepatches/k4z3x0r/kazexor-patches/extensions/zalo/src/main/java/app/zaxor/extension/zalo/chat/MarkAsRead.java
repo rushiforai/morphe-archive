@@ -8,9 +8,13 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Iterator;
 import java.util.List;
 
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
@@ -27,13 +31,64 @@ public final class MarkAsRead {
     private static final String VIEW_TAG = "zaxor_mark_as_read";
     private static final int ICON_FALLBACK = 0x7f081632;
     private static final int TITLE_FALLBACK = 0x7f1018eb;
+    private static final int MAX_PENDING_ATTACH_DEPTH = 8;
     private static final ThreadLocal<Boolean> SEEN_BYPASS = new ThreadLocal<>();
+    private static final ThreadLocal<Deque<WeakReference<Object>>> PENDING_CHAT_VIEW = new ThreadLocal<>();
 
     private MarkAsRead() { }
 
     /** Read by the patched seen ACK prologue; true only inside {@link #sendSeen}. */
     public static boolean isSeenBypass() {
         return Boolean.TRUE.equals(SEEN_BYPASS.get());
+    }
+
+    /** Captures ChatView at method entry before D8 can reuse p0 (Issue #22 / ART VerifyError safe). */
+    public static void rememberAttachTarget(Object chatView) {
+        if (chatView == null) return;
+        Deque<WeakReference<Object>> stack = PENDING_CHAT_VIEW.get();
+        if (stack == null) {
+            stack = new ArrayDeque<>(4);
+            PENDING_CHAT_VIEW.set(stack);
+        } else {
+            pruneClearedRefs(stack);
+        }
+        while (stack.size() >= MAX_PENDING_ATTACH_DEPTH) {
+            stack.removeFirst();
+        }
+        stack.addLast(new WeakReference<>(chatView));
+    }
+
+    /** Zero-arg exit hook paired with {@link #rememberAttachTarget(Object)} for branch-safe RETURN_VOID. */
+    public static void attachPending() {
+        Deque<WeakReference<Object>> stack = PENDING_CHAT_VIEW.get();
+        if (stack == null) {
+            PENDING_CHAT_VIEW.remove();
+            return;
+        }
+        pruneClearedRefs(stack);
+        if (stack.isEmpty()) {
+            PENDING_CHAT_VIEW.remove();
+            return;
+        }
+        WeakReference<Object> ref = stack.pollLast();
+        pruneClearedRefs(stack);
+        if (stack.isEmpty()) {
+            PENDING_CHAT_VIEW.remove();
+        }
+        Object chatView = ref == null ? null : ref.get();
+        if (chatView != null) {
+            attach(chatView);
+        }
+    }
+
+    private static void pruneClearedRefs(Deque<WeakReference<Object>> stack) {
+        Iterator<WeakReference<Object>> it = stack.iterator();
+        while (it.hasNext()) {
+            WeakReference<Object> ref = it.next();
+            if (ref == null || ref.get() == null) {
+                it.remove();
+            }
+        }
     }
 
     /** Called at the end of ChatView's drawer button refresh (UI thread). */

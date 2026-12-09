@@ -2,10 +2,12 @@ package dev.jason.gboardpatches.extension.settings;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -23,14 +25,21 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardAmoledDarkKeyboardSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardAtMentionSettingsFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardBluetoothAudioLatencySettingsFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardFloatingVoiceToolbarSettingsFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardRamblerCustomInstructionsSettingsFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardHelpFeedbackSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardAppearanceSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardLauncherIconSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardRamblerEnhancementsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardRamblerKeyboardPrefs;
+import dev.jason.gboardpatches.extension.keyboard.GboardRamblerUpdatesSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardRowSwipeUndoSettingsFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardWaveformAnimationSettingsFeature;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettingsFeature;
 
 @RunWith(RobolectricTestRunner.class)
@@ -45,6 +54,10 @@ public final class GboardRamblerSettingsOrganizationTest {
         SharedPreferences prefs = GboardRamblerKeyboardPrefs.preferencesOrNull(app);
         if (prefs != null) {
             prefs.edit().clear().commit();
+        }
+        SharedPreferences waveformPrefs = GboardRamblerKeyboardPrefs.waveformPreferencesOrNull(app);
+        if (waveformPrefs != null) {
+            waveformPrefs.edit().clear().commit();
         }
     }
 
@@ -107,9 +120,276 @@ public final class GboardRamblerSettingsOrganizationTest {
             }
         }
         Assert.assertSame(
-                "Rambler Hub must appear first under Voice & Smart Input",
+                "Rambler Hub must appear first under Rambler & Voice",
                 ramblerHub,
                 voiceSectionFeatures.get(0));
+        GboardFloatingVoiceToolbarSettingsFeature floatingVoice =
+                findFirst(roots, GboardFloatingVoiceToolbarSettingsFeature.class);
+        Assert.assertNotNull(floatingVoice);
+        Assert.assertSame(
+                "Floating Voice Toolbar & Orb must sit right below Rambler Hub",
+                floatingVoice,
+                voiceSectionFeatures.get(1));
+        GboardWaveformAnimationSettingsFeature waveform =
+                findFirst(roots, GboardWaveformAnimationSettingsFeature.class);
+        Assert.assertNotNull(waveform);
+        Assert.assertSame(
+                "Waveform & Orb Animations must sit right below Floating Voice Toolbar & Orb",
+                waveform,
+                voiceSectionFeatures.get(2));
+
+        List<GboardPatchesSettingsContract.Feature> systemSectionFeatures =
+                new ArrayList<GboardPatchesSettingsContract.Feature>();
+        for (GboardPatchesSettingsContract.Feature feature : roots) {
+            if (GboardPatchesSettingsContract.ROOT_SECTION_SYSTEM.equals(
+                    feature.getRootSectionKey())) {
+                systemSectionFeatures.add(feature);
+            }
+        }
+        GboardRamblerUpdatesSettingsFeature updates =
+                findFirst(roots, GboardRamblerUpdatesSettingsFeature.class);
+        GboardHelpFeedbackSettingsFeature helpFeedback =
+                findFirst(roots, GboardHelpFeedbackSettingsFeature.class);
+        GboardDeveloperOptionsSettingsFeature devOptions =
+                findFirst(roots, GboardDeveloperOptionsSettingsFeature.class);
+        Assert.assertNotNull(updates);
+        Assert.assertNotNull(helpFeedback);
+        Assert.assertNotNull(devOptions);
+        int updatesIndex = systemSectionFeatures.indexOf(updates);
+        int helpIndex = systemSectionFeatures.indexOf(helpFeedback);
+        int devIndex = systemSectionFeatures.indexOf(devOptions);
+        Assert.assertEquals(
+                "Help & feedback must sit directly below App Updates",
+                updatesIndex + 1,
+                helpIndex);
+        Assert.assertEquals(
+                "Developer options must sit directly below Help & feedback",
+                helpIndex + 1,
+                devIndex);
+    }
+
+    @Test
+    public void rootScreenPlacesRamblerAndVoiceSectionFirstWhenPresent() {
+        GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
+        GboardPatchesSettingsContract.Screen rootScreen =
+                GboardPatchesSettingsActivity.createRootScreen(
+                        host,
+                        GboardPatchesSettingsFeatureRegistry.allFeatures(app),
+                        "muhib-karim",
+                        "40.3.0",
+                        () -> {
+                        },
+                        () -> {
+                        });
+
+        List<GboardPatchesSettingsContract.Section> sections = rootScreen.getSections();
+        Assert.assertEquals(4, sections.size());
+        Assert.assertEquals("Rambler & Voice", sections.get(0).getTitle());
+        Assert.assertEquals("Keyboard", sections.get(1).getTitle());
+        Assert.assertEquals("Clipboard & Sharing", sections.get(2).getTitle());
+        Assert.assertEquals("System & Preferences", sections.get(3).getTitle());
+
+        List<GboardPatchesSettingsContract.Row> voiceRows = sections.get(0).getItems();
+        Assert.assertTrue(voiceRows.size() >= 3);
+        Assert.assertEquals("Rambler Bangla & Voice", voiceRows.get(0).getTitle().toString());
+        Assert.assertEquals(
+                "Floating Voice Toolbar & Orb", voiceRows.get(1).getTitle().toString());
+        Assert.assertEquals("Waveform & Orb Animations", voiceRows.get(2).getTitle().toString());
+        Assert.assertEquals("Custom Instructions", voiceRows.get(3).getTitle().toString());
+
+        List<GboardPatchesSettingsContract.Row> systemRows = sections.get(3).getItems();
+        GboardPatchesSettingsContract.NavigationRow helpRow = null;
+        for (GboardPatchesSettingsContract.Row row : systemRows) {
+            if (row instanceof GboardPatchesSettingsContract.NavigationRow
+                    && "Help & feedback".equals(row.getTitle().toString())) {
+                helpRow = (GboardPatchesSettingsContract.NavigationRow) row;
+                break;
+            }
+        }
+        Assert.assertNotNull("Help & feedback row missing from System & Preferences", helpRow);
+        Assert.assertEquals("GitHub", helpRow.getTrailingText());
+    }
+
+    @Test
+    public void floatingVoiceToolbarOpensDirectlyIntoVoiceOrbAndReflectsLiveBadges() {
+        GboardFloatingVoiceToolbarSettingsFeature feature =
+                new GboardFloatingVoiceToolbarSettingsFeature(app);
+        Assert.assertTrue(feature.isAvailable(app));
+        Assert.assertEquals("Vertical", feature.getEntryBadge(app));
+
+        SharedPreferences prefs = GboardRamblerKeyboardPrefs.preferencesOrNull(app);
+        Assert.assertNotNull(prefs);
+        prefs.edit()
+                .putString(
+                        GboardRamblerKeyboardPrefs.PREF_KEY_FLOATING_TOOLBAR_ORIENTATION,
+                        GboardRamblerKeyboardPrefs.FLOATING_ORIENTATION_HORIZONTAL)
+                .commit();
+        Assert.assertEquals("Horizontal", feature.getEntryBadge(app));
+
+        prefs.edit()
+                .putBoolean(GboardRamblerKeyboardPrefs.PREF_KEY_FLOATING_TOOLBAR_SHRUNK, true)
+                .commit();
+        Assert.assertEquals("Orb", feature.getEntryBadge(app));
+
+        prefs.edit()
+                .putBoolean(
+                        GboardRamblerKeyboardPrefs.PREF_KEY_FLOATING_VOICE_TOOLBAR_ENABLED,
+                        false)
+                .commit();
+        Assert.assertEquals("Off", feature.getEntryBadge(app));
+
+        GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
+        Assert.assertTrue(
+                "Floating Voice Toolbar entry must not show a duplicate intermediate submenu",
+                feature.buildScreen(host).getRows().isEmpty());
+
+        feature.openRootEntry(host);
+        Intent started = Shadows.shadowOf(app).getNextStartedActivity();
+        Assert.assertNotNull("Missing launched intent for Floating Voice Toolbar", started);
+        Assert.assertEquals(
+                GboardRamblerKeyboardPrefs.ACTION_OPEN_RAMBLER_SETTINGS,
+                started.getAction());
+        Assert.assertEquals(app.getPackageName(), started.getPackage());
+        Assert.assertEquals(
+                new ComponentName(
+                        app.getPackageName(),
+                        GboardRamblerKeyboardPrefs.RAMBLER_ENHANCEMENTS_ACTIVITY_CLASS),
+                started.getComponent());
+        Assert.assertEquals(
+                GboardFloatingVoiceToolbarSettingsFeature.SECTION_VOICE_ORB,
+                started.getStringExtra(GboardRamblerKeyboardPrefs.EXTRA_RAMBLER_SECTION));
+        Assert.assertTrue(
+                "Non-Activity context must include FLAG_ACTIVITY_NEW_TASK",
+                (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+    }
+
+    @Test
+    public void customInstructionsCardOpensDirectlyAndBluetoothLatencyPersists() {
+        GboardRamblerCustomInstructionsSettingsFeature ci =
+                new GboardRamblerCustomInstructionsSettingsFeature(app);
+        Assert.assertTrue(ci.isAvailable(app));
+        Assert.assertEquals("Prompts", ci.getEntryBadge(app));
+
+        GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
+        ci.openRootEntry(host);
+        Intent started = Shadows.shadowOf(app).getNextStartedActivity();
+        Assert.assertNotNull(started);
+        Assert.assertEquals(
+                GboardRamblerCustomInstructionsSettingsFeature.SECTION_CUSTOM_INSTRUCTIONS,
+                started.getStringExtra(GboardRamblerKeyboardPrefs.EXTRA_RAMBLER_SECTION));
+
+        GboardBluetoothAudioLatencySettingsFeature bt =
+                new GboardBluetoothAudioLatencySettingsFeature(app);
+        Assert.assertTrue(bt.isAvailable(app));
+        Assert.assertEquals("0ms", bt.getEntryBadge(app));
+        GboardRamblerKeyboardPrefs.writeBluetoothAudioMode(
+                app, GboardRamblerKeyboardPrefs.BLUETOOTH_AUDIO_MODE_EARBUDS_FAST);
+        Assert.assertEquals("Earbuds", bt.getEntryBadge(app));
+        GboardRamblerKeyboardPrefs.writeBluetoothScoKeepWarmSec(app, 60);
+        Assert.assertEquals(60, GboardRamblerKeyboardPrefs.readBluetoothScoKeepWarmSec(app));
+    }
+
+    @Test
+    public void waveformAnimationsOpensDirectlyIntoWaveformSectionAndReflectsLiveBadges() {
+        GboardWaveformAnimationSettingsFeature feature =
+                new GboardWaveformAnimationSettingsFeature(app);
+        Assert.assertTrue(feature.isAvailable(app));
+        Assert.assertEquals("Hex Dot", feature.getEntryBadge(app));
+
+        SharedPreferences waveformPrefs =
+                GboardRamblerKeyboardPrefs.waveformPreferencesOrNull(app);
+        Assert.assertNotNull(waveformPrefs);
+        waveformPrefs.edit()
+                .putString(
+                        GboardRamblerKeyboardPrefs.PREF_KEY_WAVEFORM_LISTENING_STYLE,
+                        GboardRamblerKeyboardPrefs.WAVEFORM_LISTENING_AURORA_WAVE)
+                .commit();
+        Assert.assertEquals("Aurora", feature.getEntryBadge(app));
+
+        waveformPrefs.edit()
+                .putString(
+                        GboardRamblerKeyboardPrefs.PREF_KEY_WAVEFORM_LISTENING_STYLE,
+                        GboardRamblerKeyboardPrefs.WAVEFORM_LISTENING_STOCK)
+                .commit();
+        Assert.assertEquals("Stock", feature.getEntryBadge(app));
+
+        waveformPrefs.edit()
+                .putString(
+                        GboardRamblerKeyboardPrefs.PREF_KEY_WAVEFORM_LISTENING_STYLE,
+                        GboardRamblerKeyboardPrefs.WAVEFORM_LISTENING_STOCK_GRADIENT)
+                .commit();
+        Assert.assertEquals("Gradient", feature.getEntryBadge(app));
+
+        waveformPrefs.edit()
+                .putString(
+                        GboardRamblerKeyboardPrefs.PREF_KEY_WAVEFORM_LISTENING_STYLE,
+                        "experimental_custom_shader")
+                .commit();
+        Assert.assertEquals("Custom", feature.getEntryBadge(app));
+
+        GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
+        Assert.assertTrue(
+                "Waveform entry must not show a duplicate intermediate submenu",
+                feature.buildScreen(host).getRows().isEmpty());
+
+        feature.openRootEntry(host);
+        Intent started = Shadows.shadowOf(app).getNextStartedActivity();
+        Assert.assertNotNull("Missing launched intent for Waveform Animations", started);
+        Assert.assertEquals(
+                GboardRamblerKeyboardPrefs.ACTION_OPEN_RAMBLER_SETTINGS,
+                started.getAction());
+        Assert.assertEquals(
+                GboardWaveformAnimationSettingsFeature.SECTION_WAVEFORM,
+                started.getStringExtra(GboardRamblerKeyboardPrefs.EXTRA_RAMBLER_SECTION));
+        Assert.assertTrue(
+                "Non-Activity context must include FLAG_ACTIVITY_NEW_TASK",
+                (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+    }
+
+    @Test
+    public void helpFeedbackOpensGitHubIssuesDirectlyAndFailsGracefullyWithoutBrowser() {
+        GboardHelpFeedbackSettingsFeature feature = new GboardHelpFeedbackSettingsFeature(app);
+        Assert.assertTrue(feature.isAvailable(app));
+        Assert.assertEquals("Help & feedback", feature.getEntryTitle());
+        Assert.assertEquals("GitHub", feature.getEntryBadge(app));
+
+        GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
+        Assert.assertTrue(
+                "Help & feedback entry must not show an intermediate submenu",
+                feature.buildScreen(host).getRows().isEmpty());
+
+        feature.openRootEntry(host);
+        Intent started = Shadows.shadowOf(app).getNextStartedActivity();
+        Assert.assertNotNull("Missing launched intent for Help & feedback", started);
+        Assert.assertEquals(Intent.ACTION_VIEW, started.getAction());
+        Assert.assertEquals(
+                Uri.parse(GboardHelpFeedbackSettingsFeature.GITHUB_ISSUES_URL),
+                started.getData());
+        Assert.assertTrue(
+                "Non-Activity context must include FLAG_ACTIVITY_NEW_TASK",
+                (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        Intent activityIntent = GboardHelpFeedbackSettingsFeature.buildIssuesIntent(activity);
+        Assert.assertEquals(0, activityIntent.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        Context noBrowserContext = new android.content.ContextWrapper(app) {
+            @Override
+            public void startActivity(Intent intent) {
+                throw new ActivityNotFoundException("No browser installed");
+            }
+        };
+        List<String> shownMessages = new ArrayList<String>();
+        GboardPatchesSettingsTestHost failingHost =
+                new GboardPatchesSettingsTestHost(noBrowserContext) {
+                    @Override
+                    public void showMessage(String message) {
+                        shownMessages.add(message);
+                    }
+                };
+        feature.openRootEntry(failingHost);
+        Assert.assertEquals(1, shownMessages.size());
+        Assert.assertEquals("No browser found to open GitHub Issues.", shownMessages.get(0));
     }
 
     @Test
@@ -295,6 +575,37 @@ public final class GboardRamblerSettingsOrganizationTest {
         Assert.assertEquals(
                 GboardRamblerKeyboardPrefs.ROW_SWIPE_ROWS_SECOND_ONLY,
                 GboardRamblerKeyboardPrefs.readRowSwipeUndoRows(app));
+    }
+
+    @Test
+    public void perAppAutocorrectFeatureLivesUnderKeyboardToolsAndPersistsSettings() {
+        Application app = RuntimeEnvironment.getApplication();
+        GboardKeyboardToolsSettingsGroupFeature tools =
+                new GboardKeyboardToolsSettingsGroupFeature(app);
+        dev.jason.gboardpatches.extension.keyboard.GboardPerAppAutocorrectSettingsFeature feature =
+                findFirst(
+                        tools.getNavigationChildren(),
+                        dev.jason.gboardpatches.extension.keyboard.GboardPerAppAutocorrectSettingsFeature.class);
+        Assert.assertNotNull(
+                "Per-App Autocorrect Disable must be inside Typing Tools & Gestures",
+                feature);
+        Assert.assertNull(feature.getEntryBadge(app));
+        Assert.assertEquals(Boolean.FALSE, feature.isEntryActive(app));
+
+        GboardRamblerKeyboardPrefs.writePerAppAutocorrectEnabled(app, true);
+        GboardRamblerKeyboardPrefs.writePerAppAutocorrectPackages(
+                app, new java.util.LinkedHashSet<String>(
+                        java.util.Arrays.asList("com.whatsapp", "com.termux")));
+        Assert.assertEquals("2 apps", feature.getEntryBadge(app));
+        Assert.assertEquals(Boolean.TRUE, feature.isEntryActive(app));
+
+        GboardRamblerKeyboardPrefs.writePerAppAutocorrectMode(
+                app, GboardRamblerKeyboardPrefs.AUTOCORRECT_MODE_FORCE_OFF);
+        Assert.assertEquals("All OFF", feature.getEntryBadge(app));
+
+        GboardPatchesSettingsContract.Screen screen =
+                feature.buildScreen(new GboardPatchesSettingsTestHost(app));
+        Assert.assertEquals(3, screen.getSections().size());
     }
 
     private static void collectUniqueFeatureClasses(

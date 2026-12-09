@@ -228,6 +228,83 @@ public class IosBarsTest {
         assertEquals(barZ + 1f, bar.getZ(), 0f);
     }
 
+    /**
+     * Messenger pads its list again while a chat is open, and the newest message then sat behind the message box, out
+     * of reach of a scroll, until the chat was opened again (#292, #298).
+     */
+    @Config(sdk = 36)
+    @Test public void messengerPaddingTheListAgainLeavesTheNewestMessageClearOfTheMessageBox() {
+        on();
+        openChat(true);
+        list.setPadding(0, 6, 0, 12);
+        chat.getViewTreeObserver().dispatchOnPreDraw();
+
+        assertEquals("The messages still run under the top bar", 6 + BAR, list.getPaddingTop());
+        assertEquals("The newest message clears the message box", 12 + COMPOSER, list.getPaddingBottom());
+        assertEquals(-BAR, room().topMargin);
+        assertEquals(-COMPOSER, room().bottomMargin);
+
+        Settings.preferences.edit().putBoolean(IosBars.KEY, false).commit();
+        IosBars.look(chat, true);
+        assertEquals("Off, the list keeps the padding Messenger gave it last", 6, list.getPaddingTop());
+        assertEquals(12, list.getPaddingBottom());
+        assertEquals(0, room().bottomMargin);
+        assertFalse(Settings.hookErrors.containsKey(IosBars.KEY));
+    }
+
+    @Config(sdk = 36)
+    @Test public void messengerPlacingTheListAgainKeepsItGrownUnderTheBars() {
+        on();
+        openChat(true);
+        ViewGroup.MarginLayoutParams placed = room();
+        placed.topMargin = 0;
+        placed.bottomMargin = 5;
+        list.setLayoutParams(placed);
+        chat.getViewTreeObserver().dispatchOnPreDraw();
+
+        assertEquals(-BAR, room().topMargin);
+        assertEquals(5 - COMPOSER, room().bottomMargin);
+        assertEquals(BAR, list.getPaddingTop());
+        assertEquals(COMPOSER, list.getPaddingBottom());
+
+        Settings.preferences.edit().putBoolean(IosBars.KEY, false).commit();
+        IosBars.look(chat, true);
+        assertEquals(0, room().topMargin);
+        assertEquals(5, room().bottomMargin);
+    }
+
+    /** A Messenger that pads its list on every frame isn't fought forever, so the chat never lays itself out for good. */
+    @Config(sdk = 36)
+    @Test public void aMessengerThatPadsTheListEveryFrameIsLeftToIt() {
+        on();
+        openChat(true);
+        for (int frame = 0; frame < 40; frame++) {
+            list.setPadding(0, 0, 0, 0);
+            chat.getViewTreeObserver().dispatchOnPreDraw();
+        }
+        assertEquals(0, list.getPaddingBottom());
+        assertFalse(Settings.hookErrors.containsKey(IosBars.KEY));
+    }
+
+    /**
+     * The message box can take its full height in the same burst of layouts the chat opens with, which the walk's
+     * pacing passes over. With no layout after it, the messages kept the room of the smaller box (#292).
+     */
+    @Config(sdk = 36)
+    @Test public void aMessageBoxThatGrowsJustAfterTheChatOpensStillGetsItsRoom() {
+        on();
+        openChat(true);
+        composer.getLayoutParams().height = COMPOSER + 40;
+        composer.requestLayout();
+        idle();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(IosBars.LOOK_MS));
+
+        assertEquals(COMPOSER + 40, composer.getHeight());
+        assertEquals("The newest message clears the taller message box", COMPOSER + 40, list.getPaddingBottom());
+        assertEquals(-(COMPOSER + 40), room().bottomMargin);
+        assertEquals(BAR, list.getPaddingTop());
+    }
+
     @Test public void aPhoneWithoutTheBlurIsLeftAlone() {
         IosBars.blurs = () -> false;
         on();

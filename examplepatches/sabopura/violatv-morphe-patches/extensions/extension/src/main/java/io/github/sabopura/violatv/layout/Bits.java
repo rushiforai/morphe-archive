@@ -24,6 +24,7 @@ import io.github.sabopura.violatv.core.Settings;
 public final class Bits {
     private static final int FEATURE = Features.INTERFACE_HIDE_BITS;
     private static final int HEADER = Features.INTERFACE_HIDE_BITS_HEADER;
+    private static final int FOLLOW = Features.INTERFACE_HIDE_CHAT_FOLLOW;
     /** The views that offer Bits, by resource name. */
     static final String[] VIEWS = {"bits_button", "bit_picker", "bits_picker", "bits_spending_container", "one_chat_bits_spending_view_container",
             "one_chat_bits_spend_progress", "bits_spend_progress", "promo_bits_button", "buy_bits_button", "chat_bits_container"};
@@ -50,11 +51,13 @@ public final class Bits {
 
     /**
      * Hook (ReplaceReturn of the lambda that makes the chat header buttons' eligibility, among others R8 merged): the
-     * eligibility with Bits off, which leaves Get Bits out of the header.
+     * eligibility with Bits off (when interface.hide_bits is on) and/or Follow off (when interface.hide_chat_follow is on).
      */
     public static Object header(Object made) {
         try {
-            if (!on() || Guard.failed(HEADER) || made == null || OTHERS.contains(made.getClass())) return made;
+            boolean hideBits = on() && !Guard.failed(HEADER);
+            boolean hideFollow = followOn() && !Guard.failed(HEADER);
+            if ((!hideBits && !hideFollow) || made == null || OTHERS.contains(made.getClass())) return made;
             boolean bits;
             try {
                 bits = bitsOf(made);
@@ -63,7 +66,11 @@ public final class Bits {
                 OTHERS.add(made.getClass());
                 return made;
             }
-            return bits ? eligibility(followOf(made), subscriptionOf(made), promotionOf(made), false, upgradeOf(made)) : made;
+            Object follow = followOf(made);
+            boolean dropBits = hideBits && bits;
+            Object nextFollow = hideFollow ? noFollow(follow) : follow;
+            if (!dropBits && nextFollow == follow) return made;
+            return eligibility(nextFollow, subscriptionOf(made), promotionOf(made), dropBits ? false : bits, upgradeOf(made));
         } catch (Throwable error) {
             Guard.failed(HEADER, error);
             return made;
@@ -72,6 +79,22 @@ public final class Bits {
 
     static boolean on() {
         return Settings.enabled(FEATURE) && !Guard.failed(FEATURE);
+    }
+
+    static boolean followOn() {
+        return Settings.enabled(FOLLOW) && !Guard.failed(FOLLOW);
+    }
+
+    static Object noFollow(Object follow) {
+        if (follow == null) return null;
+        try {
+            if (!canFollowOf(follow)) return follow;
+            Object built = followState(false, isFollowingOf(follow), notificationsOf(follow), notificationsStateOf(follow), channelIdOf(follow));
+            return built != null ? built : follow;
+        } catch (Throwable error) {
+            Guard.failed(FOLLOW, error);
+            return follow;
+        }
     }
 
     /** A bridge: the patch fills this with a read of the eligibility's isBitsButtonEnabled (a cast that fails for anything else). */
@@ -101,6 +124,36 @@ public final class Bits {
 
     /** A bridge: the patch fills this with the eligibility's constructor (follow, subscription, promotion, bits, upgrade). */
     static Object eligibility(Object follow, Object subscription, Object promotion, boolean bits, boolean upgrade) {
+        return null;
+    }
+
+    /** A bridge: the patch fills this with a read of ChannelFollowState.canFollow. */
+    static boolean canFollowOf(Object follow) {
+        return false;
+    }
+
+    /** A bridge: the patch fills this with a read of ChannelFollowState.isFollowing. */
+    static boolean isFollowingOf(Object follow) {
+        return false;
+    }
+
+    /** A bridge: the patch fills this with a read of ChannelFollowState.channelNotificationsEnabled. */
+    static boolean notificationsOf(Object follow) {
+        return false;
+    }
+
+    /** A bridge: the patch fills this with a read of ChannelFollowState.notificationsSettingsState. */
+    static Object notificationsStateOf(Object follow) {
+        return null;
+    }
+
+    /** A bridge: the patch fills this with a read of ChannelFollowState.channelId. */
+    static Object channelIdOf(Object follow) {
+        return null;
+    }
+
+    /** A bridge: the patch fills this with ChannelFollowState's constructor. */
+    static Object followState(boolean canFollow, boolean isFollowing, boolean notifications, Object notificationsState, Object channelId) {
         return null;
     }
 }

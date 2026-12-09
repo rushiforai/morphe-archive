@@ -32,6 +32,14 @@ object Constants {
      *  Identical to CRICZ_SIGNER_SHA256 — same developer key. */
     private const val SK_TECH_SIGNER_SHA256 = "9ff349c0c047abd68e169980484b43926b6ff2d251a430fe44e3ae3e2930e1d2"
 
+    /**
+     * SHA-256 of the official signing certificate used by fctv33 3.0.324.
+     *
+     * Issuer/subject are "live" with a 2023-04-17 to 2123-03-24 validity window; the SHA-1 that the
+     * app compiles in for its own self-check is 0AD61B698455C4A4A56AF6875A398BD22AF5E92F.
+     */
+    private const val FCTV33_SIGNER_SHA256 = "9dc7d4202e31b81fcef60937d02cfeac67e260559c299b47d82cc0c521f9117e"
+
     /** SHA-256 of the official signing certificate used by Playfy TV 1.7 (8). */
     private const val PLAYFY_TV_SIGNER_SHA256 = "38cde288f060fa8f476ab6811ff215767c35117bf6248fd8ad157cd4566898cc"
 
@@ -357,5 +365,29 @@ object Constants {
                 description = "Play .APKM (arm64-v8a / x86_64, Android 8.0+), build 711201110"
             )
         )
+    )
+
+    /**
+     * fctv33 3.0.324 (324).
+     *
+     * One APK, two UI trees: `com.rblive.app.*` for phones and `com.rblive.tv.*` for TV boxes, chosen
+     * at runtime by `DeviceUtils.isTVDeviceType()`. Both ship in the same package, so this covers the
+     * whole app rather than a form factor.
+     */
+    val COMPATIBILITY_FCTV33 = Compatibility(
+        name = "fctv33",
+        packageName = "com.fctv77.app",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1B5E20,
+        signatures = setOf(FCTV33_SIGNER_SHA256),
+        targets = listOf(
+            AppTarget(
+                version = "3.0.324",
+                versionCode = 324,
+                minSdk = 21,
+                description = "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324",
+            )
+        ),
+        formFactor = FormFactor.TV
     )
 }

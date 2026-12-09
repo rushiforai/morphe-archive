@@ -1,7 +1,7 @@
 import os
 
 # Fix 1: GboardM3Helper.java
-m3_path = r'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java'
+m3_path = r'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java'
 with open(m3_path, 'r', encoding='utf-8') as f:
     m3_code = f.read()
 
@@ -11,7 +11,7 @@ with open(m3_path, 'w', encoding='utf-8') as f:
 print('Fixed GboardM3Helper.java')
 
 # Fix 2: GboardPatchesSettingsActivity.java
-act_path = r'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java'
+act_path = r'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java'
 with open(act_path, 'r', encoding='utf-8') as f:
     act_code = f.read()
 

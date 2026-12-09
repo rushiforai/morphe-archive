@@ -14,7 +14,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -154,16 +153,7 @@ final class LocketOverlaySpooferDialog extends Dialog {
         super.onStart();
         LocketSheetComponents.applyBottomSheetWindowInsets(
                 getWindow(), backdropView, sheetContainer, theme.dp(48), theme.dp(16), true);
-        if (sheetContainer != null) {
-            sheetContainer.setTranslationY(theme.dp(48));
-            sheetContainer.setAlpha(0f);
-            sheetContainer.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(190L)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
-        }
+        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 190L);
     }
 
     private void buildUi() {
@@ -179,7 +169,7 @@ final class LocketOverlaySpooferDialog extends Dialog {
         sheet.setBackground(theme.buildSheetBackground());
         FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        sheetLp.topMargin = theme.dp(88);
+        sheetLp.topMargin = theme.dp(48);
         sheet.setLayoutParams(sheetLp);
         this.sheetContainer = sheet;
 
@@ -200,9 +190,7 @@ final class LocketOverlaySpooferDialog extends Dialog {
         title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(title);
 
-        View closeBtn = ui.buildIconBadge(
-                "ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(32), theme.dp(15));
-        closeBtn.setOnClickListener(v -> dismiss());
+        View closeBtn = ui.buildCloseButton("Close weather and location spoofer", this::dismiss);
         header.addView(closeBtn);
         dragHandle.addView(header);
         attachSwipeToDismiss(dragHandle);
@@ -353,6 +341,7 @@ final class LocketOverlaySpooferDialog extends Dialog {
                 final String[] city = CITY_PRESETS[i + c];
                 TextView chip = new TextView(hostActivity);
                 chip.setText(city[0]);
+                chip.setMinimumHeight(theme.dp(44));
                 chip.setTextColor(LocketTheme.COLOR_WHITE);
                 chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
                 chip.setTypeface(theme.fontSemibold);
@@ -376,6 +365,7 @@ final class LocketOverlaySpooferDialog extends Dialog {
         // Save CTA button
         TextView saveBtn = new TextView(hostActivity);
         saveBtn.setText("Save Location & Enable Live");
+        saveBtn.setMinimumHeight(theme.dp(48));
         saveBtn.setTextColor(0xFF121212);
         saveBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         saveBtn.setTypeface(theme.fontBold);
@@ -465,6 +455,8 @@ final class LocketOverlaySpooferDialog extends Dialog {
     private EditText buildStyledInput(String hintText, String initialValue) {
         EditText et = new EditText(hostActivity);
         et.setHint(hintText);
+        et.setContentDescription(hintText);
+        et.setMinimumHeight(theme.dp(44));
         et.setHintTextColor(LocketTheme.COLOR_WHITE_50);
         et.setText(initialValue);
         et.setTextColor(LocketTheme.COLOR_WHITE);
@@ -514,17 +506,9 @@ final class LocketOverlaySpooferDialog extends Dialog {
                     isDraggingSheet = false;
                     float dragged = sheetContainer.getTranslationY();
                     if (dragged >= dismissThreshold) {
-                        sheetContainer.animate()
-                                .translationY(sheetContainer.getHeight())
-                                .setDuration(160L)
-                                .withEndAction(this::dismiss)
-                                .start();
+                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
                     } else {
-                        sheetContainer.animate()
-                                .translationY(0f)
-                                .setDuration(180L)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .start();
+                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
                     }
                     return true;
                 default:

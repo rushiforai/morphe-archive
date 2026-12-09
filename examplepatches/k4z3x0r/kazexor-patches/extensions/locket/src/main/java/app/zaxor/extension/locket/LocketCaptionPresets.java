@@ -68,6 +68,21 @@ public final class LocketCaptionPresets {
             {"vn_nho", "\uD83E\uDEF6", "Nhớ người ấy", "#EC008C", "#FC6767", "#FFFFFFE6"},
     };
 
+    // Curated seasonal/holiday caption collection kept accessible year-round (credit: toidicakhia/morphe-app-patches GPL-3.0,
+    // re-engineered dynamically via overlay_items JSON with zero hardcoded HBC byte offsets).
+    private static final String[][] HOLIDAY_SEASONAL_CARDS = {
+            {"hol_tet", "\uD83E\uDDE7", "Chúc Mừng Năm Mới", "#B71C1C", "#F57F17", "#FFFDE7E6"},
+            {"hol_valentine", "\uD83D\uDC98", "Happy Valentine", "#AD1457", "#FF6090", "#FFFFFFE6"},
+            {"hol_sakura", "\uD83C\uDF38", "Spring Blossom", "#F48FB1", "#CE93D8", "#1F1024E6"},
+            {"hol_summer", "\u2600\uFE0F", "Summer Escape", "#00B4DB", "#0083B0", "#FFFFFFE6"},
+            {"hol_midautumn", "\uD83E\uDD6E", "Trung Thu vui vẻ", "#4A148C", "#FF8F00", "#FFF8E1E6"},
+            {"hol_autumn", "\uD83C\uDF41", "Autumn Cozy", "#7B241C", "#D35400", "#FFF3E0E6"},
+            {"hol_halloween", "\uD83C\uDF83", "Spooky Season", "#1B1B2F", "#E43F5A", "#FFF8E1E6"},
+            {"hol_christmas", "\uD83C\uDF84", "Merry Christmas", "#1B5E20", "#C62828", "#FFFFFFE6"},
+            {"hol_newyear", "\uD83C\uDF86", "New Year Eve", "#0F2027", "#FFD54F", "#FFFFFFE6"},
+            {"hol_birthday", "\uD83C\uDF82", "Birthday Vibes", "#6A1B9A", "#FF4081", "#FFFFFFE6"},
+    };
+
     public static final int MAX_CUSTOM_CARDS = 16;
     public static final int MAX_EMOJI_LENGTH = 16;
     public static final int MAX_TEXT_LENGTH = 48;
@@ -232,6 +247,44 @@ public final class LocketCaptionPresets {
             boolean showTime,
             boolean showDecorative
     ) {
+        return buildOverlayItemsJson(
+                includeExtraIdeas,
+                includeVnPack,
+                customSpec,
+                vietnamese,
+                includePoll,
+                includeStreak,
+                includeStarSign,
+                showMusic,
+                showWeather,
+                showLocation,
+                showReview,
+                showTime,
+                showDecorative,
+                false
+        );
+    }
+
+    /**
+     * Full-control {@code overlay_items} JSON builder supporting hidden native local overlays,
+     * granular per-card visibility filters, and year-round seasonal/holiday captions.
+     */
+    public static String buildOverlayItemsJson(
+            boolean includeExtraIdeas,
+            boolean includeVnPack,
+            String customSpec,
+            boolean vietnamese,
+            boolean includePoll,
+            boolean includeStreak,
+            boolean includeStarSign,
+            boolean showMusic,
+            boolean showWeather,
+            boolean showLocation,
+            boolean showReview,
+            boolean showTime,
+            boolean showDecorative,
+            boolean includeHolidayCaptions
+    ) {
         StringBuilder sb = new StringBuilder(4608);
         sb.append("[{\"section\":\"General\",\"items\":[");
         sb.append("{\"overlay_id\":\"caption:standard\",\"source\":\"local\",\"caption\":{\"type\":\"standard\"}}");
@@ -273,6 +326,10 @@ public final class LocketCaptionPresets {
         }
         if (includeExtraIdeas) {
             appendSection(sb, "\u2728 Ideas", EXTRA_IDEAS_CARDS);
+        }
+        if (includeHolidayCaptions) {
+            String holSection = vietnamese ? "\uD83C\uDF89 Lễ hội" : "\uD83C\uDF89 Holiday";
+            appendSection(sb, holSection, HOLIDAY_SEASONAL_CARDS);
         }
 
         List<CustomCard> customCards = parseCustomCards(customSpec);

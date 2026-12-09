@@ -462,7 +462,10 @@ val removeAdsPatch = patch(
         }
 
         // 8. Keep residual ad player UI, brand/CTA overlays, upsell cards, and ad WebViews hidden.
-        CompactYpcOfferViewCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        // CompactYpcOfferModuleView was removed in YouTube 21.49+; hook only when present (21.46.x).
+        if (classDefByOrNull(COMPACT_YPC_OFFER_DESCRIPTOR) != null) {
+            CompactYpcOfferViewCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        }
         AdHighlightCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
         AdCountdownCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
         AdProgressCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")

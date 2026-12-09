@@ -163,6 +163,7 @@ val localCustomTitlePatch = patch(
         ).forEach { fp ->
             val method = fp.methodOrNull ?: return@forEach
             if (AccessFlags.STATIC.isSet(method.accessFlags)) return@forEach
+            if (app.zaxor.patches.shared.isParamRegisterClobbered(method, 0)) return@forEach
             val impl = method.implementation ?: return@forEach
             val p0Reg = impl.registerCount - 1 // 0-arg instance method
             if (p0Reg !in 1..15) return@forEach

@@ -3,7 +3,6 @@ package semicoloncolonel.mobilestream.patches.msnow.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 
 object Constants {
     val COMPATIBILITY = Compatibility(
@@ -12,6 +11,6 @@ object Constants {
         description = "The MS NOW (formerly MSNBC) app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0A2240,
-        targets = listOf(AppTarget("14.6.0"), devTarget("14.7.1", versionCode = 1405990))
+        targets = listOf(AppTarget("14.8.0", versionCode = 1406133), AppTarget("14.6.0"), AppTarget("14.7.1", versionCode = 1405990))
     )
 }

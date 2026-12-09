@@ -139,7 +139,7 @@ internal fun Host.fillBridge(stub: Ext, target: String) {
                 register += declared.width
             }
             appendLine("new-instance v$made, ${signature.owner}")
-            appendLine("invoke-direct/range {v$made .. v${first + width - 1}}, ${call.signature.owner}->${call.signature.name}(${call.signature.params.joinToString("")})V")
+            appendLine("invoke-direct/range {v$made .. v${first + width - 1}}, ${call.initOwner}->${call.signature.name}(${call.signature.params.joinToString("")})V")
             appendLine("return-object v$made")
         }
         replaceBody(target, compileChecked(smali, target))
@@ -165,14 +165,24 @@ internal fun Host.fillBridge(stub: Ext, target: String) {
 private const val CONSTRUCTOR = "constructor"
 
 /** A method a bridge calls: how to invoke it, and the stub's parameters (the receiver first unless static or a constructor). */
-private class CallTarget(val signature: MethodSignature, val kind: String, val params: List<String>)
+private class CallTarget(val signature: MethodSignature, val kind: String, val params: List<String>, val initOwner: String = signature.owner)
 
 private fun Host.callTarget(target: String): CallTarget {
     val signature = MethodSignature(target)
     val owner = classDef(signature.owner) ?: throw PatchException("Bridge target class ${signature.owner} is missing")
     val method = owner.methods.firstOrNull {
         it.name == signature.name && it.parameterTypes.map(CharSequence::toString) == signature.params && it.returnType == signature.returns
-    } ?: throw PatchException("Bridge target $target is not a method of ${signature.owner}")
+    }
+    if (method == null) {
+        // R8 strips trivial subclass constructors and invokes the superclass's <init> directly on the new instance.
+        val superType = owner.superclass
+        if (signature.name == "<init>" && superType != null && AccessFlags.PUBLIC.isSet(owner.accessFlags) &&
+            owner.methods.none { it.name == "<init>" }
+        ) {
+            return CallTarget(signature, CONSTRUCTOR, signature.params, initOwner = superType)
+        }
+        throw PatchException("Bridge target $target is not a method of ${signature.owner}")
+    }
     if (signature.name == "<clinit>") throw PatchException("Bridge target $target is a class initializer")
     // The extension lives in its own package, so it reaches only public members of public classes.
     if (!AccessFlags.PUBLIC.isSet(method.accessFlags) || !AccessFlags.PUBLIC.isSet(owner.accessFlags)) {

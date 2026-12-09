@@ -20,8 +20,10 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -83,9 +85,14 @@ class ReelNotInterestedHookTest {
             assertTrue("$TEXT_TYPE has no public static $needed", needed in texts)
         }
         for ((type, hooks) in listOf(
+            INTERESTED_TYPE to listOf(
+                INTERESTED_ON, INTERESTED_LITHO, INTERESTED_LITHO_ABOVE_MORE,
+                "$INTERESTED_TYPE->interestedRun(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+            ),
             SPEED_ICON_TYPE to listOf(SPEED_ICON_ON, SPEED_ICON_LITHO, SPEED_ICON_LITHO_ABOVE_MORE),
             FULL_SCREEN_ICON_TYPE to listOf(FULL_SCREEN_ICON_ON, FULL_SCREEN_ICON_LITHO, FULL_SCREEN_ICON_LITHO_ABOVE_MORE),
             MUTE_ICON_TYPE to listOf(MUTE_ICON_ON, MUTE_ICON_LITHO, MUTE_ICON_LITHO_ABOVE_MORE, MUTE_CLEAR_MODE),
+            PLAY_PAUSE_ICON_TYPE to listOf(PLAY_PAUSE_ICON_ON, PLAY_PAUSE_ICON_LITHO, PLAY_PAUSE_ICON_LITHO_ABOVE_MORE, PLAY_PAUSE_ARRANGE),
         )) {
             val declared = ExtensionDex.classDef(type).methods
                 .filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
@@ -96,14 +103,119 @@ class ReelNotInterestedHookTest {
 
     @Test
     fun eachBuildGetsTheIconInFrontOfDownloadsAndTheDelegateReportsItself() {
+        for ((bundle, name) in bundles()) check(bundle, name)
+    }
+
+    /**
+     * The Interested icon (#1002) goes right in front of Not interested's block at both places, and the
+     * delegate gains a copy of Not interested that reads SEE_MORE where Not interested reads
+     * SEE_FEWER, the one difference between the reel menu's two rows, which the bridge runs. Block then
+     * goes in front of it, and the sound and text icons in front of Block, so none is jumped over.
+     */
+    @Test
+    fun eachBuildGetsTheInterestedIconRightAboveNotInterested() {
+        for ((bundle, name) in bundles()) checkInterested(bundle, name)
+    }
+
+    private fun bundles(): List<Pair<File, String>> {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
         assertTrue("two builds of the declared version", bundles.size >= 2)
-        for (bundle in bundles) check(bundle, if (bundle.extension == "apks") bundle.name else bundle.parentFile.name)
+        return bundles.map { bundle -> bundle to if (bundle.extension == "apks") bundle.name else bundle.parentFile.name }
     }
 
-    private fun check(bundle: File, name: String) {
+    private fun checkInterested(bundle: File, name: String) {
+        val classes = classesOf(bundle)
+        val context = PatchContexts.of(classes.values.toList())
+        val site = context.findReelButtonSite()
+        val found = context.findNotInterestedSite(site)
+        val renderOf = {
+            context.mutableClassDefBy(site.column).methods.single {
+                it.name == site.render.name && it.parameterTypes.map(Any::toString) == site.render.parameterTypes.map(Any::toString)
+            }
+        }
+        fun delegateMethod(method: String) = context.mutableClassDefBy(found.delegate).methods.single {
+            it.name == method && it.parameterTypes.map(Any::toString) == found.run.parameterTypes.map(Any::toString)
+        }.instructions()
+        context.addReelDownloadButton(site)
+        context.addNotInterestedButton(site, found)
+        val before = renderOf().instructions()
+
+        val interested = context.findInterestedSite(site, found)
+        assertEquals("$name: the copy is the delegate's", found.delegate, interested.run.definingClass)
+        assertEquals("$name: and takes what Not interested takes",
+            found.run.parameterTypes.map(Any::toString), interested.run.parameterTypes.map(Any::toString))
+        context.addInterestedButton(site, found, interested)
+        val code = renderOf().instructions()
+        assertEquals("$name: fourteen instructions at each place", before.size + 28, code.size)
+        val asks = code.indices.filter { code[it].names(INTERESTED_ON) }
+        assertEquals("$name: on() at both places", 2, asks.size)
+        assertEquals("$name: lithoAboveMore() over More alone", 1, code.count { it.names(INTERESTED_LITHO_ABOVE_MORE) })
+        assertEquals("$name: litho() over Share", 1, code.count { it.names(INTERESTED_LITHO) })
+        val jumps = renderOf().jumpTargets()
+        asks.zip(site.sites.sortedBy { it.at }).forEach { (at, place) ->
+            assertTrue("$name: nothing jumps onto the Interested block, so it's never skipped", at !in jumps)
+            assertTrue("$name: Not interested's block follows right after", code[at + 14].names(NOT_INTERESTED_ON))
+            assertTrue("$name: then Download's", code[at + 28].names(REEL_BUTTON_ON))
+            val litho = if (place.aboveMore) INTERESTED_LITHO_ABOVE_MORE else INTERESTED_LITHO
+            assertTrue("$name: $litho eight after on()", code[at + 8].names(litho))
+            assertTrue("$name: the icon is added by the column's own add", code[at + 13].names(site.add.toString()))
+        }
+
+        val original = delegateMethod(found.run.name)
+        val copy = delegateMethod(INTERESTED_RUN)
+        assertEquals("$name: Not interested reads SEE_FEWER where the copy differs",
+            "$OPTION->$SEE_FEWER:$OPTION", (original[interested.at] as ReferenceInstruction).reference.toString())
+        assertEquals("$name: the copy is as long as Not interested", original.size, copy.size)
+        original.indices.forEach { at ->
+            if (at == interested.at) {
+                assertEquals("$name: the copy reads SEE_MORE there", Opcode.SGET_OBJECT, copy[at].opcode)
+                assertEquals("$name: SEE_MORE", "$OPTION->$SEE_MORE:$OPTION", (copy[at] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: into the same register",
+                    (original[at] as OneRegisterInstruction).registerA, (copy[at] as OneRegisterInstruction).registerA)
+            } else {
+                assertEquals("$name: the same instruction at $at", original[at].opcode, copy[at].opcode)
+                assertEquals("$name: naming the same at $at",
+                    (original[at] as? ReferenceInstruction)?.reference?.toString(), (copy[at] as? ReferenceInstruction)?.reference?.toString())
+            }
+        }
+        val run = context.mutableClassDefBy(INTERESTED_TYPE).methods.single { it.name == "interestedRun" }.instructions()
+            .map { (it as? ReferenceInstruction)?.reference?.toString() }
+        assertEquals("$name: the run bridge calls the copy",
+            listOf(found.delegate, found.itemType, found.stateType, interested.run.toString(), null, null), run)
+        val again = runCatching { context.findInterestedSite(site, found) }.exceptionOrNull()
+        assertTrue("$name: a second look finds the copy and refuses", again is PatchException)
+
+        context.addBlockButton(site, found, context.findBlockSite(found))
+        val blocked = renderOf().instructions()
+        val blockAsks = blocked.indices.filter { blocked[it].names(BLOCK_ON) }
+        assertEquals("$name: the Block on() at both places", 2, blockAsks.size)
+        blockAsks.forEach { at ->
+            assertTrue("$name: the Interested block follows Block's", blocked[at + 14].names(INTERESTED_ON))
+            assertTrue("$name: then Not interested's", blocked[at + 28].names(NOT_INTERESTED_ON))
+        }
+        val soundStarts = context.findSoundStarts(site)
+        assertEquals("$name: the sound icon starts where Block does", blockAsks, soundStarts.map { it.second })
+        context.addSoundIcons(site, soundStarts)
+        val sounded = renderOf().instructions()
+        val soundAsks = sounded.indices.filter { sounded[it].names(SOUND_ON) }
+        val textStarts = context.findTextStarts(site)
+        assertEquals("$name: the text icon starts where the sound icon does", soundAsks, textStarts.map { it.second })
+        context.addTextIcons(site, textStarts)
+        val texted = renderOf().instructions()
+        val textAsks = texted.indices.filter { texted[it].names(TEXT_ON) }
+        assertEquals("$name: the speed icon starts where the text icon does",
+            textAsks, context.findPlayerIconStarts(site, SPEED_ICON_TYPE, "speed").map { it.second })
+        val jumpsNow = renderOf().jumpTargets()
+        (soundAsks + textAsks).forEach { at -> assertTrue("$name: nothing jumps onto the icon at $at", at !in jumpsNow) }
+
+        val withoutType = PatchContexts.of(classes.values.filter { it.type != INTERESTED_TYPE })
+        val refused = runCatching { withoutType.findInterestedSite(site, found) }.exceptionOrNull()
+        assertTrue("$name: an extension without the icon is refused before anything changes", refused is PatchException)
+    }
+
+    private fun classesOf(bundle: File): LinkedHashMap<String, ClassDef> {
         // Every class of the build loading the column's id, a name the column's parts load or the
         // Block helper's anchor, with the string pools they ask, and every class reading SEE_FEWER, so
         // the hooks' one-of checks see the whole app.
@@ -138,6 +250,13 @@ class ReelNotInterestedHookTest {
         classes[SPEED_ICON_TYPE] = ExtensionDex.classDef(SPEED_ICON_TYPE)
         classes[FULL_SCREEN_ICON_TYPE] = ExtensionDex.classDef(FULL_SCREEN_ICON_TYPE)
         classes[MUTE_ICON_TYPE] = ExtensionDex.classDef(MUTE_ICON_TYPE)
+        classes[PLAY_PAUSE_ICON_TYPE] = ExtensionDex.classDef(PLAY_PAUSE_ICON_TYPE)
+        classes[INTERESTED_TYPE] = ExtensionDex.classDef(INTERESTED_TYPE)
+        return classes
+    }
+
+    private fun check(bundle: File, name: String) {
+        val classes = classesOf(bundle)
         val context = PatchContexts.of(classes.values.toList())
 
         val site = context.findReelButtonSite()
@@ -320,7 +439,54 @@ class ReelNotInterestedHookTest {
             assertTrue("$name: $litho eight after on()", muted[at + 8].names(litho))
             assertTrue("$name: the speaker is added by the column's own add", muted[at + 13].names(site.add.toString()))
         }
-        for (type in listOf(SPEED_ICON_TYPE, FULL_SCREEN_ICON_TYPE, MUTE_ICON_TYPE)) {
+        // The play and pause icon (#990) goes in front of the speaker, so it's the first of HushGram's
+        // icons under Save's count: play, speaker, Full screen, speed, text, sound, Block, Not
+        // interested, then Download over More or Share.
+        val playStarts = context.findPlayerIconStarts(site, PLAY_PAUSE_ICON_TYPE, "play and pause")
+        assertEquals("$name: the play icon starts where the speaker does", muteAsks, playStarts.map { it.second })
+        val readsBefore = context.findColumnListReads(site)
+        assertTrue("$name: the render reads a list it makes a column of", readsBefore.isNotEmpty())
+        context.addPlayerIcons(site, playStarts, PLAY_PAUSE_ICON_ON, PLAY_PAUSE_ICON_LITHO, PLAY_PAUSE_ICON_LITHO_ABOVE_MORE)
+        val played = renderOf().instructions()
+        assertEquals("$name: fourteen more for the play icon at each place", muted.size + 28, played.size)
+        val playAsks = played.indices.filter { played[it].names(PLAY_PAUSE_ICON_ON) }
+        assertEquals("$name: the play icon's on() at both places", 2, playAsks.size)
+        assertEquals("$name: its lithoAboveMore() over More alone", 1, played.count { it.names(PLAY_PAUSE_ICON_LITHO_ABOVE_MORE) })
+        val playJumps = renderOf().jumpTargets()
+        playAsks.zip(site.sites.sortedBy { it.at }).forEach { (at, place) ->
+            assertTrue("$name: nothing jumps onto the play icon's block, so it's never skipped", at !in playJumps)
+            assertTrue("$name: the speaker's block follows right after", played[at + 14].names(MUTE_ICON_ON))
+            assertTrue("$name: then Full screen's", played[at + 28].names(FULL_SCREEN_ICON_ON))
+            assertTrue("$name: then the speed icon's", played[at + 42].names(SPEED_ICON_ON))
+            assertTrue("$name: then Download's last, after text, sound, Block and Not interested", played[at + 112].names(REEL_BUTTON_ON))
+            val litho = if (place.aboveMore) PLAY_PAUSE_ICON_LITHO_ABOVE_MORE else PLAY_PAUSE_ICON_LITHO
+            assertTrue("$name: $litho eight after on()", played[at + 8].names(litho))
+            assertTrue("$name: the play icon is added by the column's own add", played[at + 13].names(site.add.toString()))
+        }
+        // Each list the render makes a column of goes to arrange() right after it's read, so the view
+        // count can move under the play icon in whichever list the icon joined.
+        val reads = context.findColumnListReads(site)
+        assertEquals("$name: the icons' blocks moved the reads, none came or went", readsBefore.map { it.second }, reads.map { it.second })
+        context.arrangeColumnLists(site, reads)
+        val arranged = renderOf().instructions()
+        assertEquals("$name: one call after each read", played.size + reads.size, arranged.size)
+        val readsNow = arranged.indices.filter { at ->
+            val field = (arranged[at] as? ReferenceInstruction)?.reference as? FieldReference
+            arranged[at].opcode == Opcode.IGET_OBJECT && field?.definingClass == site.add.definingClass && field.type == "Ljava/util/List;"
+        }
+        assertEquals("$name: every read is still there", reads.size, readsNow.size)
+        readsNow.forEach { at ->
+            assertTrue("$name: arrange() right after the read at $at", arranged[at + 1].names(PLAY_PAUSE_ARRANGE))
+            val call = arranged[at + 1] as RegisterRangeInstruction
+            assertEquals("$name: handed the list just read", (arranged[at] as TwoRegisterInstruction).registerA to 1, call.startRegister to call.registerCount)
+        }
+        assertEquals("$name: and nowhere else", reads.size, arranged.count { it.names(PLAY_PAUSE_ARRANGE) })
+        val builders = readsNow.map { (arranged[it] as TwoRegisterInstruction).registerB }.toSet()
+        site.sites.forEach { place ->
+            assertTrue("$name: the builder the icons join at ${place.at} is one whose list is read", place.list in builders)
+        }
+
+        for (type in listOf(SPEED_ICON_TYPE, FULL_SCREEN_ICON_TYPE, MUTE_ICON_TYPE, PLAY_PAUSE_ICON_TYPE)) {
             val without = PatchContexts.of(classes.values.filter { it.type != type })
             val refused = runCatching { without.findPlayerIconStarts(site, type, type) }.exceptionOrNull()
             assertTrue("$name: an extension without $type is refused before anything changes", refused is PatchException)

@@ -25,8 +25,8 @@ public final class ReadsMenu {
 
     static final String FAMILY = FamilyNames.DISABLE_ANALYTICS;
 
-    /** The item's number, which Telegram's own menu may never use, after Chat reveal's two. */
-    static final int ITEM = 0x4854540E;
+    /** The item's number, which Telegram's own menu may never use, after Chat reveal's two. It fits the byte Telegram 13.4 keeps it in. */
+    static final int ITEM = -67;
 
     /** The chats that already have the item, so a later update doesn't add it again. */
     private static final Set<Object> ADDED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));

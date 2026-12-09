@@ -5,6 +5,32 @@ Every HushPinterest release, newest first.
 ## Unreleased
 
 * `Download pins` saves a video's biggest MP4 now. Pinterest lists every MP4 of a video at the same size, so the 360p copy used to win over the 720p one. (#58)
+* New `Transparent status bar` switch under Interface, part of AMOLED black, shows the page behind the clock and keeps the icons readable. It starts off. (#56)
+* Fix the strip behind the bottom buttons staying filled with `Transparent gesture bar` on under Interface. (#64)
+* Fix `Transparent gesture bar` under Interface leaving a black bar on Android 11. (#59)
+* Fix the list Save to sheet and the board section picker staying gray with `Black Save to sheet` on under Interface. (#48)
+* Fix the bottom bar flashing gray and a line crossing Pinterest's logo on a cold start with `Black bottom bar` on under Interface. (#48)
+* Fix `Blank Search page` under Interface leaving a black, empty Search tab. (#63)
+* Fix Pinterest's holiday animation playing with `Custom splash logo` on under Interface. (#66)
+* Fix `Custom splash logo` coming out the wrong size when Morphe Manager patches on a 32-bit phone.
+* New `Hide pins from people you've blocked` switch under Feed, part of Filter feed. Pins saved or made by someone you've blocked leave Home, Search and the pins under a pin. It starts off. (#65)
+* `Muted words` under Feed takes `@username` entries now, and hides pins that account saved or made. (#65)
+* Fix a muted word with an accented letter missing titles that spell the same letter another way.
+* Download visible pins and Download board offer `Save results` once a batch is over, a JSON list of every pin and what happened to it. Stop keeps the dialog open until the batch ends.
+* Fix copied and shared pictures staying in the app's cache when their cleanup couldn't start.
+* HushPinterest's settings are now in Russian.
+* Sharing a link to Pinterest to make a pin works with `Original-quality images` (under Interface) on. Pin creates and edits don't ask for the original size anymore, which made Pinterest refuse them. Pins you look at still load the original. (#61)
+* `Hide header buttons` (under Interface) keeps a way into Settings on your profile again. Both of the profile's top bars keep their settings and options buttons, and a bar where neither can be found keeps all of Pinterest's buttons. (#59)
+* `Second Search tap opens the keyboard` (under Interface) works on slower phones. The second tap waits up to 3 seconds for Search to come up, then opens typing with the keyboard showing. (#59, #48)
+* `Custom save sound` (under Interface) plays one sound per save. It used to play at the tap and again when the save landed or you picked a board. (#63)
+* New `Save sound follows` choice under Interface, below `Save sound volume`, lets your picked save sound follow the notification volume instead of the media volume. It starts on media volume, the same as before. (#48)
+* `Board list height` (under Interface) set to Fit opens the Save to sheet just tall enough for your boards, instead of all the way up. A new `Pinterest's own height` choice leaves the sheet where Pinterest opens it. (#48)
+* With `Pinch to zoom only` (under Interface) on, you can swipe to the next pin again after zooming one. (#48)
+* New `Show the AI label right away` switch under Feed, below `AI label`, shows a pin's AI label as soon as its page opens instead of after the likes load. It starts off. (#48)
+* `Hide ads` (under Feed) now also takes the rows of nothing but ads that Pinterest shows under a pin you open, one opened from Search included. (#48)
+* Picking a file under `Custom font` sets your font again. Since 0.0.16 the file was taken as the board save sound instead, and `Custom save sound` came on by itself.
+* **Tooling:** The build moves to Gradle 9.9.3 and the Morphe gradle plugin 2.2.0, with Gson 2.15.0, Guava 33.8.0-jre, Commons Lang 3.22.0, Bouncy Castle 1.87 and Robolectric 4.18.1.
+* **Tooling:** The injected-register check (DexDiff) covers the new hooks on pin field lists, the save tap sound and Save to sheet opening, the pinch hand-back and the early AI label.
 
 ## 0.0.16 (2026-12-06)
 

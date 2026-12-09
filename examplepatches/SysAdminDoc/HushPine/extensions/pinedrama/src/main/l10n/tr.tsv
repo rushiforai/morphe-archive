@@ -144,6 +144,8 @@ Refreshing PineDrama's current values…	PineDrama'nın geçerli değerleri yeni
 Restart PineDrama to apply this	Bunu uygulamak için PineDrama'yı yeniden başlat
 Save report	Raporu kaydet
 Stay on the video in full screen	Tam ekranda videoda kal
+Stop video looping	Video döngüsünü durdur
+Stop videos at the end instead of replaying them.	Videoları yeniden oynatmak yerine sonunda durdur.
 Stickers can't be saved to the folder in that file, so your sticker folder was kept	Çıkartmalar o dosyadaki klasöre kaydedilemiyor, bu yüzden çıkartma klasörün korundu
 Stop PineDrama's speed tests	PineDrama'nın hız testlerini durdur
 Skipped a creator pattern that could stall: %1$s	Takılabilecek üretici kalıbı atlandı: %1$s
@@ -362,6 +364,12 @@ Keep For You on a Home tap	Ana Sayfa'ya dokununca Senin İçin'i koru
 Keep For You on a pull down	Aşağı çekince Senin İçin'i koru
 Keep long press from quick sharing	Uzun basma hızlı paylaşmasın
 Keep long press from reposting	Uzun basma yeniden yayınlamasın
+Confirm before following	Takip etmeden önce onay iste
+Confirm before liking	Beğenmeden önce onay iste
+Confirm before liking a comment	Bir yorumu beğenmeden önce onay iste
+Tap the feed Follow button twice within %1$d seconds.	Akıştaki Takip et düğmesine %1$d saniye içinde iki kez dokun.
+Tap the like heart twice within %1$d seconds. Removing a like stays immediate.	Beğeni kalbine %1$d saniye içinde iki kez dokun. Beğeniyi kaldırmak yine anında olur.
+Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.	Bir yorumun kalbine %1$d saniye içinde iki kez dokun. Yoruma çift dokunmak da ikinci bir çift dokunma ister. Beğeniyi kaldırmak yine anında olur.
 Disabled	Devre dışı
 Discard edits	Düzenlemeleri iptal et
 Dismissed %1$s suggested accounts	%1$s önerilen hesap kaldırıldı
@@ -451,6 +459,26 @@ Gate data unavailable	Kapı verileri kullanılamıyor
 Gate details	Kapı ayrıntıları
 Generated defaults	Oluşturulan varsayılanlar
 Gestures	Hareketler
+Double tap	Çift dokunma
+Like or unlike the video	Videoyu beğen veya beğeniyi geri al
+Open comments	Yorumları aç
+Do nothing	Hiçbir şey yapma
+Save the original sound	Orijinal sesi kaydet
+Copy the video link	Video bağlantısını kopyala
+Copy the sound link	Ses bağlantısını kopyala
+Find the sound on YouTube Music	Sesi YouTube Music'te bul
+Set a sleep timer that closes PineDrama	PineDrama'yı kapatan bir uyku zamanlayıcısı kur
+Save the frame on screen as a photo	Ekrandaki kareyi fotoğraf olarak kaydet
+Save the video's cover	Videonun kapağını kaydet
+Open the search page	Arama sayfasını aç
+Speed up this video, double tap again to undo	Bu videoyu hızlandır, geri almak için tekrar çift dokun
+Turn Clear display on or off	Temiz ekranı aç veya kapat
+Double tap by corner	Köşeye göre çift dokunma
+Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.	Videonun her çeyreğine kendi çift dokunma seçimini verir. Bu kapalıyken yukarıdaki Çift dokunma satırı kullanılır.
+Top left double tap	Sol üst çift dokunma
+Top right double tap	Sağ üst çift dokunma
+Bottom left double tap	Sol alt çift dokunma
+Bottom right double tap	Sağ alt çift dokunma
 Ghost mode	Hayalet modu
 Hand-off	Aktarım
 Handle or id	Kullanıcı adı veya kimlik
@@ -598,6 +626,14 @@ Loading gates…	Kapılar yükleniyor…
 Location-tagged videos	Konum etiketli videolar
 Lock today's budget	Bugünün bütçesini kilitle
 Long press	Uzun basma
+Like the video	Videoyu beğen
+Only on the sides of the video	Yalnızca videonun kenarlarında
+Your Long press choice runs only on the left and right thirds of the video. A press in the middle still does what PineDrama does. It needs a Long press choice other than PineDrama default.	Uzun basma seçimin yalnızca videonun sol ve sağ üçte birinde çalışır. Ortada basmak yine PineDrama'nın yaptığını yapar. Uzun basma için PineDrama varsayılanı dışında bir seçim gerekir.
+Seek from the edges	Kenarlardan sar
+Press and hold the left or right third of the screen to jump back or forward. The middle third keeps the Long press action.	Geri veya ileri atlamak için ekranın sol ya da sağ üçte birine basılı tut. Ortadaki üçte birlik bölüm Uzun basma eylemini korur.
+Seek by	Sarma miktarı
+How far each edge press moves the video.	Kenara her basışın videoyu ne kadar sardığı.
+%1$s s	%1$s s
 Lowest	En düşük
 Manager	Manager
 Marked as not interested	İlgilenmiyorum olarak işaretlendi
@@ -1027,6 +1063,8 @@ No link to send, so PineDrama saves it instead	Gönderilecek bağlantı yok, Pin
 This video has no original sound to save	Bu videonun kaydedilecek orijinal sesi yok
 This video has no sound of its own	Bu videonun kendine ait bir sesi yok
 PineDrama default	PineDrama varsayılanı
+Swipe left	Sola kaydır
+PineDrama default (open the creator's profile)	PineDrama varsayılanı (içerik üreticisinin profilini aç)
 Didn't block %1$s. Try again in a moment.	PineDrama %1$s hesabını engellemedi. Tekrar dene.
 Didn't unblock %1$s. Try again in a moment.	PineDrama %1$s engelini kaldırmadı. Tekrar dene.
 PineDrama didn't accept the feedback. Try again later.	PineDrama geri bildirimi almadı. Sonra tekrar dene.
@@ -1889,9 +1927,45 @@ TikTok's help page for banned accounts	TikTok'un yasaklanan hesaplar için yard�
 # context: the help sheet behind a switch's ?. On names a switch's on state under its picture; the Picture line is read aloud by screen readers: the setting's name, then its two ends (Off, then On)
 On	Açık
 Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
-# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far
-TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.	PineDrama'nın arkasındaki şirket olan TikTok, uygulamalarının bunun gibi değiştirilmiş sürümlerine izin vermez. Şu ana kadar HushPine kullandığı için yasaklanan bir PineDrama hesabıyla ilgili hiçbir bildirim görmedik. Kırmızı ! işaretli anahtarlar, uygulamanın TikTok'a ilettiklerini değiştirir, bu yüzden TikTok bunların açık olduğunu görebilir. Riske girmek istemiyorsanız bunları kapalı bırakın.
+# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far. The switches that say so are the ones whose red line says they might get the account banned
+TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on, and the ones that say so might get your account banned. Leave those off if you'd rather play it safe.	PineDrama'nın arkasındaki şirket olan TikTok, uygulamalarının bunun gibi değiştirilmiş sürümlerine izin vermez. Şu ana kadar HushPine kullandığı için yasaklanan bir PineDrama hesabıyla ilgili hiçbir bildirim görmedik. Kırmızı ! işaretli anahtarlar, uygulamanın TikTok'a ilettiklerini değiştirir, bu yüzden TikTok bunların açık olduğunu görebilir ve bunu belirtenler hesabınızın yasaklanmasına yol açabilir. Riske girmek istemiyorsanız bunları kapalı bırakın.
 # context: the steps under If your account gets suspended. Appeal is the button on PineDrama's ban notice, written as TikTok labels it in this language; the help page below is TikTok's, since PineDrama has none
 Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.	PineDrama'daki yasak bildirimini açın ve sunuyorsa İtiraz et'e dokunun. PineDrama'yı TikTok yapar ve aşağıdaki yardım sayfası incelemenin nasıl işlediğini açıklar. Beklerken HushPine'i duraklatın.
 # context: what screen readers say for a setting an update added, next to its dot; %1$s is the setting's title
 %1$s, new	%1$s, yeni
+# context: Privacy, the switch that stops PineDrama's analytics and crash reports
+Stop analytics and tracking	Analitiği ve izlemeyi durdur
+Stops PineDrama from sending usage and crash reports to TikTok and the ad trackers it uses. Its own diagnostic tools go quiet too. The settings it downloads to check its own requests still come through.	PineDrama'nın kullanım ve çökme raporlarını TikTok'a ve kullandığı reklam izleyicilerine göndermesini engeller. Kendi tanılama araçları da sessizleşir. Kendi isteklerini denetlemek için indirdiği ayarlar yine gelir.
+# context: Feed screen, the switch that skips the CAPTCHA puzzle PineDrama shows while browsing
+Hide CAPTCHA popups	CAPTCHA pencerelerini gizle
+Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.	PineDrama'nın sen sadece gezinirken gösterdiği bulmacayı atlar. Beğeni, takip ya da yorumdan hemen sonra gelen bulmaca yine gösterilir; giriş, SMS ve iki adımlı doğrulamalar da öyle. Bir şey çalışmayı bırakırsa bunu kapat.
+# context: a one-time toast over a PineDrama puzzle while Hide CAPTCHA popups is off; names that switch, which would have skipped the puzzle
+Hide CAPTCHA popups in HushPine skips these	Bunu atlamak için: CAPTCHA pencerelerini gizle
+# context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
+Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Gizlendi. Sorun varsa kapat: CAPTCHA pencerelerini gizle.
+# context: Inbox, the heading over the rows for messages someone unsent
+Unsent messages	Geri alınan mesajlar
+Keep unsent messages	Geri alınan mesajları koru
+When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Biri bir mesajı geri aldığında, mesaj kaybolmak yerine sohbetinizde kalır. Kendi geri aldığınız mesajlar yine de kaldırılır.
+# context: the status line under Keep unsent messages; %1$d is how many messages are kept
+Kept so far: %1$d	Şimdiye kadar korunan: %1$d
+Mark kept messages	Korunan mesajları işaretle
+Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Korunan bir mesajın metninden sonra (geri alındı) ekler, böylece onu diğerlerinden ayırabilirsiniz.
+# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
+(unsent)	(geri alındı)
+# context: Inbox, the row that removes every kept message, and its toasts
+Clear kept messages	Korunan mesajları temizle
+Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Korunan tüm mesajları kaldırır. Her sohbette PineDrama'nın bir mesajın geri alındığını bildiren olağan bildirimi görünür.
+Nothing has been kept	Hiçbir şey korunmadı
+Removing the kept messages	Korunan mesajlar kaldırılıyor
+# context: toast after Clear kept messages removed them all; %1$d is how many
+Removed: %1$d	Kaldırılan: %1$d
+# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
+Some are still there. Open your Inbox, then try again.	Bazıları duruyor. Gelen Kutusu'nu açıp tekrar dene.
+# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
+PineDrama isn't ready. Open your Inbox first.	PineDrama hazır değil. Önce Gelen Kutusu'nu aç.
+# context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
+TikTok can see this. Using it might get your account banned.	TikTok bunu görebilir. Bunu kullanmak hesabının yasaklanmasına yol açabilir.
+# context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
+Hide the share prompt after a like	Beğeniden sonra çıkan paylaşım istemini gizle
+Stop the bubble that asks you to share a video with friends after you like it.	Bir videoyu beğendikten sonra onu arkadaşlarınla paylaşmanı isteyen balonu durdur.

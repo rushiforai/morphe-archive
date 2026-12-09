@@ -75,7 +75,7 @@ public class MessageMenuTimedSaveTest {
         MessageMenuSaveTest.Native.paths.clear();
         Hand.timed = false;
         Hand.saved.clear();
-        for (var setting : Arrays.asList(Settings.MESSAGE_MENU_SAVE_PROTECTED, Settings.SAVE_TIMED_MEDIA, Settings.SAVE_SECRET_CHATS)) {
+        for (var setting : Arrays.asList(Settings.MESSAGE_MENU_SAVE_PROTECTED, Settings.SAVE_TIMED_MEDIA, Settings.SAVE_SECRET_CHATS, Settings.KEEP_TIMED_MEDIA)) {
             SettingReadsForTests.mend(setting);
             setting.resetToDefault();
         }
@@ -159,6 +159,41 @@ public class MessageMenuTimedSaveTest {
         MessageMenuSaveTest.Native.photo = new File(folder.getRoot(), "2_78.jpg");
         Settings.SAVE_TIMED_MEDIA.save(true);
         assertFalse(offered());
+    }
+
+    @Test public void keptMediaGetsTheItemWithKeepAloneAndSavesTheSealedCopy() throws IOException {
+        // #120: Keep view-once and timed media holds it on this phone, so Save needs no other switch.
+        Settings.MESSAGE_MENU_SAVE_PROTECTED.save(false);
+        sealed("2_79.jpg");
+        assertFalse(offered());
+        Settings.KEEP_TIMED_MEDIA.save(true);
+        assertTrue(offered());
+        choose();
+        assertEquals(List.of(Arrays.asList("2_79.jpg.enc", "2_79.jpg", "2_79.jpg")), Hand.saved);
+        assertEquals("Saved to Downloads", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test public void keptMediaAlreadyOnThePhoneIsSavedAsIs() throws IOException {
+        Settings.MESSAGE_MENU_SAVE_PROTECTED.save(false);
+        Settings.KEEP_TIMED_MEDIA.save(true);
+        MessageMenuSaveTest.Native.attachPath = folder.newFile("2_80.mp4").getPath();
+        assertTrue(offered());
+        choose();
+        assertEquals(List.of(Arrays.asList("2_80.mp4", "2_80.mp4", "2_80.mp4")), Hand.saved);
+    }
+
+    @Test public void keepLeavesSecretChatsAndOtherMediaAlone() throws IOException {
+        Settings.MESSAGE_MENU_SAVE_PROTECTED.save(false);
+        Settings.KEEP_TIMED_MEDIA.save(true);
+        MessageMenuSaveTest.Native.attachPath = folder.newFile("2_81.jpg").getPath();
+        MessageMenuSaveTest.Native.secret = true;
+        assertFalse("secret chats stay stock", offered());
+        MessageMenuSaveTest.Native.secret = false;
+        Hand.timed = false;
+        assertFalse("media with no timer gets no item from Keep", offered());
+        choose();
+        assertTrue("nor is it saved through Keep", Hand.saved.isEmpty());
+        assertEquals("Couldn't save that. Try again.", ShadowToast.getTextOfLatestToast());
     }
 
     @Test public void aFileReallyNamedEncKeepsItsNameSoItIsNotDecrypted() throws IOException {

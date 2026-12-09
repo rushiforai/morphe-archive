@@ -40,6 +40,10 @@ final class UserDictTracker {
 
     private UserDictTracker() {}
 
+    static void syncToMeltype(Context ctx) {
+        if (ctx != null) loadEntries(ctx);
+    }
+
     static boolean matches(Context ctx, List<String[]> segments) {
         if (ctx == null || segments == null || segments.isEmpty()) return false;
         List<Entry> entries = loadEntries(ctx);
@@ -84,6 +88,7 @@ final class UserDictTracker {
             cachedMtime = Long.MIN_VALUE;
             cachedLen = -1L;
             cachedEntries = Collections.emptyList();
+            MeltypeBridge.updateUserDictKeys(Collections.emptyList());
             return cachedEntries;
         }
         long mtime = file.lastModified();
@@ -95,6 +100,11 @@ final class UserDictTracker {
         cachedMtime = mtime;
         cachedLen = len;
         cachedEntries = parsed;
+        List<String> keys = new ArrayList<>(parsed.size());
+        for (Entry e : parsed) {
+            if (e.pos != POS_SUPPRESSION && !e.key.isEmpty()) keys.add(e.key);
+        }
+        MeltypeBridge.updateUserDictKeys(keys);
         return parsed;
     }
 

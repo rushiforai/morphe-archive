@@ -1,9 +1,13 @@
 package io.github.sabopura.violatv.chat;
 
+import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import io.github.sabopura.violatv.core.Settings;
 
 /**
  * A live chat message's text, read from its tokens as Twitch prints them (Kotlin's toString of each token), for the
@@ -38,6 +42,14 @@ final class ChatText {
     private ChatText() {
     }
 
+    /**
+     * The text [tokens] print, joined, at most [LONGEST] code points (Twitch counts an emoji as one, so a message of 250
+     * emoji and a word keeps its word, QA 1.1.0, Q6-V8); "" for none.
+     */
+    static String of(List<?> tokens) {
+        return join(tokens, false);
+    }
+
     private static String join(List<?> tokens, boolean matched) {
         if (tokens == null) return "";
         StringBuilder out = new StringBuilder();
@@ -53,6 +65,29 @@ final class ChatText {
     static String cutPoints(String text, int most) {
         if (text.codePointCount(0, text.length()) <= most) return text;
         return text.substring(0, text.offsetByCodePoints(0, most));
+    }
+
+    /**
+     * The words alone of [tokens] (their text tokens, a censored word as its stars), with spaces made one and the ends
+     * trimmed, at most [LONGEST] characters: no mention, emote, link, GIF or cheer. This is what chat.translate
+     * translates and sends, so the word Twitch hid is never sent.
+     */
+    static String words(List<?> tokens) {
+        if (tokens == null) return "";
+        StringBuilder out = new StringBuilder();
+        for (Object token : tokens) {
+            String printed = String.valueOf(token);
+            String part = printed.startsWith("CensoredTextToken(") ? part(printed) : textOf(printed);
+            if (part != null) out.append(part).append(' ');
+        }
+        String words = Settings.oneSpace(out.toString());
+        return cut(words, LONGEST);
+    }
+
+    /** [text] cut to at most [most] chars, never between the two halves of an emoji or another character beyond them. */
+    static String cut(String text, int most) {
+        if (text.length() <= most) return text;
+        return text.substring(0, Character.isHighSurrogate(text.charAt(most - 1)) ? most - 1 : most);
     }
 
     /** The text of a text token, with or without its flags; null for a token of another kind. */
@@ -138,10 +173,63 @@ final class ChatText {
         return null;
     }
 
+    /** Whether [tokens] hold a mention Twitch made of the signed-in viewer (its own "@name" check). */
+    static boolean mentionsViewer(List<?> tokens) {
+        if (tokens == null) return false;
+        for (Object token : tokens) {
+            String text = String.valueOf(token);
+            if (text.startsWith("MentionToken(") && text.endsWith(", isLocalUser=true)")) return true;
+        }
+        return false;
+    }
+
     /** What lies in [token] after [start] (its beginning) and before the last [end]; null when it isn't that token. */
     private static String between(String token, String start, String end) {
         if (!token.startsWith(start) || !token.endsWith(")")) return null;
         int last = end.equals(")") ? token.length() - 1 : token.lastIndexOf(end);
         return last < start.length() ? null : token.substring(start.length(), last);
+    }
+
+    /** [text] as matched: NFKC (full-width letters as plain ones) and without letter case; "" for null. */
+    static String plain(String text) {
+        return text == null ? "" : Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Whether [text] names [name] (both plain). A name in a script written with spaces between words (Latin, Cyrillic,
+     * Korean…) must stand as a whole word: no letter, digit, mark or _ of such a script right before or after it, so
+     * "ann" is found in "@ann", "Ann!" and "annさん" but not in "planning", "ann_99" or "anné". A name holding a
+     * letter of a script written without spaces (Japanese, Chinese, Thai…) is found wherever it is, as "きたむ" in
+     * "きたむさん". A leading @ of [name] is left out, so "@sora" and "sora" both find "@sora".
+     */
+    static boolean names(String text, String name) {
+        String wanted = name.startsWith("@") ? name.substring(1) : name;
+        if (wanted.isEmpty()) return false;
+        boolean word = true;
+        for (int i = 0; i < wanted.length(); i = wanted.offsetByCodePoints(i, 1)) word &= !spaceless(wanted.codePointAt(i));
+        for (int at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + 1)) {
+            if (!word) return true;
+            int end = at + wanted.length();
+            if ((at == 0 || !inWord(text.codePointBefore(at))) && (end == text.length() || !inWord(text.codePointAt(end)))) return true;
+        }
+        return false;
+    }
+
+    /** Whether [c] goes on a word of a script written with spaces: a letter, digit or mark of one, or _. */
+    static boolean inWord(int c) {
+        if (c == '_') return true;
+        int type = Character.getType(c);
+        boolean mark = type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK || type == Character.ENCLOSING_MARK;
+        return (mark || Character.isLetterOrDigit(c)) && !spaceless(c);
+    }
+
+    /** Whether [c] is of a script written without spaces between words, or the long vowel mark ー that goes with kana. */
+    static boolean spaceless(int c) {
+        if (c == 0x30FC || c == 0xFF70) return true;
+        Character.UnicodeScript script = Character.UnicodeScript.of(c);
+        return script == Character.UnicodeScript.HAN || script == Character.UnicodeScript.HIRAGANA
+                || script == Character.UnicodeScript.KATAKANA || script == Character.UnicodeScript.THAI
+                || script == Character.UnicodeScript.LAO || script == Character.UnicodeScript.KHMER
+                || script == Character.UnicodeScript.MYANMAR;
     }
 }

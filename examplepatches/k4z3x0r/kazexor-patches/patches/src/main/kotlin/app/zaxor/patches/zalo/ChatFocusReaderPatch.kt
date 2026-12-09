@@ -31,7 +31,7 @@ val chatFocusReaderPatch = patch(
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
         targets = listOf(
-            AppTarget(version = "26.12.01", minSdk = 26),
+            AppTarget(version = "26.12.01", minSdk = 32),
             AppTarget(version = null, minSdk = 26, isExperimental = true),
         ),
     ))

@@ -222,6 +222,47 @@ jobs:
               updated_cl = f"# Changelog\n\n{notes}\n\n{existing}"
           with open(cl_path, "w", encoding="utf-8") as f:
               f.write(updated_cl)
+
+          if os.path.exists("README.md") and os.path.exists("patches-list.json"):
+              plist = json.load(open("patches-list.json", "r", encoding="utf-8"))
+              patches_arr = plist.get("patches", [])
+              total_patches = len(patches_arr)
+              counts = {}
+              for p in patches_arr:
+                  for pkg in p.get("compatiblePackages") or []:
+                      name = pkg.get("name")
+                      if name:
+                          counts[name] = counts.get(name, 0) + 1
+              readme = open("README.md", "r", encoding="utf-8").read()
+              readme = re.sub(
+                  r'\.github/banner\.svg(?:\?v=[^"]+)?',
+                  f'.github/banner.svg?v={ver}',
+                  readme,
+              )
+              readme = re.sub(
+                  r"> \[v[^\]]+\]\((https://github\.com/[^)]+/releases/latest)\) · `main` · \*\*\d+ patches\*\*",
+                  f"> [v{ver}](\\1) · `main` · **{total_patches} patches**",
+                  readme,
+              )
+              for app_name, cnt in counts.items():
+                  label = f"{cnt} patch" if cnt == 1 else f"{cnt} patches"
+                  readme = re.sub(
+                      rf"(<b>{re.escape(app_name)}</b></a>\s*<br/>\s*<sub>.*?</sub>\s*<br/>\s*<sub>)\d+ patch(?:es)?(</sub>)",
+                      rf"\g<1>{label}\g<2>",
+                      readme,
+                      flags=re.S,
+                  )
+              with open("README.md", "w", encoding="utf-8") as f:
+                  f.write(readme)
+
+              if os.path.exists(".github/banner.svg"):
+                  banner = open(".github/banner.svg", "r", encoding="utf-8").read()
+                  app_cnt = len(counts)
+                  banner = re.sub(r">v\d+\.\d+\.\d+</text>", f">v{ver}</text>", banner)
+                  banner = re.sub(r">\d+ APPS?</text>", f">{app_cnt} {'APP' if app_cnt == 1 else 'APPS'}</text>", banner)
+                  banner = re.sub(r">\d+ PATCH(?:ES)?</text>", f">{total_patches} {'PATCH' if total_patches == 1 else 'PATCHES'}</text>", banner)
+                  with open(".github/banner.svg", "w", encoding="utf-8") as f:
+                      f.write(banner)
           PY
 
       - name: Commit & Tag as Bot
@@ -229,7 +270,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradle.properties patches-list.json patches-bundle.json CHANGELOG.md
+          git add gradle.properties patches-list.json patches-bundle.json CHANGELOG.md README.md .github/banner.svg
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): v${{ steps.meta.outputs.version }} [skip ci]"
             git push origin HEAD:main

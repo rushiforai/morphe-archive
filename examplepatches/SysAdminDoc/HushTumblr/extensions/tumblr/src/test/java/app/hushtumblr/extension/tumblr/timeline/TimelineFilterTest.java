@@ -704,6 +704,46 @@ public class TimelineFilterTest {
     }
 
     /**
+     * The row of tags Tumblr puts between the posts of the Following tab under a label it sends with
+     * it ("Have a look around") goes, with a heading in front of it, and only with Hide suggested
+     * tags. The row of the tags and searches you follow stays, and so does a row on a page of search
+     * results with no posts.
+     */
+    @Test
+    public void aRowOfSuggestedTagsGoesWithItsHeading() {
+        List<Object> page = Arrays.asList(TimelineItems.post(), TimelineItems.of(TimelineObjectType.TITLE),
+                TimelineItems.of(TimelineObjectType.TAG_RIBBON), TimelineItems.post(),
+                TimelineItems.of(TimelineObjectType.TAG_RIBBON), TimelineItems.post(),
+                TimelineItems.of(TimelineObjectType.FOLLOWED_SEARCH_TAG_RIBBON));
+        Settings.HIDE_SUGGESTED_BLOGS.save(true);
+        Settings.HIDE_SUGGESTED_COMMUNITIES.save(true);
+        Settings.HIDE_WATCH_IT_ROWS.save(true);
+        Settings.HIDE_MORE_POSTS_LIKE_THIS.save(true);
+        assertSame("the other switches", page, TimelineItems.onTheDashboard(page));
+        Settings.HIDE_SUGGESTED_BLOGS.resetToDefault();
+        Settings.HIDE_SUGGESTED_COMMUNITIES.resetToDefault();
+        Settings.HIDE_WATCH_IT_ROWS.resetToDefault();
+        Settings.HIDE_MORE_POSTS_LIKE_THIS.resetToDefault();
+
+        Settings.HIDE_SUGGESTED_TAGS.save(true);
+        HookStatus.clear();
+        assertEquals(Arrays.asList(page.get(0), page.get(3), page.get(5), page.get(6)),
+                TimelineItems.onTheDashboard(page));
+        String report = String.join("\n", HookStatus.report(""));
+        assertTrue(report, report.contains("heading removed 1"));
+        assertTrue(report, report.contains("card removed 2"));
+
+        List<Object> found = Arrays.asList(TimelineItems.of(TimelineObjectType.TITLE),
+                TimelineItems.of(TimelineObjectType.TAG_RIBBON));
+        assertSame("a page of search results with no posts", found, TimelineItems.inSearchResults(found));
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
+        assertSame("paused", page, TimelineItems.onTheDashboard(page));
+        PauseForTests.resume();
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.TIMELINE_ADS));
+        assertSame("without the patch", page, TimelineItems.onTheDashboard(page));
+    }
+
+    /**
      * A search's Posts tab shows "Related tags" between its posts, and those go. Its Tags tab lists
      * the tags it found under their headings, a page with no posts, and keeps every item.
      */

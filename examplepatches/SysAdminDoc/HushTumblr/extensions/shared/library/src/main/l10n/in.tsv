@@ -107,8 +107,6 @@ Pause, backup and diagnostics	Jeda, cadangan, dan diagnostik
 Updates	Pembaruan
 Jump to a section	Lompat ke bagian
 Go straight to one group of settings. Back returns to where you were.	Langsung ke satu kelompok setelan. Kembali membawamu ke tempat semula.
-Browse settings	Jelajahi pengaturan
-More settings	Pengaturan lainnya
 # context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
 Support HushTumblr	Dukung HushTumblr
 No matching settings	Tidak ada pengaturan yang cocok
@@ -128,10 +126,7 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android tidak memberi tahu tautan mana yang terbuka di sini. Ketuk untuk memeriksanya di pengaturan Android.
 Selecting links by hand	Memilih tautan secara manual
 
-Restart Tumblr to apply this change	Mulai ulang Tumblr untuk menerapkan perubahan ini
 Restart Tumblr to apply this change.	Mulai ulang Tumblr untuk menerapkan perubahan ini.
-Restart Tumblr to apply %1$d changes	Mulai ulang Tumblr untuk menerapkan %1$d perubahan
-Tumblr closes and reopens on this page.	Tumblr ditutup lalu dibuka lagi di halaman ini.
 Android verified this app for Tumblr's web addresses, so their links open here.	Android telah memverifikasi aplikasi ini untuk alamat web Tumblr, jadi tautannya terbuka di sini.
 Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.	Pengaturan Android untuk aplikasi ini tidak terbuka. Buka Info aplikasi dari ikon Tumblr, lalu Buka secara default.
 HushTumblr %1$s on Tumblr %2$s	HushTumblr %1$s di Tumblr %2$s
@@ -376,6 +371,9 @@ Dark background color	Warna latar gelap
 Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.	Membuat layar Mode Gelap yang baru dibuka berwarna hitam, atau warna gelap yang dipilih saat memasang patch. Layar yang terbuka mempertahankan warnanya sampai Tumblr dimulai ulang.
 Match my wallpaper	Sesuaikan dengan wallpaper saya
 Takes the dark background from your wallpaper's colors in place of the one picked when patching. Needs Android 12 or newer and Dark background color on. A new wallpaper shows after Tumblr restarts.	Mengambil latar gelap dari warna wallpaper Anda, bukan warna yang dipilih saat patch. Perlu Android 12 atau lebih baru dan Warna latar gelap aktif. Wallpaper baru tampil setelah Tumblr dimulai ulang.
+# context: Interface page, a switch under Dark background color. A blog's header image is the wide picture a blog sets at the top of its page, above the avatar and name; use Tumblr's own word for it in your language. Dark background color is the switch above, named as it is translated here.
+Hide blog header images	Sembunyikan gambar header blog
+Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.	Menghilangkan gambar di bagian atas halaman blog, termasuk blogmu, dan menaikkan avatar serta nama. Di sana tampak warna halaman, hitam jika Warna latar gelap aktif.
 # context: the bottom bar's tabs. Hide the Explore tab and Hide the Notifications tab take one tab's button off the bar; Reorder the bottom bar puts the tabs in an order chosen in a list where a tap moves a tab one place up. Use Tumblr's own names for the tabs in your language.
 Hide the Explore tab	Sembunyikan tab Jelajahi
 Takes the Explore and search button off the bottom bar.	Menghapus tombol Jelajahi dan pencarian dari bilah bawah.
@@ -491,9 +489,6 @@ Show reblogs from %1$s again	Tampilkan lagi reblog dari %1$s
 Show originals from %1$s again	Tampilkan lagi postingan asli dari %1$s
 Couldn't update this feed. The blog rule is still saved.	Tidak dapat memperbarui feed ini. Aturan blog masih tersimpan.
 Unmute post	Tampilkan kembali postingan
-HushTumblr	HushTumblr
-Your settings	Pengaturanmu
-Make Tumblr feel like yours.	Buat Tumblr sesuai keinginanmu.
 Status	Status
 Ads, reblogs and word filters	Iklan, reblog, dan filter kata
 Details and post actions	Detail dan tindakan postingan
@@ -507,21 +502,6 @@ Pause, save and troubleshoot	Jeda, simpan, dan atasi masalah
 Version, help and project details	Versi, bantuan, dan detail proyek
 Report a problem	Laporkan masalah
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Membuka laporan GitHub dengan versi dan pengaturan Anda yang sudah terisi. Tambahkan apa yang terjadi.
-Quick setups	Penyiapan cepat
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	Nyalakan sekumpulan sakelar dengan sekali ketuk, atau kembalikan semua sakelar seperti semula. Tekan dan tahan untuk menyembunyikan baris ini.
-# context: row on Pause, backup and diagnostics that hides or shows the Quick setups row on the home page, and its two summaries
-Quick setups on the home page	Penyiapan cepat di beranda
-Shown. Tap to hide it.	Ditampilkan. Ketuk untuk menyembunyikannya.
-Hidden. Tap to show it again.	Disembunyikan. Ketuk untuk menampilkannya lagi.
-# context: toast after a long press hides Quick setups; the page named is Pause, backup and diagnostics
-Quick setups hidden. Bring it back from %1$s.	Penyiapan cepat disembunyikan. Tampilkan lagi dari %1$s.
-Quiet	Tenang
-Hides ads, suggestions, prompts and unread counts.	Menyembunyikan iklan, saran, ajakan, dan penghitung belum dibaca.
-Stops Tumblr's tracking and screenshot watching. Hides your advertising ID and the share tag on links.	Menghentikan pelacakan Tumblr dan pemantauan tangkapan layar. Menyembunyikan ID iklan Anda dan tanda berbagi pada tautan.
-Back to defaults	Kembali ke bawaan
-Puts every feature switch back the way it started.	Mengembalikan setiap sakelar fitur seperti semula.
-Changed %1$d setting	%1$d pengaturan diubah
-Changed %1$d settings	%1$d pengaturan diubah
 Couldn't update muted posts. Try again.	Tidak dapat memperbarui postingan yang dibisukan. Coba lagi.
 # context: the Share video links switch on the Posts page, and its summary
 Share video links	Bagikan tautan video
@@ -529,6 +509,9 @@ Long-press a video in a post to share or copy its link, or save it.	Tekan lama v
 # context: the Fit full-screen videos switch on the Interface page, and its summary. Tall means taller than it is wide
 Fit full-screen videos	Paskan video layar penuh
 Shows tall videos whole when you open them full screen, instead of cutting off the sides.	Menampilkan video tinggi secara utuh saat dibuka di layar penuh, tanpa memotong sisinya.
+# context: the Full screen stays on the blog switch on the Interface page, and its summary. Full screen is the viewer a photo or video post opens in; related posts are the ones Tumblr picks from other blogs
+Full screen stays on the blog	Layar penuh tetap di blog
+When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.	Saat kamu membuka postingan sebuah blog di layar penuh, geseran berlanjut ke postingan blog itu secara berurutan, bukan postingan terkait dari tempat lain.
 # context: the Tap to play feed videos switch on the Interface page, and its summary. A stopped video is one not playing right now
 Tap to play feed videos	Ketuk untuk memutar video feed
 Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen.	Ketuk video yang berhenti di feed Anda untuk memutarnya di tempat. Ketuk lagi saat diputar untuk membukanya di layar penuh.
@@ -588,11 +571,11 @@ HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr dij
 Hide the side menu	Sembunyikan menu samping
 the side menu's rows	baris menu samping
 Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Mempertahankan header klasik dasbor, bukan header baru dengan tombol menu. Selama menu masih ada, tab dan TumblrMart yang kamu sembunyikan tidak ditampilkan di dalamnya.
-# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard only. Hide community posts in the second summary is the first option's title.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard, Explore, tag pages and search results; a community's own page keeps its posts. Hide community posts in the second summary is the first option's title.
 Hide community posts	Sembunyikan postingan komunitas
-Takes every post shared to a community out of your dashboard. Communities still show their own posts.	Menghapus semua postingan yang dibagikan ke komunitas dari dasbor. Komunitas tetap menampilkan postingannya sendiri.
+Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.	Menghapus semua postingan yang dibagikan ke komunitas dari dasbor, Jelajahi, halaman tag, dan hasil pencarian. Halaman komunitas itu sendiri tetap menampilkan postingannya.
 Hide posts from communities you haven't joined	Sembunyikan postingan dari komunitas yang belum kamu masuki
-Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.	Menghapus postingan dari komunitas yang belum kamu masuki dari dasbor, dan mempertahankan postingan dari komunitas tempat kamu bergabung. Tidak menambah apa pun selama Sembunyikan postingan komunitas aktif.
+Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.	Menghapus postingan dari komunitas yang belum kamu masuki dari dasbor, Jelajahi, halaman tag, dan hasil pencarian, dan mempertahankan postingan dari komunitas tempat kamu bergabung. Tidak menambah apa pun selama Sembunyikan postingan komunitas aktif.
 # context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
 Text posts only from blogs you follow	Postingan teks hanya dari blog yang kamu ikuti
 Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Mempertahankan postingan teks di dasbor hanya dari blog yang kamu ikuti, blogmu sendiri, dan komunitas tempat kamu bergabung. Berfungsi tanpa Sembunyikan postingan teks.
@@ -601,3 +584,49 @@ Takes text posts shared to a community out of your dashboard and keeps the commu
 # context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
 Hide Join buttons	Sembunyikan tombol Gabung
 Takes the Join button out of the header of community posts in your feeds.	Menghapus tombol Gabung dari bagian atas postingan komunitas di feed kamu.
+# context: title of the notice card at the top of the settings main page
+About your Tumblr account	Tentang akun Tumblr-mu
+# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Ketentuan Tumblr tidak mengizinkan versi aplikasi yang diubah seperti ini, tetapi sejauh ini kami belum melihat laporan akun Tumblr yang ditangguhkan atau diblokir karena memakai HushTumblr. Sakelar dengan ! merah mengubah apa yang diberitahukan aplikasi kepada Automattic, perusahaan di balik Tumblr, jadi Automattic bisa melihat saat sakelar itu aktif.
+# context: button on the warning card and in a setting's help sheet; one tap closes it
+Got it	Mengerti
+# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
+Version %1$s for Tumblr %2$s	Versi %1$s untuk Tumblr %2$s
+# context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
+Content	Konten
+# context: name of a group of categories on the settings main page: how Tumblr looks
+Look	Tampilan
+# context: name of a group of categories on the settings main page: the app itself (links, updates, backup, about)
+App	Aplikasi
+# context: row on the settings main page; a tap shows every setting in one long list instead of by category
+Show all settings as a list	Tampilkan semua pengaturan sebagai daftar
+# context: row at the top of the long list of settings; a tap goes back to the categories
+Show settings by category	Tampilkan pengaturan per kategori
+# context: row on the settings main page; a tap shows the categories as tiles, two to a row
+Show categories as a grid	Tampilkan kategori sebagai kisi
+# context: row on the settings main page; a tap shows the categories as a list again
+Show categories as rows	Tampilkan kategori sebagai baris
+# context: row near the end of the settings main page; a tap opens steps for a suspended Tumblr account
+If your account gets suspended	Jika akunmu ditangguhkan
+# context: title over the steps for a suspended account
+What to do	Yang perlu dilakukan
+# context: steps for a suspended account: put the Google Play version of Tumblr back, then appeal
+Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.	Kembali ke Tumblr dari Google Play, lalu ajukan banding lewat tautan di email Tumblr atau pusat bantuannya.
+# context: row under the steps for a suspended account; a tap opens help.tumblr.com in a browser
+Open Tumblr's help center	Buka pusat bantuan Tumblr
+# context: summary of the help center row
+Search there for suspended accounts to find how to appeal.	Cari akun yang ditangguhkan di sana untuk mengetahui cara mengajukan banding.
+# context: last row of a category's settings page; a tap puts that page's switches back the way they started
+Reset to defaults	Setel ulang ke bawaan
+# context: message on the bar with Undo after Reset to defaults
+Settings on this page are back to their defaults.	Pengaturan di halaman ini kembali ke bawaan.
+# context: line under Reset to defaults when nothing on the page needed to change
+Everything here is already at its default.	Semua di sini sudah menggunakan nilai bawaan.
+# context: green button under the settings while a change waits for Tumblr to restart; a tap restarts Tumblr
+Tap to apply changes	Ketuk untuk menerapkan perubahan
+# context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
+Coffee Ko-fi donate	Kopi Ko-fi donasi
+# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+Tumblr can see this.	Tumblr bisa melihat ini.
+# context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
+Picture: %1$s, %2$s, then %3$s	Gambar: %1$s, %2$s, lalu %3$s

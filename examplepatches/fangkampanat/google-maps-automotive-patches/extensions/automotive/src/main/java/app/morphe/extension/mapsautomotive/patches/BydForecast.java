@@ -253,6 +253,13 @@ final class BydForecast {
         int lastArrivalWh = NO_ENERGY, lastDistanceM, lastTimeS, lastStops;
         /** The whole percent Maps showed for the first and the last arrival (BydDisplayCurve.shown); -1 if unknown. */
         int firstShownPercent = -1, lastShownPercent = -1;
+        /**
+         * The first forecast at least {@link Tracker#TWO_MIN_MS} after the start: its time (0: none yet), Maps' arrival and
+         * the percent shown (-1 if unknown). A long route's start factor goes out after the first forecast
+         * (BydCalibration's speed relation) and Maps re-prices within a minute, so the first figure alone would hide it.
+         */
+        long twoMinWall;
+        int twoMinArrivalWh = NO_ENERGY, twoMinShownPercent = -1;
         long lastForecastWall;
         int lastForecastBatteryWh = -1;
         double lastForecastSoc = Double.NaN;
@@ -336,6 +343,9 @@ final class BydForecast {
                     .append(";first_shown=").append(percentText(firstShownPercent))
                     .append(";first_km=").append(kmText(firstDistanceM))
                     .append(";first_min=").append(Math.round(firstTimeS / 60.0))
+                    .append(";two_min_s=").append(twoMinWall == 0 ? "none" : Long.toString((twoMinWall - startWall) / 1000))
+                    .append(";two_min_arrival_wh=").append(energyText(twoMinArrivalWh))
+                    .append(";two_min_shown=").append(percentText(twoMinShownPercent))
                     .append(";stops=").append(firstStops)
                     .append(";quality=").append(qualityName(firstQuality))
                     .append(";updates=").append(updates)
@@ -378,6 +388,7 @@ final class BydForecast {
             c.firstStops = firstStops; c.firstQuality = firstQuality;
             c.lastArrivalWh = lastArrivalWh; c.lastDistanceM = lastDistanceM; c.lastTimeS = lastTimeS; c.lastStops = lastStops;
             c.firstShownPercent = firstShownPercent; c.lastShownPercent = lastShownPercent;
+            c.twoMinWall = twoMinWall; c.twoMinArrivalWh = twoMinArrivalWh; c.twoMinShownPercent = twoMinShownPercent;
             c.lastForecastWall = lastForecastWall; c.lastForecastBatteryWh = lastForecastBatteryWh;
             c.lastForecastSoc = lastForecastSoc; c.lastForecastMileage01km = lastForecastMileage01km;
             c.updates = updates; c.minArrivalWh = minArrivalWh; c.maxArrivalWh = maxArrivalWh;
@@ -461,10 +472,17 @@ final class BydForecast {
      */
     static final class Tracker {
         // v2 adds the percentages Maps showed (two fields after the end reason), v3 the preview, the most stops, the
-        // restarts, the charge, a charging stop and the pause (ten fields after those); older trips load with them unknown.
-        private static final String HEADER = "morphe guided drives v3", HEADER_V2 = "morphe guided drives v2",
-                HEADER_V1 = "morphe guided drives v1";
-        private static final int FIELDS = 38, FIELDS_V2 = 28, FIELDS_V1 = 26, MAX_NOTES = 20;
+        // restarts, the charge, a charging stop and the pause (ten fields after those), v4 the figure 2 min after the start
+        // (three fields at the end); older trips load with them unknown.
+        private static final String HEADER = "morphe guided drives v4", HEADER_V3 = "morphe guided drives v3",
+                HEADER_V2 = "morphe guided drives v2", HEADER_V1 = "morphe guided drives v1";
+        private static final int FIELDS = 41, FIELDS_V3 = 38, FIELDS_V2 = 28, FIELDS_V1 = 26, MAX_NOTES = 20;
+        /**
+         * Maps' figure this long after a trip's start is kept next to its first ({@link Guided#twoMinWall}): from the first
+         * forecast at least TWO_MIN_MS after the start, if it comes within TWO_MIN_LATEST_MS and before any pause (guidance
+         * again after a pause is a new route for BydCalibration, priced before its own start change); else none.
+         */
+        static final long TWO_MIN_MS = 120000, TWO_MIN_LATEST_MS = 300000;
         private static final long FILL_MS = 60000, NO_FORECAST_MS = 30 * 60000, RESUME_MS = 30 * 60000;
         private static final int CHANGE_M = 5000, ARRIVED_M = 1000, ARRIVED_S = 120, MOVED_M = 200, CHARGE_RISE_WH = 300;
         private static final double CHANGE_RATIO = 0.20;
@@ -594,6 +612,7 @@ final class BydForecast {
             g.firstStops = f.stops.size();
             g.firstQuality = f.quality;
             g.firstShownPercent = shownPercent;
+            setTwoMin(g, 0, NO_ENERGY, -1);
             g.updates = 0;
             g.minArrivalWh = g.maxArrivalWh = NO_ENERGY;
             g.maxStops = 0;
@@ -663,7 +682,8 @@ final class BydForecast {
                 String[] lines = text.split("\n");
                 if (lines.length == 0) return new Tracker();
                 String header = lines[0].trim();
-                int version = HEADER.equals(header) ? 3 : HEADER_V2.equals(header) ? 2 : HEADER_V1.equals(header) ? 1 : 0;
+                int version = HEADER.equals(header) ? 4 : HEADER_V3.equals(header) ? 3 : HEADER_V2.equals(header) ? 2
+                        : HEADER_V1.equals(header) ? 1 : 0;
                 if (version == 0) return new Tracker();
                 synchronized (tracker) {
                     for (int i = 1; i < lines.length; i++) {
@@ -753,6 +773,9 @@ final class BydForecast {
             int arrival = f.finalArrivalWh();
             g.lastArrivalWh = arrival;
             g.lastShownPercent = shownPercent;
+            if (g.twoMinWall == 0 && g.resumes == 0 && wall - g.startWall >= TWO_MIN_MS && wall - g.startWall <= TWO_MIN_LATEST_MS) {
+                setTwoMin(g, wall, arrival, shownPercent);
+            }
             g.lastDistanceM = f.totalDistanceM();
             g.lastTimeS = f.totalTimeS();
             g.lastStops = f.stops.size();
@@ -808,6 +831,28 @@ final class BydForecast {
             if (from < 0) return;
             List<Guided> pieces = new ArrayList<>(rerouted.subList(from, rerouted.size()));
             Guided first = pieces.get(0);
+            // Maps' figure 2 min after the joined start: the first piece's; else, in order, a later piece's first forecast
+            // when that piece started after then, or its own 2-min figure (a little later than that); none unless it comes
+            // within TWO_MIN_LATEST_MS of the joined start.
+            long due = first.startWall + TWO_MIN_MS, latest = first.startWall + TWO_MIN_LATEST_MS;
+            List<Guided> all = new ArrayList<>(pieces);
+            all.add(g);
+            Guided from2 = null;
+            boolean atStart = false;
+            for (Guided p : all) {
+                if (p.startWall >= due) {
+                    from2 = p;
+                    atStart = true;
+                    break;
+                }
+                if (p.twoMinWall != 0) {
+                    from2 = p;
+                    break;
+                }
+            }
+            if (from2 == null || (atStart ? from2.startWall : from2.twoMinWall) > latest) setTwoMin(g, 0, NO_ENERGY, -1);
+            else if (atStart) setTwoMin(g, from2.startWall, from2.firstArrivalWh, from2.firstShownPercent);
+            else setTwoMin(g, from2.twoMinWall, from2.twoMinArrivalWh, from2.twoMinShownPercent);
             long arrivedStart = g.startWall;
             g.startWall = first.startWall;
             g.startBatteryWh = first.startBatteryWh;
@@ -1086,12 +1131,20 @@ final class BydForecast {
                     .append(',').append(g.previewWall).append(',').append(g.previewArrivalWh).append(',').append(g.previewShownPercent)
                     .append(',').append(g.previewBatteryWh).append(',').append(g.previewDistanceM)
                     .append(',').append(g.maxStops).append(',').append(g.resumes).append(',').append(g.charged ? 1 : 0)
-                    .append(',').append(g.chargeStop ? 1 : 0).append(',').append(g.pausedWall).append('\n');
+                    .append(',').append(g.chargeStop ? 1 : 0).append(',').append(g.pausedWall)
+                    .append(',').append(g.twoMinWall).append(',').append(g.twoMinArrivalWh).append(',').append(g.twoMinShownPercent)
+                    .append('\n');
+        }
+
+        private static void setTwoMin(Guided g, long wall, int arrivalWh, int shownPercent) {
+            g.twoMinWall = wall;
+            g.twoMinArrivalWh = arrivalWh;
+            g.twoMinShownPercent = shownPercent;
         }
 
         private static Guided parseLine(String line, int version) {
             String[] v = line.split(",", -1);
-            int fields = version == 1 ? FIELDS_V1 : version == 2 ? FIELDS_V2 : FIELDS;
+            int fields = version == 1 ? FIELDS_V1 : version == 2 ? FIELDS_V2 : version == 3 ? FIELDS_V3 : FIELDS;
             if (v.length != fields + 1 || !"G".equals(v[0])) throw new IllegalArgumentException("guided drive line");
             Guided g = new Guided();
             int i = 1;
@@ -1121,7 +1174,13 @@ final class BydForecast {
                 g.maxStops = Integer.parseInt(v[i++]); g.resumes = Integer.parseInt(v[i++]);
                 g.charged = "1".equals(v[i++]);
                 g.chargeStop = "1".equals(v[i++]);
-                g.pausedWall = Long.parseLong(v[i]);
+                g.pausedWall = Long.parseLong(v[i++]);
+                if (version >= 4) {
+                    long wall = Long.parseLong(v[i++]);
+                    int arrival = Integer.parseInt(v[i++]), shown = shownPercent(v[i]);
+                    // No time: none (a value without one is not kept).
+                    if (wall != 0) setTwoMin(g, wall, arrival, shown);
+                }
             } else {
                 g.maxStops = Math.max(g.firstStops, g.lastStops);
             }

@@ -105,6 +105,35 @@ public final class MapsMapUiTweaks {
         return stockVisible;
     }
 
+    private static final Object NO_PENDING_WATERMARK = new Object();
+    private static final ThreadLocal<java.util.ArrayDeque<Object>> PENDING_WATERMARK_VIEWS =
+            new ThreadLocal<java.util.ArrayDeque<Object>>() {
+                @Override
+                protected java.util.ArrayDeque<Object> initialValue() {
+                    return new java.util.ArrayDeque<>(2);
+                }
+            };
+
+    /** Captures watermarkView at method entry before D8/R8 reuses parameter register p0. */
+    public static void pushPendingWatermarkView(android.view.View watermarkView) {
+        java.util.ArrayDeque<Object> stack = PENDING_WATERMARK_VIEWS.get();
+        if (stack != null) {
+            if (stack.size() >= 8) {
+                stack.pollFirst();
+            }
+            stack.addLast(watermarkView != null ? watermarkView : NO_PENDING_WATERMARK);
+        }
+    }
+
+    /** Zero-arg exit hook called at every return-void label of WatermarkOverlay's visibility updater. */
+    public static void applyPendingWatermarkVisibility() {
+        java.util.ArrayDeque<Object> stack = PENDING_WATERMARK_VIEWS.get();
+        Object entry = (stack != null && !stack.isEmpty()) ? stack.pollLast() : null;
+        if (entry instanceof android.view.View) {
+            applyWatermarkVisibility((android.view.View) entry);
+        }
+    }
+
     /** Straight-line helper called from WatermarkOverlay visibility updater at every return-void label. */
     public static void applyWatermarkVisibility(android.view.View watermarkView) {
         if (watermarkView != null && shouldHideWatermark()) {

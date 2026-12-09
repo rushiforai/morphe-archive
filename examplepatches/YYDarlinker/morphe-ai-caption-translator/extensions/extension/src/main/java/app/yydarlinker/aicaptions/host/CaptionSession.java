@@ -12,6 +12,7 @@ import app.yydarlinker.aicaptions.settings.CaptionStorage;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -22,6 +23,7 @@ public final class CaptionSession {
     private static volatile String video = "";
     private static long appliedEpoch = -1, appliedRevision = -1;
     private static long requestEpoch = -1, requestRevision = -1;
+    private static String sourceRequestUrl;
     private static Ready ready;
 
     private CaptionSession() {}
@@ -171,12 +173,27 @@ public final class CaptionSession {
 
     static void onTimedTextRequest(String url) {
         NativeCaptionBridge.Selection selected = NativeCaptionBridge.selection();
-        if (selected == null || !selected.translated) return;
+        if (selected == null || !matchesRequest(url)) return;
         long epoch = CaptionPlayer.ownerEpoch();
-        if (requestEpoch == epoch && requestRevision == selected.revision || !matchesRequest(url)) return;
+        if (requestEpoch == epoch && requestRevision == selected.revision) return;
+        // A format-only replay does not consume the one refresh for this committed source.
+        if (!selected.translated && !hasUpdatedCredentials(selected.url, url)) return;
         requestEpoch = epoch;
         requestRevision = selected.revision;
+        sourceRequestUrl = selected.translated ? null : url;
+        if (sourceRequestUrl != null && appliedEpoch == epoch && appliedRevision == selected.revision)
+            CaptionRuntimePorts.refreshSourceRequest(sourceRequestUrl);
         observe();
+    }
+
+    private static boolean hasUpdatedCredentials(String descriptor, String request) {
+        Uri committed = Uri.parse(descriptor), observed = Uri.parse(request);
+        for (String key : new String[] {"pot", "sig", "signature", "lsig"}) {
+            String value = observed.getQueryParameter(key);
+            if (value != null && !value.isEmpty() && !value.equals(committed.getQueryParameter(key)))
+                return true;
+        }
+        return false;
     }
 
     static void retire() {
@@ -192,17 +209,21 @@ public final class CaptionSession {
         Intent intent = readIntent(context);
         if (!intent.enabled) return;
         SourceSelection own = selected.translated ? CaptionTracks.ownTargetTrack(selected.url) : null;
-        String url = own != null ? own.url : selected.translated ? CaptionTracks.preferredSource(selected.url) : "";
-        boolean project = CaptionUrls.isTimedText(url);
-        // A plain native selection delegates both source rows to YouTube/Morphe.
-        if (!project && (CaptionActions.isVisibleActive() || CaptionActions.ownsNativeTrack()))
+        boolean sourceOnly = !selected.translated || own != null;
+        String url = own != null ? own.url
+                : selected.translated ? CaptionTracks.preferredSource(selected.url) : selected.url;
+        if (!selected.translated && requestEpoch == epoch && requestRevision == selected.revision
+                && sourceRequestUrl != null) url = sourceRequestUrl;
+        if (!CaptionUrls.isTimedText(url)) {
             CaptionActions.deactivateAfterNativeReset();
+            return;
+        }
         appliedEpoch = epoch;
         appliedRevision = selected.revision;
-        if (!project) return;
-        CaptionActions.activate(context, url, own != null, true);
+        // Activation replaces the previous render owner before retiring its work.
+        CaptionActions.activate(context, url, sourceOnly, true);
         CaptionDiagnostics.mark(context, "INTENT_APPLY", "video=" + video + ";epoch=" + epoch
-                + ";target=" + selected.target + ";translate=" + (own == null)
+                + ";target=" + selected.target + ";translate=" + !sourceOnly
                 + ";revision=" + intent.revision + ";selection=" + selected.revision);
     }
 

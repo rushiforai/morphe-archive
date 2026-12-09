@@ -211,14 +211,58 @@ public class StoryControlsOffTest {
                 HookStatus.missing(FamilyNames.STORY_BUTTONS_ROOM).isEmpty());
     }
 
+    /**
+     * #950, #957: 60 px of black over the card is too little for the 126 px the header draws. The card
+     * shrinks about the middle of its top and moves down to keep its bottom, so the whole header comes
+     * off it and the name row goes on top, under the bars, instead of staying on the story under the bar.
+     */
     @Test
-    public void withLessRoomItGoesAsFarAsTheBarsAndKeepsItsOrder() {
+    public void withLittleRoomTheCardShrinksSoTheWholeHeaderComesOffWithTheNameOnTop() {
         open(60);
-        assertEquals(-75f, header.getTranslationY(), 0f);
-        assertEquals("what it draws starts right under the bars", pageTop - 60, top(progress));
+        float scale = media.getScaleY();
+        assertEquals("the 1060 px from the bars to the card's bottom, less 3 spare, over 1126", 1057f / 1126f, scale, 0.0001f);
+        assertEquals(scale, media.getScaleX(), 0f);
+        assertTrue(scale >= StoryButtonsRoom.SMALLEST);
+        assertEquals("about the middle of its top", 360f, media.getPivotX(), 0f);
+        assertEquals(0f, media.getPivotY(), 0f);
+        assertEquals("down as far as it shrank", 61f, media.getTranslationY(), 0f);
+        assertEquals("its bottom stays", pageTop + 1000, top(media) + 1000 * scale, 1f);
+        assertEquals("the whole header comes off the card", -141f, header.getTranslationY(), 0f);
+        assertEquals("the name row goes where the bar was", -4f, row.getTranslationY(), 0f);
+        assertEquals("the bar goes to the header's bottom", 120f, progress.getTranslationY(), 0f);
+        assertTrue("the bar ends on the card's top", top(progress) + 6 * scale <= top(media) + 1);
+        assertTrue("the name row starts under the bars", top(row) >= pageTop - 60);
+        assertFalse(media.getClipChildren());
+        assertEquals("the card draws up to the bars, in its own pixels", Integer.valueOf(128),
+                StoryButtonsRoom.aboveForTests(media));
+        frame();
+        frame();
+        assertEquals("later frames keep it", scale, media.getScaleY(), 0f);
+        assertEquals(61f, media.getTranslationY(), 0f);
+        assertEquals(-141f, header.getTranslationY(), 0f);
+
+        Settings.STORY_CONTROLS_OFF_STORY.save(false);
+        frame();
+        assertEquals("the switch going off gives the card its size back", 1f, media.getScaleY(), 0f);
+        assertEquals(1f, media.getScaleX(), 0f);
+        assertFalse("and its pivot", media.isPivotSet());
+        assertEquals(0f, media.getTranslationY(), 0f);
+        assertEquals(0f, header.getTranslationY(), 0f);
+    }
+
+    /** #957: the card shrinks no smaller than its smallest, and the header goes as far as the bars, in Instagram's order. */
+    @Test
+    public void theCardShrinksNoSmallerThanItsSmallest() {
+        open(-100);
+        assertEquals(StoryButtonsRoom.SMALLEST, media.getScaleY(), 0f);
+        assertEquals("down 1/8 of 1000", 125f, media.getTranslationY(), 0f);
+        assertEquals("the 25 px under the bars are 28 of the card's, plus the empty strip", -43f,
+                header.getTranslationY(), 0f);
         assertEquals("the order stays", 0f, row.getTranslationY(), 0f);
         assertEquals(0f, progress.getTranslationY(), 0f);
+        assertEquals("what it draws starts right under the bars", pageTop + 100, top(progress), 1);
         assertFalse(media.getClipChildren());
+        assertEquals(Integer.valueOf(28), StoryButtonsRoom.aboveForTests(media));
     }
 
     @Test
@@ -249,19 +293,22 @@ public class StoryControlsOffTest {
     }
 
     @Test
-    public void withNoRoomOnlyTheEmptyStripGoesAndNothingStopsClipping() {
-        open(0);
+    public void withNoRoomEvenAtItsSmallestOnlyTheEmptyStripGoesAndNothingStopsClipping() {
+        open(-200);
+        assertEquals(StoryButtonsRoom.SMALLEST, media.getScaleY(), 0f);
         assertEquals("the bar comes up to the card's top", -15f, header.getTranslationY(), 0f);
-        assertEquals(pageTop, top(progress));
+        assertEquals(top(media), top(progress));
         assertTrue(media.getClipChildren());
         assertTrue(page.getClipChildren());
         assertNull("nothing draws above the card", StoryButtonsRoom.aboveForTests(media));
     }
 
     @Test
-    public void aCardClippedToItsShapeKeepsTheHeaderOnIt() {
+    public void aCardClippedToItsShapeKeepsTheHeaderOnItAndItsSize() {
         media.setClipToOutline(true);
-        open(141);
+        open(60);
+        assertEquals("a smaller card gives the header no room", 1f, media.getScaleY(), 0f);
+        assertEquals(0f, media.getTranslationY(), 0f);
         assertEquals("only the strip that draws nothing", -15f, header.getTranslationY(), 0f);
         assertEquals(0f, row.getTranslationY(), 0f);
         assertTrue(page.getClipChildren());
@@ -559,13 +606,18 @@ public class StoryControlsOffTest {
         assertEquals(120f, progress.getTranslationY(), 0f);
     }
 
-    /** Centered with too little room for it, the header goes up as far as it can, as it did. */
+    /** Centered with too little room for it, the card shrinks and the header sits in the middle of what's left (#957). */
     @Test
-    public void centeredWithoutRoomGoesAsFarAsTheBars() {
+    public void centeredWithLittleRoomShrinksTheCardAndCentersTheHeader() {
         Settings.STORY_CONTROLS_SPACING.save(StoryControlsSpacing.CENTERED);
         open(60);
-        assertEquals(-75f, header.getTranslationY(), 0f);
-        assertEquals(0f, row.getTranslationY(), 0f);
+        float scale = media.getScaleY();
+        assertTrue(String.valueOf(scale), scale < 1f && scale >= StoryButtonsRoom.SMALLEST);
+        assertEquals("128 px of the card's over it, 2 left over, 1 of it under", -142f, header.getTranslationY(), 0f);
+        assertEquals(-4f, row.getTranslationY(), 0f);
+        float above = top(row) - (pageTop - 60);
+        float below = top(media) - (top(progress) + 6 * scale);
+        assertTrue(above + " over it, " + below + " under it", Math.abs(above - below) <= 1.5f && below >= -0.5f);
     }
 
     /** Gives the row along the toolbar's bottom an 88 px reply box ending in its 40 px of padding. */
@@ -631,6 +683,43 @@ public class StoryControlsOffTest {
         Settings.STORY_SEEK_BAR.save(false);
         frame();
         assertEquals(6, top(box) - (top(media) + media.getHeight()));
+    }
+
+    /**
+     * #957: a 1180 px card, like a 9:16 story on a phone that leaves little black, ends a gap over the
+     * reply box only 84 px under the bars, too little for the header's parts and three gaps. It shrinks
+     * so every gap, the bars to the name row through the card to the reply box, is the same.
+     */
+    @Test
+    public void evenGapsShrinkACardThatLeavesTooLittleRoom() {
+        FrameLayout.LayoutParams card = (FrameLayout.LayoutParams) media.getLayoutParams();
+        card.height = 1180;
+        media.setLayoutParams(card);
+        Settings.STORY_CONTROLS_SPACING.save(StoryControlsSpacing.GAP_8);
+        View box = replyBox();
+        int[] taps = {0};
+        row.setOnClickListener(v -> taps[0]++);
+        open(60);
+        float scale = media.getScaleY();
+        assertTrue(String.valueOf(scale), scale < 1f && scale >= StoryButtonsRoom.SMALLEST);
+        float cardTop = top(media);
+        float cardBottom = cardTop + 1180 * scale;
+        float barTop = top(progress);
+        float barBottom = barTop + 6 * scale;
+        float rowTop = top(row);
+        float rowBottom = rowTop + 122 * scale;
+        String at = "bars " + (pageTop - 60) + ", row " + rowTop + ".." + rowBottom + ", bar " + barTop + ".."
+                + barBottom + ", card " + cardTop + ".." + cardBottom + ", box " + top(box);
+        assertEquals(at, 8f, top(box) - cardBottom, 1f);
+        assertEquals(at, 8f, cardTop - barBottom, 1f);
+        assertEquals(at, 8f, barTop - rowBottom, 1f);
+        assertTrue(at, rowTop - (pageTop - 60) >= 7f);
+        assertEquals("the name row is on top", -22f, row.getTranslationY(), 0f);
+        Activity activity = controller.get();
+        float y = top(row) + 40;
+        assertTrue(StoryButtonsRoom.touch(activity, event(MotionEvent.ACTION_DOWN, 100, y)));
+        assertTrue(StoryButtonsRoom.touch(activity, event(MotionEvent.ACTION_UP, 100, y)));
+        assertEquals("the smaller name row up there still takes a tap", 1, taps[0]);
     }
 
     /** The seek bar's place with even gaps (#957): its line a gap over the reply box, its time a gap over the line. */

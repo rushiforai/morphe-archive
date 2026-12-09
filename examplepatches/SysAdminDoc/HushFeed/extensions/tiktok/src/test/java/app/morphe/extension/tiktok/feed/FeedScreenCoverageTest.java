@@ -346,6 +346,8 @@ public class FeedScreenCoverageTest {
         put("glass_refraction", YES, NONE, NONE);
         // And of that pill's lit rim (#573).
         put("glass_edge_light", YES, NONE, NONE);
+        // And of that pill moving under a finger and with the feed's scroll (#573).
+        put("glass_bar_motion", YES, NONE, NONE);
         // The pill's height, corners, opacity and blur strength, and the lens's slide and ticks.
         put("glass_bar_height", YES, NONE, NONE);
         put("glass_corners", YES, NONE, NONE);
@@ -404,6 +406,9 @@ public class FeedScreenCoverageTest {
         // The story viewer only.
         put("confirm_story_like", NONE, NONE, NONE);
         put("confirm_quick_repost", YES, UNCHECKED, NONE);
+        // The share and long press menu is the same sheet over either window, and the LIVE room's
+        // Block button asks too (#639).
+        put("ask_before_actions", YES, YES, YES);
         // Counted where TikTok sends the like or follow, whichever window it came from, a LIVE
         // room's Follow included (#619).
         put("count_likes_follows", YES, YES, YES);

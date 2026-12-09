@@ -1,0 +1,57 @@
+/*
+ * Copyright (C) 2026 Jellyfinsta / piko <https://github.com/Sayan201/jellyfinsta-morphe>
+ *
+ * See the included NOTICE file for GPLv3 §7(b) terms that apply to this code.
+ */
+
+package app.jellyfinsta.extension.instagram.utils;
+
+import app.jellyfinsta.extension.instagram.settings.Settings;
+import app.jellyfinsta.extension.instagram.settings.SharedPref;
+
+@SuppressWarnings("unused")
+public final class Pref {
+    private Pref() {}
+
+    public static boolean liquidGlassDock() {
+        return SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK);
+    }
+
+    public static boolean liquidGlassDockCapsule() {
+        return !SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE);
+    }
+
+    public static boolean liquidGlassDockReelsLift() {
+        return SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK_REELS_LIFT);
+    }
+
+    public static int parseClampedInt(String raw, int fallback, int min, int max) {
+        if (raw == null || raw.isEmpty()) return fallback;
+        try {
+            int val = Integer.parseInt(raw.trim());
+            return Math.max(min, Math.min(max, val));
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    public static int liquidGlassDockHeightPercent() {
+        return parseClampedInt(SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_HEIGHT), 100, 80, 135);
+    }
+
+    public static int liquidGlassDockMaxWidthPercent() {
+        return parseClampedInt(SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH), 100, 65, 100);
+    }
+
+    public static int liquidGlassDockButtonSpacingDp() {
+        return parseClampedInt(SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING), 20, 0, 24);
+    }
+
+    public static int liquidGlassDockFrostPercent() {
+        return parseClampedInt(SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_FROST), 20, 0, 100);
+    }
+
+    public static int liquidGlassDockRimPercent() {
+        return parseClampedInt(SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_RIM), 0, 0, 100);
+    }
+}

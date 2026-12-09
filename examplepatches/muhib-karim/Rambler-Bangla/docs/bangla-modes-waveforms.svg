@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="460" viewBox="0 0 1280 460" role="img" aria-labelledby="title desc">
+  <title id="title">Rambler Bangla v40.10.0 — 3-Mode Bangla Voice Engine &amp; 26 Zero-Alloc Waveforms</title>
+  <desc id="desc">Two-column showcase of Rambler Bangla v40.10.0: Left column displays clean Pure Bangla, Mixed abc to Bangla, and untouched English dictation chat bubbles; Right column displays 6 signature zero-allocation waveform and orb border animations (out of 22 total styles including Perplexity Sonar, Claude Spark, and Gemini Starlight).</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050A14"/>
+      <stop offset="1" stop-color="#0C1B33"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0D1C36"/>
+      <stop offset="1" stop-color="#081224"/>
+    </linearGradient>
+    <linearGradient id="liquidGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F59E0B"/>
+      <stop offset="0.5" stop-color="#EC4899"/>
+      <stop offset="1" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="specGrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="0.55" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#6EE7B7"/>
+    </linearGradient>
+    <linearGradient id="cometGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.1"/>
+      <stop offset="0.6" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#FCD34D"/>
+    </linearGradient>
+    <linearGradient id="prismGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="0.33" stop-color="#A78BFA"/>
+      <stop offset="0.66" stop-color="#FBBF24"/>
+      <stop offset="1" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="460" rx="22" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="1278.5" height="458.5" rx="21.25" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="40" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#FBBF24" letter-spacing="1.4">ON-DEVICE BANGLA ENGINE &amp; VISUALIZERS</text>
+  <text x="36" y="72" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="27" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">3-Mode Zero-Hallucination Bangla &amp; 26 Live Border Waveforms</text>
+
+  <!-- ==================== LEFT COLUMN: 3-MODE ENGINE ==================== -->
+  <g>
+    <rect x="36" y="96" width="592" height="336" rx="18" fill="url(#panel)" stroke="#1E3A5F" stroke-width="1.3"/>
+    <text x="58" y="128" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.5" font-weight="800" fill="#F8FAFC">3 Keyboards · 3 Exact Modes</text>
+    <text x="606" y="128" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#34D399">&lt;1 ms · Zero Cloud API</text>
+
+    <!-- Mode 0: Pure Bangla -->
+    <g transform="translate(56 146)">
+      <rect width="552" height="84" rx="14" fill="#071122" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.2"/>
+      <rect x="14" y="14" width="110" height="24" rx="12" fill="#2A1E0A" stroke="#F59E0B" stroke-opacity="0.65"/>
+      <text x="69" y="30" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="700" fill="#FCD34D">বাংলা · Pure</text>
+      <text x="136" y="30" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">150k BD Lexicon · RBLM v5 · Spoken ITN &amp; Auto-Punct</text>
+      <text x="16" y="64" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="19.5" font-weight="700" fill="#F8FAFC">আজকে ৩টা ৩০ মিনিটে অফিসের মিটিং আছে।</text>
+    </g>
+
+    <!-- Mode 1: Mixed abc -> বাংলা -->
+    <g transform="translate(56 242)">
+      <rect width="552" height="84" rx="14" fill="#071122" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.2"/>
+      <rect x="14" y="14" width="110" height="24" rx="12" fill="#07261E" stroke="#34D399" stroke-opacity="0.65"/>
+      <text x="69" y="30" text-anchor="middle" font-family="'Google Sans Text', 'Noto Sans Bengali', 'DejaVu Sans', sans-serif" font-size="11.2" font-weight="700" fill="#6EE7B7">abc → বাংলা</text>
+      <text x="136" y="30" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">RBCS v2 Viterbi CRF · Keeps English, Brands &amp; Acronyms</text>
+      <text x="16" y="64" font-family="'Google Sans Text', 'Noto Sans Bengali', 'DejaVu Sans', sans-serif" font-size="19" font-weight="700" fill="#F8FAFC">আজকে অফিসের <tspan fill="#7DD3FC">GitHub update test</tspan> করবো।</text>
+    </g>
+
+    <!-- Bypass: English (US) -->
+    <g transform="translate(56 338)">
+      <rect width="552" height="76" rx="14" fill="#071122" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.2"/>
+      <rect x="14" y="12" width="110" height="24" rx="12" fill="#0A223B" stroke="#38BDF8" stroke-opacity="0.65"/>
+      <text x="69" y="28" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#7DD3FC">English (US)</text>
+      <text x="136" y="28" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">Strict Bypass · 0.00% False Positives on Pure English</text>
+      <text x="16" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18.5" font-weight="700" fill="#E2E8F0">Ship the v40.9 release today.</text>
+    </g>
+  </g>
+
+  <!-- ==================== RIGHT COLUMN: 26 WAVEFORMS & ORB BORDERS ==================== -->
+  <g>
+    <rect x="652" y="96" width="592" height="336" rx="18" fill="url(#panel)" stroke="#1E3A5F" stroke-width="1.3"/>
+    <text x="672" y="128" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.5" font-weight="800" fill="#F8FAFC">26 Zero-Alloc Waveforms &amp; Orb Borders</text>
+    <text x="1224" y="128" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#7DD3FC">12 Listening · 10 Processing · AI Styles</text>
+
+    <g>
+      <rect x="672" y="146" width="268" height="82" rx="12" fill="#060E1C" stroke="#1E3A5F"/>
+      <circle cx="690.0" cy="171.8" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="690.0" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="690.0" cy="182.2" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="700.6" cy="171.8" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="700.6" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="700.6" cy="182.2" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="711.2" cy="171.8" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="711.2" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="711.2" cy="182.2" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="721.8" cy="166.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="721.8" cy="171.8" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="721.8" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="721.8" cy="182.2" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="721.8" cy="187.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="732.4" cy="166.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="732.4" cy="171.8" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="732.4" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="732.4" cy="182.2" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="732.4" cy="187.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="743.0" cy="161.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="743.0" cy="166.6" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="743.0" cy="171.8" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="743.0" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="743.0" cy="182.2" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="743.0" cy="187.4" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="743.0" cy="192.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="753.6" cy="161.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="753.6" cy="166.6" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="753.6" cy="171.8" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="753.6" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="753.6" cy="182.2" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="753.6" cy="187.4" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="753.6" cy="192.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="764.2" cy="166.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="764.2" cy="171.8" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="764.2" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="764.2" cy="182.2" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="764.2" cy="187.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="774.8" cy="161.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="774.8" cy="166.6" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="774.8" cy="171.8" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="774.8" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="774.8" cy="182.2" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="774.8" cy="187.4" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="774.8" cy="192.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="785.4" cy="156.2" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="785.4" cy="161.4" r="1.51" fill="#38BDF8" fill-opacity="0.54"/><circle cx="785.4" cy="166.6" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="785.4" cy="171.8" r="1.74" fill="#34D399" fill-opacity="0.81"/><circle cx="785.4" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="785.4" cy="182.2" r="1.74" fill="#34D399" fill-opacity="0.81"/><circle cx="785.4" cy="187.4" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="785.4" cy="192.6" r="1.51" fill="#38BDF8" fill-opacity="0.54"/><circle cx="785.4" cy="197.8" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="796.0" cy="161.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="796.0" cy="166.6" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="796.0" cy="171.8" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="796.0" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="796.0" cy="182.2" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="796.0" cy="187.4" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="796.0" cy="192.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="806.6" cy="166.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="806.6" cy="171.8" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="806.6" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="806.6" cy="182.2" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="806.6" cy="187.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="817.2" cy="161.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="817.2" cy="166.6" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="817.2" cy="171.8" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="817.2" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="817.2" cy="182.2" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="817.2" cy="187.4" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="817.2" cy="192.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="827.8" cy="161.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="827.8" cy="166.6" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="827.8" cy="171.8" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="827.8" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="827.8" cy="182.2" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="827.8" cy="187.4" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="827.8" cy="192.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="838.4" cy="161.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="838.4" cy="166.6" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="838.4" cy="171.8" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="838.4" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="838.4" cy="182.2" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="838.4" cy="187.4" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="838.4" cy="192.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="849.0" cy="166.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="849.0" cy="171.8" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="849.0" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="849.0" cy="182.2" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="849.0" cy="187.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="859.6" cy="161.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="859.6" cy="166.6" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="859.6" cy="171.8" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="859.6" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="859.6" cy="182.2" r="1.70" fill="#34D399" fill-opacity="0.77"/><circle cx="859.6" cy="187.4" r="1.55" fill="#38BDF8" fill-opacity="0.58"/><circle cx="859.6" cy="192.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="870.2" cy="166.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="870.2" cy="171.8" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="870.2" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="870.2" cy="182.2" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="870.2" cy="187.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="880.8" cy="166.6" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="880.8" cy="171.8" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="880.8" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="880.8" cy="182.2" r="1.62" fill="#38BDF8" fill-opacity="0.67"/><circle cx="880.8" cy="187.4" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="891.4" cy="171.8" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="891.4" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="891.4" cy="182.2" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="902.0" cy="171.8" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="902.0" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="902.0" cy="182.2" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="912.6" cy="171.8" r="1.40" fill="#38BDF8" fill-opacity="0.40"/><circle cx="912.6" cy="177.0" r="1.85" fill="#34D399" fill-opacity="0.95"/><circle cx="912.6" cy="182.2" r="1.40" fill="#38BDF8" fill-opacity="0.40"/>
+      <text x="686" y="217" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#E2E8F0">Hex Dot Scope</text>
+      <text x="926" y="217" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.8" font-weight="600" fill="#34D399">Listening</text>
+    </g><g>
+      <rect x="956" y="146" width="268" height="82" rx="12" fill="#060E1C" stroke="#1E3A5F"/>
+      <path d="M 972.0 177.0 L 979.6 177.5 L 987.2 178.9 L 994.8 180.8 L 1002.5 182.9 L 1010.1 184.8 L 1017.7 185.8 L 1025.3 185.7 L 1032.9 184.4 L 1040.5 181.7 L 1048.1 178.0 L 1055.7 173.7 L 1063.4 169.3 L 1071.0 165.4 L 1078.6 162.6 L 1086.2 161.1 L 1093.8 161.3 L 1101.4 163.1 L 1109.0 166.3 L 1116.6 170.3 L 1124.3 174.8 L 1131.9 179.1 L 1139.5 182.6 L 1147.1 185.0 L 1154.7 186.2 L 1162.3 186.0 L 1169.9 184.7 L 1177.5 182.8 L 1185.2 180.6 L 1192.8 178.6 L 1200.4 177.4 L 1208.0 177.0" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.85"/><path d="M 972.0 177.0 L 979.6 178.2 L 987.2 179.3 L 994.8 179.9 L 1002.5 179.7 L 1010.1 178.8 L 1017.7 177.0 L 1025.3 174.7 L 1032.9 172.0 L 1040.5 169.5 L 1048.1 167.4 L 1055.7 166.2 L 1063.4 166.1 L 1071.0 167.2 L 1078.6 169.4 L 1086.2 172.5 L 1093.8 176.0 L 1101.4 179.7 L 1109.0 182.9 L 1116.6 185.4 L 1124.3 186.8 L 1131.9 187.1 L 1139.5 186.3 L 1147.1 184.7 L 1154.7 182.4 L 1162.3 180.1 L 1169.9 177.9 L 1177.5 176.3 L 1185.2 175.4 L 1192.8 175.3 L 1200.4 175.9 L 1208.0 177.0" fill="none" stroke="#34D399" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.72"/><path d="M 972.0 177.0 L 979.6 177.3 L 987.2 176.8 L 994.8 175.5 L 1002.5 173.5 L 1010.1 171.3 L 1017.7 169.3 L 1025.3 167.9 L 1032.9 167.4 L 1040.5 168.2 L 1048.1 170.1 L 1055.7 173.1 L 1063.4 176.9 L 1071.0 181.0 L 1078.6 184.9 L 1086.2 188.1 L 1093.8 190.1 L 1101.4 190.8 L 1109.0 190.1 L 1116.6 188.1 L 1124.3 185.1 L 1131.9 181.5 L 1139.5 177.9 L 1147.1 174.7 L 1154.7 172.4 L 1162.3 171.1 L 1169.9 170.8 L 1177.5 171.5 L 1185.2 172.9 L 1192.8 174.5 L 1200.4 176.0 L 1208.0 177.0" fill="none" stroke="#818CF8" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.65"/>
+      <text x="970" y="217" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#E2E8F0">Aurora Wave</text>
+      <text x="1210" y="217" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.8" font-weight="600" fill="#38BDF8">Listening</text>
+    </g><g>
+      <rect x="672" y="240" width="268" height="82" rx="12" fill="#060E1C" stroke="#1E3A5F"/>
+      <path d="M 688.0 269.5 L 696.7 268.4 L 705.5 267.8 L 714.2 267.8 L 723.0 268.3 L 731.7 269.0 L 740.4 270.0 L 749.2 270.8 L 757.9 271.5 L 766.7 270.4 L 775.4 267.5 L 784.1 264.1 L 792.9 260.5 L 801.6 257.2 L 810.4 254.3 L 819.1 252.3 L 827.9 251.2 L 836.6 251.3 L 845.3 252.3 L 854.1 254.3 L 862.8 257.0 L 871.6 260.0 L 880.3 263.0 L 889.0 265.7 L 897.8 267.9 L 906.5 269.2 L 915.3 269.6 L 924.0 269.5 L 924.0 272.5 L 915.3 273.6 L 906.5 274.2 L 897.8 274.8 L 889.0 275.2 L 880.3 275.4 L 871.6 275.5 L 862.8 275.5 L 854.1 275.6 L 845.3 275.9 L 836.6 276.3 L 827.9 277.0 L 819.1 277.8 L 810.4 278.8 L 801.6 279.7 L 792.9 280.6 L 784.1 281.1 L 775.4 281.2 L 766.7 280.9 L 757.9 281.3 L 749.2 282.3 L 740.4 282.3 L 731.7 281.5 L 723.0 280.0 L 714.2 278.1 L 705.5 276.1 L 696.7 274.1 L 688.0 272.5 Z" fill="url(#liquidGrad)" fill-opacity="0.72" stroke="#FCD34D" stroke-width="1.2" stroke-opacity="0.8"/>
+      <text x="686" y="311" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#E2E8F0">Liquid Ribbon</text>
+      <text x="926" y="311" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.8" font-weight="600" fill="#FBBF24">Listening</text>
+    </g><g>
+      <rect x="956" y="240" width="268" height="82" rx="12" fill="#060E1C" stroke="#1E3A5F"/>
+      <rect x="978.0" y="267.5" width="6.5" height="7.0" rx="3.25" fill="url(#specGrad)"/><rect x="990.0" y="264.5" width="6.5" height="13.0" rx="3.25" fill="url(#specGrad)"/><rect x="1002.0" y="260.0" width="6.5" height="22.0" rx="3.25" fill="url(#specGrad)"/><rect x="1014.0" y="263.0" width="6.5" height="16.0" rx="3.25" fill="url(#specGrad)"/><rect x="1026.0" y="257.0" width="6.5" height="28.0" rx="3.25" fill="url(#specGrad)"/><rect x="1038.0" y="253.0" width="6.5" height="36.0" rx="3.25" fill="url(#specGrad)"/><rect x="1050.0" y="259.0" width="6.5" height="24.0" rx="3.25" fill="url(#specGrad)"/><rect x="1062.0" y="252.0" width="6.5" height="38.0" rx="3.25" fill="url(#specGrad)"/><rect x="1074.0" y="250.0" width="6.5" height="42.0" rx="3.25" fill="url(#specGrad)"/><rect x="1086.0" y="256.0" width="6.5" height="30.0" rx="3.25" fill="url(#specGrad)"/><rect x="1098.0" y="254.0" width="6.5" height="34.0" rx="3.25" fill="url(#specGrad)"/><rect x="1110.0" y="261.0" width="6.5" height="20.0" rx="3.25" fill="url(#specGrad)"/><rect x="1122.0" y="256.5" width="6.5" height="29.0" rx="3.25" fill="url(#specGrad)"/><rect x="1134.0" y="252.5" width="6.5" height="37.0" rx="3.25" fill="url(#specGrad)"/><rect x="1146.0" y="258.5" width="6.5" height="25.0" rx="3.25" fill="url(#specGrad)"/><rect x="1158.0" y="262.0" width="6.5" height="18.0" rx="3.25" fill="url(#specGrad)"/><rect x="1170.0" y="260.0" width="6.5" height="22.0" rx="3.25" fill="url(#specGrad)"/><rect x="1182.0" y="265.0" width="6.5" height="12.0" rx="3.25" fill="url(#specGrad)"/><rect x="1194.0" y="267.0" width="6.5" height="8.0" rx="3.25" fill="url(#specGrad)"/>
+      <text x="970" y="311" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#E2E8F0">Spectrum Bars</text>
+      <text x="1210" y="311" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.8" font-weight="600" fill="#7DD3FC">Listening</text>
+    </g><g>
+      <rect x="672" y="334" width="268" height="82" rx="12" fill="#060E1C" stroke="#1E3A5F"/>
+      <circle cx="740" cy="365" r="20" fill="none" stroke="#1E3A5F" stroke-width="2.2"/>
+      <path d="M 723.62 353.53 A 20.00 20.00 0 0 1 758.13 373.45" fill="none" stroke="url(#cometGrad)" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="758.1" cy="373.5" r="4.2" fill="#FDE68A"/>
+      <rect x="786" y="352" width="132" height="26" rx="13" fill="#0A1931" stroke="#1E3A5F" stroke-width="1.6"/>
+      <path d="M 804 352 L 898 352" stroke="url(#cometGrad)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="898" cy="352" r="3.6" fill="#FDE68A"/>
+      <text x="686" y="405" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#E2E8F0">Comet Orbit</text>
+      <text x="926" y="405" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.8" font-weight="600" fill="#FCD34D">Processing</text>
+    </g><g>
+      <rect x="956" y="334" width="268" height="82" rx="12" fill="#060E1C" stroke="#1E3A5F"/>
+      <circle cx="1024" cy="365" r="20" fill="none" stroke="url(#prismGrad)" stroke-width="3.4"/>
+      <circle cx="1024" cy="365" r="12" fill="#0E203C" stroke="#38BDF8" stroke-opacity="0.45"/>
+      <rect x="1070" y="352" width="132" height="26" rx="13" fill="#0A1931" stroke="url(#prismGrad)" stroke-width="2.8"/>
+      <line x1="1090" y1="365" x2="1182" y2="365" stroke="url(#prismGrad)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="10 6"/>
+      <text x="970" y="405" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#E2E8F0">Prism Shimmer</text>
+      <text x="1210" y="405" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.8" font-weight="600" fill="#C4B5FD">Processing</text>
+    </g>
+  </g>
+</svg>

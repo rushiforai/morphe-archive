@@ -15,8 +15,9 @@ import app.morphe.patches.tumblr.misc.settings.settingsPatch
 
 /**
  * Turns on the extension's suggested tags rule. The timeline hook takes each carousel of tag cards
- * out of a page before Tumblr shows it, with the heading in front of it, and the prompt to share a
- * tag that sits between a tag's posts. Tags you follow stay. The kinds are in `TimelineFilter`.
+ * out of a page before Tumblr shows it, with the heading in front of it, the row of tags the
+ * Following tab shows under "Have a look around", and the prompt to share a tag that sits between a
+ * tag's posts. Tags you follow stay. The kinds are in `TimelineFilter`.
  */
 @Suppress("unused")
 val hideSuggestedTagsPatch = bytecodePatch(

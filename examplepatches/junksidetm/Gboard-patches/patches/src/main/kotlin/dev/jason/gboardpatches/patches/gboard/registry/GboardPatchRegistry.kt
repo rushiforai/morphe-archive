@@ -67,6 +67,8 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeySha
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeyShapeSelectionFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.lanftp.gboardLanFtpFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.lanftp.gboardLanFtpManifestPatch
+import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.latinglobe.gboardLatinGlobeKeyIgnoreIntervalBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.latinglobe.gboardLatinGlobeKeyIgnoreIntervalFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsFeatureMarkerPatch
@@ -94,7 +96,10 @@ import dev.jason.gboardpatches.patches.gboard.features.shiftdelete.gboardShiftDe
 import dev.jason.gboardpatches.patches.gboard.features.shiftdelete.gboardShiftDeleteFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowPanelLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
@@ -163,6 +168,22 @@ val gboardEnglishQwertySlideUppercaseTogglePatch = gboardPublicResourcePatch(
         gboardAboutPageResourcePatch,
         gboardPatchesSettingsPatch,
         gboardEnglishUppercaseToggleFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardHideLongPressAccentsPatch = gboardPublicResourcePatch(
+    featureId = "hide_long_press_accents",
+    name = "Hide Long-Press Accents",
+    description = "Hide accented Latin letter variants in long-press popups while keeping symbols and editing shortcuts.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardHideLongPressAccentsFeatureMarkerPatch,
+        gboardHideLongPressAccentsSoftKeyPatch,
     )
 }
 
@@ -556,8 +577,8 @@ val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
 @Suppress("unused")
 val gboardCustomTopRowSwipePatch = gboardPublicResourcePatch(
     featureId = "swipeable_custom_top_row",
-    name = "Swipeable Custom Top Row",
-    description = "Swipe the keyboard top row to switch between the stock row and a customizable text/JavaScript row.",
+    name = "Snippets & Scripts",
+    description = "Insert saved text snippets or run JavaScript scripts from the toolbar floating panel.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -565,6 +586,25 @@ val gboardCustomTopRowSwipePatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardTopRowSwipeFeatureMarkerPatch,
+        gboardTopRowPanelLifecyclePatch,
+        gboardAccessPointContributions1803Patch,
+    )
+}
+
+@Suppress("unused")
+val gboardSecondToolbarRowPatch = gboardPublicResourcePatch(
+    featureId = "second_toolbar_row",
+    name = "Second Toolbar Row",
+    description = "Keep a persistent second row of Gboard toolbar buttons visible even while typing.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardSecondToolbarFeatureMarkerPatch,
+        gboardSecondToolbarLifecyclePatch,
+        gboardAccessPointContributions1803Patch,
     )
 }
 
@@ -882,8 +922,9 @@ val gboardSignatureBypassPatch = gboardPublicResourcePatch(
 }
 
 object GboardPublishedPatchCatalog {
-    val morpheRegistrations: Set<Patch<*>> = linkedSetOf(
+    val morpheRegistrations: Set<Patch> = linkedSetOf(
         gboardEnglishQwertySlideUppercaseTogglePatch,
+        gboardHideLongPressAccentsPatch,
         gboardLongPressQuickActionsPatch,
         gboardSpacebarLogoPatch,
         gboardManualIncognitoModePatch,
@@ -909,6 +950,7 @@ object GboardPublishedPatchCatalog {
         gboardQuickInsertPatch,
         gboardCustomSymbolsPatch,
         gboardCustomTopRowSwipePatch,
+        gboardSecondToolbarRowPatch,
         gboardBackupRestorePatch,
         gboardDeveloperOptionsPatch,
         gboardSymbolsFooterOrderPatch,

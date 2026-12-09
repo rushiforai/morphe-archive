@@ -15,7 +15,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -88,8 +87,13 @@ final class LocketCacheDialog extends Dialog {
         if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
             return;
         }
-        super.show();
-        LocketLifecycle.registerDialog(this);
+        try {
+            super.show();
+            LocketLifecycle.registerDialog(this);
+        } catch (RuntimeException t) {
+            LocketLifecycle.unregisterDialog(this);
+            LocketPatchesLogger.warn("Dialog", "LocketCacheDialog show failed: " + t.getClass().getSimpleName());
+        }
     }
 
     @Override
@@ -109,16 +113,7 @@ final class LocketCacheDialog extends Dialog {
         LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow());
         LocketSheetComponents.applyBottomSheetWindowInsets(
                 backdropView, sheetContainer, theme.dp(32), 0);
-        if (sheetContainer != null) {
-            sheetContainer.setTranslationY(theme.dp(48));
-            sheetContainer.setAlpha(0f);
-            sheetContainer.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(190L)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
-        }
+        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 190L);
         refreshAsync();
     }
 
@@ -157,9 +152,7 @@ final class LocketCacheDialog extends Dialog {
         title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(title);
 
-        View closeBtn = ui.buildIconBadge(
-                "ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(32), theme.dp(15));
-        closeBtn.setOnClickListener(v -> dismiss());
+        View closeBtn = ui.buildCloseButton("Close storage and cache manager", this::dismiss);
         header.addView(closeBtn);
         dragHandle.addView(header);
         attachSwipeToDismiss(dragHandle);
@@ -180,12 +173,13 @@ final class LocketCacheDialog extends Dialog {
         totalSummaryView.setTextColor(LocketTheme.COLOR_GOLD);
         totalSummaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
         totalSummaryView.setTypeface(theme.fontBold);
+        totalSummaryView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         summaryCard.addView(totalSummaryView);
 
         TextView safeNote = new TextView(hostActivity);
         safeNote.setText(
                 "100% safe: clears cached images, temp media, and HTTP cache only. "
-                        + "Never touches login, unsent vault, or settings."
+                        + "Never touches login, saved drafts, unsent vault, or settings."
         );
         safeNote.setTextColor(LocketTheme.COLOR_WHITE_60);
         safeNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
@@ -245,6 +239,7 @@ final class LocketCacheDialog extends Dialog {
         clearAllBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         clearAllBtn.setTypeface(theme.fontBold);
         clearAllBtn.setGravity(Gravity.CENTER);
+        clearAllBtn.setMinimumHeight(theme.dp(48));
         clearAllBtn.setPadding(theme.dp(18), theme.dp(13), theme.dp(18), theme.dp(13));
         GradientDrawable btnBg = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
@@ -280,7 +275,7 @@ final class LocketCacheDialog extends Dialog {
         CACHE_EXECUTOR.execute(() -> {
             LocketCacheManager.CacheStats stats = LocketCacheManager.scan(appContext);
             mainHandler.post(() -> {
-                if (hostActivity.isFinishing() || hostActivity.isDestroyed() || !isShowing()) {
+                if (busy.get() || hostActivity.isFinishing() || hostActivity.isDestroyed() || !isShowing()) {
                     return;
                 }
                 renderStats(stats);
@@ -368,17 +363,9 @@ final class LocketCacheDialog extends Dialog {
                     isDraggingSheet = false;
                     float dragged = sheetContainer.getTranslationY();
                     if (dragged >= dismissThreshold) {
-                        sheetContainer.animate()
-                                .translationY(sheetContainer.getHeight())
-                                .setDuration(160L)
-                                .withEndAction(this::dismiss)
-                                .start();
+                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
                     } else {
-                        sheetContainer.animate()
-                                .translationY(0f)
-                                .setDuration(180L)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .start();
+                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
                     }
                     return true;
                 default:

@@ -26,7 +26,11 @@ final class LocketTheme {
     static final int COLOR_GOLD_TINT = 0x1AFFB800;         // GOLD_PRIMARY10
     static final int COLOR_GOLD_STROKE = 0x4DFFB800;       // GOLD_PRIMARY30
     static final int COLOR_GOLD_BANNER = 0xFF1A1200;       // GOLD_BANNER_BACKGROUND
+    static final int COLOR_AUTHOR_HERO_START = 0xFF2B210E; // WARM GOLD-TINTED SPOTLIGHT START
+    static final int COLOR_AUTHOR_HERO_END = 0xFF1E1C20;   // WARM CHARCOAL SPOTLIGHT END
+    static final int COLOR_AUTHOR_DISC = 0xFF1B160C;       // AUTHOR EMBLEM INNER DISC
     static final int COLOR_WHITE = 0xFFFFFFFF;             // WHITE
+    static final int COLOR_WHITE_88 = 0xE0FFFFFF;          // WHITE88 (SECONDARY EMPHASIS)
     static final int COLOR_WHITE_60 = 0x99FFFFFF;          // WHITE60
     static final int COLOR_WHITE_50 = 0x80FFFFFF;          // WHITE50
     static final int COLOR_WHITE_20 = 0x33FFFFFF;          // WHITE20
@@ -98,11 +102,51 @@ final class LocketTheme {
         return bg;
     }
 
+    GradientDrawable buildAuthorHeroBackground() {
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{COLOR_AUTHOR_HERO_START, COLOR_AUTHOR_HERO_END}
+        );
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), COLOR_GOLD_STROKE);
+        return bg;
+    }
+
+    GradientDrawable buildAuthorRingBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(COLOR_AUTHOR_DISC);
+        bg.setStroke(dp(2), COLOR_GOLD);
+        return bg;
+    }
+
+    Drawable buildCreditPillBackground(boolean primaryGold) {
+        GradientDrawable content = new GradientDrawable();
+        content.setColor(primaryGold ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG);
+        content.setCornerRadius(dp(12));
+        content.setStroke(dp(1), primaryGold ? COLOR_GOLD_STROKE : COLOR_WHITE_08);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(dp(12));
+        return new RippleDrawable(
+                ColorStateList.valueOf(primaryGold ? COLOR_GOLD_STROKE : COLOR_WHITE_08),
+                content,
+                mask
+        );
+    }
+
     Drawable buildRowRipple() {
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(0xFFFFFFFF);
         mask.setCornerRadius(dp(16));
         return new RippleDrawable(ColorStateList.valueOf(COLOR_WHITE_08), null, mask);
+    }
+
+    Drawable buildCircularRipple() {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.OVAL);
+        mask.setColor(0xFFFFFFFF);
+        return new RippleDrawable(ColorStateList.valueOf(COLOR_WHITE_20), null, mask);
     }
 
     Drawable loadLocketDrawable(String name) {

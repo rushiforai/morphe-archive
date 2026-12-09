@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import semicoloncolonel.mobilestream.patches.shared.NEWS_APPS
@@ -67,13 +68,41 @@ val routeThroughProxyPatch = bytecodePatch(
             { it.name == "proxySpec" },
         ) { it.addInstructions(0, "const-string v0, \"${spec.smaliEscaped()}\"\nreturn-object v0") }
 
+        // The app's own Application class: the one Android instantiates.
+        // Earlier this matched any class whose direct superclass was
+        // android.app.Application, but Al Jazeera 12.3.0 puts a base class
+        // (such as androidx.multidex.MultiDexApplication) between its
+        // Application and android.app.Application, so the direct-superclass
+        // match found nothing and the patch failed. Instead, collect every
+        // class that extends Application at any depth, then keep the leaves:
+        // the real Application class is the one no other Application subclass
+        // extends, never an intermediate base.
+        val classes = mutableListOf<ClassDef>()
+        classDefForEach { classes += it }
+        val applicationSubclasses = mutableSetOf("Landroid/app/Application;")
+        var changed = true
+        while (changed) {
+            changed = false
+            for (classDef in classes) {
+                if (classDef.type !in applicationSubclasses && classDef.superclass in applicationSubclasses) {
+                    applicationSubclasses += classDef.type
+                    changed = true
+                }
+            }
+        }
+        applicationSubclasses.remove("Landroid/app/Application;")
+        val superclasses = classes.mapNotNull { it.superclass }.toSet()
+        val appClasses = applicationSubclasses.filter {
+            it !in superclasses && !it.startsWith(EXTENSION_PACKAGE)
+        }.toSet()
+
         // The router starts in the Application constructor, right after its
         // super() call. Android creates content providers before
         // Application.onCreate, and an OkHttp client built there would keep
         // the original ProxySelector. onCreate also starts it, as a fallback.
         // It runs once even when one Application class extends another.
-        forEachMatchingMethod(
-            { it.superclass == "Landroid/app/Application;" && !it.type.startsWith(EXTENSION_PACKAGE) },
+        val inits = forEachMatchingMethod(
+            { it.type in appClasses },
             { it.name == "<init>" && it.implementation != null },
         ) { method ->
             val superCall = method.implementation!!.instructions.indexOfFirst {
@@ -85,10 +114,10 @@ val routeThroughProxyPatch = bytecodePatch(
             }
         }
 
-        val hooked = forEachMatchingMethod(
-            { it.superclass == "Landroid/app/Application;" && !it.type.startsWith(EXTENSION_PACKAGE) },
+        val creates = forEachMatchingMethod(
+            { it.type in appClasses },
             { it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V" },
         ) { it.addInstructions(0, "invoke-static {}, $PROXY_ROUTER->install()V") }
-        if (hooked == 0) throw PatchException("No Application.onCreate found")
+        if (inits == 0 && creates == 0) throw PatchException("No Application class found to start the proxy router")
     }
 }

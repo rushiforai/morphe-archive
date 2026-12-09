@@ -8,14 +8,14 @@
 
     - the official Morphe patch bundle's patches-list.json, which has shipped no Tumblr patch so
       far;
-    - the Morphe community directory, Awesome Morphe, the Morphe Patch Tracker and Jman's Patch
-      Bundle Registry, for every bundle that targets a census package, and for whether HushTumblr
-      is listed on each, plus the Morphe Archive for HushTumblr's own listing. The registry counts
-      a repository as a bundle only through a current, verified release of an enabled source;
-      older or unverified releases are mentions;
+    - the Morphe community directory, Awesome Morphe (data/repos.json and data/state.json), the
+      Morphe Patch Tracker and Jman's Patch Bundle Registry, for every bundle that targets a
+      census package, and for whether HushTumblr is listed on each, plus the Morphe Archive for
+      HushTumblr's own listing. The registry counts a repository as a bundle only through a
+      current, verified release of an enabled source; older or unverified releases are mentions;
     - GitHub indexed code search for each census package name in patch lists, patch code and Xposed hooks,
       with the two archive mirrors mapped back to the repositories they copied, and GitLab code
-      search when GITLAB_TOKEN is set and -SkipGitLabCodeSearch isn't passed;
+      search when GITLAB_TOKEN is set, -SkipGitLabCodeSearch isn't passed and gitlab.com answers;
     - every ledger source's repository, licence, branches and forks. A source with watchPaths is
       read through the newest commit that touched those paths, so a busy multi-app repository only
       counts as moved when its Tumblr code advances beyond the reviewed pin.
@@ -41,7 +41,10 @@
 
     GitHub requests use GITHUB_TOKEN or the gh CLI's token (code search needs one). GitLab's code
     search needs GITLAB_TOKEN; without one, pass -SkipGitLabCodeSearch and the census records the
-    skip. Tokens go in request headers only, never into the report or the ledger.
+    skip. gitlab.com itself has switched off code search across all projects (HTTP 403 "Global
+    Search is disabled for this scope", whatever the token's scope), and the audit records that
+    answer as the same skip. Tokens go in request headers only, never into the report or the
+    ledger.
 
 .EXAMPLE
     pwsh -File scripts/audit-tumblr-sources.ps1 -SkipGitLabCodeSearch
@@ -230,7 +233,7 @@ function Invoke-SourceRequest {
                 Start-Sleep -Seconds $RateLimitWaitSeconds
                 continue
             }
-            return [pscustomobject]@{ Status = $status; Content = $null }
+            return [pscustomobject]@{ Status = $status; Content = $null; Said = "$($_.ErrorDetails.Message)" }
         }
     }
 }
@@ -281,7 +284,7 @@ function Get-SourceJson {
 function Get-PagedItems {
     <#
         Every page of a GitHub or GitLab list, a hundred at a time. Status is the first page's
-        answer; Items is $null unless that was 200.
+        answer, and Said what a refusal of it said; Items is $null unless that was 200.
     #>
     param([string]$Uri, [string]$Auth)
     $all = New-Object System.Collections.Generic.List[object]
@@ -289,7 +292,7 @@ function Get-PagedItems {
         $separator = if ($Uri.Contains('?')) { '&' } else { '?' }
         $answer = Invoke-SourceRequest -Uri "$Uri${separator}per_page=100&page=$page" -Auth $Auth
         if ($answer.Status -ne 200) {
-            if ($page -eq 1) { return [pscustomobject]@{ Status = $answer.Status; Items = $null } }
+            if ($page -eq 1) { return [pscustomobject]@{ Status = $answer.Status; Items = $null; Said = $answer.Said } }
             throw "$Uri answered HTTP $($answer.Status) on page $page."
         }
         $items = @(Get-JsonItems (ConvertFrom-SourceJson -Text $answer.Content -What $Uri))
@@ -382,10 +385,17 @@ function Add-Candidate {
 $listed = @{}
 function Invoke-Source {
     # Runs one reader. A reader that throws is recorded as failed, which fails the audit, and the
-    # others still run so the report shows everything that could be read.
+    # others still run so the report shows everything that could be read. A reader that answers
+    # an object with Skipped is recorded as skipped, for a source the forge itself has switched off.
     param([string]$Name, [scriptblock]$Read)
     try {
         $said = & $Read
+        $skipped = Get-SourceProperty $said 'Skipped'
+        if ($skipped) {
+            $sourceStatus.Add([pscustomobject][ordered]@{ source = $Name; status = 'skipped'; detail = "$skipped" })
+            Write-Step "$Name`: skipped ($skipped)"
+            return
+        }
         $sourceStatus.Add([pscustomobject][ordered]@{ source = $Name; status = 'read'; detail = "$said" })
         Write-Step "$Name`: $said"
     } catch {
@@ -459,15 +469,38 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    $hashes = Get-SourceJson -Uri 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/hashes.json' -What 'Awesome Morphe'
+    # Awesome Morphe split data/hashes.json in two on 2026-11-19 (482f725), and the old file
+    # answers 404: data/repos.json names each repository under a forge id (github:<n>, gitlab:<n>,
+    # codeberg:<n>), and data/state.json's appHashes lists the apps each id's bundle patches. Both
+    # are read as case-sensitive dictionaries, since their keys are other people's spellings.
+    $awesome = 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data'
+    $answer = Invoke-SourceRequest -Uri "$awesome/repos.json"
+    if ($answer.Status -ne 200) { throw "Awesome Morphe's repos.json answered HTTP $($answer.Status)." }
+    $repositories = (ConvertFrom-SourceJsonDictionary -Text $answer.Content -What 'Awesome Morphe''s repos.json')['repositories']
+    $answer = Invoke-SourceRequest -Uri "$awesome/state.json"
+    if ($answer.Status -ne 200) { throw "Awesome Morphe's state.json answered HTTP $($answer.Status)." }
+    $appHashes = (ConvertFrom-SourceJsonDictionary -Text $answer.Content -What 'Awesome Morphe''s state.json')['appHashes']
+    if ($null -eq $repositories -or $null -eq $appHashes) { throw 'Awesome Morphe answered without its repositories or its appHashes.' }
+    $awesomeIds = @{}
+    foreach ($forgeId in @($repositories.Keys)) {
+        $forge = switch -Regex ([string]$forgeId) { '^github:' { 'github.com' } '^gitlab:' { 'gitlab.com' } default { $null } }
+        $awesomeRecord = $repositories[$forgeId]
+        $awesomeRepo = if ($null -ne $awesomeRecord) { [string]$awesomeRecord['repo'] } else { '' }
+        $awesomeIds[[string]$forgeId] = [pscustomobject]@{ Repo = $awesomeRepo
+            Key = $(if ($forge -and $awesomeRepo) { ConvertTo-SourceKey "https://$forge/$awesomeRepo" } else { $null }) }
+    }
+    $listed['awesome-morphe'] = @($awesomeIds.Values | Where-Object { $_.Key -and $_.Key -eq $selfKey }).Count -gt 0
     $count = 0
-    $listed['awesome-morphe'] = $false
-    foreach ($property in $hashes.PSObject.Properties) {
-        $key = ConvertTo-SourceKey $property.Name
-        if ($key -and $key -eq $selfKey) { $listed['awesome-morphe'] = $true }
-        $apps = @($property.Value.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
+    foreach ($forgeId in @($appHashes.Keys)) {
+        $apps = @(@($appHashes[$forgeId].Keys) | Where-Object { $packages -contains $_ })
         if ($apps.Count -eq 0) { continue }
-        Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps
+        $named = $awesomeIds[[string]$forgeId]
+        if ($null -eq $named -or -not $named.Key) {
+            $spelled = if ($null -ne $named -and $named.Repo) { "$($named.Repo) ($forgeId)" } else { [string]$forgeId }
+            Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "Awesome Morphe lists $spelled for Tumblr, which is not a GitHub or GitLab repository it names" -Evidence $null
+            continue
+        }
+        Add-Candidate -Key $named.Key -Source 'Awesome Morphe' -Packages $apps
         $count++
     }
     "$count Tumblr bundles; HushTumblr " + $(if ($listed['awesome-morphe']) { 'listed' } else { 'not listed' })
@@ -760,12 +793,22 @@ Invoke-Source 'GitHub code search' {
     "$($queries.Count) queries, $hits hits outside the indexes"
 }
 
+$gitLabSearchOff = $null
 if ($searchGitLab) {
     Invoke-Source 'GitLab code search' {
         $projects = @{}
         $hits = 0
         foreach ($package in $packages) {
             $result = Get-PagedItems -Uri ("https://gitlab.com/api/v4/search?scope=blobs&search=" + [Uri]::EscapeDataString("`"$package`"")) -Auth gitlab
+            # gitlab.com has switched code search across all projects off for everyone: since
+            # 2026-12-05 it answers 403 "Global Search is disabled for this scope" to a token with
+            # the api scope, while project search and a single project's code search still answer.
+            # No token can change that, so the census records the skip instead of failing on it.
+            if ($result.Status -eq 403 -and "$($result.Said)" -match '(?i)global search is disabled') {
+                $script:searchGitLab = $false
+                $script:gitLabSearchOff = 'gitlab.com answered HTTP 403 "Global Search is disabled for this scope"'
+                return [pscustomobject]@{ Skipped = $script:gitLabSearchOff }
+            }
             if ($result.Status -ne 200) { throw "the search for $package answered HTTP $($result.Status)" }
             foreach ($item in $result.Items) {
                 $projectId = [string]$item.project_id
@@ -782,6 +825,9 @@ if ($searchGitLab) {
             }
         }
         "$hits hits in $(@($projects.Values | Where-Object { $_ } | Sort-Object -Unique).Count) projects"
+    }
+    if ($gitLabSearchOff) {
+        $notes.Add("GitLab code search was skipped because $gitLabSearchOff, which no token changes; the census records it. GitLab sources in the ledger were still read.")
     }
 } else {
     $notes.Add('GitLab code search was skipped (-SkipGitLabCodeSearch); the census records it. GitLab sources in the ledger were still read.')

@@ -46,7 +46,7 @@ extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsE
     variant.sources.java?.addGeneratedSourceDirectory(generateLicenseNotice, GenerateLicenseNotice::outputDir)
 }
 
-// Robolectric 4.17 asks for Bouncy Castle 1.85 twice: by name, through the bc-jdk18on-bom it
+// Robolectric 4.18.1 asks for Bouncy Castle twice: by name for the bc-jdk18on-bom 1.86.2 it
 // imports, and with no version of its own for the bcprov module that BOM governs. Every request
 // in this module is rewritten to the reviewed release so related test libraries cannot resolve
 // at mixed versions. No production configuration contains this group, so none of it reaches
@@ -57,11 +57,13 @@ extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsE
 // is worth failing on, is the request underneath it. When Robolectric moves to a version nobody
 // has looked at, this build stops instead of quietly rewriting it away.
 val safeBouncyCastleVersion = libs.versions.bouncycastle.get()
-// 1.85 was checked on 2026-09-15 against the six advisories the catalog names: CVE-2025-8916
-// ends at 1.78, CVE-2026-5588 at 1.83, CVE-2025-14813 and CVE-2026-0636 at 1.84, and
-// CVE-2026-8763 and CVE-2026-13506 at 1.85. It is rewritten
-// all the same, because one reviewed release in the graph is easier to hold than two.
-val reviewedBouncyCastleRequests = setOf("1.85", safeBouncyCastleVersion)
+// The 1.86.2 BOM puts bcprov at 1.86 (only bctls, which nothing here asks for, is 1.86.2). 1.86
+// is past every one of the six advisories the catalog names (CVE-2025-8916 ends at 1.78,
+// CVE-2026-5588 at 1.83, CVE-2025-14813 and CVE-2026-0636 at 1.84, CVE-2026-8763 and
+// CVE-2026-13506 at 1.85), and GitHub's advisory database listed nothing for bcprov 1.86 on
+// 2026-12-08. It is rewritten all the same, because one reviewed release in the graph is easier
+// to hold than two. Robolectric 4.17's 1.85 BOM went with the move to 4.18.1.
+val reviewedBouncyCastleRequests = setOf("1.86.2", safeBouncyCastleVersion)
 // Modules Robolectric declares with no version of its own, because the BOM it imports carries
 // the version for them. Reviewing that BOM is what covers these, so they are named here rather
 // than by a version: the BOM's own request is reviewed above, and a module that turns up here
@@ -172,9 +174,12 @@ tasks.withType<Test>().configureEach {
 dependencies {
     compileOnly(project(":extensions:shared:library"))
     compileOnly(libs.annotation)
+    // OkHttp's names as Tumblr keeps them, for the upload split (#21). Tumblr's own OkHttp runs.
+    compileOnly(project(":okhttp-stub"))
     testImplementation(project(":extensions:shared:library"))
+    testImplementation(project(":okhttp-stub"))
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }
 
 extension {

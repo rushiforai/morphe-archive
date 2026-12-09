@@ -77,7 +77,7 @@ function createHarness(opts = {}) {
     ctx.global = ctx;
 
     const marker = 'global.__fifixPatches = Object.freeze(';
-    const probe = 'global.__fifixTest = { settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteRevealed, wordMuteChannelHidden, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, initFiles };\n    ';
+    const probe = 'global.__fifixTest = { settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest };\n    ';
     const instrumented = SRC
         .replace('const features = /*__FEATURES__*/{};', 'const features = new Proxy({}, { get: (t, k) => k === "toJSON" ? undefined : true });')
         .replace(marker, probe + marker);
@@ -1601,15 +1601,48 @@ async function run() {
         assert.equal(internal.wordMuteReason(Object.assign({}, base, { author: { id: '99999999999999999' } })), null, 'ignores own message');
         assert.equal(internal.wordMuteReason(Object.assign({}, base, { channel_id: 'dm1' })), null, 'ignores DM message');
 
-        // Long message (>500 chars or >12 lines)
+        // Long message (>500 chars) decoupled from line limit (wordMuteMaxLines)
         assert.equal(internal.wordMuteReason(Object.assign({}, base, { id: 'm2', content: 'a'.repeat(501) })), 'long message');
-        assert.equal(internal.wordMuteReason(Object.assign({}, base, { id: 'm3', content: Array(14).fill('x').join('\n') })), 'long message');
+        assert.equal(internal.wordMuteReason(Object.assign({}, base, { id: 'm3', content: Array(14).fill('x').join('\n') })), null, '14 lines not muted while wordMuteMaxLines is 0');
+        internal.setSetting('wordMuteMaxLines', 8);
+        assert.equal(internal.wordMuteReason(Object.assign({}, base, { id: 'm3a', content: Array(8).fill('x').join('\n') })), null, 'exactly 8 lines stays visible');
+        assert.equal(internal.wordMuteReason(Object.assign({}, base, { id: 'm3b', content: Array(9).fill('x').join('\n') })), 'too many lines', '9 lines hits wordMuteMaxLines=8');
+        internal.setSetting('wordMuteMaxLines', 15);
+        assert.equal(internal.wordMuteReason(Object.assign({}, base, { id: 'm3c', content: Array(14).fill('x').join('\n') })), null, '14 lines stays visible under 15-line cap');
+        assert.equal(internal.wordMuteReason(Object.assign({}, base, { id: 'm3d', content: Array(16).fill('x').join('\n') })), 'too many lines', '16 lines hits wordMuteMaxLines=15');
+
+        // wordMuteMaxLines works independently in #9159 (wordMuteMessageRow) and #14561 (chatRowPass + hideBlockedChannelStream) even when wordMuteList="" & wordMuteMaxChars=0
+        internal.setSetting('wordMuteList', '');
+        internal.setSetting('wordMuteMaxChars', 0);
+        internal.setSetting('wordMuteMaxLines', 8);
+        internal.setSetting('wordMuteMode', 'collapse');
+        const tallMsg = Object.assign({}, base, { id: 'm3e', content: Array(10).fill('x').join('\n') });
+        const rowOut = internal.wordMuteMessageRow({ id: 'm3e', channelId: 'ch1', content: tallMsg.content }, tallMsg);
+        assert.ok(String(rowOut.content).includes('too many lines'), 'wordMuteMessageRow collapses tall message without keywords/char limit');
+        const passCollapse = internal.chatRowPass({ messages: [tallMsg] });
+        assert.ok(passCollapse && String(passCollapse[0].content).includes('too many lines'), 'chatRowPass collapses tall message without keywords/char limit');
+        internal.setSetting('wordMuteMode', 'hide');
+        const passHide = internal.chatRowPass({ messages: [tallMsg] });
+        assert.equal(Array.isArray(passHide) && passHide.length, 0, 'chatRowPass hides tall message without keywords/char limit');
+        const nonArr = { size: 1, forEach(cb) { cb(tallMsg, 0, this); } };
+        const seenNonArr = [];
+        internal.hideBlockedChannelStream(p => { p.messages.forEach(m => seenNonArr.push(m)); }, null, [{ messages: nonArr }]);
+        assert.equal(seenNonArr.length, 0, 'hideBlockedChannelStream hides tall message on non-Array ChannelMessages');
+        internal.setSetting('wordMuteMode', 'collapse');
+        internal.setSetting('wordMuteMaxLines', 0);
+        internal.setSetting('wordMuteMaxChars', 500);
+        internal.setSetting('wordMuteList', 'crypto\n/giveaway\\s+now/i');
+
+        // wordMuteMergeRules dedupes case-insensitively and preserves regex rules up to 80 rules
+        const merged = internal.wordMuteMergeRules('Crypto\n/giveaway\\s+now/i', ['CRYPTO', 'airdrop', '/GiveAway\\s+Now/i', '  scam  ', '']);
+        assert.equal(merged.added, 2);
+        assert.equal(merged.text, 'Crypto\n/giveaway\\s+now/i\nairdrop\nscam');
 
         // Hide mode returns null and tracks hidden key
         internal.setSetting('wordMuteMode', 'hide');
         assert.equal(internal.wordMuteApplyRow(Object.assign({}, base, { id: 'm4' })), null, 'hide mode drops row');
         assert.deepEqual(Array.from(internal.wordMuteChannelHidden('ch1')), ['ch1:m4'], 'tracks hidden key per channel');
-        ok('wordMute collapse/hide, long-message checks, reveal, and own/DM exclusions work');
+        ok('wordMute collapse/hide, decoupled char/line limits, merge rules, reveal, and own/DM exclusions work');
     }
 
     // 51. lastSeen passive Flux recording, 15s dedup, 500 LRU cap, relative summary, zero network calls
@@ -2336,6 +2369,845 @@ async function run() {
             process.removeListener('unhandledRejection', onRej);
         }
         ok('viewerTarget id-less guard, persistentDraftsLoad fileExists guard, and fetchWithTimeout loser rejection handling');
+    }
+
+    // 67. noMosaic (#15186): disables mosaic for attachments/embeds independently while leaving isVisualMedia untouched
+    {
+        const h = createHarness({ noMosaic: true });
+        const { ctx, __r, internal } = h;
+        const origAttach = () => 'MOSAIC_MEDIA_GRID';
+        const origEmbed = () => 'MOSAIC_EMBED_GRID';
+        const origVisual = () => true;
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                getMosaicMediaTypeForAttachment: origAttach,
+                getMosaicMediaTypeForUnfurledMediaItem: origEmbed,
+                isVisualMedia: origVisual,
+            };
+        }, 15186, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createElement: (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) }), useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {}, useMemo: f => f(), useCallback: f => f }; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        __r(19); __r(17);
+        const mod = __r(15186);
+        assert.equal(mod.isVisualMedia, origVisual, 'isVisualMedia is never hooked by noMosaic');
+        assert.equal(mod.getMosaicMediaTypeForAttachment({}), 'MOSAIC_MEDIA_GRID', 'off: attachment mosaic passes through');
+        assert.equal(mod.getMosaicMediaTypeForUnfurledMediaItem({}), 'MOSAIC_EMBED_GRID', 'off: embed mosaic passes through');
+
+        internal.setSetting('noMosaic', true);
+        assert.equal(mod.getMosaicMediaTypeForAttachment({}), null, 'on: attachment mosaic returns null');
+        assert.equal(mod.getMosaicMediaTypeForUnfurledMediaItem({}), null, 'on: embed mosaic returns null');
+        internal.setSetting('noMosaicEmbeds', false);
+        assert.equal(mod.getMosaicMediaTypeForAttachment({}), null, 'attachments remain stacked when embeds toggle is off');
+        assert.equal(mod.getMosaicMediaTypeForUnfurledMediaItem({}), 'MOSAIC_EMBED_GRID', 'embeds restore mosaic when noMosaicEmbeds is false');
+        assert.ok(internal.NoMosaicSettings(), 'NoMosaicSettings renders cleanly');
+        ok('noMosaic (#15186) disables attachment/embed mosaics independently without touching isVisualMedia');
+    }
+
+    // 68. silentRead (#7874 + #10895 + Flux): scope filtering, bulkAck filtering, readAll/manual bypass, ack-on-send, LOGOUT reset
+    {
+        const h = createHarness({ silentRead: true, readAll: true });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        const ceMod = {
+            createElement: ce,
+            cloneElement: (el, p) => Object.assign({}, el, { props: Object.assign({}, el.props, p) }),
+            useState: v => [typeof v === 'function' ? v() : v, () => {}],
+            useEffect: () => {}, useMemo: f => f(), useCallback: f => f,
+        };
+        ctx.__d((g, r, id, ia, m) => { m.exports = ceMod; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        const ackLog = [];
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getChannel: cid => cid === '20000000000000001'
+                        ? { id: cid, type: 1, guild_id: null }
+                        : cid === '30000000000000001'
+                            ? { id: cid, type: 0, guild_id: '40000000000000001' }
+                            : null,
+                },
+            };
+        }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getCurrentUser: () => ({ id: '10000000000000001' }) } }; }, 1388, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannelId: () => '20000000000000001' } }; }, 5209, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { lastMessageId: cid => 'msg-' + cid } }; }, 7015, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                ack: (...a) => ackLog.push(['ack', a]),
+                ackChannel: (...a) => ackLog.push(['ackChannel', a]),
+                ackCategory: (...a) => ackLog.push(['ackCategory', a]),
+                bulkAck: list => ackLog.push(['bulkAck', list]),
+            };
+        }, 7874, []);
+        const listeners = {};
+        const flux = {
+            subscribe: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
+            dispatch: () => {},
+        };
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: flux }; }, 572, []);
+        const baseRow = { key: 'orig', props: { label: 'Mute', icon: { props: { IconComponent: 'I' } }, onPress: () => {} } };
+        const baseRow2 = { key: 'orig2', props: { label: 'Pin', icon: { props: { IconComponent: 'I' } }, onPress: () => {} } };
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { default: () => ce('View', {}, baseRow, baseRow2) };
+        }, 10895, []);
+
+        __r(19); __r(17); __r(5155); __r(1388); __r(5209); __r(7015);
+        const readActions = __r(7874);
+        __r(572);
+        const sheet = __r(10895);
+
+        // When off, acks pass through
+        readActions.ack('30000000000000001');
+        assert.equal(ackLog.length, 1);
+
+        // Turn on silentRead (scope=all)
+        internal.setSetting('silentRead', true);
+        readActions.ack('20000000000000001');
+        readActions.ackChannel('30000000000000001');
+        readActions.ackCategory('40000000000000001');
+        assert.equal(ackLog.length, 1, 'all scope blocks ack/ackChannel/ackCategory');
+        assert.equal(internal.silentReadState.blocked, 3);
+
+        // Scope = dms blocks DM acks, allows guild acks & ackCategory, filters bulkAck
+        internal.setSetting('silentReadScope', 'dms');
+        readActions.bulkAck([
+            { channelId: '20000000000000001', messageId: 'm1' },
+            { channelId: '30000000000000001', messageId: 'm2' },
+        ]);
+        readActions.ackCategory('40000000000000001');
+        assert.equal(ackLog.length, 3);
+        assert.equal(JSON.stringify(ackLog[1]), JSON.stringify(['bulkAck', [{ channelId: '30000000000000001', messageId: 'm2' }]]), 'bulkAck strips only blocked DM channel');
+        assert.equal(ackLog[2][0], 'ackCategory', 'dms scope permits ackCategory');
+
+        // withSilentReadBypass & manual ack work even in scope=all
+        internal.setSetting('silentReadScope', 'all');
+        internal.withSilentReadBypass(() => readActions.ack('20000000000000001'));
+        assert.equal(ackLog.length, 4);
+        assert.equal(internal.silentReadMarkChannel('30000000000000001'), true);
+        assert.equal(ackLog.length, 5);
+        assert.equal(ackLog[4][1][4], 'msg-30000000000000001', 'manual ack passes lastMessageId');
+
+        // Auto-ack on optimistic own MESSAGE_CREATE
+        for (const fn of listeners.MESSAGE_CREATE || []) fn({ optimistic: true, channelId: '20000000000000001', message: { author: { id: '10000000000000001' } } });
+        assert.equal(ackLog.length, 6, 'optimistic own MESSAGE_CREATE triggers manual ack');
+        for (const fn of listeners.MESSAGE_CREATE || []) fn({ optimistic: false, channelId: '20000000000000001', message: { author: { id: '10000000000000001' } } });
+        assert.equal(ackLog.length, 6, 'non-optimistic MESSAGE_CREATE does not ack');
+
+        // LOGOUT resets blocked count
+        for (const fn of listeners.LOGOUT || []) fn({});
+        assert.equal(internal.silentReadState.blocked, 0, 'LOGOUT resets blocked ack counter');
+
+        // Channel sheet injection + Settings render
+        const sheetTree = sheet.default({ channel: { id: '20000000000000001' } });
+        assert.ok(JSON.stringify(sheetTree).includes('Mark as read (bypass ghost)'), 'ChannelLongPressActionSheet includes silentRead bypass row');
+        assert.ok(internal.SilentReadSettings(), 'SilentReadSettings renders cleanly');
+        ok('silentRead blocks acks by scope, filters bulkAck, bypasses for manual/readAll/send, and resets on LOGOUT');
+    }
+
+    // 69. channelNotes: local JSON store, 1000-char clamp, 200 LRU cap, fileExists+clearedAt race guard, #10895 row, Settings UI
+    {
+        const h = createHarness({ channelNotes: true });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                createElement: ce,
+                cloneElement: (el, p) => Object.assign({}, el, { props: Object.assign({}, el.props, p) }),
+                useState: v => [typeof v === 'function' ? v() : v, () => {}],
+                useEffect: () => {}, useMemo: f => f(), useCallback: f => f,
+            };
+        }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannel: cid => ({ id: cid, guild_id: '55555555555555555', name: 'general' }) } }; }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getGuild: () => ({ name: 'Dev Guild' }) } }; }, 5177, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannelId: () => '10000000000000009' } }; }, 5209, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { Button: 'Button5926' }; }, 5926, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { default: () => ce('View', {}, { key: 'r1', props: { label: 'Pin', icon: { props: { IconComponent: 'I' } }, onPress: () => {} } }, { key: 'r2', props: { label: 'Mute', icon: { props: { IconComponent: 'I' } }, onPress: () => {} } }) };
+        }, 10895, []);
+        __r(19); __r(17); __r(5155); __r(5177); __r(5209); __r(5926); __r(7746); __r(7443);
+        const sheet = __r(10895);
+
+        let resolveRead, existsCalls = 0, writtenText = '';
+        const fm = {
+            getConstants: () => ({ DocumentsDirPath: '/tmp/docs' }),
+            fileExists: p => { if (String(p).includes('fifix-channel-notes')) existsCalls++; return Promise.resolve(String(p).includes('fifix-channel-notes')); },
+            readFile: p => String(p).includes('fifix-channel-notes') ? new Promise(res => { resolveRead = res; }) : Promise.resolve(null),
+            writeFile: (dir, file, data) => { writtenText = data; return Promise.resolve(); },
+        };
+        internal.initFiles(fm);
+        await h.flush();
+        internal.setSetting('channelNotes', true);
+        await h.flush();
+        // Clear mid-load so stale read result is discarded (clearedAt guard)
+        internal.channelNotesClear();
+        resolveRead(JSON.stringify([{ id: '10000000000000099', text: 'stale note', updatedAt: 1 }]));
+        await h.flush();
+        assert.ok(existsCalls >= 1, 'channelNotesLoad checks fileExists');
+        assert.equal(internal.channelNotesMap.size, 0, 'clearedAt guard discards stale read after clear');
+
+        assert.equal(internal.channelNoteSet('bad-id', 'nope'), false, 'rejects non-snowflake channel id');
+        assert.equal(internal.channelNoteSet('10000000000000009', '  ' + 'x'.repeat(1200)), true);
+        assert.equal(internal.channelNotesMap.get('10000000000000009').text.length, 1000, 'clamps note text to 1000 chars');
+        assert.equal(internal.channelNotesMap.get('10000000000000009').guildName, 'Dev Guild');
+
+        // #10895 switches from Add -> Edit when note exists
+        assert.ok(JSON.stringify(sheet.default({ channel: { id: '10000000000000009' } })).includes('Edit channel note'));
+        assert.ok(JSON.stringify(sheet.default({ channel: { id: '10000000000000010' } })).includes('Add channel note'));
+
+        // LRU cap at 200
+        for (let i = 0; i < 205; i++) {
+            h.setNow(h.getNow() + 10);
+            internal.channelNoteSet('10000000000000' + String(1000 + i), 'note-' + i);
+        }
+        assert.equal(internal.channelNotesMap.size, 200, 'channelNotes caps at 200 channels');
+        const exported = JSON.parse(internal.channelNotesExportJson());
+        assert.equal(exported.length, 200);
+        // ChannelNoteSheet uses real 5926 Button & ChannelNotesSettings does not pass user note text through tr()
+        assert.ok(JSON.stringify(internal.ChannelNoteSheet({ channelId: '10000000000000009' })).includes('Button5926'), 'ChannelNoteSheet uses 5926 Button');
+        internal.channelNoteSet('10000000000000009', 'Off');
+        internal.setSetting('language', 'id');
+        assert.ok(JSON.stringify(internal.ChannelNotesSettings()).includes('"subLabel":"Off"'), 'ChannelNotesSettings keeps user note literal without translating');
+        assert.ok(writtenText.length > 10 && internal.ChannelNotesSettings(), 'writes JSON and renders ChannelNotesSettings');
+        ok('channelNotes persists notes offline, clamps 1000 chars, enforces 200 LRU cap, and injects #10895 row');
+    }
+
+    // 70. readingAnchor: one marker per channel, 150 LRU cap, #12633 + #10895 rows, #1099 jump, Settings UI
+    {
+        const h = createHarness({ readingAnchor: true });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                createElement: ce,
+                cloneElement: (el, p) => Object.assign({}, el, { props: Object.assign({}, el.props, p) }),
+                useState: v => [typeof v === 'function' ? v() : v, () => {}],
+                useEffect: () => {}, useMemo: f => f(), useCallback: f => f,
+            };
+        }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannel: cid => ({ id: cid, guild_id: '77777777777777777', name: 'reading' }) } }; }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getGuild: () => ({ name: 'Book Club' }) } }; }, 5177, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannelId: () => '20000000000000009' } }; }, 5209, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        const jumps = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { transitionToGuild: (...a) => jumps.push(a) }; }, 1099, []);
+        const tpl = () => ce('View', {}, { key: 'r1', props: { label: 'Reply', icon: { props: { IconComponent: 'I' } }, onPress: () => {} } }, { key: 'r2', props: { label: 'Copy', icon: { props: { IconComponent: 'I' } }, onPress: () => {} } });
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: tpl }; }, 12633, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: tpl }; }, 10895, []);
+        __r(19); __r(17); __r(5155); __r(5177); __r(5209); __r(7746); __r(7443); __r(1099);
+        const msgSheet = __r(12633);
+        const chSheet = __r(10895);
+
+        internal.setSetting('readingAnchor', true);
+        const msg1 = { id: '90000000000000001', channel_id: '20000000000000009', author: { globalName: 'Alice' }, content: 'Resume here!' };
+        assert.equal(internal.readingAnchorSet('20000000000000009', msg1), true);
+        assert.ok(JSON.stringify(msgSheet.default({ message: msg1 })).includes('Clear reading anchor'), '#12633 toggles to Clear for anchored message');
+        assert.ok(JSON.stringify(msgSheet.default({ message: { id: '90000000000000002', channel_id: '20000000000000009', content: 'next' } })).includes('Set reading anchor'), '#12633 offers Set for other message');
+        assert.ok(JSON.stringify(chSheet.default({ channel: { id: '20000000000000009' } })).includes('Jump to reading anchor'), '#10895 adds Jump row when anchored');
+        assert.equal(internal.readingAnchorJump(internal.readingAnchorMap.get('20000000000000009')), true);
+        assert.equal(JSON.stringify(jumps[0]), JSON.stringify(['77777777777777777', '20000000000000009', '90000000000000001']), 'transitionToGuild jumps to anchored message');
+
+        // LRU cap at 150
+        for (let i = 0; i < 155; i++) {
+            h.setNow(h.getNow() + 10);
+            internal.readingAnchorSet('20000000000000' + String(1000 + i), { id: '91000000000000' + String(1000 + i), content: 'msg ' + i });
+        }
+        assert.equal(internal.readingAnchorMap.size, 150, 'readingAnchor caps at 150 channels');
+        assert.equal(JSON.parse(internal.readingAnchorExportJson()).length, 150);
+        internal.readingAnchorSet('20000000000000009', { id: '90000000000000003', channel_id: '20000000000000009', content: 'Off' });
+        internal.setSetting('language', 'id');
+        assert.ok(JSON.stringify(internal.ReadingAnchorSettings()).includes('"subLabel":"Off"'), 'ReadingAnchorSettings keeps message preview literal without translating');
+        assert.ok(internal.ReadingAnchorSettings(), 'ReadingAnchorSettings renders cleanly');
+        ok('readingAnchor sets/jumps/clears anchors via #12633/#10895/#1099 and enforces 150 LRU cap');
+    }
+
+    // 71. v0.1.18 upgrades: hideCosmetics++ (#9191/#9189/#6340), noTyping++ scope/allowlist, expandBar++ presets/auto, typingIndicatorUnlockPreview
+    {
+        // a) hideCosmetics++ Rules-of-Hooks & row strip
+        const h = createHarness({ hideCosmetics: true, noTyping: true, expandBar: true, typingIndicatorUnlock: true });
+        const { ctx, __r, internal } = h;
+        let origCalls = 0;
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createDisplayNameStylesMobile: () => ({ font: 'Nitro' }), getDisplayNameFontIdForMobileUser: () => 5 }; }, 9191, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { isNativeMessageEligibleForEnhancedRoleColors: () => true, useIsRoleStyleAndRoleColorsEligibleForERC: () => { origCalls++; return true; } }; }, 9189, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => true, getHasEnhancedRoleColors: () => true, getHasEnhancedRoleColorsForRole: () => true, useHasEnhancedRoleColorsForRole: () => { origCalls++; return true; } }; }, 6340, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getChannel: cid => cid === '11111111111111111'
+                        ? { id: cid, type: 1, guild_id: null, recipients: ['33333333333333333'] }
+                        : cid === '22222222222222222'
+                            ? { id: cid, type: 0, guild_id: '44444444444444444' }
+                            : null,
+                },
+            };
+        }, 5155, []);
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createElement: ce, useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {}, useMemo: f => f(), useCallback: f => f }; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', TextInput: 'TextInput', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannelId: () => '11111111111111111' } }; }, 5209, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+
+        __r(19); __r(17); __r(5155); __r(5209); __r(7746); __r(7443); __r(7954);
+        const m9191 = __r(9191), m9189 = __r(9189), m6340 = __r(6340);
+        internal.setSetting('hideCosmetics', true);
+        assert.equal(m9191.createDisplayNameStylesMobile(), null, '#9191 createDisplayNameStylesMobile suppressed');
+        assert.equal(m9191.getDisplayNameFontIdForMobileUser(), null, '#9191 getDisplayNameFontIdForMobileUser suppressed');
+        assert.equal(m9189.useIsRoleStyleAndRoleColorsEligibleForERC(), false, '#9189 hook returns false');
+        assert.equal(m6340.useHasEnhancedRoleColorsForRole(), false, '#6340 hook returns false');
+        assert.equal(origCalls, 2, 'hideCosmetics hooks invoke orig before returning false (Rules of Hooks)');
+        assert.equal(internal.hideCosmeticsMessageRow({ displayNameStyles: { fontId: 1 } }).displayNameStyles, undefined, 'strips message.displayNameStyles');
+
+        // b) noTyping++ scope + allowlist (channel, guild, DM recipient) + cleanSnowflakeList
+        internal.setSetting('noTyping', true);
+        assert.equal(internal.noTypingShouldBlock('11111111111111111'), true);
+        assert.equal(internal.noTypingShouldBlock('22222222222222222'), true);
+        internal.setSetting('noTypingScope', 'guilds');
+        assert.equal(internal.noTypingShouldBlock('11111111111111111'), false, 'guilds scope allows DM typing');
+        assert.equal(internal.noTypingShouldBlock('22222222222222222'), true, 'guilds scope blocks guild typing');
+        internal.setSetting('noTypingAllowlist', '44444444444444444, bogus, 44444444444444444');
+        assert.equal(internal.settings.noTypingAllowlist, '44444444444444444', 'cleanSnowflakeList strips invalid IDs and dedupes');
+        assert.equal(internal.noTypingShouldBlock('22222222222222222'), false, 'guild ID in allowlist unblocks typing');
+        internal.setSetting('noTypingScope', 'dms');
+        internal.setSetting('noTypingAllowlist', '33333333333333333');
+        assert.equal(internal.noTypingShouldBlock('11111111111111111'), false, 'DM recipient ID in allowlist unblocks typing');
+        assert.ok(internal.NoTypingSettings(), 'NoTypingSettings renders cleanly');
+
+        // c) expandBar++ height presets (full/medium/compact) + auto-expand once per tall draft
+        let sharedVal = 0, scaleVal = 1;
+        const kbW = Object.assign(() => ({ keyboardHeight: 0, keyboardType: 0, customKeyboardHeight: 0 }), { __workletHash: 1 });
+        const winW = Object.assign(() => ({ width: 360, height: 800 }), { __workletHash: 2 });
+        const wtW = Object.assign(v => v, { __workletHash: 3 });
+        const insW = Object.assign(() => ({ bottom: 16 }), { __workletHash: 4 });
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                makeMutable: v => {
+                    let cur = v;
+                    return { get: () => cur, set: x => { cur = x; if (v === 0) sharedVal = x; else scaleVal = x; } };
+                },
+                withTiming: wtW,
+                Easing: { linear: () => 0 },
+            };
+        }, 1655, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getKeyboardStateWorklet: kbW }; }, 13810, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getWindowDimensionsWorklet: winW }; }, 13811, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { KeyboardTypes: { SYSTEM: 0 } }; }, 1628, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { timingFastDuration: 150 }; }, 5541, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getSafeAreaInsetsWorklet: insW }; }, 12012, []);
+        const listeners = {};
+        const flux = { subscribe: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }, dispatch: () => {} };
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: flux }; }, 572, []);
+        __r(1655); __r(13810); __r(13811); __r(1628); __r(5541); __r(12012); __r(572);
+        const origMax = Object.assign(() => 120, { __workletHash: 10, __closure: {} });
+        const origTiming = Object.assign(() => ({ v: 120 }), { __workletHash: 11, __closure: {} });
+        const hMod = internal.expandBarHeights({ getChatInputMaxHeightWorklet: origMax, getChatInputHeightAnimationTimingWorklet: origTiming, getChatInputMinHeight: () => 44 });
+        const runMax = vm.runInNewContext(hMod.getChatInputMaxHeightWorklet.__initData.code).bind({ __closure: hMod.getChatInputMaxHeightWorklet.__closure });
+        hMod.getChatInputMaxHeightWorklet.__closure.shared.set(200);
+        assert.equal(runMax(), 584, 'full preset gives 584');
+        internal.setSetting('expandBarHeight', 'medium');
+        assert.equal(runMax(), Math.floor(584 * 0.65), 'medium preset scales expanded height to 65%');
+        internal.setSetting('expandBarHeight', 'compact');
+        assert.equal(runMax(), Math.floor(584 * 0.45), 'compact preset scales expanded height to 45%');
+        assert.equal(scaleVal, 0.45, 'expandBarSyncScale updates scaleShared');
+
+        internal.setSetting('expandBar', true);
+        internal.setSetting('expandBarAuto', true);
+        internal.expandBarSet(false);
+        internal.expandBarContent({ nativeEvent: { height: 240 } });
+        assert.equal(internal.expandBar.expanded, true, 'expandBarAuto opens once at height >= 220');
+        internal.expandBarSet(false);
+        internal.expandBarContent({ nativeEvent: { height: 260 } });
+        assert.equal(internal.expandBar.expanded, false, 'manual collapse holds while draft remains tall');
+        internal.expandBarContent({ nativeEvent: { height: 80 } });
+        assert.equal(internal.expandBar.autoDone, false, 'shrinking draft < 120 resets autoDone');
+        internal.expandBarContent({ nativeEvent: { height: 230 } });
+        assert.equal(internal.expandBar.expanded, true, 'auto-expands again after clearing draft');
+        assert.ok(sharedVal >= 0);
+
+        // d) typingIndicatorUnlockPreview toggle + switch row
+        internal.setSetting('typingIndicatorUnlock', true);
+        assert.equal(internal.typingIndicatorUnlockConfig({ canSet: false, canView: false }).canView, true, 'preview=true relaxes canView');
+        internal.setSetting('typingIndicatorUnlockPreview', false);
+        assert.equal(internal.typingIndicatorUnlockConfig({ canSet: false, canView: false }).canView, false, 'preview=false keeps Discord canView');
+        const tiTree = internal.TypingIndicatorUnlockSettings();
+        assert.ok(JSON.stringify(tiTree).includes('TableSwitchRow') && JSON.stringify(tiTree).includes('Show custom typing previews'), 'TypingIndicatorUnlockSettings exposes preview switch');
+        ok('v0.1.18 upgrades verified: hideCosmetics++, noTyping++, expandBar++, and typingIndicatorUnlockPreview');
+    }
+
+    // 72. v0.1.18 bug-hunt fixes: customRPCTimer migration, initFiles double-call guard, reviewJson/translateRequest race catches, lastSeenPresence label trim
+    {
+        const h = createHarness({ lastSeen: true });
+        const { ctx, __r, internal } = h;
+        const m1 = internal.migrateSettings({ customRPCTimer: false });
+        assert.equal(m1.customRPCTimerMode, 'off', 'legacy customRPCTimer=false migrates to off');
+        const m2 = internal.migrateSettings({ customRPCTimer: false, customRPCTimerMode: 'countdown' });
+        assert.equal(m2.customRPCTimerMode, 'countdown', 'existing customRPCTimerMode is preserved');
+
+        let read1 = 0, read2 = 0;
+        internal.initFiles({
+            getConstants: () => ({ DocumentsDirPath: '/tmp/docs' }),
+            fileExists: () => { read1++; return Promise.resolve(false); },
+            readFile: () => Promise.resolve(null),
+            writeFile: () => Promise.resolve(),
+        });
+        internal.initFiles({
+            getConstants: () => ({ DocumentsDirPath: '/tmp/docs2' }),
+            fileExists: () => { read2++; return Promise.resolve(false); },
+            readFile: () => Promise.resolve(null),
+            writeFile: () => Promise.resolve(),
+        });
+        await h.flush();
+        assert.ok(read1 >= 1 && read2 === 0, 'initFiles ignores duplicate calls once files is initialized');
+
+        // reviewJson & translateRequest suppress losing Promise.race rejection after timeout
+        const unhandled = [];
+        const onRej = e => unhandled.push(e);
+        process.on('unhandledRejection', onRej);
+        try {
+            let rej1, rej2;
+            ctx.fetch = url => String(url).includes('translate')
+                ? new Promise((_, r) => { rej2 = r; })
+                : new Promise((_, r) => { rej1 = r; });
+            let e1 = '', e2 = '';
+            internal.reviewJson('https://example.invalid/r').catch(e => { e1 = String(e.message || e); });
+            internal.translateRequest(['hello'], 'id', 0).catch(e => { e2 = String(e.message || e); });
+            h.advance(20000);
+            await h.flush();
+            assert.ok(e1 && e2, 'both reviewJson and translateRequest reject on timeout');
+            rej1(new Error('AbortError'));
+            rej2(new Error('AbortError'));
+            await h.flush();
+            await new Promise(r => setTimeout(r, 25));
+            assert.equal(unhandled.length, 0, 'no unhandled rejections escape reviewJson or translateRequest');
+        } finally {
+            process.removeListener('unhandledRejection', onRej);
+        }
+
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createElement: ce, useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {}, useMemo: f => f(), useCallback: f => f }; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954);
+        const lsTree = JSON.stringify(internal.LastSeenSettings());
+        assert.ok(lsTree.includes('"Online status"') && !lsTree.includes('"Online status "'), 'lastSeenPresence label has no trailing space');
+        ok('v0.1.18 bug-hunt fixes verified cleanly');
+    }
+
+    // 73. swipeGuards: disables swipe-to-reply (#12403) and swipe-for-member-list (#12406) independently + Settings UI
+    {
+        const h = createHarness({ swipeGuards: true });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createElement: ce, useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {}, useMemo: f => f(), useCallback: f => f }; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { useIsMessageSwipeActionsEnabled: () => true }; }, 12403, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                isSwipeToMemberListEnabled: () => true,
+                isSwipeToMemberListEnabledForChannel: () => true,
+                useIsSwipeToMemberListEnabled: () => true,
+            };
+        }, 12406, []);
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954);
+        const m12403 = __r(12403), m12406 = __r(12406);
+
+        assert.equal(m12403.useIsMessageSwipeActionsEnabled(), true, 'off by default');
+        assert.equal(m12406.isSwipeToMemberListEnabled(), true);
+        internal.setSetting('swipeGuards', true);
+        assert.equal(m12403.useIsMessageSwipeActionsEnabled(), false, 'disables swipe-to-reply');
+        assert.equal(m12406.isSwipeToMemberListEnabled(), false, 'disables isSwipeToMemberListEnabled');
+        assert.equal(m12406.isSwipeToMemberListEnabledForChannel('1'), false, 'disables isSwipeToMemberListEnabledForChannel');
+        assert.equal(m12406.useIsSwipeToMemberListEnabled(), false, 'disables useIsSwipeToMemberListEnabled');
+
+        internal.setSetting('swipeGuardsReply', false);
+        assert.equal(m12403.useIsMessageSwipeActionsEnabled(), true, 're-enabling reply swipe restores #12403');
+        assert.equal(m12406.isSwipeToMemberListEnabled(), false, 'member list guard stays active');
+        internal.setSetting('swipeGuardsReply', true);
+        internal.setSetting('swipeGuardsMembers', false);
+        assert.equal(m12403.useIsMessageSwipeActionsEnabled(), false);
+        assert.equal(m12406.isSwipeToMemberListEnabled(), true, 'disabling member guard restores #12406');
+        assert.ok(JSON.stringify(internal.SwipeGuardsSettings()).includes('Disable swipe-to-reply'));
+        ok('swipeGuards suppresses #12403 and #12406 with independent sub-toggles');
+    }
+
+    // 74. hideReactions: strips all or burst-only reactions via #9159 + #9184, honors DM exception + Settings UI
+    {
+        const h = createHarness({ hideReactions: true });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createElement: ce, useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {}, useMemo: f => f(), useCallback: f => f }; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRadioGroup: 'TableRadioGroup', TableRadioRow: 'TableRadioRow' }; }, 7750, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getChannel: cid => cid === 'dm-1'
+                        ? { id: cid, type: 1, guild_id: null }
+                        : { id: cid, type: 0, guild_id: 'guild-1' },
+                },
+            };
+        }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: list => list }; }, 9184, []);
+        const Gen = function () {};
+        Gen.prototype.generate = function (row) { return { rowType: 1, message: row.message }; };
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: Gen }; }, 9159, []);
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954); __r(7750); __r(5155);
+        const m9184 = __r(9184);
+        const m9159 = __r(9159);
+        const gen = new m9159.default();
+
+        const mixed = [
+            { emoji: { name: '👍' }, count: 3, isBurst: false },
+            { emoji: { name: '🔥' }, count: 2, isBurst: true, burst_count: 2 },
+            { emoji: { name: '🎉' }, count: 4, isBurst: true, count_details: { normal: 1, burst: 3 }, me_burst: true },
+        ];
+        internal.setSetting('hideReactions', true);
+        assert.deepEqual(m9184.default(mixed, 'guild-ch').length, 0, 'mode=all clears #9184 output');
+        const rowAll = gen.generate({ rowType: 1, message: { id: '1', channelId: 'guild-ch', reactions: mixed } });
+        assert.equal(rowAll.message.reactions.length, 0, 'mode=all clears #9159 row reactions');
+
+        internal.setSetting('hideReactionsMode', 'burst');
+        const filtered = m9184.default(mixed, 'guild-ch');
+        assert.equal(filtered.length, 2, 'burst mode drops pure burst reaction and keeps normal + hybrid');
+        assert.equal(filtered[1].burst_count, 0);
+        assert.equal(filtered[1].count_details.burst, 0);
+        assert.equal(filtered[1].count_details.normal, 1);
+
+        internal.setSetting('hideReactionsDms', true);
+        assert.equal(gen.generate({ rowType: 1, message: { id: '2', channelId: 'dm-1', reactions: mixed } }).message.reactions.length, 3, 'DM keeps reactions when hideReactionsDms=true');
+        assert.equal(m9184.default(mixed, 'dm-1').length, 3, '#9184 keeps DM reactions');
+        assert.equal(m9184.default(mixed, 'guild-ch').length, 2, '#9184 still filters guild reactions');
+        assert.ok(JSON.stringify(internal.HideReactionsSettings()).includes('Hide Super Reactions only'));
+        ok('hideReactions handles all/burst filtering and DM exceptions cleanly');
+    }
+
+    // 75. unreadDigest: collects unreads + mentions + DMs, respects muted filter, sorts, jumps via #1099, bulkAcks via SilentRead bypass
+    {
+        const h = createHarness({ unreadDigest: true, silentRead: true });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createElement: ce, useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {}, useMemo: f => f(), useCallback: f => f }; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRadioGroup: 'TableRadioGroup', TableRadioRow: 'TableRadioRow' }; }, 7750, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { SearchBar: 'SearchBar' }; }, 7825, []);
+
+        const channels = {
+            'dm-1': { id: 'dm-1', type: 1, recipients: ['u1'], rawRecipients: [{ username: 'Alex' }], lastMessageId: '9000' },
+            'ch-1': { id: 'ch-1', type: 0, guild_id: 'g-1', name: 'general', lastMessageId: '9500' },
+            'ch-muted': { id: 'ch-muted', type: 0, guild_id: 'g-1', name: 'spam', lastMessageId: '9999' },
+        };
+        const readStates = {
+            'dm-1': { unread: true, mentions: 1, lastId: '9000' },
+            'ch-1': { unread: true, mentions: 3, lastId: '9500' },
+            'ch-muted': { unread: true, mentions: 0, lastId: '9999' },
+        };
+        const jumps = [], bulkAcks = [], listeners = {};
+        const flux = { subscribe: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }, dispatch: () => {} };
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: flux }; }, 572, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannel: id => channels[id] || null } }; }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getGuilds: () => ({ 'g-1': { id: 'g-1', name: 'Fifix Guild' } }), getGuild: () => ({ name: 'Fifix Guild' }) } }; }, 5177, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannels: () => ({ SELECTABLE: [{ channel: channels['ch-1'] }, { channel: channels['ch-muted'] }], VOCAL: [] }) } }; }, 5236, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getUnreadPrivateChannelIds: () => ['dm-1', 'dm-1'] } }; }, 16258, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getPrivateChannelIds: () => ['dm-1'] } }; }, 7240, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { filterOutMessageRequestsAndSpamById: ids => ids }; }, 7058, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { isGuildOrCategoryOrChannelMuted: (g, c) => c === 'ch-muted' } }; }, 6948, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { ReadStateTypes: { CHANNEL: 0 } }; }, 6949, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    hasUnreadOrMentions: id => !!(readStates[id] && readStates[id].unread),
+                    getMentionCount: id => (readStates[id] && readStates[id].mentions) || 0,
+                    lastMessageId: id => (readStates[id] && readStates[id].lastId) || '',
+                },
+            };
+        }, 7015, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { transitionTo: p => jumps.push(p) }; }, 1099, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { ack: () => {}, bulkAck: items => { bulkAcks.push(items); } }; }, 7874, []);
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954); __r(7750); __r(7825);
+        __r(572); __r(5155); __r(5177); __r(5236); __r(16258); __r(7240); __r(7058); __r(6948); __r(6949); __r(7015); __r(1099); __r(7874);
+
+        internal.setSetting('unreadDigest', true);
+        internal.setSetting('silentRead', true);
+        const list1 = internal.unreadDigestCollect();
+        assert.equal(list1.length, 2, 'excludes muted channel by default');
+        assert.equal(list1[0].channelId, 'ch-1', 'sorts highest mentions first');
+        assert.equal(list1[1].channelId, 'dm-1');
+
+        internal.setSetting('unreadDigestIncludeMuted', true);
+        assert.equal(internal.unreadDigestCollect().length, 3, 'includes muted channel when enabled');
+
+        assert.equal(internal.unreadDigestJump(list1[0]), true);
+        assert.equal(jumps[0], '/channels/g-1/ch-1', 'jumps via transitionTo');
+        assert.equal(internal.unreadDigestMarkRead(list1), 2, 'bulkAck bypasses silentRead cleanly');
+        assert.equal(bulkAcks.length, 1);
+        assert.equal(bulkAcks[0][0].readStateType, 0);
+
+        assert.ok(JSON.stringify(internal.UnreadDigestSettings()).includes('Mark visible as read'));
+        ok('unreadDigest collects, sorts, filters muted channels, jumps, and marks read past silentRead');
+    }
+
+    // 76. linkSafety: @-trick, punycode, Cyrillic/Greek lookalike, IP URLs, trackers, phishing domains, custom blocklist, plain HTTP, alerts, #9159 badges
+    {
+        const h = createHarness({ linkSafety: true });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createElement: ce, useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {}, useMemo: f => f(), useCallback: f => f }; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', TextInput: 'TextInput', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        const shownAlerts = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { show: o => shownAlerts.push(o) } }; }, 6259, []);
+        const opened = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: u => { opened.push(u); return Promise.resolve(true); } }; }, 5998, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { browserManagerOpenUrl: u => opened.push(u) }; }, 6034, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { handleClick: u => opened.push(u) }; }, 7653, []);
+        const Gen = function () {};
+        Gen.prototype.generate = function (row) { return { rowType: 1, message: row.message }; };
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: Gen }; }, 9159, []);
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954); __r(6259);
+        const m5998 = __r(5998), m6034 = __r(6034), m7653 = __r(7653), m9159 = __r(9159);
+        const gen = new m9159.default();
+
+        internal.setSetting('linkSafety', true);
+        assert.equal(internal.linkSafetyAnalyze('https://discord.com/channels/@me'), null, 'allows official discord.com');
+        assert.equal(internal.linkSafetyAnalyze('https://cdn.discordapp.com/attachments/1/2/a.png'), null, 'allows official subdomains');
+        assert.ok(internal.linkSafetyAnalyze('https://discord.com@evil.example/login').reason.includes('@ redirect'), 'detects @-trick');
+        assert.ok(internal.linkSafetyAnalyze('https://d\u0456scord.com/gift').reason.includes('non-Latin'), 'detects Cyrillic lookalike including Ukrainian i');
+        assert.ok(internal.linkSafetyAnalyze('https://xn--d1acpjx3f.xn--p1ai').reason.includes('punycode'), 'detects punycode xn--');
+        assert.ok(internal.linkSafetyAnalyze('https://192.0.2.10/login').reason.includes('Direct IP'), 'detects direct IP');
+        assert.equal(internal.linkSafetyAnalyze('http://127.0.0.1:8080/health'), null, 'allows loopback IPv4');
+        assert.equal(internal.linkSafetyAnalyze('http://localhost:3000'), null, 'allows localhost');
+        assert.ok(internal.linkSafetyAnalyze('https://grabify.link/XYZ').reason.includes('IP-logger'), 'detects IP logger');
+        assert.ok(internal.linkSafetyAnalyze('https://dlscord-nitro.example/claim').reason.includes('phishing'), 'detects phishing lookalike');
+
+        internal.setSetting('linkSafetyDomains', 'https://BadSite.com/foo, badsite.com, *.scam.org');
+        assert.equal(internal.settings.linkSafetyDomains, 'badsite.com, scam.org', 'cleanDomainList normalizes and deduplicates domains');
+        assert.ok(internal.linkSafetyAnalyze('https://sub.scam.org/x').reason.includes('scam.org'), 'matches subdomains in custom blocklist');
+        assert.equal(internal.linkSafetyAnalyze('http://example.com'), null, 'allows plain HTTP until linkSafetyPlainHttp=true');
+        internal.setSetting('linkSafetyPlainHttp', true);
+        assert.ok(internal.linkSafetyAnalyze('http://example.com').reason.includes('HTTP'), 'flags plain HTTP when enabled');
+
+        // Intercepts #5998, #6034, #7653 and proceeds on Open anyway
+        await m5998.default('https://grabify.link/1');
+        m6034.browserManagerOpenUrl({ url: 'https://xn--test-0qa.com' });
+        m7653.handleClick('https://dlscord-nitro.example');
+        assert.equal(opened.length, 0, 'suspicious links paused before alert confirmation');
+        assert.equal(shownAlerts.length, 3, 'confirmation alert shown on all 3 URL entry points');
+        shownAlerts[0].onConfirm();
+        assert.equal(opened.length, 1, 'Open anyway bypass opens original handler');
+
+        const flaggedRow = gen.generate({ rowType: 1, message: { id: '1', content: 'claim free nitro at https://dlscord-nitro.example/a' } });
+        assert.ok(flaggedRow.message.content.includes('[Suspicious link: dlscord-nitro.example]'), '#9159 adds suspicious link badge');
+        const safeRow = gen.generate({ rowType: 1, message: { id: '2', content: 'https://discord.com/app' } });
+        assert.equal(safeRow.message.content, 'https://discord.com/app', 'safe URL gets no badge');
+        assert.ok(JSON.stringify(internal.LinkSafetySettings()).includes('Save domain blocklist'));
+        ok('linkSafety detects URL spoofing/blocklists, gates open-URL hooks, and renders #9159 warning badges');
+    }
+
+    // 77. v0.1.19 upgrades & fixes: reduceAnimations++, hideUpsells++, backup/clipboard import, wordMute reveal/stickers, stealth scope
+    {
+        const h = createHarness({
+            reduceAnimations: true, hideUpsells: true, localNicknames: true, channelNotes: true,
+            readingAnchor: true, wordMute: true, privacyQuickPanel: true, noTyping: true,
+        });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createElement: ce, cloneElement: (el, p) => Object.assign({}, el, { props: Object.assign({}, el.props, p) }), useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {}, useMemo: f => f(), useCallback: f => f }; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { useShouldAnimateSticker: () => true }; }, 11357, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { shouldUseAnimatedWebPThumbnail: () => true }; }, 11341, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { shouldAnimate: () => true }; }, 9496, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => ({ ok: true }) }; }, 17250, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => true }; }, 10708, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannel: id => ({ id, guild_id: '55555555555555555', name: 'general' }) } }; }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getGuild: () => ({ name: 'Guild' }) } }; }, 5177, []);
+        const jumps = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { transitionTo: p => jumps.push(p) }; }, 1099, []);
+        const rawStoreMsgs = { '10000000000000001:90000000000000001': { id: '90000000000000001', channel_id: '10000000000000001', content: 'buy spam now', embeds: [{ title: 'promo' }] } };
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getMessage: (c, id) => rawStoreMsgs[c + ':' + id] || null } }; }, 6362, []);
+        const sheetTpl = () => ce('View', {}, { key: 'r1', props: { label: 'Reply', icon: { props: { IconComponent: 'I' } }, onPress: () => {} } }, { key: 'r2', props: { label: 'Copy', icon: { props: { IconComponent: 'I' } }, onPress: () => {} } });
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: sheetTpl }; }, 12633, []);
+
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954); __r(5155); __r(5177); __r(1099); __r(6362);
+        const m11357 = __r(11357), m11341 = __r(11341), m9496 = __r(9496), m17250 = __r(17250), m10708 = __r(10708), m12633 = __r(12633);
+
+        // reduceAnimations++ (#11357/#11341/#9496)
+        internal.setSetting('reduceAnimations', true);
+        assert.equal(m11357.useShouldAnimateSticker(), false, 'disables sticker animation');
+        assert.equal(m11341.shouldUseAnimatedWebPThumbnail(), false, 'disables animated GIF thumbnail');
+        assert.equal(m9496.shouldAnimate(), false, 'disables profile effect animation');
+        internal.setSetting('reduceAnimationsStickers', false);
+        assert.equal(m11357.useShouldAnimateSticker(), true, 're-enabling sticker animations restores #11357');
+        assert.ok(JSON.stringify(internal.ReduceAnimationsSettings()).includes('Disable sticker animations'));
+
+        // hideUpsells++ (#17250/#10708)
+        internal.setSetting('hideUpsells', true);
+        assert.equal(m17250.default(), null, '#17250 upsell returns null');
+        assert.equal(m10708.default(), false, '#10708 powerup badge hook returns false');
+
+        // Clipboard merge + Backup round-trip for channelNotes & readingAnchors
+        const lnRes = internal.localNicknamesMergeJson('{"10000000000000001":"  Ada  ","bad":"ignored","10000000000000002":"  "}');
+        assert.equal(lnRes.ok && lnRes.added === 1, true, 'localNicknamesMergeJson validates snowflake IDs and trims');
+        assert.equal(internal.localNicknamesMap().get('10000000000000001'), 'Ada');
+
+        const cnRes = internal.channelNotesMergeJson('[{"id":"10000000000000001","text":"Pinned guide","name":"general"}]');
+        assert.equal(cnRes.ok && cnRes.added === 1, true, 'channelNotesMergeJson imports valid channel notes');
+        const raRes = internal.readingAnchorMergeJson('[{"channelId":"10000000000000001","messageId":"90000000000000001","guildId":"55555555555555555"}]');
+        assert.equal(raRes.ok && raRes.added === 1, true, 'readingAnchorMergeJson imports valid anchors');
+        assert.equal(internal.readingAnchorJump(internal.readingAnchorMap.get('10000000000000001')), true);
+        assert.equal(jumps[0], '/channels/55555555555555555/10000000000000001/90000000000000001', 'readingAnchorJump prefers #1099.transitionTo');
+
+        const backupJson = internal.backupText();
+        const parsedBackup = JSON.parse(backupJson);
+        assert.ok(Array.isArray(parsedBackup.channelNotes) && Array.isArray(parsedBackup.readingAnchors), 'backupText includes channelNotes & readingAnchors');
+        internal.channelNotesClear();
+        internal.readingAnchorClearAll();
+        internal.backupApply(internal.backupParse(backupJson));
+        assert.equal(internal.channelNotesMap.get('10000000000000001').text, 'Pinned guide', 'backupApply restores channelNotes');
+        assert.equal(internal.readingAnchorMap.get('10000000000000001').messageId, '90000000000000001', 'backupApply restores readingAnchors');
+
+        // wordMute collapsed stickers/components + #12633 reveal row using msgStore fallback & __fifixWordMuted
+        internal.setSetting('wordMute', true);
+        internal.setSetting('wordMuteList', 'spam');
+        internal.setSetting('wordMuteMode', 'collapse');
+        const collapsed = internal.wordMuteApplyRow({
+            id: '90000000000000001', channel_id: '10000000000000001',
+            content: 'buy spam now', stickerItems: [{ id: 's1' }], stickers: [{ id: 's1' }], components: [{ type: 1 }],
+        });
+        assert.equal(collapsed.stickerItems.length, 0, 'wordMute collapse strips stickerItems');
+        assert.equal(collapsed.components.length, 0, 'wordMute collapse strips components');
+        assert.ok(internal.wordMuteCollapsedKeys.has('10000000000000001:90000000000000001'));
+        assert.ok(JSON.stringify(m12633.default({ message: { id: '90000000000000001', channelId: '10000000000000001', content: '[Muted]' } })).includes('Reveal muted message'), 'wordMuteMessageSheet keeps Reveal action on collapsed row');
+
+        // Stealth mode sets noTypingScope='all' when enabling
+        internal.setSetting('privacyQuickPanel', true);
+        internal.setSetting('noTyping', false);
+        internal.setSetting('noTypingScope', 'guilds');
+        const pqTree = internal.PrivacyQuickPanelSettings();
+        const findNode = (n, pred) => {
+            if (!n || typeof n !== 'object') return null;
+            if (pred(n)) return n;
+            const kids = n.props && n.props.children;
+            if (Array.isArray(kids)) { for (const k of kids) { const r = findNode(k, pred); if (r) return r; } }
+            else if (kids) return findNode(kids, pred);
+            return null;
+        };
+        const stealthBtn = findNode(pqTree, x => x.key === 'go-stealth' || (x.props && x.props.label === 'Enable Stealth Mode'));
+        assert.ok(stealthBtn && typeof stealthBtn.props.onPress === 'function', 'PrivacyQuickPanel exposes Enable Stealth Mode action');
+        stealthBtn.props.onPress();
+        assert.equal(internal.settings.noTyping, true);
+        assert.equal(internal.settings.noTypingScope, 'all', 'Enable Stealth Mode resets noTypingScope to all');
+        ok('v0.1.19 upgrades and fixes verified across reduceAnimations++, hideUpsells++, backup/import, wordMute, and readingAnchor jump');
+    }
+
+    // 78. revealMaskedLinks skips empty hidden-embed content and Discord emoji/sticker CDN links, while Mask links with name is clearly labeled
+    {
+        const h = createHarness({ revealMaskedLinks: true, freeNitro: true, emojis: true, stickers: true, hyperlinks: true });
+        const { ctx, __r, internal } = h;
+        const sent = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getCurrentUser: () => ({ id: '1', premiumType: 0 }) } }; }, 1388, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannel: id => ({ id, guild_id: '55555555555555555' }) } }; }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getCustomEmojiById: id => id === '123456' ? { id, name: '0105', guildId: '99999999999999999', animated: false, available: true } : null } }; }, 6969, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getStickerById: id => id === '789012' ? { id, name: 'wave', guild_id: '99999999999999999', format_type: 1, available: true } : null } }; }, 7010, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { sendMessage: (c, msg) => sent.push({ c, msg }), sendStickers: (c, keep, msg) => sent.push({ c, keep, msg }) } }; }, 8660, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => ({}) }; }, 15481, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { useStackNavigation: () => null }; }, 1502, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { createElement: (t, p, ...k) => ({ type: t, props: p || {}, k }) }; }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View' }; }, 17, []);
+        __r(1388); __r(5155); __r(6969); __r(7010); __r(19); __r(17);
+        const actions = __r(8660).default;
+        const reg = internal.nativeRegistry({ ACCOUNT: { IconComponent: 'Icon' } });
+
+        internal.setSetting('revealMaskedLinks', true);
+        // Standalone hidden-embed emoji/sticker (Discord emptied message.content): must not leak dangling (↗ cdn.discordapp.com)
+        const soloEmoji = internal.revealMaskedLinksRow(
+            { content: [] },
+            { content: '[0105](https://cdn.discordapp.com/emojis/123456.webp?size=48&quality=lossless)' }
+        );
+        assert.deepEqual(soloEmoji.content, [], 'standalone hidden Nitro emoji link keeps empty content without phantom domain');
+
+        const soloImage = internal.revealMaskedLinksRow(
+            { content: [] },
+            { content: '[art](https://i.imgur.com/sample.png)' }
+        );
+        assert.deepEqual(soloImage.content, [], 'standalone hidden external image link keeps empty content without phantom domain');
+
+        // Inline Nitro emoji and sticker AST links: must not append (↗ cdn.discordapp.com) / (↗ media.discordapp.net)
+        const inlineEmoji = internal.revealMaskedLinksRow(
+            {
+                content: [
+                    { type: 'text', content: 'like it ' },
+                    { type: 'link', target: 'https://cdn.discordapp.com/emojis/123456.webp?size=48&quality=lossless', content: [{ type: 'text', content: '0105' }] },
+                ],
+            },
+            { content: 'like it [0105](https://cdn.discordapp.com/emojis/123456.webp?size=48&quality=lossless)' }
+        );
+        assert.equal(inlineEmoji.content.length, 2, 'inline Nitro emoji keeps clean masked name without (↗ cdn.discordapp.com)');
+
+        const inlineSticker = internal.revealMaskedLinksRow(
+            {
+                content: [
+                    { type: 'link', target: 'https://media.discordapp.net/stickers/789012.png?size=160', content: [{ type: 'text', content: 'wave' }] },
+                ],
+            },
+            { content: '[wave](https://media.discordapp.net/stickers/789012.png?size=160)' }
+        );
+        assert.equal(inlineSticker.content.length, 1, 'Nitro sticker link skips (↗ media.discordapp.net)');
+
+        // Real disguised links + non-expression Discord attachments + punycode + @-host tricks must still reveal
+        const phish = internal.revealMaskedLinksRow(
+            { content: [{ type: 'link', target: 'https://evil.example/login', content: [{ type: 'text', content: 'discord.com' }] }] },
+            { content: '[discord.com](https://evil.example/login)' }
+        );
+        assert.ok(phish.content[1].content.includes('evil.example'), 'still reveals disguised external links');
+
+        const attachment = internal.revealMaskedLinksRow(
+            { content: [{ type: 'link', target: 'https://cdn.discordapp.com/attachments/1/2/payload.apk', content: [{ type: 'text', content: 'image' }] }] },
+            { content: '[image](https://cdn.discordapp.com/attachments/1/2/payload.apk)' }
+        );
+        assert.ok(attachment.content[1].content.includes('cdn.discordapp.com'), 'still reveals masked Discord attachment links');
+
+        const puny = internal.revealMaskedLinksRow(
+            { content: [{ type: 'link', target: 'https://xn--pypal-4ve.com/', content: [{ type: 'text', content: 'paypal' }] }] },
+            { content: '[paypal](https://xn--pypal-4ve.com/)' }
+        );
+        assert.ok(puny.content[1].content.includes('xn--pypal-4ve.com') && puny.content[1].content.includes('\u26a0'), 'still flags punycode masked links');
+
+        assert.equal(internal.isDiscordExpressionCdn('https://cdn.discordapp.com@evil.example/emojis/1.png'), false, 'rejects @-userinfo spoofing');
+        assert.equal(internal.isDiscordExpressionCdn('http://cdn.discordapp.com/emojis/1.png'), false, 'rejects unencrypted http://');
+
+        // freeNitro Mask links with name option wording and send masking
+        internal.setSetting('freeNitro', true);
+        internal.setSetting('emojis', true);
+        internal.setSetting('stickers', true);
+        internal.setSetting('hyperlinks', true);
+        assert.equal(reg.FIFIX_HYPERLINKS.useTitle(), 'Mask links with name', 'hyperlinks row uses clear masking title');
+        assert.ok(reg.FIFIX_HYPERLINKS.useDescription().includes('[name](link)'), 'hyperlinks description explains [name](link) masking');
+        actions.sendMessage('10000000000000001', { content: 'hi <:0105:123456>' });
+        actions.sendStickers('10000000000000001', ['789012'], { content: '' });
+        assert.equal(sent[0].msg.content, 'hi [0105](https://cdn.discordapp.com/emojis/123456.webp?size=48&quality=lossless)');
+        assert.equal(sent[1].msg.content, '[wave](https://media.discordapp.net/stickers/789012.png?size=160)');
+        ok('revealMaskedLinks hides phantom Discord CDN hints on Nitro emojis/stickers while Mask links with name is cleanly labeled');
     }
 
     console.log(`\nissue regressions OK: ${passed}/${passed} passed`);

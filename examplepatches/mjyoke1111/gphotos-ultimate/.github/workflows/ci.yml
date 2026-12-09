@@ -1,0 +1,211 @@
+name: CI
+
+# Canonical continuous integration for gphotos-ultimate.
+# Runs on every push and PR to the two long-lived branches:
+#   main -> stable channel
+#   dev  -> prerelease channel (v1.0.0-dev.N)
+# Release publishing is NOT done here; see release.yml, which is wired to the
+# completion of this workflow so a red build can never produce a release.
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  JAVA_VERSION: '21' # AGP 8.2.2 / Gradle 9.8.1 floor is 17; 21 is the tested toolchain.
+  JAVA_DISTRIBUTION: temurin
+  GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.console=plain
+
+jobs:
+  regression:
+    name: Regression suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Security regression checks
+        run: sh tests/security/run.sh
+
+      - name: Fix regression checks
+        run: sh tests/fixes/run.sh
+
+      - name: Ultimate feature checks
+        run: sh tests/ultimate/run.sh
+
+      - name: Validate generated metadata
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, sys
+          # patches-bundle.json is what Morphe Manager reads: it needs a version and
+          # a resolvable download_url, otherwise the release is invisible in-app.
+          required = {
+              "patches-bundle.json": ("version", "download_url", "signature_download_url"),
+              "patches-list.json": ("version", "patches"),
+          }
+          # Keys that are allowed to be empty (unsigned bundles ship an empty signature URL).
+          nullable = {"signature_download_url"}
+          failed = False
+          for path, keys in required.items():
+              try:
+                  with open(path) as fh:
+                      data = json.load(fh)
+              except Exception as exc:  # noqa: BLE001 - report, then fail the step
+                  print(f"::error file={path}::not valid JSON: {exc}")
+                  failed = True
+                  continue
+              missing = [k for k in keys if k not in data]
+              if missing:
+                  print(f"::error file={path}::missing key(s): {', '.join(missing)}")
+                  failed = True
+                  continue
+              empty = [k for k in keys if k not in nullable and data[k] in ("", None)]
+              if empty:
+                  print(f"::error file={path}::empty value(s): {', '.join(empty)}")
+                  failed = True
+                  continue
+              print(f"ok  {path}  version={data.get('version')}")
+          sys.exit(1 if failed else 0)
+          PY
+
+  build:
+    name: Build patch bundle
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install node dependencies
+        run: npm ci
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      - name: Build MPP bundle
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          ./gradlew :patches:buildAndroid generatePatchesList
+          -Pgpr.user=${{ github.actor }}
+          -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
+
+      # verify-bindings.sh needs a Morphe CLI plus a stock Google Photos APK.
+      # Neither is present on a hosted runner, so this step self-skips instead of
+      # failing: set MORPHE_CLI / STOCK_APK_DIR and drop APKs in stock_apks/ to
+      # enable it on a self-hosted runner.
+      - name: Verify patch bindings (optional)
+        id: bindings
+        shell: bash
+        run: |
+          set -uo pipefail
+          script="scripts/verify-bindings.sh"
+          if [ ! -f "$script" ]; then
+            echo "::notice::scripts/verify-bindings.sh absent — skipping"
+            echo "status=missing-script" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cli="${MORPHE_CLI:-$(command -v morphe-cli || true)}"
+          if [ -z "$cli" ] || [ ! -x "$cli" ]; then
+            echo "::notice::Morphe CLI not on PATH (MORPHE_CLI unset) — skipping binding verification"
+            echo "status=skipped-no-cli" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mpp="$(ls -t patches/build/libs/patches-*.mpp 2>/dev/null | grep -vE '(-sources|-javadoc)\.mpp$' | head -n1 || true)"
+          if [ -z "$mpp" ]; then
+            echo "::warning::no .mpp produced by the build — skipping binding verification"
+            echo "status=no-mpp" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          apk_dir="${STOCK_APK_DIR:-stock_apks}"
+          if ! ls "$apk_dir"/*.apk >/dev/null 2>&1; then
+            echo "::notice::no stock APK in $apk_dir/ — skipping binding verification"
+            echo "status=skipped-no-apk" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          MORPHE_CLI="$cli" bash "$script" "$mpp" "$apk_dir"/*.apk
+          echo "status=passed" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize build
+        if: always()
+        env:
+          BINDINGS: ${{ steps.bindings.outputs.status || 'not-run' }}
+        run: |
+          set -euo pipefail
+          version="$(grep -m1 '^version' gradle.properties | cut -d'=' -f2 | tr -d ' ')"
+          {
+            echo "### Patch bundle"
+            echo ""
+            echo "| item | value |"
+            echo "| --- | --- |"
+            echo "| version | \`${version}\` |"
+            echo "| commit | \`${GITHUB_SHA:-unknown}\` |"
+            echo "| bindings | \`${BINDINGS:-not-run}\` |"
+            mpp_count=0
+            for f in patches/build/libs/patches-*.mpp; do
+              [ -e "$f" ] || continue
+              case "$f" in *-sources.mpp|*-javadoc.mpp) continue ;; esac
+              echo "| artifact | \`$(basename "$f")\` ($(du -h "$f" | cut -f1)) |"
+              mpp_count=$((mpp_count + 1))
+            done
+            [ "$mpp_count" -gt 0 ] || echo "| artifact | none (build failed) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload patch bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: gphotos-ultimate-mpp
+          path: |
+            patches/build/libs/patches-*.mpp
+            !patches/build/libs/*-sources.mpp
+            !patches/build/libs/*-javadoc.mpp
+            patches-list.json
+            patches-bundle.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gphotos-ultimate-build-reports
+          path: |
+            patches/build/reports/**
+            patches/build/test-results/**
+          if-no-files-found: ignore
+          retention-days: 7

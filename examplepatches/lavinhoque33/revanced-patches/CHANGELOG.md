@@ -1,4 +1,4 @@
-## Unreleased
+## [1.63.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.62.0...v1.63.0) (2026-12-08)
 
 ### Features
 
@@ -6,12 +6,36 @@
   including behind the system gesture handle and around the **Glass** navigation capsule. The video and bar icons
   stay unobscured.
   ([#142](https://github.com/lavinhoque33/revanced-patches/issues/142))
+* **YouTube – Shorts swipe gestures:** Preview the top and bottom swipe areas and their assigned actions in
+  settings. ([#117](https://github.com/lavinhoque33/revanced-patches/issues/117))
+* **YouTube – Video playback:** Turn on **Keep playback speed on live streams** to use the default speed
+  and keep manual speed changes when the same stream reloads, where playback speed is supported.
+  ([#149](https://github.com/lavinhoque33/revanced-patches/issues/149))
 
 ### Bug Fixes
 
 * **YouTube Music – Discord Rich Presence:** Fixed an Android error that prevented activity updates from being
   created after a successful Discord login.
   ([#144](https://github.com/lavinhoque33/revanced-patches/issues/144))
+* **YouTube Music – Glass miniplayer:** Keep the cover above the progress bar when collapsing the player
+  back into the merged Glass dock. ([#133](https://github.com/lavinhoque33/revanced-patches/issues/133))
+* **YouTube – Built-in downloader:** Use a text-style **OK** button in **Audio language**, matching
+  **Subtitle languages**. The button stays visible while the list scrolls.
+  ([#135](https://github.com/lavinhoque33/revanced-patches/issues/135))
+* **YouTube – Shorts swipe gestures:** A longer speed swipe can change playback speed by more than one step.
+  ([#117](https://github.com/lavinhoque33/revanced-patches/issues/117))
+* **YouTube – Built-in downloader:** **Subtitle languages** and **Auto-translated** now follow the downloader's
+  theme, including Glass menus when enabled. ([#135](https://github.com/lavinhoque33/revanced-patches/issues/135))
+* **YouTube – Feed thumbnails:** Show view counts on newer Home cards that render counts separately below
+  the title. Those cards keep their existing metadata. The thumbnail like count uses the newer thumbs-up icon
+  where available. ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube Music – Settings:** Reduce the gap between icons and labels in YouTube Music and RVX settings.
+  ([#145](https://github.com/lavinhoque33/revanced-patches/issues/145))
+* **YouTube – Miniplayer:** The **Miniplayer type** setting explains why Automotive is not offered on
+  YouTube 21.29 and newer. ([#153](https://github.com/lavinhoque33/revanced-patches/issues/153))
+* **YouTube – Subscriptions:** On large screens in YouTube 21.39.525 and 21.45.90, hiding channel names
+  in the subscribed channels bar also narrows the vertical rail, leaving more room for the feed.
+  ([#151](https://github.com/lavinhoque33/revanced-patches/issues/151))
 
 ## [1.62.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.61.0...v1.62.0) (2026-12-07)
 

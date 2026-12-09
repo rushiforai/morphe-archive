@@ -11,6 +11,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -30,8 +31,11 @@ import java.util.regex.Pattern;
  */
 public final class TabIcons {
     static final String KEY = "tab_icons";
-    /** The tabs the settings page offers a picture for, in the order the bar draws them. */
-    static final String[] SHOWN = {"inbox", "montage", "people", "calls", "metaai", "jewel", "more", "mesetting"};
+    /**
+     * The tabs the settings page can offer a picture for. Messenger's People tab goes by People, Stories, Contacts or
+     * Active, and its Friends tab (Instants, "closefriends") draws its icon from a photo (#186).
+     */
+    static final String[] SHOWN = {"inbox", "montage", "people", "closefriends", "calls", "metaai", "jewel", "more", "mesetting"};
     /** A tab's key, as the patch writes it: the name of the tab's own plugin class, lowercased. */
     private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9]{1,39}");
     /** The copy of a picked picture, in Messenger's files. */
@@ -80,6 +84,13 @@ public final class TabIcons {
     private static final Map<String, Bitmap> PICTURES = new HashMap<>();
     private static final Map<String, String> READ_AT = new HashMap<>();
 
+    /** The tabs the bar drew, in its order, as far as this run has seen it (#186). Empty until the bar is built. */
+    private static final List<String> BAR = new ArrayList<>();
+    /** The tabs of the bar being drawn now, which starts over when a tab comes round again. */
+    private static final List<String> ROUND = new ArrayList<>();
+    /** The bar as last written to the log, so a bar drawn again the same way logs nothing. */
+    private static String logged = "";
+
     private TabIcons() { }
 
     /**
@@ -88,7 +99,9 @@ public final class TabIcons {
      */
     public static Drawable tabIcon(Drawable stock, String key) {
         try {
-            if (key == null || !NAME.matcher(key).matches() || !Settings.wouldUse(KEY)) return stock;
+            if (key == null || !NAME.matcher(key).matches()) return stock;
+            drawn(key);
+            if (!Settings.wouldUse(KEY)) return stock;
             Context context = Settings.appContext;
             if (context == null) return stock;
             Drawable made = make(context, key, stock);
@@ -247,12 +260,60 @@ public final class TabIcons {
         }
     }
 
-    /** A picture was picked or taken away, so the next bar reads the files again. */
+    /** Forgets the pictures read and the tabs the bar drew, so the next bar reads the files again. Tests start clean with it. */
     static void forget() {
         synchronized (PICTURES) {
             PICTURES.clear();
             READ_AT.clear();
         }
+        synchronized (BAR) {
+            BAR.clear();
+            ROUND.clear();
+            logged = "";
+        }
+    }
+
+    /**
+     * Notes the tab named [key] as the bar draws it. The builder draws every tab of the bar in its order each time, so a
+     * tab that comes round again starts the next round, and a round that strays from the bar noted before is the bar now.
+     */
+    private static void drawn(String key) {
+        synchronized (BAR) {
+            if (ROUND.contains(key)) {
+                BAR.clear();
+                BAR.addAll(ROUND);
+                String bar = String.join(", ", BAR);
+                if (!bar.equals(logged)) {
+                    logged = bar;
+                    // Which key each tab arrives with tells a Stories tab that's Messenger's People tab from its own (#186).
+                    android.util.Log.i("HushMessenger", "tab_icons: the bar draws " + bar);
+                }
+                ROUND.clear();
+            }
+            ROUND.add(key);
+            if (ROUND.size() > BAR.size() || !BAR.subList(0, ROUND.size()).equals(ROUND)) {
+                BAR.clear();
+                BAR.addAll(ROUND);
+            }
+        }
+    }
+
+    /**
+     * The tabs the settings page offers a picture for (#186): once the bar has been drawn, the ones it draws that Hush
+     * has a name for, in its order, then any other with a picture still saved so it can be taken off. Every tab Hush
+     * can name until then.
+     */
+    static List<String> rows(Context context) {
+        List<String> bar;
+        synchronized (BAR) {
+            bar = new ArrayList<>(BAR);
+        }
+        List<String> named = Arrays.asList(SHOWN);
+        List<String> rows = new ArrayList<>();
+        for (String key : bar) if (named.contains(key) && !rows.contains(key)) rows.add(key);
+        if (rows.isEmpty()) return shown();
+        for (String key : SHOWN) if (!rows.contains(key) && file(context, key).isFile()) rows.add(key);
+        return rows;
     }
 
     /**
@@ -269,7 +330,7 @@ public final class TabIcons {
         return line.append(SIZE).append('=').append(picked()).append('\n').toString();
     }
 
-    /** The tabs the settings page lists, as an ordered list. */
+    /** Every tab Hush has a name for, as an ordered list. */
     static List<String> shown() {
         return Arrays.asList(SHOWN);
     }

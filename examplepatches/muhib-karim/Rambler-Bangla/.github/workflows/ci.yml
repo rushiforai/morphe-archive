@@ -85,6 +85,14 @@ jobs:
             :patches:buildAndroid \
             generatePatchesList
           ls -lh patches/build/libs/*.mpp patches-list.json
+      - name: Upload built Morphe .mpp patch bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: morphe-patches-mpp-${{ github.run_id }}
+          path: |
+            patches/build/libs/*.mpp
+            patches-list.json
+          retention-days: 7
       - name: Enforce V38, V39, and V40 production benchmark gates
         env:
           GITHUB_ACTOR: ${{ github.actor }}

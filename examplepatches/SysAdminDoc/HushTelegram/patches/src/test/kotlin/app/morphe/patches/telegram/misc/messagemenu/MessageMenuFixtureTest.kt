@@ -67,7 +67,7 @@ class MessageMenuFixtureTest {
 
     internal fun hosts(build: File): List<ClassDef> = baseHosts(build).let { it + selectBetweenHosts(build, it) }.let { it + hideForMeHosts(build, it) }
         .let { it + sharedMediaSelectAllHosts(build, it) }.let { it + alsoDeleteHosts(build, it) }.let { it + photoEditHosts(build, it) }
-        .let { it + linkPreviewHosts(build, it) }
+        .let { it + linkPreviewHosts(build, it) }.let { it + chatButtonsHosts(build, it) }
 
     private fun baseHosts(build: File): List<ClassDef> {
         val found = FixtureDex.classesWhere(build, { true }) { m ->
@@ -97,21 +97,27 @@ class MessageMenuFixtureTest {
                 .count { m -> m.controlBody().any { it.controlRef() == SCREENSHOTS_TIMED } })
 
             // The builder: the call sits where its one return was, and every branch to that return lands on the call.
+            // View Thread's answer follows each linked-channel read higher up, two instructions each.
             val before = oldFill.controlBody()
             val after = site.fill.controlBody()
+            val reads = before.indices.filter { before[it].opcode == Opcode.IGET_BOOLEAN && before[it].controlRef() == VIEW_THREAD_HAS_LINK }
+            assertTrue("$name: the linked-channel reads", reads.isNotEmpty())
+            val moved = { i: Int -> i + 2 * reads.count { it < i } }
             val end = before.size - 1
+            val call = moved(end)
             val top = site.fill.implementation!!.registerCount
-            assertEquals("$name: one instruction", before.size + 1, after.size)
-            assertEquals(Opcode.INVOKE_STATIC_RANGE, after[end].opcode)
-            assertEquals(FILL, after[end].controlRef())
-            assertEquals("$name: the chat and the four arguments", (top - 5 until top).toList(), after[end].namedRegisters())
-            assertEquals(Opcode.RETURN_VOID, after[end + 1].opcode)
-            for (i in 0 until end) assertEquals("$name: stock $i", before[i].shape(), after[i].shape())
+            assertEquals("$name: one instruction, and two after each linked-channel read", before.size + 1 + 2 * reads.size, after.size)
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, after[call].opcode)
+            assertEquals(FILL, after[call].controlRef())
+            assertEquals("$name: the chat and the four arguments", (top - 5 until top).toList(), after[call].namedRegisters())
+            assertEquals(Opcode.RETURN_VOID, after[call + 1].opcode)
+            for (i in 0 until end) assertEquals("$name: stock $i", before[i].shape(), after[moved(i)].shape())
+            for (read in reads) assertEquals("$name: View Thread after $read", VIEW_THREAD_HOOK, after[moved(read) + 1].controlRef())
             val oldFlow = ControlFlow.of(oldFill)
             val newFlow = ControlFlow.of(site.fill)
             val into = { flow: ControlFlow, at: Int -> flow.normal.indices.filter { at in flow.normal[it] } }
-            assertEquals("$name: the branches land on the call", into(oldFlow, end), into(newFlow, end))
-            assertEquals("$name: the return follows the call", listOf(end), into(newFlow, end + 1))
+            assertEquals("$name: the branches land on the call", into(oldFlow, end).map(moved), into(newFlow, call))
+            assertEquals("$name: the return follows the call", listOf(call), into(newFlow, call + 1))
 
             // The choice handler: the call first, Telegram's own code after it. The padding nop
             // before its switch tables comes and goes with the call's length, so it isn't compared.
@@ -241,7 +247,10 @@ class MessageMenuFixtureTest {
                 else assertTrue("${build.name}: $warnings", warnings.none { "commerceTransferSendGram" in it })
             }
             val after = fill.controlBody()
-            assertEquals("${build.name}: both hooks and nothing else", stock.size + 3, after.size)
+            // View Thread's two instructions after each linked-channel read come with the menu.
+            val reads = stock.count { it.opcode == Opcode.IGET_BOOLEAN && it.controlRef() == VIEW_THREAD_HAS_LINK }
+            assertEquals("${build.name}: both hooks and nothing else", stock.size + 3 + 2 * reads, after.size)
+            assertEquals("${build.name}: View Thread's answers", reads, after.count { it.controlRef() == VIEW_THREAD_HOOK })
             assertEquals(1, after.count { it.controlRef() == "$COMMERCE->showTransferSendGram(Z)Z" })
             assertEquals("${build.name}: the menu's call still comes last", FILL, after[after.size - 2].controlRef())
             assertEquals(Opcode.RETURN_VOID, after.last().opcode)

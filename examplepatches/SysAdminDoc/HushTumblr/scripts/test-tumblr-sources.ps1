@@ -550,7 +550,9 @@ function New-FakeAnswers {
             bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('com.tumblr')
                 patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) })
             compatibilities = @(@{ packageName = 'com.tumblr'; targets = @(@{ version = '46.4.0.110' }) }) } | ConvertTo-Json -Depth 8) }
-        awesome = @{ Status = 200; Content = '{"fixture-owner/alpha-patches":{"com.tumblr":"0123"},"SysAdminDoc/hushfeed":{"com.zhiliaoapp.musically":"4567"}}' }
+        # Awesome Morphe since 2026-11-19: repositories by forge id in repos.json, their apps in state.json.
+        awesomeRepos = @{ Status = 200; Content = '{"repositories":{"github:1":{"repo":"fixture-owner/alpha-patches"},"github:2":{"repo":"SysAdminDoc/hushfeed"}},"sources":{},"excludedRepos":[]}' }
+        awesomeState = @{ Status = 200; Content = '{"lastDaily":"2026-09-25","appHashes":{"github:1":{"com.tumblr":"0123"},"github:2":{"com.zhiliaoapp.musically":"4567"}},"history":{}}' }
         # Written out, not converted from a hashtable: the tracker keeps one bundle under two
         # spellings of its owner's name (ImmortalZeus:dev and immortalzeus:dev, 2026-10-11), keys
         # that differ only by case, which a hashtable can't hold and ConvertFrom-Json refused.
@@ -613,7 +615,8 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         switch -Regex ($url) {
             '^https://raw\.githubusercontent\.com/MorpheApp/morphe-patches/main/patches-list\.json$' { $answer = $a.official; break }
             '^https://morphe-patches\.software/data/bundles\.json$' { $answer = $a.directory; break }
-            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/hashes\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/repos\.json$' { $answer = $a.awesomeRepos; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/state\.json$' { $answer = $a.awesomeState; break }
             '^https://raw\.githubusercontent\.com/drnx64/morphe-track-patches/main/data/bundles\.json$' { $answer = $a.tracker; break }
             '^https://raw\.githubusercontent\.com/Jman-Github/Patch-Bundle-Registry/HEAD/config/sources\.json$' { $answer = $a.jmanConfig; break }
             '^https://patch-bundles\.api\.jmancentral\.com/apps/com\.tumblr/bundles\?limit=\d+&offset=(\d+)$' { $answer = $a.jmanPages[$Matches[1]]; break }
@@ -649,6 +652,7 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
             '^https://api\.github\.com/repos/fixture-owner/beta-module/branches\?per_page=100&page=1$' { $answer = $a.betaBranches; break }
             '^https://api\.github\.com/repos/fixture-owner/beta-module/commits\?sha=main&path=app%2Ftumblr&per_page=1$' { $answer = $a.betaWatch; break }
             '^https://api\.github\.com/repos/fixture-owner/beta-module/forks\?per_page=100&page=1$' { $answer = $a.betaForks; break }
+            '^https://gitlab\.com/api/v4/search\?scope=blobs&search=[^&]+&per_page=100&page=1$' { $answer = $a.gitLabSearch; break }
             '^https://gitlab\.com/api/v4/projects/fixture-group%2Fgamma-patches$' { $answer = $a.gammaProject; break }
             '^https://gitlab\.com/api/v4/projects/fixture-group%2Fgamma-patches/repository/tree\?ref=main&per_page=100&page=1$' { $answer = $a.gammaTree; break }
             '^https://gitlab\.com/api/v4/projects/fixture-group%2Fgamma-patches/repository/files/LICENSE\?ref=main$' { $answer = $a.gammaLicense; break }
@@ -662,7 +666,11 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         if ($answer.Status -ne 200) {
             $failure = New-Object System.Exception "Response status code does not indicate success: $($answer.Status)."
             Add-Member -InputObject $failure -NotePropertyName Response -NotePropertyValue ([pscustomobject]@{ StatusCode = $answer.Status })
-            throw $failure
+            if (-not $answer.Said) { throw $failure }
+            # The body of a refusal, which the real cmdlet hands over as the error's ErrorDetails.
+            $record = New-Object System.Management.Automation.ErrorRecord $failure, 'WebCmdletWebResponseException', 'InvalidOperation', $url
+            $record.ErrorDetails = New-Object System.Management.Automation.ErrorDetails $answer.Said
+            throw $record
         }
         return [pscustomobject]@{ StatusCode = 200; Content = [string]$answer.Content }
     }
@@ -829,6 +837,28 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         'The census stopped recording the GitLab skip because a token was set.'
     Reset-FixtureLedger
 
+    # gitlab.com has switched off code search across all projects (2026-12-05), whatever the
+    # token: its 403 saying so is the same skip, recorded the same way, and any other refusal of
+    # the search still fails the census.
+    $fakeForge.Answers.gitLabSearch = @{ Status = 403; Content = $null; Said = '{"message":"403 Forbidden - Global Search is disabled for this scope"}' }
+    $env:GITLAB_TOKEN = 'fixture-gitlab-' + [guid]::NewGuid().ToString('N')
+    try { $switchedOff = Invoke-Audit @{ SkipGitLabCodeSearch = $false } } finally { $env:GITLAB_TOKEN = $null }
+    Assert-True ($switchedOff.ExitCode -eq 0) "The audit refused a clean fixture because gitlab.com has switched code search off: $($switchedOff.Said)"
+    Assert-True (@($fakeForge.Requests | Where-Object { $_.Uri -like 'https://gitlab.com/api/v4/search*' }).Count -eq 1) `
+        'The audit kept asking GitLab for code search after gitlab.com said it is switched off.'
+    Assert-True (@($switchedOff.Report.sources | Where-Object { $_.source -eq 'GitLab code search' -and $_.status -eq 'skipped' -and $_.detail -like '*Global Search is disabled*' }).Count -eq 1) `
+        'The report did not show GitLab code search as skipped with what gitlab.com said.'
+    Assert-True (@(([IO.File]::ReadAllText($fixtureLedgerPath) | ConvertFrom-Json).census.skipped) -contains 'gitlab-code-search') `
+        'The census did not record the GitLab skip when gitlab.com refused code search.'
+    Reset-FixtureLedger
+    $fakeForge.Answers.gitLabSearch = @{ Status = 403; Content = $null; Said = '{"message":"403 Forbidden"}' }
+    $env:GITLAB_TOKEN = 'fixture-gitlab-' + [guid]::NewGuid().ToString('N')
+    try { $refused = Invoke-Audit @{ SkipGitLabCodeSearch = $false } } finally { $env:GITLAB_TOKEN = $null }
+    Assert-True ($refused.ExitCode -eq 1 -and @($refused.Report.findings | Where-Object { $_.kind -eq 'source-failed' -and $_.detail -like '*GitLab code search could not be read*HTTP 403*' }).Count -eq 1) `
+        "Another GitLab refusal of code search passed as a skip: $($refused.Said)"
+    Assert-True ([IO.File]::ReadAllText($fixtureLedgerPath) -ceq $fixtureLedgerText) 'A GitLab refusal that fails the census changed the ledger.'
+    $fakeForge.Answers = New-FakeAnswers
+
     # -ValidateOnly and an invalid ledger never reach the network.
     $validate = Invoke-Audit @{ ValidateOnly = $true }
     Assert-True ($validate.ExitCode -eq 0 -and $fakeForge.Requests.Count -eq 0 -and $validate.Said -like '*3 sources in 3 lineages*') `
@@ -964,8 +994,14 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     Assert-Drift 'listed-as-bundle' '*github.com/someone/alpha-patches*recorded fork of alpha*' 'A recorded fork an index lists by its old name'
     $fakeForge.Answers = New-FakeAnswers
 
-    $fakeForge.Answers.awesome = @{ Status = 500; Content = $null }
+    $fakeForge.Answers.awesomeState = @{ Status = 500; Content = $null }
     Assert-Drift 'source-failed' '*Awesome Morphe could not be read*' 'An index that could not be read'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # Awesome Morphe names Codeberg bundles too, which the census cannot read.
+    $fakeForge.Answers.awesomeRepos.Content = $fakeForge.Answers.awesomeRepos.Content.Replace('"github:2"', '"codeberg:3":{"repo":"someone/tumblr-mods"},"github:2"')
+    $fakeForge.Answers.awesomeState.Content = $fakeForge.Answers.awesomeState.Content.Replace('"github:2"', '"codeberg:3":{"com.tumblr":"89ab"},"github:2"')
+    Assert-Drift 'index-unresolved' '*Awesome Morphe lists someone/tumblr-mods (codeberg:3) for Tumblr*' 'An Awesome Morphe bundle on a forge the census cannot read'
     $fakeForge.Answers = New-FakeAnswers
 
     # GitLab code search needs a token, or an explicit skip the census records.

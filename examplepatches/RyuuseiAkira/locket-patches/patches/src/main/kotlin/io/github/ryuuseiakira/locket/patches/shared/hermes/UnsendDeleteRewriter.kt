@@ -196,6 +196,7 @@ internal object UnsendDeleteRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:dmBypass24h",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -364,6 +365,7 @@ internal object UnsendDeleteRewriter {
             newHighestReadCacheIndex = maxOf(groupConvFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:groupUnsendMenu",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
 
         // 2. Resolve modalSlot & i18nSlot from GroupConversation's leave-group modal (`t18`).
@@ -608,6 +610,7 @@ internal object UnsendDeleteRewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:groupUnsendHandler",
+            explicitExceptionHandlers = emptyList(),
         ).sites
     }
 
@@ -707,6 +710,7 @@ internal object UnsendDeleteRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:groupDeleteSync",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -856,6 +860,7 @@ internal object UnsendDeleteRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:historyCanDelete",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -936,17 +941,23 @@ internal object UnsendDeleteRewriter {
         val origCode = doc.copySlice(fn.codeOffset, fn.codeSize)
         val userId = stringIds.getValue("user")
 
-        // Find `GetByIdShort rUser, rMoment, "user"` (`+0025`) and the preceding `LoadFromEnvironment ..., authSlot`.
+        // Find `GetByIdShort rUser, rMoment, "user"` (`+0025`) and the preceding `LoadFromEnvironment ..., authSlot`
+        // loaded specifically from `GetEnvironment env2Reg, 2`.
         var insertOff = -1
         var momentReg = -1
+        var env2Reg = -1
         var authSlot = -1
         var completeOff = -1
         var pos = 0
         while (pos < origCode.size) {
             val op = origCode[pos]
             val step = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
-            if ((op == OP_LOAD_FROM_ENVIRONMENT || op == OP_LOAD_FROM_ENVIRONMENT_L) && authSlot < 0) {
-                authSlot = readEnvSlot(origCode, pos)
+            if (op == OP_GET_ENVIRONMENT && (origCode[pos + 2].toInt() and 0xff) == 2) {
+                env2Reg = origCode[pos + 1].toInt() and 0xff
+            }
+            val load = HbcDecoder.decodeLoadFromEnvironment(origCode, pos, origCode.size)
+            if (load != null && load.envReg == env2Reg && authSlot < 0) {
+                authSlot = load.slot
             }
             if ((op == OP_GET_BY_ID_SHORT || op == OP_GET_BY_ID || op == OP_GET_BY_ID_LONG) &&
                 HbcDecoder.extractStringId(origCode, pos, origCode.size) == userId && insertOff < 0
@@ -1025,6 +1036,7 @@ internal object UnsendDeleteRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:historySkipConfirm",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 

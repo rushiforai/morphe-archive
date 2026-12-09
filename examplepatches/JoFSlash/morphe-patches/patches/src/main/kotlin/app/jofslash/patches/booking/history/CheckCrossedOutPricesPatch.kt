@@ -10,7 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 private const val EXTENSION_CLASS = "Lapp/jofslash/extension/booking/DiscountCheck;"
 
 // The property page's price ("Price for 2 nights, € 79 € 59") is drawn by this facet's Compose
-// content, which calls PriceViewHPComposeView(modifier, props, onClick, onReward, onDetails,
+// content (since 71.3 in a shared R8 lambda class that uses the facet), which calls PriceViewHPComposeView(modifier, props, onClick, onReward, onDetails,
 // composer, changed).
 private const val PRICE_FACET = "Lcom/booking/price/ui/marken/priceview/FacetHpPriceViewCompose"
 private const val PRICE_VIEW = "Lcom/booking/price/ui/compose/PriceViewHPComposeKt;"
@@ -45,7 +45,8 @@ val checkCrossedOutPricesPatch = bytecodePatch(
             "PriceViewHPComposeView",
             6,
             "$EXTENSION_CLASS->priceView(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V",
+            usedType = "$PRICE_FACET;",
         )
     }
 }

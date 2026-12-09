@@ -148,52 +148,12 @@ internal object Wave4Phase3Rewriter {
         siteLabel: String,
         minFrameSize: Int,
         emitStub: (asm: HbcAssembler, lblOrig: HbcAssembler.Label) -> Unit,
-    ): RelocationResult {
-        require(!orig.overflowed) {
-            "fn#${orig.index} ($siteLabel) unexpectedly uses overflowed header."
-        }
-        require((orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "fn#${orig.index} ($siteLabel) unexpectedly carries debug info."
-        }
-        val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
-        val keyStrId = stringIds.getValue(configKey)
-        val newFrameSize = maxOf(orig.frameSize, minFrameSize)
-        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
-            "Guarded fn#${orig.index} ($siteLabel) frameSize ($newFrameSize) exceeds SmallFuncHeader max."
-        }
-
-        val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 320)
-        val lblStub = asm.createLabel("stub")
-        val lblOrig = asm.createLabel("orig")
-
-        RNFBConfigGuardRewriter.emitCachedConfigCheck(
-            asm = asm,
-            doc = doc,
-            stringIds = stringIds,
-            r0 = 0,
-            r1 = 1,
-            r2 = 2,
-            configKeyId = keyStrId,
-            onTrue = lblStub,
-            onFalse = lblOrig,
-        )
-
-        asm.bind(lblOrig)
-        val prefixLen = asm.pc
-        asm.emitRaw(origCode)
-
-        asm.bind(lblStub)
-        emitStub(asm, lblOrig)
-
-        return HbcRelocator.relocateSmallFunction(
-            doc = doc,
-            orig = orig,
-            newCode = asm.finish(),
-            newFrameSize = newFrameSize,
-            newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
-            siteLabel = siteLabel,
-            exceptionHandlerDelta = prefixLen,
-        )
-    }
+    ): RelocationResult = RNFBConfigGuardRewriter.guardFunctionBodyWithFallback(
+        doc = doc,
+        stringIds = stringIds,
+        orig = orig,
+        configKey = configKey,
+        siteLabel = siteLabel,
+        minFrameSize = minFrameSize,
+    ) { asm, lblOrig, _ -> emitStub(asm, lblOrig) }
 }

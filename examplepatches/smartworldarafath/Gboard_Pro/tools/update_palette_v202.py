@@ -1,7 +1,7 @@
 import re
 
 # 1. Update GboardAppearanceFeature.java
-feat_path = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppearanceFeature.java'
+feat_path = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppearanceFeature.java'
 with open(feat_path, 'r', encoding='utf-8') as f:
     feat_code = f.read()
 
@@ -42,7 +42,7 @@ with open(feat_path, 'w', encoding='utf-8') as f:
 print("Updated GboardAppearanceFeature.java")
 
 # 2. Update GboardM3Helper.java
-m3_path = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java'
+m3_path = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java'
 with open(m3_path, 'r', encoding='utf-8') as f:
     m3_code = f.read()
 
@@ -208,7 +208,7 @@ with open(m3_path, 'w', encoding='utf-8') as f:
 print("Updated GboardM3Helper.java")
 
 # 3. Update GboardPatchesSettingsActivity.java Palette
-act_path = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java'
+act_path = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java'
 with open(act_path, 'r', encoding='utf-8') as f:
     act_code = f.read()
 

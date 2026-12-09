@@ -43,6 +43,19 @@ internal fun BytecodePatchContext.patchGroupedBrowsingHistory(version: String) {
             invoke-static {p1, p5}, $HISTORY->transform(Ljava/util/List;I)Ljava/util/List;
             move-result-object p1
         """.trimIndent())
+
+        patchBoardTitleFromSubject()
+
+        // HOME submits to the differ directly, bypassing ListAdapter's public bridge.
+        val differ = mutableClassDefBy("Lo/isMultiplexedokhttp;")
+        val submit = differ.methods.single {
+            it.name == "d" && it.parameterTypes == listOf("Ljava/util/List;", "Ljava/lang/Runnable;")
+                && it.returnType == "V"
+        }
+        submit.addInstructions(0, """
+            invoke-static/range {p0 .. p1}, $HISTORY->modernSubmitted(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;
+            move-result-object p1
+        """.trimIndent())
     } else {
         val (owner, name) = when(version) {
             "0.8.10.191 dev" -> "Lo/r8lambdaTb_p0z6z2AqSZIga1YhmAVmiTPk;" to "a"

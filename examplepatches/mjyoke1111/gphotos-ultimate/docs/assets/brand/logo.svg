@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1220"/>
+      <stop offset="50%" stop-color="#111C33"/>
+      <stop offset="100%" stop-color="#070B14"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0B1220" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="petalTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+    <linearGradient id="petalRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="petalBottom" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="petalLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="boltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#99F6E4"/>
+    </linearGradient>
+    <linearGradient id="borderRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.65"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Squircle Base -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgGrad)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#aura)"/>
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="none" stroke="url(#borderRing)" stroke-width="4"/>
+
+  <!-- Subtle Orbital Ring -->
+  <circle cx="256" cy="256" r="184" fill="none" stroke="#2DD4BF" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="10 10"/>
+
+  <!-- 4 Geometric Pinwheel Petals -->
+  <!-- Top Petal -->
+  <path d="M256 244 L256 102 C256 90 268 82 280 86 C332 102 362 156 346 208 C338 232 316 244 290 244 Z" fill="url(#petalTop)" opacity="0.96"/>
+  <!-- Right Petal -->
+  <path d="M268 256 L410 256 C422 256 430 268 426 280 C410 332 356 362 304 346 C280 338 268 316 268 290 Z" fill="url(#petalRight)" opacity="0.96"/>
+  <!-- Bottom Petal -->
+  <path d="M256 268 L256 410 C256 422 244 430 232 426 C180 410 150 356 166 304 C174 280 196 268 222 268 Z" fill="url(#petalBottom)" opacity="0.96"/>
+  <!-- Left Petal -->
+  <path d="M244 256 L102 256 C90 256 82 244 86 232 C102 180 156 150 208 166 C232 174 244 196 244 222 Z" fill="url(#petalLeft)" opacity="0.96"/>
+
+  <!-- Center Shield Medallion -->
+  <circle cx="256" cy="256" r="66" fill="#0B1220" stroke="#2DD4BF" stroke-opacity="0.7" stroke-width="4"/>
+  <circle cx="256" cy="256" r="54" fill="#111C33"/>
+
+  <!-- Speed Lightning Bolt Core -->
+  <path d="M266 216 L228 262 L254 262 L244 298 L286 248 L258 248 Z" fill="url(#boltGrad)" filter="url(#glow)"/>
+</svg>

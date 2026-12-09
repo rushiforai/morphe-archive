@@ -1,6 +1,7 @@
 package app.patchlab.music.aidj;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -14,32 +15,27 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 
 /**
- * Compact, draggable studio DJ capsule attached to MusicActivity's root FrameLayout.
- * - Deep obsidian dark gradient with turquoise active accent (#1DE9B6), min 48 dp touch target.
- * - Signature DJ medallion logo (vinyl + headphones + 3-bar equalizer) that animates subtly
- *   ONLY during real voice intervention or real track transition.
- * - Labels: "DJ" (inactive), "DJ · En vivo" (active session), "DJ · Pausado" (paused session).
- * - Tap opens DjConsoleSheet ("Mezclador DJ"); Long-press opens DjSettingsDialog ("Ajustes").
- * - Full TalkBack accessibility labels.
+ * Refined floating DJ pill over YouTube Music matching the HTML redesign:
+ * - Translucent #0B1116 glass pill with Mint border (#10D9A0) and animated 3-bar equalizer
+ * - Labels: "DJ · En vivo", "DJ · Hablando...", "DJ · En pausa", or "DJ"
+ * - Short tap opens the redesigned DJ Panel (DjConsoleSheet)
+ * - Long press (~500ms) triggers "Hablar ahora" (or opens Settings if disabled in General)
+ * - Draggable with persisted position & 48dp accessible touch target
  */
 public final class DjUiController {
 
-    private static final String PILL_TAG = "patchlab_ai_dj_floating_pill_v3";
+    private static final String PILL_TAG = "patchlab_ai_dj_floating_pill_v4";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    private static final int BORDER_IDLE = 0xFF2D394A;
-    private static final int ACCENT_TURQUOISE = DjBrandViews.TURQUOISE;
-    private static final int ACCENT_PAUSED = DjBrandViews.AMBER_PAUSED;
-    private static final int TEXT_LIGHT = DjBrandViews.TEXT_LIGHT;
-    private static final int TEXT_MUTED = DjBrandViews.TEXT_SLATE;
-
     private static WeakReference<LinearLayout> pillRef = new WeakReference<>(null);
-    private static WeakReference<TextView> labelRef = new WeakReference<>(null);
-    private static WeakReference<DjBrandViews.DjSignatureLogoView> logoRef = new WeakReference<>(null);
+    private static WeakReference<TextView> statusLabelRef = new WeakReference<>(null);
+    private static WeakReference<View> dotSepRef = new WeakReference<>(null);
+    private static WeakReference<DjBrandViews.DjEqualizerBarsView> eqRef = new WeakReference<>(null);
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
 
     private DjUiController() {}
@@ -67,7 +63,7 @@ public final class DjUiController {
 
             final float dp = activity.getResources().getDisplayMetrics().density;
             final int touchSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
-            final int minTouchPx = (int) Math.ceil(48f * dp);
+            final int minTouchPx = (int) Math.ceil(44f * dp);
 
             final LinearLayout pill = new LinearLayout(activity);
             pill.setTag(PILL_TAG);
@@ -75,28 +71,51 @@ public final class DjUiController {
             pill.setGravity(Gravity.CENTER_VERTICAL);
             pill.setMinimumHeight(minTouchPx);
             pill.setMinimumWidth(minTouchPx);
-            pill.setPadding((int) (10 * dp), (int) (8 * dp), (int) (14 * dp), (int) (8 * dp));
-            pill.setElevation(20f * dp);
+            pill.setPadding((int) (12 * dp), (int) (7 * dp), (int) (13 * dp), (int) (7 * dp));
+            pill.setElevation(18f * dp);
             pill.setClickable(true);
             pill.setFocusable(true);
             pill.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
 
-            final DjBrandViews.DjSignatureLogoView logo = new DjBrandViews.DjSignatureLogoView(activity);
-            int logoPx = (int) (26 * dp);
-            LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(logoPx, logoPx);
-            logoLp.rightMargin = (int) (7 * dp);
-            logo.setLayoutParams(logoLp);
-            logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            pill.addView(logo);
+            // Crisp 3-bar equalizer (14dp x 14dp)
+            final DjBrandViews.DjEqualizerBarsView eq = new DjBrandViews.DjEqualizerBarsView(activity);
+            int eqPx = (int) (14 * dp);
+            LinearLayout.LayoutParams eqLp = new LinearLayout.LayoutParams(eqPx, eqPx);
+            eqLp.rightMargin = (int) (8 * dp);
+            eq.setLayoutParams(eqLp);
+            eq.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            pill.addView(eq);
 
-            final TextView label = new TextView(activity);
-            label.setText("DJ");
-            label.setTypeface(Typeface.DEFAULT_BOLD);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            label.setTextColor(TEXT_LIGHT);
-            label.setSingleLine(true);
-            label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            pill.addView(label);
+            final TextView djTv = new TextView(activity);
+            djTv.setText("DJ");
+            djTv.setTypeface(Typeface.DEFAULT_BOLD);
+            djTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            djTv.setTextColor(Color.WHITE);
+            djTv.setSingleLine(true);
+            djTv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            pill.addView(djTv);
+
+            // Subtle dot separator (4dp)
+            final View dotSep = new View(activity);
+            int dotPx = (int) (3.5f * dp);
+            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dotPx, dotPx);
+            dotLp.leftMargin = (int) (6 * dp);
+            dotLp.rightMargin = (int) (6 * dp);
+            dotSep.setLayoutParams(dotLp);
+            GradientDrawable dotBg = new GradientDrawable();
+            dotBg.setShape(GradientDrawable.OVAL);
+            dotBg.setColor(DjBrandViews.TEXT_SLATE);
+            dotSep.setBackground(dotBg);
+            pill.addView(dotSep);
+
+            final TextView statusTv = new TextView(activity);
+            statusTv.setText("En vivo");
+            statusTv.setTypeface(Typeface.DEFAULT_BOLD);
+            statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            statusTv.setTextColor(DjBrandViews.MINT);
+            statusTv.setSingleLine(true);
+            statusTv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            pill.addView(statusTv);
 
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -110,14 +129,14 @@ public final class DjUiController {
                 lp.topMargin = savedY;
             } else {
                 lp.gravity = Gravity.TOP | Gravity.END;
-                lp.topMargin = (int) (104 * dp);
-                lp.rightMargin = (int) (12 * dp);
+                lp.topMargin = (int) (112 * dp);
+                lp.rightMargin = (int) (16 * dp);
             }
             pill.setLayoutParams(lp);
 
             pill.setOnClickListener(v -> DjConsoleSheet.show(activity));
             pill.setOnLongClickListener(v -> {
-                DjSettingsDialog.show(activity);
+                handleLongPress(activity);
                 return true;
             });
 
@@ -129,7 +148,7 @@ public final class DjUiController {
                 private final Runnable longPressRunnable = () -> {
                     if (!dragging) {
                         longPressFired = true;
-                        DjSettingsDialog.show(activity);
+                        handleLongPress(activity);
                     }
                 };
 
@@ -143,7 +162,7 @@ public final class DjUiController {
                             startTop = v.getTop();
                             dragging = false;
                             longPressFired = false;
-                            MAIN.postDelayed(longPressRunnable, 550L);
+                            MAIN.postDelayed(longPressRunnable, 500L);
                             return true;
 
                         case MotionEvent.ACTION_MOVE:
@@ -190,11 +209,25 @@ public final class DjUiController {
             root.addView(pill);
             pill.bringToFront();
             pillRef = new WeakReference<>(pill);
-            labelRef = new WeakReference<>(label);
-            logoRef = new WeakReference<>(logo);
+            statusLabelRef = new WeakReference<>(statusTv);
+            dotSepRef = new WeakReference<>(dotSep);
+            eqRef = new WeakReference<>(eq);
             stylePill(pill);
-            DjDiagnostics.logEvent("Cápsula DJ visible sobre el reproductor");
+            DjDiagnostics.logEvent("Píldora DJ flotante lista sobre el reproductor");
         } catch (Throwable ignored) {}
+    }
+
+    private static void handleLongPress(Activity activity) {
+        if (DjSettings.isLongPressSpeakEnabled()) {
+            Toast.makeText(activity, "DJ hablando sobre la pista…", Toast.LENGTH_SHORT).show();
+            DjCore.get().triggerDjNowAsync((ok, msg) -> MAIN.post(() -> {
+                if (!ok && msg != null && !msg.isEmpty()) {
+                    Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
+                }
+            }));
+        } else {
+            DjSettingsDialog.show(activity);
+        }
     }
 
     /** Kept for backward bytecode compatibility. */
@@ -233,62 +266,80 @@ public final class DjUiController {
         DjOrchestrator.SessionStatus status = orch != null
                 ? orch.getSessionStatus()
                 : DjOrchestrator.SessionStatus.INACTIVE;
-        boolean speakingOrDucking = core.getStateMachine().isSpeakingOrDucking()
-                || core.getAudioMixer().isDucking();
-        boolean transitioning = orch != null && orch.isTransitioningTrack();
-        boolean animateLogo = speakingOrDucking || transitioning;
+        boolean speaking = core.getStateMachine().isSpeakingOrDucking()
+                || core.getAudioMixer().isDucking()
+                || status == DjOrchestrator.SessionStatus.SPEAKING;
+        boolean live = status == DjOrchestrator.SessionStatus.LIVE
+                || status == DjOrchestrator.SessionStatus.PREPARING
+                || (DjSettings.isEnabled() && status != DjOrchestrator.SessionStatus.PAUSED);
 
         float dp = pill.getResources().getDisplayMetrics().density;
 
-        String pillText;
+        int bgColor;
         int strokeColor;
-        int logoAccent;
-        String stateDesc;
-        int[] gradColors;
+        int statusColor;
+        int eqMode;
+        int eqColor;
+        String statusStr;
 
-        if (status == DjOrchestrator.SessionStatus.PAUSED) {
-            gradColors = new int[] { 0xF2151820, 0xF50B0E14 };
-            strokeColor = ACCENT_PAUSED;
-            logoAccent = ACCENT_PAUSED;
-            pillText = "DJ · Pausado";
-            stateDesc = "En pausa";
-        } else if (status == DjOrchestrator.SessionStatus.LIVE
-                || status == DjOrchestrator.SessionStatus.SPEAKING
-                || status == DjOrchestrator.SessionStatus.PREPARING) {
-            gradColors = speakingOrDucking
-                    ? new int[] { 0xF50F2B2A, 0xF50A1219 }
-                    : new int[] { 0xF2111822, 0xF50A0E14 };
-            strokeColor = ACCENT_TURQUOISE;
-            logoAccent = ACCENT_TURQUOISE;
-            pillText = "DJ · En vivo";
-            stateDesc = status.labelEs;
+        if (speaking) {
+            bgColor = 0xE60B1116;
+            strokeColor = DjBrandViews.MINT;
+            statusColor = DjBrandViews.MINT;
+            eqColor = DjBrandViews.MINT;
+            eqMode = DjBrandViews.DjEqualizerBarsView.MODE_SPEAKING;
+            statusStr = "Hablando…";
+        } else if (status == DjOrchestrator.SessionStatus.PAUSED) {
+            bgColor = 0xCC0B1116;
+            strokeColor = 0x33CBD5E1;
+            statusColor = 0xFFCBD5E1;
+            eqColor = 0xFFCBD5E1;
+            eqMode = DjBrandViews.DjEqualizerBarsView.MODE_PAUSED;
+            statusStr = "En pausa";
+        } else if (live) {
+            bgColor = 0xCC0B1116;
+            strokeColor = 0x7310D9A0;
+            statusColor = DjBrandViews.MINT;
+            eqColor = DjBrandViews.MINT;
+            eqMode = DjBrandViews.DjEqualizerBarsView.MODE_LIVE;
+            statusStr = "En vivo";
         } else {
-            gradColors = new int[] { 0xEB121720, 0xF00A0D12 };
-            strokeColor = BORDER_IDLE;
-            logoAccent = TEXT_MUTED;
-            pillText = "DJ";
-            stateDesc = status == DjOrchestrator.SessionStatus.ERROR ? "Error" : "Inactivo";
+            bgColor = 0xC40B1116;
+            strokeColor = 0x26FFFFFF;
+            statusColor = DjBrandViews.TEXT_SLATE;
+            eqColor = DjBrandViews.TEXT_SLATE;
+            eqMode = DjBrandViews.DjEqualizerBarsView.MODE_PAUSED;
+            statusStr = "";
         }
 
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, gradColors);
-        bg.setCornerRadius(25f * dp);
-        bg.setStroke((int) Math.max(1.5f, 1.5f * dp), strokeColor);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(bgColor);
+        bg.setCornerRadius(999f * dp);
+        bg.setStroke((int) Math.max(1.2f, 1.2f * dp), strokeColor);
         pill.setBackground(bg);
 
-        TextView label = labelRef.get();
-        if (label != null) {
-            label.setText(pillText);
-            label.setTextColor(TEXT_LIGHT);
+        TextView statusTv = statusLabelRef.get();
+        View dotSep = dotSepRef.get();
+        if (statusTv != null && dotSep != null) {
+            if (statusStr.isEmpty()) {
+                statusTv.setVisibility(View.GONE);
+                dotSep.setVisibility(View.GONE);
+            } else {
+                statusTv.setVisibility(View.VISIBLE);
+                dotSep.setVisibility(View.VISIBLE);
+                statusTv.setText(statusStr);
+                statusTv.setTextColor(statusColor);
+            }
         }
-        DjBrandViews.DjSignatureLogoView logo = logoRef.get();
-        if (logo != null) {
-            logo.setAccentColor(logoAccent);
-            logo.setLivePulse(animateLogo);
+        DjBrandViews.DjEqualizerBarsView eq = eqRef.get();
+        if (eq != null) {
+            eq.setBarColor(eqColor);
+            eq.setMode(eqMode);
         }
 
         pill.setContentDescription(
-                "Botón " + pillText + ", estado: " + stateDesc
-                        + ". Toca para abrir el Mezclador DJ o mantén pulsado para abrir Ajustes."
+                "Abrir panel del DJ. Estado: " + (statusStr.isEmpty() ? "Inactivo" : statusStr)
+                        + ". Mantén presionado para que el DJ hable ahora."
         );
     }
 }

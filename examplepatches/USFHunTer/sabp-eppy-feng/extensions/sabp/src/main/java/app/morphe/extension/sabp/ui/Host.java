@@ -49,7 +49,7 @@ public interface Host {
     default void closeFullScreenReading() {
     }
 
-    /** Looks for a newer position from the other device now ("Sync between devices" patch) and says what it found. */
+    /** Looks for a newer position from your other devices now ("Sync between devices" patch) and says what it found. */
     default void checkOtherDeviceNow() {
     }
 

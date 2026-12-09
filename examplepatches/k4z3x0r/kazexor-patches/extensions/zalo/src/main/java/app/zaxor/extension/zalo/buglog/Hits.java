@@ -533,4 +533,48 @@ public final class Hits {
     public static void chatFocusReader() {
         ZaxorLog.hit(Patch.CHAT_FOCUS_READER);
     }
+
+    public static void wallCommentGooglePhotosPicker() {
+        ZaxorLog.hit(Patch.WALL_COMMENT_GOOGLE_PHOTOS_PICKER);
+    }
+
+    public static void confirmUnfriendLeaveGroup() {
+        ZaxorLog.hit(Patch.CONFIRM_UNFRIEND_LEAVE_GROUP);
+    }
+
+    public static void voicePlaybackSpeedMemory() {
+        ZaxorLog.hit(Patch.VOICE_PLAYBACK_SPEED_MEMORY);
+    }
+
+    public static void autoSaveChatDrafts() {
+        ZaxorLog.hit(Patch.AUTO_SAVE_CHAT_DRAFTS);
+    }
+
+    public static void cleanTextQuickCopy() {
+        ZaxorLog.hit(Patch.CLEAN_TEXT_QUICK_COPY);
+    }
+
+    public static void quickJumpPinnedMessages() {
+        ZaxorLog.hit(Patch.QUICK_JUMP_PINNED_MESSAGES);
+    }
+
+    public static void compactStickerPickerBar() {
+        ZaxorLog.hit(Patch.COMPACT_STICKER_PICKER_BAR);
+    }
+
+    public static void callNetworkQualityHud() {
+        ZaxorLog.hit(Patch.CALL_NETWORK_QUALITY_HUD);
+    }
+
+    public static void chatMediaCacheBreakdown() {
+        ZaxorLog.hit(Patch.CHAT_MEDIA_CACHE_BREAKDOWN);
+    }
+
+    public static void highContrastChatTimestamps() {
+        ZaxorLog.hit(Patch.HIGH_CONTRAST_CHAT_TIMESTAMPS);
+    }
+
+    public static void miniChatBoundsRotationGuard() {
+        ZaxorLog.hit(Patch.MINI_CHAT_BOUNDS_ROTATION_GUARD);
+    }
 }

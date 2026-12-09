@@ -130,15 +130,16 @@ public final class HomeThreadDrag extends FrameLayout {
             y=event.getY();updateTarget();
             if(action==MotionEvent.ACTION_UP){
                 List<?> current=HomeThreadOrder.presented(list,mode);
-                if(HomeThreadOrder.mode(fragment)==mode&&current!=null&&sameRows(snapshot,current)&&from>=0&&to>=0&&from!=to){
+                if(HomeThreadOrder.mode(fragment)==mode&&current!=null&&sameRows(snapshot,current,!(list instanceof ListView))&&from>=0&&to>=0&&from!=to){
                     boolean saved;
                     if(draggedLabel!=null){
                         saved=HomeThreadOrder.moveLabel(snapshot.get(from),snapshot.get(to),mode,snapshot);
                     }else{
-                        saved=HomeThreadOrder.dropThread(snapshot.get(from),snapshot.get(to),mode,to>from);
+                        saved=HomeThreadOrder.dropThread(snapshot.get(from),snapshot.get(to),mode,to>from,
+                                BrowsingHistory.modernOrderSource(list,mode));
                     }
                     cancel();
-                    if(saved)BrowsingHistory.refreshVisible(activity);
+                    if(saved&&!BrowsingHistory.refreshModernOrder(list,mode))BrowsingHistory.refreshVisible(activity);
                 }
                 else cancel();
             }else if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_POINTER_DOWN)cancel();
@@ -161,7 +162,18 @@ public final class HomeThreadDrag extends FrameLayout {
         if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_POINTER_DOWN)handler.removeCallbacks(hold);
         return super.dispatchTouchEvent(event);
     }
-    static boolean sameRows(List<?> first,List<?> second){if(first==null||second==null||first.size()!=second.size())return false;for(int i=0;i<first.size();i++)if(first.get(i)!=second.get(i)&&!HomeThreadOrder.sameHeading(first.get(i),second.get(i)))return false;return true;}
+    static boolean sameRows(List<?> first,List<?> second){return sameRows(first,second,false);}
+    private static boolean sameRows(List<?> first,List<?> second,boolean allowRecreatedRows){
+        if(first==null||second==null||first.size()!=second.size())return false;
+        for(int i=0;i<first.size();i++){
+            Object before=first.get(i),after=second.get(i);
+            if(before==after||HomeThreadOrder.sameHeading(before,after))continue;
+            if(!allowRecreatedRows)return false;
+            String key=HomeThreadOrder.key(before);
+            if(key==null||!key.equals(HomeThreadOrder.key(after)))return false;
+        }
+        return true;
+    }
     private void cancel(){handler.removeCallbacks(hold);handler.removeCallbacks(scroll);dragging=false;draggedLabel=null;snapshot=null;headingForPosition=null;from=to=-1;if(image!=null){image.recycle();image=null;}if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);invalidate();}
     private int childPosition(View child,int visibleIndex){
         if(list instanceof ListView)return ((ListView)list).getFirstVisiblePosition()+visibleIndex;

@@ -5,7 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-10-29
- * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavinhoque33, 2026-12-04 and 2026-12-08
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -46,6 +46,7 @@ import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.PostImageDownloadPatch;
+import app.morphe.extension.youtube.patches.feed.FeedElementViewCounts;
 import app.morphe.extension.youtube.patches.feed.FeedEngagementCountsPatch;
 import app.morphe.extension.youtube.patches.feed.FeedViewCountPatch;
 import app.morphe.extension.youtube.shared.PlayerType;
@@ -374,6 +375,11 @@ public final class FeedVideoCardsPatch {
                 return;
             }
 
+            if (FeedViewCountPatch.ENABLED) {
+                // The view count of the newer cards is a part with the play icon, next to its text.
+                FeedElementViewCounts.register(videoId, textNodes);
+            }
+
             synchronized (textVideoIds) {
                 for (ProtoNode node : textNodes) {
                     String text = normalizeText(node.getText());
@@ -472,11 +478,17 @@ public final class FeedVideoCardsPatch {
     private static final Pattern BADGE_PATTERN = Pattern.compile("^\\p{Lu}{2,12}$");
 
     /**
+     * @return If the text is a duration, such as 4:05, which is not a badge such as the live badge.
+     */
+    public static boolean isDurationText(String text) {
+        return text.length() <= MAX_DURATION_TEXT_LENGTH && DURATION_PATTERN.matcher(text).find();
+    }
+
+    /**
      * @return If the text is a duration, such as 4:05, or a badge such as the live badge.
      */
     public static boolean isVideoBadgeText(String text) {
-        return (text.length() <= MAX_DURATION_TEXT_LENGTH && DURATION_PATTERN.matcher(text).find())
-                || BADGE_PATTERN.matcher(text).matches();
+        return isDurationText(text) || BADGE_PATTERN.matcher(text).matches();
     }
 
     /**

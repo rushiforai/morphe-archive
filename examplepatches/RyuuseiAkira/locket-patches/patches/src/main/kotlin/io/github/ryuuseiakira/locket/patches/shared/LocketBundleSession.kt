@@ -50,21 +50,25 @@ internal object LocketBundleSession {
         val pending = drain()
         if (pending.isEmpty()) return null
 
-        val bundleFile = resourceFile(HbcDocument.BUNDLE_PATH, copy = true)
-        if (!bundleFile.isFile) {
-            throw PatchException("Target APK does not contain ${HbcDocument.BUNDLE_PATH}.")
-        }
+        try {
+            val bundleFile = resourceFile(HbcDocument.BUNDLE_PATH, copy = true)
+            if (!bundleFile.isFile) {
+                throw PatchException("Target APK does not contain ${HbcDocument.BUNDLE_PATH}.")
+            }
 
-        val result = try {
-            HermesPatcher.patchTagged(bundleFile.readBytes(), pending)
-        } catch (ex: RuntimeException) {
-            // Surface every engine failure (including non-IAE decoder errors) as a PatchException so
-            // Morphe reports the owning patch names instead of a bare stack trace.
-            throw PatchException(ex.message ?: "Failed to patch ${HbcDocument.BUNDLE_PATH}.", ex)
-        }
+            val result = try {
+                HermesPatcher.patchTagged(bundleFile.readBytes(), pending)
+            } catch (ex: RuntimeException) {
+                // Surface every engine failure (including non-IAE decoder errors) as a PatchException so
+                // Morphe reports the owning patch names instead of a bare stack trace.
+                throw PatchException(ex.message ?: "Failed to patch ${HbcDocument.BUNDLE_PATH}.", ex)
+            }
 
-        bundleFile.writeBytes(result.bytes)
-        return result
+            bundleFile.writeBytes(result.bytes)
+            return result
+        } finally {
+            reset()
+        }
     }
 }
 

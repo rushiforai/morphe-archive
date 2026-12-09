@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
@@ -187,14 +188,35 @@ final class SettingsFeedback {
             @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
                                                  int oldLeft, int oldTop, int oldRight, int oldBottom) {
                 region.removeOnLayoutChangeListener(this);
-                region.post(() -> {
-                    // A bind into the same region since then put a new line there, which reads out.
-                    if (!current(region, owner, shownRevision) || spokenRevision >= shownRevision
-                            || text.getParent() != region) return;
-                    spokenRevision = shownRevision;
-                    text.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-                    text.setText(shownMessage);
+                region.post(new Runnable() {
+                    @Override public void run() {
+                        // A bind into the same region since then put a new line there, which reads out.
+                        if (!current(region, owner, shownRevision) || spokenRevision >= shownRevision
+                                || text.getParent() != region) return;
+                        // A layout the window still owes, such as a list drawing the row again for the
+                        // change, can drop this region and the words with it, unread. Wait for it: a
+                        // region it binds instead reads the words out itself.
+                        if (region.getRootView().isLayoutRequested()) {
+                            afterNextLayout(region, () -> {
+                                if (current(region, owner, shownRevision)) region.post(this);
+                            });
+                            return;
+                        }
+                        spokenRevision = shownRevision;
+                        text.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+                        text.setText(shownMessage);
+                    }
                 });
+            }
+        });
+    }
+
+    private static void afterNextLayout(View view, Runnable then) {
+        ViewTreeObserver tree = view.getViewTreeObserver();
+        tree.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override public void onGlobalLayout() {
+                if (tree.isAlive()) tree.removeOnGlobalLayoutListener(this);
+                then.run();
             }
         });
     }

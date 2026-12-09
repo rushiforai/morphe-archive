@@ -252,6 +252,11 @@ public final class Emotes {
         }
     }
 
+    /** [text] with third-party emote codes shown as images while on and emotes are not shown as text; else [text]. */
+    public static CharSequence decorateIfOn(TextView view, CharSequence text) {
+        return on() && !Settings.enabled(Features.CHAT_EMOTES_AS_TEXT) ? decorate(view, text) : text;
+    }
+
     /** Hook (ReplaceCalls of TextView.setText where a chat message's row is bound): shows emote codes as images. */
     public static void text(TextView view, CharSequence text, TextView.BufferType type) {
         CharSequence shown = text;
@@ -300,7 +305,7 @@ public final class Emotes {
         again();
         if (text == null || (global.isEmpty() && channel.isEmpty())) return text;
         SpannableStringBuilder out = null;
-        int height = Math.round(view.getTextSize() * 1.6f);
+        int height = Math.round(view.getTextSize() * 1.6f * ChatLook.emoteScale());
         boolean moving = moving(view);
         int length = text.length();
         int start = 0;

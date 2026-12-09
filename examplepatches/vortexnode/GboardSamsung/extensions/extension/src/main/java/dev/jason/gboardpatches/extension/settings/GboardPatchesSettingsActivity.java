@@ -4260,10 +4260,11 @@ public final class GboardPatchesSettingsActivity extends Activity
                 rootTitle,
                 GboardSettingsText.get(context, R.string.gboard_patches_header_summary),
                 Collections.emptyList(),
-                buildRootSections(context, featureRows, preferenceRows, aboutRows, supportRows));
+                buildRootSections(host, context, featureRows, preferenceRows, aboutRows, supportRows));
     }
 
     private static List<GboardPatchesSettingsContract.Section> buildRootSections(
+            GboardPatchesSettingsContract.FeatureHost host,
             Context context,
             List<GboardPatchesSettingsContract.Row> featureRows,
             List<GboardPatchesSettingsContract.Row> preferenceRows,
@@ -4281,9 +4282,158 @@ public final class GboardPatchesSettingsActivity extends Activity
                 GboardSettingsText.get(context, R.string.gboard_patches_section_about),
                 aboutRows));
         if (!supportRows.isEmpty()) {
+            sections.add(new GboardPatchesSettingsContract.Section(
+                    "",
+                    Collections.singletonList(
+                            new GboardPatchesSettingsContract.CustomViewRow(
+                                    h -> buildCommunityBadgesCard(h != null ? h : host)))));
             sections.add(new GboardPatchesSettingsContract.Section("", supportRows));
         }
         return sections;
+    }
+
+    private static View buildCommunityBadgesCard(GboardPatchesSettingsContract.FeatureHost host) {
+        Context ctx = host.getContext();
+        float d = ctx.getResources().getDisplayMetrics().density;
+        boolean dark = (ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+
+        LinearLayout container = new LinearLayout(ctx);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(14f * d);
+        container.setPadding(pad, pad, pad, pad);
+        android.graphics.drawable.GradientDrawable containerBg =
+                new android.graphics.drawable.GradientDrawable();
+        containerBg.setColor(dark ? 0xFF1C1F26 : 0xFFFFFFFF);
+        containerBg.setCornerRadius(20f * d);
+        container.setBackground(containerBg);
+
+        LinearLayout githubBadge = buildCommunityBadge(
+                ctx,
+                d,
+                dark,
+                GboardNewSettingsHighlight.ITEM_GITHUB_BADGE,
+                "GitHub (vortexnode/GboardSamsung)",
+                GboardSettingsText.get(ctx, R.string.gboard_patches_badge_github_subtitle),
+                dark ? 0xFF291F3D : 0xFFF3ECFF,
+                dark ? 0xFF7E57C2 : 0xFFC9A7F5,
+                dark ? 0xFFC084FC : 0xFF6B21A8,
+                dark ? 0xFF94A3B8 : 0xFF475569,
+                dark ? 0xFFA78BFA : 0xFF7C3AED,
+                () -> GboardPatchesSettingsContract.openExternalUrl(host, "https://github.com/vortexnode/GboardSamsung"));
+        container.addView(githubBadge);
+
+        View spacer = new View(ctx);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(10f * d)));
+        container.addView(spacer);
+
+        LinearLayout tgBadge = buildCommunityBadge(
+                ctx,
+                d,
+                dark,
+                GboardNewSettingsHighlight.ITEM_TELEGRAM_BADGE,
+                "Telegram (@vortex_node)",
+                GboardSettingsText.get(ctx, R.string.gboard_patches_badge_telegram_subtitle),
+                dark ? 0xFF132B38 : 0xFFE8F6FD,
+                dark ? 0xFF29799E : 0xFF8AD0EE,
+                dark ? 0xFF38BDF8 : 0xFF0284C7,
+                dark ? 0xFF94A3B8 : 0xFF475569,
+                dark ? 0xFF38BDF8 : 0xFF0284C7,
+                () -> GboardPatchesSettingsContract.openExternalUrl(host, "https://t.me/vortex_node"));
+        container.addView(tgBadge);
+
+        return container;
+    }
+
+    private static LinearLayout buildCommunityBadge(
+            Context ctx,
+            float d,
+            boolean dark,
+            String highlightItemId,
+            String title,
+            String subtitle,
+            int fillColor,
+            int strokeColor,
+            int titleColor,
+            int subtitleColor,
+            int arrowColor,
+            Runnable onClick) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int padH = Math.round(16f * d);
+        int padV = Math.round(13f * d);
+        row.setPadding(padH, padV, padH, padV);
+
+        android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable();
+        bg.setColor(fillColor);
+        bg.setCornerRadius(16f * d);
+        bg.setStroke(Math.max(1, Math.round(1.5f * d)), strokeColor);
+        row.setBackground(bg);
+        row.setClickable(true);
+        row.setFocusable(true);
+
+        LinearLayout textCol = new LinearLayout(ctx);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        textCol.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView titleView = new TextView(ctx);
+        boolean showDot = highlightItemId != null
+                && GboardNewSettingsHighlight.isItemHighlighted(ctx, highlightItemId);
+        if (showDot) {
+            SpannableStringBuilder styled = new SpannableStringBuilder(title);
+            styled.append("\u00A0\u25CF");
+            int dotStart = styled.length() - 1;
+            int dotEnd = styled.length();
+            styled.setSpan(
+                    new ForegroundColorSpan(dark ? 0xFF26C6DA : 0xFF00ACC1),
+                    dotStart,
+                    dotEnd,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            styled.setSpan(
+                    new RelativeSizeSpan(1.08f),
+                    dotStart,
+                    dotEnd,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            titleView.setText(styled);
+        } else {
+            titleView.setText(title);
+        }
+        titleView.setTextColor(titleColor);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        textCol.addView(titleView);
+
+        row.setOnClickListener(v -> {
+            if (highlightItemId != null) {
+                GboardNewSettingsHighlight.markItemViewed(ctx, highlightItemId);
+                titleView.setText(title);
+            }
+            onClick.run();
+        });
+
+        TextView subView = new TextView(ctx);
+        subView.setText(subtitle);
+        subView.setTextColor(subtitleColor);
+        subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        subView.setPadding(0, Math.round(2f * d), 0, 0);
+        textCol.addView(subView);
+
+        row.addView(textCol);
+
+        TextView arrowView = new TextView(ctx);
+        arrowView.setText("→");
+        arrowView.setTextColor(arrowColor);
+        arrowView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        arrowView.setTypeface(Typeface.DEFAULT_BOLD);
+        arrowView.setPadding(Math.round(12f * d), 0, 0, 0);
+        row.addView(arrowView);
+
+        return row;
     }
 
     private static void showLanguageDialog(GboardPatchesSettingsContract.FeatureHost host) {

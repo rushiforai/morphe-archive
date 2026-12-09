@@ -31,6 +31,8 @@ import app.fakh.extension.shared.RestartBar;
 public final class FakhPatchesActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // On mount installs a stock activity hosts this screen, with its own theme.
+        setTheme(getResources().getIdentifier("Default_Public_Theme", "style", getPackageName()));
         super.onCreate(savedInstanceState);
         Resources res = getResources();
         float density = res.getDisplayMetrics().density;

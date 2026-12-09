@@ -232,6 +232,17 @@
       "via": [],
       "license": "GPL-3.0-only",
       "changes": "Renamed for Pinterest: package app.hushpinterest.extension.pinterest.ui and HushPinterest's settings, pause and status flags. Pin Sans and its raw files are the text fonts in place of Threads' own, the font resource hook is the one way in, since Pinterest loads its fonts through AndroidX's ResourcesCompat, and the asset and Android family hooks were left out. The start step runs only in a build with the patch."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/pinterest/shared/PatcherMath.kt"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "commit": "16e3b7cc105ec20fc02f6a7b59938395ca46fdcb",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Unchanged apart from the package, app.morphe.patches.pinterest.shared. Powers, roots, atan2, a finite check and fixed decimals built from StrictMath.exp, StrictMath.log, comparisons and arithmetic, for patch code that runs in Morphe Manager's 32-bit ARM JVM, whose interpreter gets java.lang.Math's pow, sqrt, abs(double) and the rest wrong. The custom splash logo's size math goes through it."
     }
   ]
 }

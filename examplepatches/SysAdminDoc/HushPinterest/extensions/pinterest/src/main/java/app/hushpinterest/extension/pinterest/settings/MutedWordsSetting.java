@@ -24,13 +24,14 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * first ({@link #clean}): split at commas and line breaks, trimmed, each run of spaces made one, and
  * blanks and repeats dropped, along with anything past {@link #MAX_ENTRIES} entries or longer than
  * {@link #MAX_LENGTH} characters. So what's saved is always a list Filter feed can read, and two
- * spellings that only differ in case are one entry.
+ * spellings that only differ in case, or in whether an accented letter was typed as one character
+ * or two, are one entry. Each entry is saved as it was typed; only the comparison composes it.
  */
 public final class MutedWordsSetting extends StringSetting {
     public static final int MAX_ENTRIES = 50;
     /**
-     * In code points, so 🎂 is one, but an emoji built from several, like a flag or one with a skin
-     * tone, counts each part.
+     * In code points of the composed form, so 🎂 is one and so is an é typed as an e and an accent
+     * mark, but an emoji built from several, like a flag or one with a skin tone, counts each part.
      */
     public static final int MAX_LENGTH = 40;
 
@@ -72,7 +73,8 @@ public final class MutedWordsSetting extends StringSetting {
             if (entry.isEmpty()) continue;
             // A repeat is dropped first, so a long entry typed twice is one left out, not two.
             if (!seen.add(PinWords.normalize(entry))) continue;
-            if (entry.codePointCount(0, entry.length()) > MAX_LENGTH) {
+            String counted = PinWords.composed(entry);
+            if (counted.codePointCount(0, counted.length()) > MAX_LENGTH) {
                 tooLong++;
                 continue;
             }

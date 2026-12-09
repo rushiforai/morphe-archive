@@ -1,14 +1,18 @@
 package dev.jason.gboardpatches.extension.spacebargesture;
 
 import android.os.SystemClock;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.Selection;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
+import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.InputConnection;
+import android.widget.EditText;
 
 /**
  * Safely moves the text cursor in 2D (left/right/up/down) during spacebar long-press cursor mode
@@ -47,6 +51,22 @@ public final class GboardSpacebarCursorSender {
         }
         try {
             return connection.finishComposingText();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static boolean finishComposingText(EditText editText) {
+        if (editText == null) {
+            return false;
+        }
+        try {
+            Editable text = editText.getText();
+            if (text == null) {
+                return false;
+            }
+            BaseInputConnection.removeComposingSpans(text);
+            return true;
         } catch (Throwable ignored) {
             return false;
         }
@@ -92,6 +112,26 @@ public final class GboardSpacebarCursorSender {
             return false;
         }
         return moveHorizontalWithAdapter(new InputConnectionAdapter(connection), signedSteps);
+    }
+
+    public static boolean sendHorizontalSteps(EditText editText, int signedSteps) {
+        if (editText == null || signedSteps == 0) {
+            return false;
+        }
+        return moveHorizontalWithAdapter(new InternalEditTextAdapter(editText), signedSteps);
+    }
+
+    public static boolean sendVerticalSteps(EditText editText, int signedSteps) {
+        if (editText == null || signedSteps == 0) {
+            return false;
+        }
+        EditorInfo info = new EditorInfo();
+        info.inputType = editText.getInputType();
+        if (editText.getMaxLines() > 1
+                && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+            info.inputType |= InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+        }
+        return moveVerticalWithAdapter(new InternalEditTextAdapter(editText), info, signedSteps);
     }
 
     /**
@@ -522,6 +562,67 @@ public final class GboardSpacebarCursorSender {
                 0,
                 flags,
                 InputDevice.SOURCE_KEYBOARD);
+    }
+
+    private static final class InternalEditTextAdapter implements CursorEditorAdapter {
+        private final EditText editText;
+
+        InternalEditTextAdapter(EditText editText) {
+            this.editText = editText;
+        }
+
+        @Override
+        public SelectionSnapshot readFullSelection() {
+            Editable text = editText.getText();
+            if (text == null) {
+                return null;
+            }
+            int start = Selection.getSelectionStart(text);
+            int end = Selection.getSelectionEnd(text);
+            return new SelectionSnapshot(text.toString(), 0, start, end);
+        }
+
+        @Override
+        public boolean setSelection(int start, int end) {
+            Editable text = editText.getText();
+            if (text == null) {
+                return false;
+            }
+            int len = text.length();
+            int s = Math.max(0, Math.min(start, len));
+            int e = Math.max(0, Math.min(end, len));
+            editText.setSelection(s, e);
+            return true;
+        }
+
+        @Override
+        public CharSequence getTextBeforeCursor(int maxChars) {
+            Editable text = editText.getText();
+            if (text == null) {
+                return null;
+            }
+            int start = Math.max(0, Selection.getSelectionStart(text));
+            int from = Math.max(0, start - Math.max(0, maxChars));
+            return text.subSequence(from, start).toString();
+        }
+
+        @Override
+        public CharSequence getTextAfterCursor(int maxChars) {
+            Editable text = editText.getText();
+            if (text == null) {
+                return null;
+            }
+            int len = text.length();
+            int end = Math.max(0, Math.min(Selection.getSelectionEnd(text), len));
+            int to = Math.min(len, end + Math.max(0, maxChars));
+            return text.subSequence(end, to).toString();
+        }
+
+        @Override
+        public boolean sendDpadKeyEvent(int action, int keyCode, int flags) {
+            long now = SystemClock.uptimeMillis();
+            return editText.dispatchKeyEvent(createKeyEvent(now, action, keyCode, flags));
+        }
     }
 
     private static final class InputConnectionAdapter implements CursorEditorAdapter {

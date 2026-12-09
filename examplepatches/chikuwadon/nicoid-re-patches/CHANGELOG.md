@@ -1,3 +1,23 @@
+## 2.4.4 (2026-12-09)
+
+## ✨ New Features
+
+* **nicoid:** Add an adjustable split-screen layout for landscape playback with real-time video resizing
+* **nicoid:** Save the landscape split-screen width and restore it in later playback sessions
+
+## 🐛 Bug Fixes
+
+* **nicoid:** Fix an app crash when starting video playback after connecting to a Cast device
+
+* **nicoid:** Fix media playback controls remaining visible and unresponsive after removing the app from Recents
+* **nicoid:** Fix the local watch history not respecting the configured retention limit
+* **nicoid:** Keep the current scroll position when refreshing the local watch history
+
+## 🔧 Improvements
+
+* **nicoid:** Improve ambient mode rendering in the adjustable landscape layout
+* **nicoid:** Wrap long comments instead of truncating them in the split-screen comment list
+
 ## 2.4.3 (2026-12-08)
 
 ## 🐛 Bug Fixes

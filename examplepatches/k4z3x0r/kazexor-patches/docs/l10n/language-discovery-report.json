@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T16:54:49Z",
+  "authoritativeSources": {
+    "iana_subtag_registry": "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry",
+    "iso_639_3": "https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3.tab",
+    "cldr_available_locales": "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/cldr-core/availableLocales.json",
+    "cldr_likely_subtags": "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/cldr-core/supplemental/likelySubtags.json",
+    "cldr_parent_locales": "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/cldr-core/supplemental/parentLocales.json",
+    "cldr_script_metadata": "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/cldr-core/scriptMetadata.json",
+    "cldr_en_languages": "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/cldr-localenames-full/main/en/languages.json",
+    "cldr_en_scripts": "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/cldr-localenames-full/main/en/scripts.json",
+    "cldr_en_territories": "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/cldr-localenames-full/main/en/territories.json"
+  },
+  "ianaFileDate": "2026-11-30",
+  "ianaLanguageSubtags": 8278,
+  "ianaScriptSubtags": 225,
+  "ianaRegionSubtags": 305,
+  "iso639_3Entries": 7928,
+  "cldrFullLocales": 657,
+  "cldrModernLocales": 0,
+  "totalUniqueLanguagesInventoried": 8278,
+  "totalUniqueLocalesInventoried": 660,
+  "languageStatusCounts": {
+    "DISCOVERED": 6971,
+    "UNSUPPORTED": 237,
+    "BLOCKED": 817,
+    "TRANSLATION_PENDING": 157,
+    "VERIFIED": 96
+  },
+  "localeStatusCounts": {
+    "PARTIALLY_SUPPORTED": 329,
+    "DISCOVERED": 231,
+    "VERIFIED": 100
+  },
+  "languageDiscoveryCoverage": 1.0,
+  "localeAccountability": 1.0
+}

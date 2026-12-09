@@ -5,7 +5,9 @@
 
 package app.fakh.patches.jira
 
+import app.fakh.patches.shared.checkHostActivities
 import app.fakh.patches.shared.featuresPatch
+import app.fakh.patches.shared.hostedScreensPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -40,6 +42,7 @@ private val fakhPatchesPagePatch = patch {
         }
         resourceFile("res/drawable/fakh_ic_patches.xml").writeText(ICON)
         document("AndroidManifest.xml").use { manifest ->
+            manifest.checkHostActivities("com.canhub.cropper.CropImageActivity")
             val activity = manifest.createElement("activity")
             activity.setAttribute("android:name", PAGE)
             activity.setAttribute("android:exported", "false")
@@ -57,7 +60,7 @@ private val fakhPatchesPagePatch = patch {
  */
 val settingsRowsPatch = patch {
     extendWith("extensions/extension.mpe")
-    dependsOn(fakhPatchesPagePatch, featuresPatch)
+    dependsOn(fakhPatchesPagePatch, featuresPatch, hostedScreensPatch)
 
     execute {
         // The page's onMAMCreate starts with the superclass's own, which the extension cannot name at compile time.

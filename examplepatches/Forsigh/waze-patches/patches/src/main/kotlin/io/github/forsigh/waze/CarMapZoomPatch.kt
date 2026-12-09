@@ -72,6 +72,7 @@ val carMapZoomPatch = bytecodePatch(
     )
 
     execute {
+    markPresent("car-map-zoom")
         val token = zoom ?: "1.5x"
         requireChoice("carMapZoomPatch", "zoom", token, setOf("1.0x", "1.25x", "1.5x", "2.0x"))
         val scale = token.removeSuffix("x").toDouble()

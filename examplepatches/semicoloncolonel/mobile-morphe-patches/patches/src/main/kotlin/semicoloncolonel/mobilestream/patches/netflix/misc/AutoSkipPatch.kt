@@ -30,13 +30,25 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 //   - the method, by the stable string "skipCreditsButtonTestTag";
 //   - the lambda, by its constructor shape (_, Ljava/lang/Object;, B);
 //   - the intro and recap state classes, by the singleton loaded right before
-//     each label resource (SKIP INTRO 0x7f140902, SKIP RECAP 0x7f140903);
+//     each label resource (SKIP INTRO, SKIP RECAP);
 //   - the lambda's state field, as its only Object field.
+//
+// The SKIP INTRO / SKIP RECAP string-resource IDs shift when Netflix adds or
+// removes resources (0x7f140902 / 0x7f140903 on 9.92.0 and 9.93.0, 0x7f140905 /
+// 0x7f140906 on 9.94.0, 0x7f140904 / 0x7f140905 on 9.95.0), and Netflix strips
+// resource names, so there is no name to resolve them by. The pairs overlap
+// (0x7f140905 is SKIP INTRO on 9.94.0 and SKIP RECAP on 9.95.0), so a build's
+// pair is the one whose two IDs both appear in the skip button method. Add the
+// new pair here when a build shifts them again.
 private const val SKIPPER =
     "Lsemicoloncolonel/mobilestream/extension/netflix/misc/NetflixAutoSkipper;"
 
-private const val SKIP_INTRO_LABEL = 0x7f140902L
-private const val SKIP_RECAP_LABEL = 0x7f140903L
+/** SKIP INTRO and SKIP RECAP label IDs, one pair per build. */
+private val SKIP_LABEL_PAIRS = listOf(
+    0x7f140902L to 0x7f140903L,
+    0x7f140905L to 0x7f140906L,
+    0x7f140904L to 0x7f140905L,
+)
 
 internal object SkipButtonFingerprint : Fingerprint(
     strings = listOf("skipCreditsButtonTestTag"),
@@ -48,10 +60,8 @@ private fun stub(name: String, returnType: String) =
 @Suppress("unused")
 val autoSkipPatch = bytecodePatch(
     name = "Auto-skip (experimental)",
-    description = "Automatically presses Skip Intro and Skip Recap for you, so a binge does " +
-        "not stop to wait. Each can be turned off on its own. Experimental: the hook is in " +
-        "place and correct, but the skip has not yet been confirmed on a device, because " +
-        "Netflix's protected player hides its own screen from automated checks.",
+    description = "Automatically presses Skip Intro and Skip Recap. Each can be turned off on its " +
+        "own. Experimental and not yet confirmed on a device.",
     default = false,
 ) {
     category("Playback")
@@ -104,23 +114,31 @@ val autoSkipPatch = bytecodePatch(
                 "$SKIPPER->onSkipCta(Ljava/lang/Object;)V",
         )
 
-        // The intro/recap state classes: the ->INSTANCE singleton loaded right
-        // before each skip label. Converted to a dotted runtime class name.
+        // The intro/recap state classes: the Kotlin-object singleton loaded
+        // right before each skip label, found by its self-typed static field
+        // (named INSTANCE on 9.92/9.93, R8-renamed to a letter on 9.94). The
+        // nearest such field before the label is the state object. Converted to
+        // a dotted runtime class name.
+        val literals = instructions.mapNotNull { (it as? WideLiteralInstruction)?.wideLiteral }.toSet()
+        val (introLabel, recapLabel) = SKIP_LABEL_PAIRS
+            .filter { (intro, recap) -> intro in literals && recap in literals }
+            .singleOrNull()
+            ?: throw PatchException("Netflix skip labels: expected one known pair in the skip button method")
+
         fun stateClassFor(label: Long): String {
             val labelIndex = instructions.indexOfFirst {
                 it is WideLiteralInstruction && it.wideLiteral == label
             }
-            if (labelIndex < 0) throw PatchException("Netflix skip label ${label.toString(16)} not found")
             for (i in labelIndex downTo 0) {
                 val instruction = instructions[i]
                 if (instruction.opcode == Opcode.SGET_OBJECT) {
                     val field = (instruction as ReferenceInstruction).reference as FieldReference
-                    if (field.name == "INSTANCE") {
+                    if (field.type == field.definingClass) {
                         return field.definingClass.removePrefix("L").removeSuffix(";").replace('/', '.')
                     }
                 }
             }
-            throw PatchException("Netflix skip state class for ${label.toString(16)} not found")
+            throw PatchException("Netflix skip state class not found near label")
         }
 
         // The lambda's state field: its only Object-typed field.
@@ -140,8 +158,8 @@ val autoSkipPatch = bytecodePatch(
 
         bool("skipIntros", intros)
         bool("skipRecaps", recaps)
-        text("introClass", stateClassFor(SKIP_INTRO_LABEL))
-        text("recapClass", stateClassFor(SKIP_RECAP_LABEL))
+        text("introClass", stateClassFor(introLabel))
+        text("recapClass", stateClassFor(recapLabel))
         text("stateField", stateFieldName)
     }
 }

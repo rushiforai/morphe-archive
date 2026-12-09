@@ -213,3 +213,38 @@ val photosCacheDiagnosticsCleanerPatch = patch(
         markPhotosFeatureApplied(PhotosFeatureId.CACHE_DIAGNOSTICS_CLEANER)
     }
 }
+
+// ---------------------------------------------------------------------------
+// 7-8. Wave P Offline Photo Notes Vault & .nomedia Cache Shield
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosLocalPhotoNotesVaultPatch = patch(
+    name = "Offline photo & album notes vault",
+    description = "Adds a 100% offline, sanitized private caption & trip notes vault inside Photos X0R with zero cloud upload.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_PRIVACY)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.LOCAL_PHOTO_NOTES_VAULT)
+    }
+}
+
+@Suppress("unused")
+val photosNomediaFolderShieldPatch = patch(
+    name = "Prevent temp cache gallery pollution (.nomedia)",
+    description = "Maintains .nomedia markers inside Photos X0R external cache directories so temporary scrubbed thumbnails never duplicate in Gallery.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_PRIVACY)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.NOMEDIA_FOLDER_SHIELD)
+    }
+}

@@ -1,3 +1,27 @@
+## [1.29.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-09)
+
+### ✨ New Features
+
+* **apneo:** add Unlock Pro (Root) patch ([7d2480f](https://github.com/callMeBeyonder/morphe-patches/commit/7d2480f3823289b980781d4561d6f7eabfc70821))
+
+## [1.28.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.27.0...v1.28.0) (2026-12-08)
+
+### ✨ New Features
+
+* **kbmh:** add PairIP bypass and premium unlock patches ([544c89c](https://github.com/callMeBeyonder/morphe-patches/commit/544c89cc43fec58e7c735ae7b1f6bff9256ff712))
+
+## [1.27.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.26.0...v1.27.0) (2026-12-08)
+
+### ✨ New Features
+
+* **calisthenicslab:** add Pro unlock patches ([69ca70e](https://github.com/callMeBeyonder/morphe-patches/commit/69ca70e483338af4a0f637aa82181657e19c9029))
+
+## [1.26.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.25.0...v1.26.0) (2026-12-08)
+
+### ✨ New Features
+
+* **calisteniapp:** add Unlock Pro patch ([72cf736](https://github.com/callMeBeyonder/morphe-patches/commit/72cf73653cf7a75f44ad7c1f628bc8fbf64cdefc))
+
 ## [1.25.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.24.0...v1.25.0) (2026-12-05)
 
 ### ✨ New Features

@@ -116,7 +116,7 @@ class InboxQueryOwnerFixturesTest {
             assertEquals("LX/0iu7;", recycler.method("getState").returnType)
             val state = dex.classOf("LX/0iu7;")
             assertEquals("Lcom/bytedance/ies/powerlist/ListState;", state.superclass)
-            assertEquals("Ljava/util/List;", state.fields.single { it.name == "LJ" }.type)
+            assertEquals("Ljava/util/List;", state.fields.single { it.name == names.getValue("STATE_BACKING") }.type)
             assertEquals("Ljava/util/concurrent/locks/ReentrantLock;", state.fields.single { it.name == "LJFF" }.type)
             val fragment = dex.classOf(FRAGMENT)
             assertEquals(recycler.type, fragment.method(names.getValue("FRAGMENT_LIST")).returnType)
@@ -161,7 +161,7 @@ class InboxQueryOwnerFixturesTest {
         val source = File(repo, "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/InboxQueryOwners.java").readText()
         val names = Regex("""static final String (\w+) = "(\w+)";""").findAll(source).associate { it.groupValues[1] to it.groupValues[2] }
         assertEquals(setOf("FRAGMENT_LIST", "FRAGMENT_SPRING", "FRAGMENT_CONTAINER", "ADAPTER_PRIMARY_STUB",
-            "ADAPTER_DIFF", "ADAPTER_PAGER", "DIFF_GENERATION", "STUB_STATE", "STUB_ADAPTER"), names.keys)
+            "ADAPTER_DIFF", "ADAPTER_PAGER", "DIFF_GENERATION", "STUB_STATE", "STUB_ADAPTER", "STATE_BACKING"), names.keys)
         return names
     }
 

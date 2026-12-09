@@ -1,3 +1,9 @@
+## [1.15.1](https://github.com/JacksonJones2003/origin-island-patches/compare/v1.15.0...v1.15.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **YouTube:** patch the play callback when it keeps no registers of its own ([2d002b6](https://github.com/JacksonJones2003/origin-island-patches/commit/2d002b690a3f612cba53d45c097706106ed8f43d))
+
 ## [1.15.0](https://github.com/JacksonJones2003/origin-island-patches/compare/v1.14.2...v1.15.0) (2026-11-24)
 
 ### ✨ New Features

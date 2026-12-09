@@ -102,6 +102,7 @@ public final class AuroraHubChrome {
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         title.setMaxLines(1);
         title.setEllipsize(TextUtils.TruncateAt.END);
+        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         titleCol.addView(title);
 
         float hz = AuroraMotion.detectRefreshRate(activity);

@@ -1,6 +1,6 @@
 import re
 
-# Update pny.smali f(I)V
+# Update pny.smali f(I)V and case 2 custom strength dispatch
 pny_path = 'temp_decompiled/smali_classes2/pny.smali'
 with open(pny_path, 'r', encoding='utf-8') as f:
     content = f.read()
@@ -23,6 +23,40 @@ clean_f = '''.method public final f(I)V
 .end method'''
 
 content = re.sub(f_pattern, clean_f, content, flags=re.DOTALL)
+
+case2_old = '''    if-ne p2, v0, :cond_9
+
+    .line 134
+    .line 135
+    invoke-direct {p0, p1}, Lpny;->m(Landroid/view/View;)V'''
+case2_new = '''    if-ne p2, v0, :cond_9
+
+    invoke-virtual {p0}, Lpny;->l()Z
+
+    move-result p2
+
+    if-eqz p2, :cond_10
+
+    iget p1, p0, Lpny;->n:I
+
+    if-lez p1, :cond_9
+
+    invoke-virtual {p0, p1}, Lpny;->f(I)V
+
+    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+
+    move-result-wide p1
+
+    iput-wide p1, p0, Lpny;->p:J
+
+    goto :goto_0
+
+    :cond_10
+    invoke-direct {p0, p1}, Lpny;->m(Landroid/view/View;)V'''
+# Only replace if unpatched stock form is present
+if case2_old in content:
+    content = content.replace(case2_old, case2_new.replace('goto :goto_0', 'goto :cond_9'), 1)
+
 with open(pny_path, 'w', encoding='utf-8') as f:
     f.write(content)
 print("pny.smali vibration updated!")

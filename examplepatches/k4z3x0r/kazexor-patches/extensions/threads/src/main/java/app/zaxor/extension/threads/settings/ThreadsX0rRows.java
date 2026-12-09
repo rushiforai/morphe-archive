@@ -37,6 +37,7 @@ import app.zaxor.extension.threads.system.LocalNotesVault;
 import app.zaxor.extension.threads.system.MediaCacheCleaner;
 import app.zaxor.extension.threads.system.ThreadsAppLock;
 import app.zaxor.extension.threads.system.ThreadsProxy;
+import app.zaxor.extension.threads.system.ThreadsWaveVController;
 import app.zaxor.extension.threads.system.ThreadsWindowController;
 import app.zaxor.extension.threads.system.ThreadsX0rSettings;
 import app.zaxor.extension.threads.theme.AccentColors;
@@ -175,6 +176,26 @@ final class ThreadsX0rRows {
     private static String formatNotesSummary() {
         int count = LocalNotesVault.list().size();
         return L10n.f("%1$d saved offline notes (max 64). Tap to view, compose, or export.", count);
+    }
+
+    static Preference offlineBookmarkVaultRow(Context context) {
+        ActionRow row = new ActionRow(context);
+        row.setKey("zaxor_threads_action_bookmark_vault");
+        row.setIcon(SettingsIcons.icon(context, SettingsIcons.BOOKMARK, ScreenColors.DEFAULT.activeHeading()));
+        row.setTitle(L10n.t("Open offline post bookmark vault"));
+        row.setSummary(formatBookmarksSummary());
+        row.setOnPreferenceClickListener(p -> {
+            AlertDialog dlg = ThreadsWaveVController.openBookmarkVaultDialog(
+                    context, ScreenColors.THEME, () -> row.setSummary(formatBookmarksSummary()));
+            if (dlg != null) ScreenColors.dialog(dlg);
+            return true;
+        });
+        return row;
+    }
+
+    private static String formatBookmarksSummary() {
+        int count = ThreadsWaveVController.loadBookmarks().size();
+        return L10n.f("%1$d saved offline bookmarks (max 150). Tap to view, search, or export JSON.", count);
     }
 
     static Preference quickProfilesRow(Context context, HushThreadsPreferenceFragment page) {

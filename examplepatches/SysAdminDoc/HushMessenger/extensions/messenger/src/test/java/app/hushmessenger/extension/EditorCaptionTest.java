@@ -415,6 +415,52 @@ public class EditorCaptionTest {
         assertTrue(Settings.hookErrorAt(KEY) > 0);
     }
 
+    // #195 on 0.32.0: photos picked in the gallery tray, or sent from the attachment chip with the box's Send, go through
+    // the msys composer's own send, which reads the box once. It asks right there whether the words go first.
+    @Test public void thePhotosPickedInTheGallerySendTheWordsFirst() {
+        on();
+        for (MediaResource.Type kind : new MediaResource.Type[] {MediaResource.Type.PHOTO, MediaResource.Type.ENT_PHOTO,
+                MediaResource.Type.ANIMATED_PHOTO, MediaResource.Type.VIDEO, MediaResource.Type.ENT_VIDEO}) {
+            assertTrue(kind.name(), EditorCaption.gallerySending(resources(kind), "hello there"));
+        }
+        // The first item decides, and words with spaces around them still go.
+        assertTrue(EditorCaption.gallerySending(resources(MediaResource.Type.PHOTO, MediaResource.Type.SELFIE_STICKER), "  hi  "));
+        assertTrue(Settings.lastActive(KEY) > 0);
+        assertEquals(0, Settings.hookErrorAt(KEY));
+    }
+
+    @Test public void theGallerysSendWithAnEmptyBoxAStickerOrNothingPickedIsLeftAlone() {
+        on();
+        for (CharSequence typed : new CharSequence[] {null, "", "   ", "\n\t"}) {
+            assertFalse(String.valueOf(typed), EditorCaption.gallerySending(resources(MediaResource.Type.PHOTO), typed));
+        }
+        for (MediaResource.Type kind : new MediaResource.Type[] {MediaResource.Type.SELFIE_STICKER, MediaResource.Type.AUDIO,
+                MediaResource.Type.FILE, MediaResource.Type.OTHER, null}) {
+            assertFalse(String.valueOf(kind), EditorCaption.gallerySending(resources(kind), "hello"));
+        }
+        for (List<?> media : Arrays.<List<?>>asList(null, Collections.emptyList(), Collections.singletonList(null))) {
+            assertFalse(EditorCaption.gallerySending(media, "hello"));
+        }
+        assertEquals(0, Settings.hookErrorAt(KEY));
+    }
+
+    @Test public void offPauseAndSafeModeLeaveTheGallerysSendToMessenger() {
+        for (String state : new String[] {"off", "paused", "safe"}) {
+            Settings.preferences.edit().clear().putBoolean(KEY, !state.equals("off"))
+                .putBoolean("paused", state.equals("paused")).putBoolean("safe_mode", state.equals("safe")).commit();
+            CrashGuard.resetForTests();
+            CrashGuard.onProcessStart(RuntimeEnvironment.getApplication());
+            assertFalse(state, EditorCaption.gallerySending(resources(MediaResource.Type.PHOTO), "hello"));
+            assertEquals(state, 0, Settings.hookErrorAt(KEY));
+        }
+    }
+
+    @Test public void aGalleryItemOfAnUnknownShapeIsRecordedAndTheSendGoesOn() {
+        on();
+        assertFalse(EditorCaption.gallerySending(Collections.singletonList(new Shapeless()), "hello"));
+        assertTrue(Settings.hookErrorAt(KEY) > 0);
+    }
+
     @Test public void theSwitchShipsWithTheExtension() {
         assertTrue(Settings.installed.contains(KEY));
     }

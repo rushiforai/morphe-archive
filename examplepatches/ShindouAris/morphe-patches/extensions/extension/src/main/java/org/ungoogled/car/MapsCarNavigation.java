@@ -26,14 +26,16 @@ public final class MapsCarNavigation implements NavigationManagerCallback {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final NavigationManager manager;
+    private final Runnable stopNavigation;
     private volatile GuidanceFields fields;
     private boolean started;
     private boolean stoppedByHost;
     private boolean readError;
     private Trip lastTrip;
 
-    MapsCarNavigation(CarContext context) {
+    MapsCarNavigation(CarContext context, Runnable stopNavigation) {
         manager = context.getCarService(NavigationManager.class);
+        this.stopNavigation = stopNavigation;
     }
 
     void start() {
@@ -49,10 +51,12 @@ public final class MapsCarNavigation implements NavigationManagerCallback {
     }
 
     @Override public void onStopNavigation() {
-        // The host already ended this session. Wait for Maps to finish its current route.
+        // The host has ended its session. Suppress trip updates until Maps clears the route.
         started = false;
         stoppedByHost = true;
         lastTrip = null;
+        Log.i(TAG, "Android Auto requested to stop navigation");
+        stopNavigation.run();
     }
 
     /** Called by Maps' navigation state publisher. A null route means guidance ended. */

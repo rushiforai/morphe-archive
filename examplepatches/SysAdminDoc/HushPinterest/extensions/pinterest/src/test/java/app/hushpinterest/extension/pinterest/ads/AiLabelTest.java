@@ -18,6 +18,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
@@ -34,7 +35,23 @@ public class AiLabelTest {
     @After public void restore() {
         PauseForTests.resume();
         AiPins.LABEL.resetToDefault();
+        Settings.AI_LABEL_FIRST.resetToDefault();
         HookStatus.clear();
+    }
+
+    @Test public void theLabelComesWithThePinOnlyOnceTheSwitchIsOn() {
+        assertFalse("Show the AI label right away starts off", Settings.AI_LABEL_FIRST.savedValue());
+        assertFalse(AiPins.labelFirst());
+        Settings.AI_LABEL_FIRST.save(true);
+        assertTrue(AiPins.labelFirst());
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(FamilyNames.HIDE_AI_PINS));
+    }
+
+    @Test public void pausedTheLabelWaitsForThePinsOwnRequest() {
+        Settings.AI_LABEL_FIRST.save(true);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertFalse(AiPins.labelFirst());
     }
 
     @Test public void pinterestsLabelStaysUntilAChoiceIsMade() {

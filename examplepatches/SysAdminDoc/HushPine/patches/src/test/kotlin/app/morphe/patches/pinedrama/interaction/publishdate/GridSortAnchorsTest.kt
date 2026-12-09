@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -177,6 +178,78 @@ class GridSortAnchorsTest {
             GridAdapterInitFingerprint.clearMatch()
             assertTrue("$version: the probe never ran", checked)
         }
+    }
+
+    @Test
+    fun `each declared build has one cell click per profile grid fragment and hands each the fragment first`() {
+        // hookGridOpen found nothing on 48.0.4 while it looked for TikTok's (Aweme, View, String):
+        // PineDrama's click takes the cell first, on both grid fragments.
+        val clicks = listOf(GridCellOpenFingerprint, ProfileTabCellOpenFingerprint)
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            for (click in clicks) {
+                val found = mutableListOf<Method>()
+                for (entry in container.dexEntryNames) {
+                    for (classDef in container.getEntry(entry)!!.dexFile.classes) {
+                        for (method in classDef.methods) {
+                            if (click.takes(method, classDef)) found += method
+                        }
+                    }
+                }
+                val name = click.javaClass.simpleName
+                assertEquals("$version: $name takes ${found.map { "${it.definingClass}->${it.name}" }}", 1, found.size)
+                assertFalse("$version: $name has no fragment to hand over", AccessFlags.STATIC.isSet(found.single().accessFlags))
+                assertFalse("$version: something in $name jumps onto its first instruction", branchesToStart(found.single()))
+            }
+
+            var checked = false
+            val probe = bytecodePatch(name = "grid open probe") {
+                execute {
+                    fun ops(m: Method) = m.implementation!!.instructions.filter { it.opcode != Opcode.NOP }.toList()
+                    val before = clicks.map { click -> ops(click.method).map { it.opcode } }
+                    clicks.forEach { it.clearMatch() }
+                    hookGridOpen(version)
+                    clicks.forEach { it.clearMatch() }
+                    for ((index, click) in clicks.withIndex()) {
+                        val after = ops(click.method)
+                        val call = after.first().getReference<MethodReference>()!!
+                        assertEquals(
+                            "Lapp/morphe/extension/pinedrama/feed/GridSort;->beforeOpen(Ljava/lang/Object;)V",
+                            "${call.definingClass}->${call.name}(${call.parameterTypes.joinToString("")})${call.returnType}",
+                        )
+                        assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE) + before[index], after.map { it.opcode })
+                        // p0 is the first of the method's last registers, the ones its this and parameters arrive in.
+                        val hook = after.first() as RegisterRangeInstruction
+                        val ins = 1 + click.method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+                        assertEquals(
+                            "$version: ${click.javaClass.simpleName} hands over p0, the fragment",
+                            click.method.implementation!!.registerCount - ins,
+                            hook.startRegister,
+                        )
+                        assertEquals(1, hook.registerCount)
+                    }
+                    checked = true
+                }
+            }
+            clicks.forEach { it.clearMatch() }
+            Patcher(PatcherConfig(apk, temporary.newFolder())).use { patcher ->
+                patcher += setOf(probe)
+                runBlocking { patcher().collect { result -> result.exception?.let { throw it } } }
+            }
+            clicks.forEach { it.clearMatch() }
+            assertTrue("$version: the probe never ran", checked)
+        }
+    }
+
+    /** Whether a branch in [method] lands on its first instruction, where the open hook goes. */
+    private fun branchesToStart(method: Method): Boolean {
+        var at = 0
+        for (instruction in method.implementation!!.instructions) {
+            if (instruction is OffsetInstruction && at + instruction.codeOffset == 0) return true
+            at += instruction.codeUnits
+        }
+        return false
     }
 
     /** The literal a tab name method compares the tab number to before naming it the favorite tab. */

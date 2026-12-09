@@ -4,12 +4,12 @@
 package io.github.ryuuseiakira.locket.patches.locket
 
 import app.morphe.patcher.patch.Option
-import io.github.ryuuseiakira.locket.patches.locket.camera.keepHolidayCaptionsPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.musicCaptionPatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.unlockOverlaysPatch
 import io.github.ryuuseiakira.locket.patches.locket.gold.goldColorPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.antiUnsendPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.customFontPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.assertValidSha1Footer
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
@@ -34,13 +34,11 @@ class Community79eePatchesTest {
         assertEquals(true, antiUnsendPatch.options["keepDeletedLockets"]?.default)
         assertEquals(true, antiUnsendPatch.options["showDeletedLocketBadge"]?.default)
 
-        assertEquals("Keep holiday captions", keepHolidayCaptionsPatch.name)
-        assertEquals(Constants.CATEGORY_CAPTIONS, keepHolidayCaptionsPatch.category)
-        assertTrue(keepHolidayCaptionsPatch.default)
-
-        assertEquals("Music caption", musicCaptionPatch.name)
-        assertEquals(Constants.CATEGORY_CAPTIONS, musicCaptionPatch.category)
-        assertTrue(musicCaptionPatch.default)
+        assertEquals("Unlock all caption overlays", unlockOverlaysPatch.name)
+        assertEquals(Constants.CATEGORY_CAPTIONS, unlockOverlaysPatch.category)
+        assertTrue(unlockOverlaysPatch.default)
+        assertEquals(true, unlockOverlaysPatch.options["keepHolidayCaptions"]?.default)
+        assertEquals(true, unlockOverlaysPatch.options["unlockMusicCaption"]?.default)
 
         assertEquals("Gold colour", goldColorPatch.name)
         assertEquals(Constants.CATEGORY_APPEARANCE, goldColorPatch.category)
@@ -85,8 +83,7 @@ class Community79eePatchesTest {
 
     @Test
     fun `KeepDeletedLockets, KeepHolidayCaptions, MusicCaption, and GoldColor validate solo and compose bidirectionally on real bundle`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
 
         // 1. KeepDeletedLockets patches deleteMoment self-delete passthrough, both History reducer mutators
         //    (setDeletedMoments & addDeletedMoments), and HistoryCell top-left Deleted badge pill.

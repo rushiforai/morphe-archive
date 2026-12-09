@@ -41,7 +41,10 @@ internal val skipPrerollPromoPatch = bytecodePatch {
         // silently drops any instruction it cannot encode, so copy p0 into a low
         // register with move-object/from16 first, then read the fields from it.
         // v0/v1/v2 are scratch that the method's own opening instructions reset.
-        UpdatePositionFingerprint.method.addInstructions(
+        // 243 replaced this controller with the XP player's, so the option
+        // does nothing there.
+        val updatePosition = UpdatePositionFingerprint.methodOrNull ?: return@execute
+        updatePosition.addInstructions(
             0,
             """
                 move-object/from16 v0, p0

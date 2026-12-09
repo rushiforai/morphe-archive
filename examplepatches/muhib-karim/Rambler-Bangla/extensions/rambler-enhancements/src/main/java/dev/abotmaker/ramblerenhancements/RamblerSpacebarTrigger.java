@@ -360,6 +360,11 @@ public final class RamblerSpacebarTrigger {
      * ({@code ACTION_UP} / matching {@code ACTION_POINTER_UP}) for Hold-to-Talk and Smart Hybrid
      * modes without blindly aborting Hold-to-Talk on synthetic {@code ACTION_CANCEL} transitions.
      */
+    /** Returns {@code true} while a Spacebar long-press Hold-to-Talk session is awaiting release. */
+    public static boolean isHoldSessionActive() {
+        return pendingHoldRelease;
+    }
+
     public static void onKeyboardTouchEvent(MotionEvent event) {
         if (event == null) {
             return;

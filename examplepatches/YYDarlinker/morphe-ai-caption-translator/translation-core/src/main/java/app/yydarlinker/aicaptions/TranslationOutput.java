@@ -10,6 +10,10 @@ public final class TranslationOutput {
 
         default void onApplied() {}
 
+        default boolean onDisplayFault(boolean terminal) { return false; }
+
+        default boolean sourceOnly() { return false; }
+
         default long displayPosition(long supplied) {
             return supplied;
         }

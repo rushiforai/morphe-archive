@@ -529,7 +529,7 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
                 owner = snifferClass,
                 registerCount = 3,
                 smaliBody = """
-                    sget-object v0, ${SKTECH_APPLICATION_CLASS}->I:$SKTECH_APPLICATION_CLASS
+                    sget-object v0, ${SKTECH_APPLICATION_CLASS}->J:$SKTECH_APPLICATION_CLASS
                     const/4 v1, 0x0
                     iput-object v1, v0, ${SKTECH_APPLICATION_CLASS}->G:Ljava/lang/String;
                     return-void

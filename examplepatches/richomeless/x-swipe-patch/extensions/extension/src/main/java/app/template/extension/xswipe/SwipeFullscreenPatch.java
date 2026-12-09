@@ -26,16 +26,19 @@ import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.animation.AccelerateInterpolator;
 import android.widget.ImageView;
 import android.view.animation.DecelerateInterpolator;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * One-finger vertical swipe in the X video viewer (the video follows the finger):
@@ -421,6 +424,49 @@ public final class SwipeFullscreenPatch {
         }
     }
 
+    // ------------------------------------------------------------------ popup / menu guard
+
+    /**
+     * True while a popup or dialog window (for example the viewer's three-dot menu) is shown above
+     * the activity: the activity window has lost focus, or an extra window of the app is on screen.
+     * The swipe gestures stay off then, so a swipe next to the menu only dismisses it.
+     */
+    private static boolean overlayShowing(Activity a) {
+        try {
+            if (!a.hasWindowFocus()) {
+                dbg("overlay: activity window has no focus");
+                return true;
+            }
+        } catch (Throwable ignored) { }
+        try {
+            View decor = a.getWindow().getDecorView();
+            Object wmg = Class.forName("android.view.WindowManagerGlobal")
+                    .getMethod("getInstance").invoke(null);
+            Field f = wmg.getClass().getDeclaredField("mViews");
+            f.setAccessible(true);
+            Object roots = f.get(wmg);
+            View[] views;
+            if (roots instanceof List) views = ((List<?>) roots).toArray(new View[0]);
+            else if (roots instanceof View[]) views = (View[]) roots;
+            else return false;
+            for (View v : views) {
+                if (v == null || v == decor || !v.isAttachedToWindow()
+                        || v.getVisibility() != View.VISIBLE
+                        || v.getWindowVisibility() != View.VISIBLE
+                        || v.getWidth() <= 0 || v.getHeight() <= 0) continue;
+                if (!(v.getLayoutParams() instanceof WindowManager.LayoutParams)) continue;
+                int t = ((WindowManager.LayoutParams) v.getLayoutParams()).type;
+                if (t == WindowManager.LayoutParams.TYPE_APPLICATION
+                        || (t >= WindowManager.LayoutParams.FIRST_SUB_WINDOW
+                        && t <= WindowManager.LayoutParams.LAST_SUB_WINDOW)) {
+                    dbg("overlay: extra window " + v.getClass().getName() + " type=" + t);
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
     // ------------------------------------------------------------------ touch handling
 
     private static final int NONE = 0, ENTER = 1, EXIT = 2, DISMISS = 3;
@@ -444,6 +490,8 @@ public final class SwipeFullscreenPatch {
         private volatile boolean controlsHidden;
         private boolean canToggle;
         private long firstMoveTime;   // when the finger first left the touch slop (0 = not yet)
+        private int gestureId;
+        private volatile int menuProbe;   // 0 = unknown yet, 1 = menu sheet open, 2 = no menu
 
         Interceptor(Activity a, Window.Callback original) {
             this.activity = new WeakReference<>(a);
@@ -506,7 +554,12 @@ public final class SwipeFullscreenPatch {
                             <= ViewConfiguration.get(a).getScaledDoubleTapSlop();
                     lastUpTime = 0;
                     if (doubleTapGesture) dbg("down: treated as double-tap, swipe ignored");
-                    tracking = !doubleTapGesture;   // double-tap then drag = zoom: leave it to X
+                    boolean menuOpen = overlayShowing(a);   // popup / dialog open: leave the touch to it
+                    if (menuOpen) dbg("down: menu/popup open, swipe ignored");
+                    tracking = !doubleTapGesture && !menuOpen;   // double-tap then drag = zoom: leave it to X
+                    menuProbe = 0;
+                    gestureId++;
+                    if (tracking) probeMenu(a);   // the three-dot bottom sheet is drawn inside the window
                     vt = VelocityTracker.obtain();
                     vt.addMovement(e);
                     return false;
@@ -540,6 +593,12 @@ public final class SwipeFullscreenPatch {
                         }
                     }
                     if (Math.abs(dy) < slop * 2f || Math.abs(dy) < Math.abs(dx) * 1.5f) return false;
+                    if (menuProbe == 1) {
+                        dbg("move: menu sheet open, swipe ignored");
+                        tracking = false;
+                        return false;
+                    }
+                    if (menuProbe == 0 && e.getEventTime() - downTime < 300) return false;   // wait for the probe
 
                     boolean landscape = a.getResources().getConfiguration().orientation
                             == Configuration.ORIENTATION_LANDSCAPE;
@@ -615,6 +674,44 @@ public final class SwipeFullscreenPatch {
                 }
                 default:
                     return dragging;
+            }
+        }
+
+        /**
+         * Looks (asynchronously) at a thin strip on the left edge of the lower screen, left of the menu's
+         * rows. Open sheet = a lit, uniform strip there; the plain black viewer = black. Portrait only.
+         */
+        private void probeMenu(Activity a) {
+            final int gid = ++gestureId;
+            menuProbe = 0;
+            try {
+                View decor = a.getWindow().getDecorView();
+                int w = decor.getWidth(), h = decor.getHeight();
+                if (Build.VERSION.SDK_INT < 26 || w <= 0 || h <= w) { menuProbe = 2; return; }
+                int x0 = (int) (w * 0.032f), x1 = Math.max(x0 + 2, (int) (w * 0.055f));
+                int y0 = (int) (h * 0.85f), y1 = (int) (h * 0.95f);
+                final Bitmap bmp = Bitmap.createBitmap(x1 - x0, y1 - y0, Bitmap.Config.ARGB_8888);
+                PixelCopy.request(a.getWindow(), new Rect(x0, y0, x1, y1), bmp,
+                        new PixelCopy.OnPixelCopyFinishedListener() {
+                            @Override public void onPixelCopyFinished(int result) {
+                                if (gid != gestureId) return;
+                                if (result != PixelCopy.SUCCESS) { menuProbe = 2; return; }
+                                int min = 255, max = 0;
+                                for (int y = 0; y < bmp.getHeight(); y += 6) {
+                                    for (int x = 0; x < bmp.getWidth(); x += 4) {
+                                        int c = bmp.getPixel(x, y);
+                                        int m = Math.max((c >> 16) & 255, Math.max((c >> 8) & 255, c & 255));
+                                        if (m < min) min = m;
+                                        if (m > max) max = m;
+                                    }
+                                }
+                                boolean open = min >= 10;
+                                dbg("menu probe: min=" + min + " max=" + max + " open=" + open);
+                                menuProbe = open ? 1 : 2;
+                            }
+                        }, MAIN);
+            } catch (Throwable t) {
+                menuProbe = 2;
             }
         }
 

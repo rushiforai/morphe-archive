@@ -24,11 +24,14 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 
+import app.morphe.extension.shared.Logger;
+
 /**
  * Custom UI widgets for {@link YouTubeTabletWatchLayout}:
  * - {@link UnifiedWatchScrollHost}: unified nested-scroll container linking Video Title,
- *   the merged horizontal metadata/actions row, and the live Comments panel.
- * - {@link LiveViewSlot}: zero-mutation live view proxy with touch forwarding.
+ *   the merged horizontal metadata/actions row, and the live Comments panel without bottom clipping.
+ * - {@link LiveViewSlot}: zero-mutation live view proxy with automatic target layout change
+ *   tracking and touch forwarding.
  * - {@link CommentPillButton} & {@link CommentBubbleIcon}: native-styled Comment pill button.
  */
 final class YouTubeTabletWatchViews {
@@ -61,6 +64,11 @@ final class YouTubeTabletWatchViews {
         private boolean flingForwardsToRv = true;
 
         private WeakReference<View> commentsRvRef = new WeakReference<>(null);
+        private WeakReference<View> commentsComposerRef = new WeakReference<>(null);
+        private int savedRvBasePadBottom = -1;
+        private boolean savedRvClipToPadding = true;
+        private int appliedRvExtraPadBottom = 0;
+
         private final ArrayList<LiveViewSlot> liveSlots = new ArrayList<>(12);
 
         private final Runnable flingTickRunnable = new Runnable() {
@@ -168,27 +176,41 @@ final class YouTubeTabletWatchViews {
             applyScrollTranslations();
         }
 
+        void detachAllLiveSlotListeners() {
+            for (int i = 0; i < liveSlots.size(); i++) {
+                liveSlots.get(i).detachTargetListener();
+            }
+            restoreCommentsRvPadding();
+        }
+
         void refreshHeaderVisuals() {
             for (int i = 0; i < liveSlots.size(); i++) {
                 LiveViewSlot slot = liveSlots.get(i);
-                slot.syncWidthFromTarget();
+                slot.syncBoundsFromTarget();
                 slot.invalidate();
+            }
+            if (!YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get() && headerScrollOffset != 0) {
+                headerScrollOffset = 0;
+                applyScrollTranslations();
+                requestLayout();
             }
         }
 
         void bindHeader(Context ctx, YouTubeTabletWatchLayout.WatchMetaItems items, Runnable onCommentClick) {
+            detachAllLiveSlotListeners();
             liveSlots.clear();
             titleSlot.removeAllViews();
             mergedRowContent.removeAllViews();
 
             Resources res = ctx.getResources();
             int gapPx = YouTubeTabletWatchLayout.dpToPx(res, 8);
+            boolean showCommentPill = YouTubeAddonSettings.TABLET_WATCH_SHOW_COMMENT_PILL.get();
 
             // 1. Video Title + views/date/...more row (full width, exact live height).
             View titleItem = items.titleItem;
             int titleW = Math.max(1, titleItem.getWidth());
             int titleH = Math.max(YouTubeTabletWatchLayout.dpToPx(res, 40), titleItem.getHeight());
-            LiveViewSlot titleProxy = new LiveViewSlot(ctx, titleItem, 0, titleW, false);
+            LiveViewSlot titleProxy = new LiveViewSlot(ctx, titleItem, 0, titleW, false, true);
             liveSlots.add(titleProxy);
             titleSlot.addView(titleProxy, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -203,13 +225,13 @@ final class YouTubeTabletWatchViews {
                     YouTubeTabletWatchLayout.ViewCluster c = clusters.get(i);
                     int cw = Math.max(1, c.cropRight - c.cropLeft);
                     int ch = Math.max(YouTubeTabletWatchLayout.dpToPx(res, 36), c.view.getHeight());
-                    LiveViewSlot slot = new LiveViewSlot(ctx, c.view, c.cropLeft, c.cropRight, c.fullTargetWidth);
+                    LiveViewSlot slot = new LiveViewSlot(ctx, c.view, c.cropLeft, c.cropRight, c.fullTargetWidth, false);
                     liveSlots.add(slot);
                     addMergedChild(slot, cw, ch, gapPx);
                 }
             }
 
-            // 3. Action pills (Like/Dislike -> NEW Comment pill -> Share, Ask, Save, Download, Report...).
+            // 3. Action pills (Like/Dislike -> optional Comment pill -> Share, Ask, Save, Download...).
             View actionSource = items.actionsScroller != null ? items.actionsScroller : items.actionsItem;
             ArrayList<View> pills = YouTubeTabletWatchLayout.extractActionPillViews(actionSource, res);
             if (pills.size() >= 2) {
@@ -217,19 +239,18 @@ final class YouTubeTabletWatchViews {
                     View pill = pills.get(i);
                     int pw = Math.max(1, pill.getWidth());
                     int ph = Math.max(YouTubeTabletWatchLayout.dpToPx(res, 36), pill.getHeight());
-                    LiveViewSlot slot = new LiveViewSlot(ctx, pill, 0, pw, true);
+                    LiveViewSlot slot = new LiveViewSlot(ctx, pill, 0, pw, true, false);
                     liveSlots.add(slot);
                     addMergedChild(slot, pw, ph, gapPx);
 
-                    // Insert our Comment button right after the first pill (Like/Dislike), alongside Share!
-                    if (i == 0) {
+                    if (i == 0 && showCommentPill) {
                         addCommentPill(ctx, res, onCommentClick, gapPx);
                     }
                 }
             } else if (actionSource != null) {
-                // Flattened Litho strip: place Comment pill right before the full-width inner action strip
-                // (never clip to HorizontalScrollView's narrower viewport width!).
-                addCommentPill(ctx, res, onCommentClick, gapPx);
+                if (showCommentPill) {
+                    addCommentPill(ctx, res, onCommentClick, gapPx);
+                }
                 View fullActionStrip = actionSource;
                 if (actionSource instanceof HorizontalScrollView
                         && ((ViewGroup) actionSource).getChildCount() > 0) {
@@ -242,10 +263,10 @@ final class YouTubeTabletWatchViews {
                 }
                 int aw = Math.max(1, fullActionStrip.getWidth());
                 int ah = Math.max(YouTubeTabletWatchLayout.dpToPx(res, 36), fullActionStrip.getHeight());
-                LiveViewSlot slot = new LiveViewSlot(ctx, fullActionStrip, 0, aw, true);
+                LiveViewSlot slot = new LiveViewSlot(ctx, fullActionStrip, 0, aw, true, false);
                 liveSlots.add(slot);
                 addMergedChild(slot, aw, ah, gapPx);
-            } else {
+            } else if (showCommentPill) {
                 addCommentPill(ctx, res, onCommentClick, gapPx);
             }
 
@@ -253,7 +274,7 @@ final class YouTubeTabletWatchViews {
             if (commentsBodyContainer.getChildCount() == 0 && items.commentsTeaserItem != null) {
                 int ctW = Math.max(1, items.commentsTeaserItem.getWidth());
                 int ctH = Math.max(YouTubeTabletWatchLayout.dpToPx(res, 64), items.commentsTeaserItem.getHeight());
-                LiveViewSlot teaserProxy = new LiveViewSlot(ctx, items.commentsTeaserItem, 0, ctW, false);
+                LiveViewSlot teaserProxy = new LiveViewSlot(ctx, items.commentsTeaserItem, 0, ctW, false, true);
                 liveSlots.add(teaserProxy);
                 commentsBodyContainer.addView(teaserProxy, new LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -282,25 +303,78 @@ final class YouTubeTabletWatchViews {
             mergedRowContent.addView(child, lp);
         }
 
-        void setCommentsBodyView(View panelRoot, View commentsRv) {
+        void setCommentsBodyView(View panelRoot, View commentsRv, View composerView) {
+            restoreCommentsRvPadding();
             commentsRvRef = new WeakReference<>(commentsRv);
+            commentsComposerRef = new WeakReference<>(composerView);
             if (panelRoot == null) {
                 return;
             }
-            if (panelRoot.getParent() == commentsBodyContainer) {
+            if (panelRoot.getParent() != commentsBodyContainer) {
+                commentsBodyContainer.removeAllViews();
+                if (panelRoot.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) panelRoot.getParent()).removeView(panelRoot);
+                }
+                panelRoot.setVisibility(View.VISIBLE);
+                panelRoot.setAlpha(1f);
+                commentsBodyContainer.addView(panelRoot, new LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                ));
+            }
+            syncCommentsRvBottomPadding();
+            requestLayout();
+        }
+
+        void restoreCommentsRvPadding() {
+            View rv = commentsRvRef.get();
+            if (rv != null && savedRvBasePadBottom >= 0) {
+                try {
+                    rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), savedRvBasePadBottom);
+                    if (rv instanceof ViewGroup) {
+                        ((ViewGroup) rv).setClipToPadding(savedRvClipToPadding);
+                    }
+                } catch (Exception ex) {
+                    Logger.printDebug(() -> "restoreCommentsRvPadding failed: " + ex.getMessage());
+                }
+            }
+            View comp = commentsComposerRef.get();
+            if (comp != null && comp.getTranslationY() != 0f) {
+                comp.setTranslationY(0f);
+            }
+            savedRvBasePadBottom = -1;
+            appliedRvExtraPadBottom = 0;
+        }
+
+        private void syncCommentsRvBottomPadding() {
+            View rv = commentsRvRef.get();
+            if (rv == null || headerHeightPx <= 0) {
                 return;
             }
-            commentsBodyContainer.removeAllViews();
-            if (panelRoot.getParent() instanceof ViewGroup) {
-                ((ViewGroup) panelRoot.getParent()).removeView(panelRoot);
+            boolean unified = YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get();
+            try {
+                if (savedRvBasePadBottom < 0) {
+                    savedRvBasePadBottom = rv.getPaddingBottom();
+                    if (rv instanceof ViewGroup) {
+                        savedRvClipToPadding = ((ViewGroup) rv).getClipToPadding();
+                    }
+                }
+                int desiredExtra = unified ? headerHeightPx : 0;
+                if (desiredExtra != appliedRvExtraPadBottom) {
+                    rv.setPadding(
+                            rv.getPaddingLeft(),
+                            rv.getPaddingTop(),
+                            rv.getPaddingRight(),
+                            savedRvBasePadBottom + desiredExtra
+                    );
+                    if (rv instanceof ViewGroup && desiredExtra > 0) {
+                        ((ViewGroup) rv).setClipToPadding(false);
+                    }
+                    appliedRvExtraPadBottom = desiredExtra;
+                }
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "syncCommentsRvBottomPadding failed: " + ex.getMessage());
             }
-            panelRoot.setVisibility(View.VISIBLE);
-            panelRoot.setAlpha(1f);
-            commentsBodyContainer.addView(panelRoot, new LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-            ));
-            requestLayout();
         }
 
         @Override
@@ -313,13 +387,20 @@ final class YouTubeTabletWatchViews {
                     MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST)
             );
             headerHeightPx = headerContainer.getMeasuredHeight();
-            if (headerScrollOffset > headerHeightPx) {
+            boolean unified = YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get();
+            if (!unified) {
+                headerScrollOffset = 0;
+            } else if (headerScrollOffset > headerHeightPx) {
                 headerScrollOffset = headerHeightPx;
             }
 
+            // When unified scroll is OFF, size commentsBodyContainer to the exact visible height
+            // below the pinned header (zero clipping). When ON, size to full h so comments expand
+            // seamlessly as the header scrolls away (and sync bottom padding/composer offset).
+            int commentsHeight = unified ? Math.max(1, h) : Math.max(1, h - headerHeightPx);
             commentsBodyContainer.measure(
                     MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(Math.max(1, h), MeasureSpec.EXACTLY)
+                    MeasureSpec.makeMeasureSpec(commentsHeight, MeasureSpec.EXACTLY)
             );
             setMeasuredDimension(w, h);
         }
@@ -330,18 +411,39 @@ final class YouTubeTabletWatchViews {
             int h = bottom - top;
             headerHeightPx = headerContainer.getMeasuredHeight();
             headerContainer.layout(0, 0, w, headerHeightPx);
-            commentsBodyContainer.layout(0, headerHeightPx, w, headerHeightPx + h);
+            boolean unified = YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get();
+            int commentsBottom = unified ? (headerHeightPx + h) : Math.max(headerHeightPx, h);
+            commentsBodyContainer.layout(0, headerHeightPx, w, commentsBottom);
+            syncCommentsRvBottomPadding();
             applyScrollTranslations();
         }
 
         private void applyScrollTranslations() {
-            int clamped = Math.max(0, Math.min(headerHeightPx, headerScrollOffset));
+            boolean unified = YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get();
+            int clamped = unified ? Math.max(0, Math.min(headerHeightPx, headerScrollOffset)) : 0;
             headerScrollOffset = clamped;
             headerContainer.setTranslationY(-clamped);
             commentsBodyContainer.setTranslationY(-clamped);
+
+            // Keep visible inline composer (when not collapsed) pinned inside the visible bottom edge
+            // instead of getting clipped below the host by (headerHeightPx - clamped).
+            View composer = commentsComposerRef.get();
+            if (composer != null && composer.isAttachedToWindow() && composer.getAlpha() > 0.05f) {
+                float lift = unified ? -(headerHeightPx - clamped) : 0f;
+                if (composer.getTranslationY() != lift) {
+                    composer.setTranslationY(lift);
+                }
+            }
         }
 
         private void applyCombinedVerticalDelta(int dy) {
+            if (!YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get()) {
+                View rv = commentsRvRef.get();
+                if (rv != null) {
+                    rv.scrollBy(0, dy);
+                }
+                return;
+            }
             if (dy > 0) {
                 int canConsume = Math.max(0, headerHeightPx - headerScrollOffset);
                 int headerDelta = Math.min(dy, canConsume);
@@ -370,6 +472,9 @@ final class YouTubeTabletWatchViews {
 
         @Override
         public boolean onStartNestedScroll(View child, View target, int nestedScrollAxes) {
+            if (!YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get()) {
+                return false;
+            }
             if ((nestedScrollAxes & View.SCROLL_AXIS_VERTICAL) != 0) {
                 scroller.abortAnimation();
                 return true;
@@ -379,6 +484,9 @@ final class YouTubeTabletWatchViews {
 
         @Override
         public void onNestedPreScroll(View target, int dx, int dy, int[] consumed) {
+            if (!YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get()) {
+                return;
+            }
             if (dy > 0 && headerScrollOffset < headerHeightPx) {
                 int take = Math.min(dy, headerHeightPx - headerScrollOffset);
                 headerScrollOffset += take;
@@ -394,6 +502,9 @@ final class YouTubeTabletWatchViews {
 
         @Override
         public void onNestedScroll(View target, int dxConsumed, int dyConsumed, int dxUnconsumed, int dyUnconsumed) {
+            if (!YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get()) {
+                return;
+            }
             if (dyUnconsumed < 0 && headerScrollOffset > 0) {
                 int take = Math.max(dyUnconsumed, -headerScrollOffset);
                 headerScrollOffset += take;
@@ -407,6 +518,9 @@ final class YouTubeTabletWatchViews {
 
         @Override
         public boolean onNestedPreFling(View target, float velocityX, float velocityY) {
+            if (!YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get()) {
+                return false;
+            }
             if (velocityY > minFlingVel && headerScrollOffset < headerHeightPx) {
                 startHeaderFling((int) velocityY, false);
                 return false;
@@ -428,6 +542,9 @@ final class YouTubeTabletWatchViews {
 
         @Override
         public boolean onInterceptTouchEvent(MotionEvent ev) {
+            if (!YouTubeAddonSettings.TABLET_WATCH_UNIFIED_SCROLL.get()) {
+                return false;
+            }
             int action = ev.getActionMasked();
             switch (action) {
                 case MotionEvent.ACTION_DOWN:
@@ -519,13 +636,57 @@ final class YouTubeTabletWatchViews {
         private final WeakReference<View> targetRef;
         private final int cropLeft;
         private final boolean fullTargetWidth;
+        private final boolean syncHeight;
+        private View.OnLayoutChangeListener targetLayoutListener;
 
-        LiveViewSlot(Context context, View target, int cropLeft, int cropRight, boolean fullTargetWidth) {
+        LiveViewSlot(
+                Context context,
+                View target,
+                int cropLeft,
+                int cropRight,
+                boolean fullTargetWidth,
+                boolean syncHeight
+        ) {
             super(context);
             this.targetRef = new WeakReference<>(target);
             this.cropLeft = Math.max(0, cropLeft);
             this.fullTargetWidth = fullTargetWidth;
+            this.syncHeight = syncHeight;
             setClickable(true);
+            attachTargetListener(target);
+        }
+
+        private void attachTargetListener(View target) {
+            if (target == null) {
+                return;
+            }
+            targetLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
+                syncBoundsFromTarget();
+                invalidate();
+            };
+            try {
+                target.addOnLayoutChangeListener(targetLayoutListener);
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "LiveViewSlot addOnLayoutChangeListener failed: " + ex.getMessage());
+            }
+        }
+
+        void detachTargetListener() {
+            View target = targetRef.get();
+            if (target != null && targetLayoutListener != null) {
+                try {
+                    target.removeOnLayoutChangeListener(targetLayoutListener);
+                } catch (Exception ex) {
+                    Logger.printDebug(() -> "LiveViewSlot removeOnLayoutChangeListener failed: " + ex.getMessage());
+                }
+            }
+            targetLayoutListener = null;
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            detachTargetListener();
+            super.onDetachedFromWindow();
         }
 
         boolean isTargetAttached() {
@@ -533,18 +694,31 @@ final class YouTubeTabletWatchViews {
             return t != null && t.isAttachedToWindow();
         }
 
-        void syncWidthFromTarget() {
-            if (!fullTargetWidth || cropLeft != 0) {
-                return;
-            }
+        void syncBoundsFromTarget() {
             View t = targetRef.get();
             if (t == null || !t.isAttachedToWindow()) {
                 return;
             }
-            int tw = t.getWidth();
             ViewGroup.LayoutParams lp = getLayoutParams();
-            if (tw > 0 && lp != null && lp.width > 0 && Math.abs(lp.width - tw) > 2) {
-                lp.width = tw;
+            if (lp == null) {
+                return;
+            }
+            boolean changed = false;
+            if (fullTargetWidth && cropLeft == 0) {
+                int tw = t.getWidth();
+                if (tw > 0 && lp.width > 0 && Math.abs(lp.width - tw) > 2) {
+                    lp.width = tw;
+                    changed = true;
+                }
+            }
+            if (syncHeight) {
+                int th = t.getHeight();
+                if (th > 0 && lp.height > 0 && Math.abs(lp.height - th) > 2) {
+                    lp.height = th;
+                    changed = true;
+                }
+            }
+            if (changed) {
                 setLayoutParams(lp);
             }
         }
@@ -552,7 +726,7 @@ final class YouTubeTabletWatchViews {
         @Override
         protected void onDraw(Canvas canvas) {
             View target = targetRef.get();
-            if (target == null || !target.isAttachedToWindow()) {
+            if (target == null || !target.isAttachedToWindow() || target.getVisibility() != View.VISIBLE) {
                 return;
             }
             int w = getWidth();
@@ -565,12 +739,15 @@ final class YouTubeTabletWatchViews {
 
             int save = canvas.save();
             canvas.clipRect(0, 0, w, h);
-            if (cropLeft != 0 || offsetY != 0f) {
-                canvas.translate(-cropLeft, offsetY);
+            float tx = -cropLeft - target.getScrollX();
+            float ty = offsetY - target.getScrollY();
+            if (tx != 0f || ty != 0f) {
+                canvas.translate(tx, ty);
             }
             try {
                 target.draw(canvas);
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "LiveViewSlot draw failed: " + ex.getMessage());
             }
             canvas.restoreToCount(save);
         }
@@ -584,8 +761,8 @@ final class YouTubeTabletWatchViews {
             int th = Math.max(1, target.getHeight());
             float offsetY = (th < getHeight()) ? (getHeight() - th) * 0.5f : 0f;
 
-            float mappedX = event.getX() + cropLeft;
-            float mappedY = event.getY() - offsetY;
+            float mappedX = event.getX() + cropLeft + target.getScrollX();
+            float mappedY = event.getY() - offsetY + target.getScrollY();
             if (event.getY() >= 0f && event.getY() <= getHeight()) {
                 mappedY = Math.max(1f, Math.min(th - 1f, mappedY));
             }
@@ -595,26 +772,21 @@ final class YouTubeTabletWatchViews {
             boolean handled = false;
             try {
                 handled = target.dispatchTouchEvent(copy);
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "LiveViewSlot dispatchTouchEvent failed: " + ex.getMessage());
             } finally {
                 copy.recycle();
             }
 
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        syncWidthFromTarget();
-                        invalidate();
-                    }
+                postDelayed(() -> {
+                    syncBoundsFromTarget();
+                    invalidate();
                 }, 140L);
-                postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        syncWidthFromTarget();
-                        invalidate();
-                    }
+                postDelayed(() -> {
+                    syncBoundsFromTarget();
+                    invalidate();
                 }, 480L);
             }
             return handled || action == MotionEvent.ACTION_DOWN;
@@ -622,7 +794,7 @@ final class YouTubeTabletWatchViews {
     }
 
     static final class CommentPillButton extends LinearLayout {
-        CommentPillButton(Context context, final Runnable onClickAction) {
+        CommentPillButton(Context context, Runnable onClickAction) {
             super(context);
             Resources res = context.getResources();
             boolean dark = YouTubeTabletWatchLayout.isDarkTheme(context);
@@ -670,12 +842,9 @@ final class YouTubeTabletWatchViews {
             label.setSingleLine(true);
             addView(label);
 
-            setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (onClickAction != null) {
-                        onClickAction.run();
-                    }
+            setOnClickListener(v -> {
+                if (onClickAction != null) {
+                    onClickAction.run();
                 }
             });
         }

@@ -18,6 +18,7 @@ import java.util.Set;
 
 import app.hushtumblr.extension.shared.Utils;
 import app.hushtumblr.extension.shared.diagnostics.HookStatus;
+import app.hushtumblr.extension.tumblr.rootmute.HushFeedTimeline;
 import app.hushtumblr.extension.tumblr.rootmute.RootPostMenu;
 import app.hushtumblr.extension.tumblr.rootmute.RootPostMutes;
 import app.hushtumblr.extension.tumblr.settings.FamilyNames;
@@ -52,7 +53,9 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
  * communities' family), and Text posts only from blogs you follow and Hide text posts in
  * communities (in Hide text posts' family), act here too. A community's own page and the
  * Communities tab load the same responses as the dashboard, and someone who opens a community
- * wants its posts. A community post is one Tumblr sent with a community ({@link HushCommunityPost}),
+ * wants its posts. The two community post switches also reach the feeds a community post only
+ * passes through, Explore, a tag's page and a search's results ({@link #onFeed}), where every
+ * other switch here leaves the page alone. A community post is one Tumblr sent with a community ({@link HushCommunityPost}),
  * joined when that community says the account is a member ({@link HushCommunityInfo}), the flag
  * Tumblr's own header reads to offer Join. A text post is what Hide text posts calls one
  * ({@link PostRules#kindOf}).
@@ -111,8 +114,9 @@ public final class DashboardPosts {
 
     /**
      * [items], a page for [fragment], without the posts these eight switches take out when the
-     * screen is the dashboard. Any other screen, or a page they leave whole, gets [items] itself
-     * back. Never throws.
+     * screen is the dashboard, or the community posts the two community switches take out when it's
+     * one of the feeds {@link #onFeed} names. Any other screen, or a page they leave whole, gets
+     * [items] itself back. Never throws.
      */
     public static List<?> page(@Nullable Object fragment, @Nullable List<?> items) {
         // Tumblr can hand a page over while it starts, before HushTumblr may read a switch.
@@ -139,8 +143,13 @@ public final class DashboardPosts {
             if (!liked) family = own ? FamilyNames.HIDE_OWN_REBLOGS : yours ? FamilyNames.HIDE_REBLOGS_OF_YOURS
                     : followed ? FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU : community ? FamilyNames.HIDE_SUGGESTED_COMMUNITIES
                     : FamilyNames.HIDE_TEXT_POSTS;
-            if (!liked && !own && !yours && !followed && !community && !text || items == null || items.isEmpty()
-                    || !RootPostMutes.onDashboard(fragment)) return items;
+            if (!liked && !own && !yours && !followed && !community && !text || items == null || items.isEmpty()) return items;
+            if (!RootPostMutes.onDashboard(fragment)) {
+                // Explore, a tag's page and a search's results lose community posts, and keep everything else.
+                if (!community || !onFeed(fragment)) return items;
+                liked = own = yours = followed = text = false;
+                family = FamilyNames.HIDE_SUGGESTED_COMMUNITIES;
+            }
             // Asked once the screen is known to be the dashboard, and only of the switch that needs it.
             followed = followed && onForYou(fragment);
             Set<String> blogs = yours ? accountBlogs() : Collections.emptySet();
@@ -196,6 +205,15 @@ public final class DashboardPosts {
         boolean community = (facts & COMMUNITY) != 0;
         if (inCommunities && community) return true;
         return onlyFollowed && (facts & (FOLLOWED | OWN)) == 0 && !(community && (facts & JOINED) != 0);
+    }
+
+    /**
+     * Whether [fragment] is a feed a community post only passes through, asked each time like the
+     * dashboard: Explore's tabs, Explore's own timeline, a tag's page or a search's results
+     * ({@link HushFeedTimeline}).
+     */
+    static boolean onFeed(@Nullable Object fragment) {
+        return fragment instanceof HushFeedTimeline && ((HushFeedTimeline) fragment).hushFeed();
     }
 
     /**

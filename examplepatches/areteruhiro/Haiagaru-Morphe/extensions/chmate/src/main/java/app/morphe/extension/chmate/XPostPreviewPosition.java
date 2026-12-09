@@ -118,14 +118,15 @@ final class XPostPreviewPosition {
             count = count();
             width=list.getWidth();height=list.getHeight();
             int[] bounds=viewport(list);viewportTop=bounds[0];viewportBottom=bounds[1];
-            bottom = list.canScrollVertically(-1) && !list.canScrollVertically(1);
+            View boundary = unreadMarker();
+            unread = boundary != null;
+            // A visible read marker takes precedence even when the footer also fits.
+            bottom = !unread && list.canScrollVertically(-1) && !list.canScrollVertically(1);
             View first=null;
             for(int i=0;i<list.getChildCount();i++)if(list.getChildAt(i).getBottom()>viewportTop){first=list.getChildAt(i);break;}
             View last = list.getChildCount() == 0 ? null : list.getChildAt(list.getChildCount()-1);
-            endMarker = last != null && index(last)==count-1 && Math.abs(last.getBottom()-viewportBottom)<=2
+            endMarker = !unread && last != null && index(last)==count-1 && Math.abs(last.getBottom()-viewportBottom)<=2
                     && marker(last,count-1,"おわり");
-            View boundary = bottom || endMarker ? null : unreadMarker();
-            unread = boundary != null;
             View target = unread ? boundary : first;
             position = target == null ? -1 : index(target);
             top = unread ? viewportTop-list.getPaddingTop()

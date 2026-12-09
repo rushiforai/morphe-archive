@@ -41,6 +41,11 @@ public final class RamblerWaveformStylesTest {
             RamblerWaveformSettings.LISTENING_AURORA_WAVE,
             RamblerWaveformSettings.LISTENING_VOICE_FILAMENT,
             RamblerWaveformSettings.LISTENING_PARTICLE_STREAM,
+            RamblerWaveformSettings.LISTENING_PERPLEXITY_SONAR,
+            RamblerWaveformSettings.LISTENING_CLAUDE_SPARK,
+            RamblerWaveformSettings.LISTENING_GEMINI_STARLIGHT,
+            RamblerWaveformSettings.LISTENING_SIRI_AURA,
+            RamblerWaveformSettings.LISTENING_LIQUID_GLASS,
     };
 
     private static final String[] NEW_PROCESSING_STYLES = {
@@ -48,6 +53,11 @@ public final class RamblerWaveformStylesTest {
             RamblerWaveformSettings.PROCESSING_THINKING_WAVE,
             RamblerWaveformSettings.PROCESSING_HARMONIC_RIPPLE,
             RamblerWaveformSettings.PROCESSING_PRISM_SHIMMER,
+            RamblerWaveformSettings.PROCESSING_PERPLEXITY_SONAR,
+            RamblerWaveformSettings.PROCESSING_CLAUDE_SPARK,
+            RamblerWaveformSettings.PROCESSING_GEMINI_STARLIGHT,
+            RamblerWaveformSettings.PROCESSING_SIRI_AURA,
+            RamblerWaveformSettings.PROCESSING_LIQUID_GLASS,
     };
 
     private static final String[] ALL_LISTENING_STYLES = {
@@ -58,6 +68,11 @@ public final class RamblerWaveformStylesTest {
             RamblerWaveformSettings.LISTENING_AURORA_WAVE,
             RamblerWaveformSettings.LISTENING_VOICE_FILAMENT,
             RamblerWaveformSettings.LISTENING_PARTICLE_STREAM,
+            RamblerWaveformSettings.LISTENING_PERPLEXITY_SONAR,
+            RamblerWaveformSettings.LISTENING_CLAUDE_SPARK,
+            RamblerWaveformSettings.LISTENING_GEMINI_STARLIGHT,
+            RamblerWaveformSettings.LISTENING_SIRI_AURA,
+            RamblerWaveformSettings.LISTENING_LIQUID_GLASS,
             RamblerWaveformSettings.LISTENING_STOCK,
             RamblerWaveformSettings.LISTENING_STOCK_GRADIENT,
     };
@@ -70,6 +85,11 @@ public final class RamblerWaveformStylesTest {
             RamblerWaveformSettings.PROCESSING_THINKING_WAVE,
             RamblerWaveformSettings.PROCESSING_HARMONIC_RIPPLE,
             RamblerWaveformSettings.PROCESSING_PRISM_SHIMMER,
+            RamblerWaveformSettings.PROCESSING_PERPLEXITY_SONAR,
+            RamblerWaveformSettings.PROCESSING_CLAUDE_SPARK,
+            RamblerWaveformSettings.PROCESSING_GEMINI_STARLIGHT,
+            RamblerWaveformSettings.PROCESSING_SIRI_AURA,
+            RamblerWaveformSettings.PROCESSING_LIQUID_GLASS,
     };
 
     @Before
@@ -395,6 +415,27 @@ public final class RamblerWaveformStylesTest {
             preview.setPreviewState(chosen, HexDotScopeSimulation.Stage.PROCESSING);
             preview.draw(canvas);
         }
+
+        // Verify all 3 AI Brand color themes render cleanly on both brand & classic animations
+        String[] brandColors = {
+                RamblerWaveformSettings.COLOR_BRAND_GEMINI,
+                RamblerWaveformSettings.COLOR_BRAND_CLAUDE,
+                RamblerWaveformSettings.COLOR_BRAND_PERPLEXITY
+        };
+        for (String brandColor : brandColors) {
+            assertTrue(RamblerWaveformSettings.isBrandColor(brandColor));
+            assertEquals(brandColor, RamblerWaveformSettings.normalizeColorValue(brandColor));
+            RamblerWaveformSettings.SettingsSnapshot classicWithBrand = snapshot(
+                    RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
+                    RamblerWaveformSettings.PROCESSING_FLOW,
+                    brandColor,
+                    brandColor,
+                    RamblerWaveformSettings.GLOW_LOOK_IOS_HALO);
+            preview.setPreviewState(classicWithBrand, HexDotScopeSimulation.Stage.RECORDING);
+            preview.draw(canvas);
+            preview.setPreviewState(classicWithBrand, HexDotScopeSimulation.Stage.PROCESSING);
+            preview.draw(canvas);
+        }
     }
 
     @Test
@@ -490,6 +531,13 @@ public final class RamblerWaveformStylesTest {
         @Override
         public void drawLine(float startX, float startY, float stopX, float stopY, Paint paint) {
             drawOps++;
+        }
+
+        @Override
+        public void drawOval(RectF oval, Paint paint) {
+            if (oval != null && oval.width() > 0.0f && oval.height() > 0.0f) {
+                drawOps++;
+            }
         }
     }
 

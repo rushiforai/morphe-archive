@@ -323,21 +323,24 @@ public final class OriginIslandVideoCardPatch {
 
     /**
      * Injection point. Called as the session of the app is asked to play.
+     * The callback is passed through, since the method that is patched may have no registers
+     * of its own and has to be given its object back to go on.
      *
-     * @return If the video that was closed is played again here, and the app should not be asked to play.
+     * @return The callback if the app should be asked to play, or null if the video that was
+     *         closed is played again here.
      */
-    public static synchronized boolean onPlay() {
+    public static synchronized Object onPlay(Object callback) {
         try {
             MediaSession session = sessionRef.get();
             updateVideoId();
             if (!videoClosed || session == null || !isVideoId(videoId)) {
-                return false;
+                return callback;
             }
 
             // The play button of a headset has the app play as it does without this patch.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P
                     || !MUSIC_CARD_PACKAGE.equals(session.getCurrentControllerInfo().getPackageName())) {
-                return false;
+                return callback;
             }
 
             Uri.Builder address = watchAddress(videoId, playlistIdOf(videoId));
@@ -349,12 +352,12 @@ public final class OriginIslandVideoCardPatch {
             Log.i(TAG, "Playing the closed video again: " + videoId + " from " + positionMs / 1000 + " s");
             playFromAddress(session, address);
 
-            return true;
+            return null;
         } catch (Exception ex) {
             Log.e(TAG, "onPlay failure", ex);
         }
 
-        return false;
+        return callback;
     }
 
     /**

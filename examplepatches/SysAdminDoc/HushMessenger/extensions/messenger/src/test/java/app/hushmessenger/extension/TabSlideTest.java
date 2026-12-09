@@ -78,7 +78,7 @@ public class TabSlideTest {
         assertFalse(TabSlide.on());
     }
 
-    @Test public void aSlideFromTheFirstTabToTheThirdOpensTheThirdWhenTheFingerLifts() {
+    @Test public void aSlideFromTheFirstTabToTheThirdLeavesTheThirdOpen() {
         slideOn();
         TabSwipeTest.Home home = new TabSwipeTest.Home();
         homeScreen(home, 4, Gravity.BOTTOM);
@@ -96,7 +96,7 @@ public class TabSlideTest {
 
         move(middle(2));
         assertEquals("following the finger", middle(2) - 135, frame.sliding().lens().left);
-        assertNull("Nothing opens while the finger is still down", home.picked);
+        assertSame("The tab under the highlight is open before the finger lifts", TabSwipeTest.Tab.JEWEL, home.picked);
 
         lift(middle(2));
         assertSame(TabSwipeTest.Tab.JEWEL, home.picked);
@@ -143,32 +143,64 @@ public class TabSlideTest {
         assertSame("Past the end is the last tab", TabSwipeTest.Tab.MORE, home.picked);
     }
 
-    @Test public void slidingBackToTheOpenTabOpensNothing() {
+    /**
+     * #285: Messenger draws its own highlight on the open tab, so it only keeps up with the slide's highlight when each
+     * tab opens as the slide gets to it, and not once more when the finger lifts.
+     */
+    @Test public void eachTabOpensAsTheHighlightGetsThereSoMessengersHighlightKeepsUp() {
+        slideOn();
+        TabSwipeTest.Home home = new TabSwipeTest.Home();
+        homeScreen(home, 4, Gravity.BOTTOM);
+        List<TabSwipeTest.Tab> opened = new ArrayList<>();
+        home.selected = opened::add;
+
+        press(button(0));
+        move(middle(0) + 60);
+        assertEquals("Still over the tab it started on", List.of(), opened);
+        move(middle(1));
+        assertSame(TabSwipeTest.Tab.PEOPLE, home.open);
+        move(middle(1) + 40);
+        move(middle(2));
+        assertSame(TabSwipeTest.Tab.JEWEL, home.open);
+        move(middle(1));
+        lift(middle(1));
+        assertEquals("One open for each tab reached, and none more on the lift",
+            List.of(TabSwipeTest.Tab.PEOPLE, TabSwipeTest.Tab.JEWEL, TabSwipeTest.Tab.PEOPLE), opened);
+        assertNull(frame.sliding());
+        idle();
+        assertEquals("The button the finger went down on isn't tapped too", List.of(), clicks);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void slidingBackToTheOpenTabLeavesItOpen() {
         slideOn();
         TabSwipeTest.Home home = new TabSwipeTest.Home();
         homeScreen(home, 4, Gravity.BOTTOM);
 
         press(button(0));
         move(middle(2));
+        move(middle(2) + 10);
         move(middle(0));
         lift(middle(0));
-        assertNull("The open tab stays as it is", home.picked);
+        assertSame("The tab it started on is the open one again", TabSwipeTest.Tab.INBOX, home.open);
         assertNull(frame.sliding());
     }
 
-    @Test public void aCancelTakesTheHighlightOffAndOpensNothing() {
+    @Test public void aCancelTakesTheHighlightOffAndGoesBackToTheTabItStartedOn() {
         slideOn();
         TabSwipeTest.Home home = new TabSwipeTest.Home();
         homeScreen(home, 4, Gravity.BOTTOM);
 
         press(button(0));
         move(middle(3));
+        move(middle(3) + 10);
         TabSlide.Bar sliding = frame.sliding();
         assertNotNull(sliding);
+        assertSame(TabSwipeTest.Tab.MORE, home.open);
         send(MotionEvent.ACTION_CANCEL, middle(3), barY());
         assertNull(frame.sliding());
         assertNull(sliding.lens());
-        assertNull(home.picked);
+        assertSame("A cancelled slide leaves the tab it started on open", TabSwipeTest.Tab.INBOX, home.open);
 
         // The frame let go of the gesture, so the next slide works.
         press(button(0));

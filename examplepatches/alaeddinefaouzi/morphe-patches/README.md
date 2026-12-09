@@ -65,6 +65,19 @@ If you prefer offline or manual patching:
 
 ---
 
+### 🔪 Murderhill (`com.murder.hill`) — Version 1.0.5
+
+| Patch | Description | Default |
+|---|---|:---:|
+| **PairIP Anti-Tamper Bypass** | Neutralizes Google Play Automatic Integrity Protection installer checks and paywall dialogs ("Get this app from Play"). | ✅ Yes |
+| **Free Store** | Unlocks in-game purchases without Google Play payment sheets. Entitlements and resources delivered instantly offline. | ✅ Yes |
+| **Native IAP Verification Bypass** | Engine-level ARMv7 IL2CPP bypass for `ValidatePurchaseIfPossible`, `CanCrossPlatformValidate`, `ValidatePurchase`, `OnConfirmationFailed`, and `OnPurchaseFailed` -> `OnPurchaseConfirmed` redirection. Bypasses client-side receipt verification and confirmation failures so all purchases validate and deliver immediately. | ✅ Yes |
+| **No Ads** | Removes full-screen interstitial adverts and banners without interrupting gameplay. | ✅ Yes |
+| **Instant Ad Rewards** | Claim rewarded video payouts instantly with 0 waiting time and zero cooldowns. | ✅ Yes |
+
+
+---
+
 ## 🧩 Adding New Patches (Apps & Games)
 
 This repository follows the official Morphe patches modular architecture, making it easy to add patches for both regular Android applications and native/Unity games:

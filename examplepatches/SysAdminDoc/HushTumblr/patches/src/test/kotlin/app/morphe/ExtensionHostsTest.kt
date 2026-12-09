@@ -55,7 +55,7 @@ class ExtensionHostsTest {
         val openers = sources().filter { (_, source) -> NETWORK.containsMatchIn(split(source).second) }
             .map { it.first }.toSortedSet()
         assertEquals(
-            "The README lists the release check and Firebase's header hook. " +
+            "The README lists the release check, Firebase's header hook and the upload split. " +
                 "Review any additional connection opener before adding it",
             TRANSPORTS.toSortedSet(),
             openers,
@@ -130,6 +130,12 @@ class ExtensionHostsTest {
             // Reads the address and package header of Firebase's own request and hands back one header
             // value. It names URLConnection for that and opens nothing.
             "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/notifications/PushNotifications.java",
+            // #21: sends a post save with more than 20 new images in turns, through Tumblr's own client to
+            // the API host the save was already going to. It names OkHttpClient to sit in front of it.
+            "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/ui/UploadSplitter.java",
+            // #28: notes Tumblr's own blog pages as they load, and asks Tumblr's API for one of them again
+            // for the full-screen viewer, through Tumblr's own client. It names OkHttpClient to sit in front of it.
+            "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/ui/BlogViewerPages.java",
         )
         val URL = Regex("""(?:https?|wss?)://([A-Za-z0-9.-]+)""")
         val NETWORK = Regex(

@@ -141,6 +141,61 @@ public final class LocketLifecycle implements Application.ActivityLifecycleCallb
         }
     }
 
+    /** Dismisses all tracked extension {@link Dialog}s belonging to {@code activity} before teardown. */
+    public static void dismissDialogsForActivity(final Activity activity) {
+        if (activity == null) {
+            return;
+        }
+        final List<Dialog> toDismiss = new ArrayList<>();
+        synchronized (DIALOGS_LOCK) {
+            if (!ACTIVE_DIALOGS.isEmpty()) {
+                for (Dialog d : new ArrayList<>(ACTIVE_DIALOGS)) {
+                    if (d == null) {
+                        continue;
+                    }
+                    Activity owner = resolveDialogActivity(d);
+                    if (owner == null || owner == activity) {
+                        toDismiss.add(d);
+                        ACTIVE_DIALOGS.remove(d);
+                    }
+                }
+            }
+        }
+        if (toDismiss.isEmpty()) {
+            return;
+        }
+        runOnMainOrDirect(() -> {
+            for (Dialog d : toDismiss) {
+                try {
+                    if (d.isShowing()) {
+                        d.dismiss();
+                    }
+                } catch (RuntimeException ignored) {
+                    // Ignore window teardown races.
+                }
+            }
+        });
+    }
+
+    private static Activity resolveDialogActivity(Dialog d) {
+        if (d == null) {
+            return null;
+        }
+        Activity owner = d.getOwnerActivity();
+        if (owner != null) {
+            return owner;
+        }
+        Context ctx = d.getContext();
+        int guard = 0;
+        while (ctx instanceof android.content.ContextWrapper && guard++ < 8) {
+            if (ctx instanceof Activity) {
+                return (Activity) ctx;
+            }
+            ctx = ((android.content.ContextWrapper) ctx).getBaseContext();
+        }
+        return ctx instanceof Activity ? (Activity) ctx : null;
+    }
+
     /** Dismisses all tracked extension {@link Dialog}s so none float above the App Lock shield. */
     public static void dismissAllDialogs() {
         final List<Dialog> snapshot;
@@ -548,7 +603,9 @@ public final class LocketLifecycle implements Application.ActivityLifecycleCallb
 
     @Override
     public void onActivityDestroyed(Activity activity) {
+        dismissDialogsForActivity(activity);
         if (isHostMainActivity(activity)) {
+            LocketPatchesEntry.dismissIfOwnedBy(activity);
             if (resumedActivityRef.get() == activity) {
                 resumedActivityRef = new WeakReference<>(null);
             }

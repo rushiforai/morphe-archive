@@ -101,7 +101,7 @@ public final class MessengerMediaHelpers {
         try {
             File src = resolveLocalFile(url);
             if (src == null || !isPassableJpeg(src)) return null;
-            return readBoundedBytes(src, PHOTO_MAX_BYTES);
+            return MessengerWaveVHelpers.scrubJpegBytesIfEnabled(readBoundedBytes(src, PHOTO_MAX_BYTES));
         } catch (Throwable t) {
             MessengerLogger.w("Original photo sync fallback: " + t.getMessage());
             return null;
@@ -135,6 +135,7 @@ public final class MessengerMediaHelpers {
             final File copy = File.createTempFile("zaxor_photo_", ".jpg", cacheDir);
             try {
                 copyBoundedFile(src, copy, PHOTO_MAX_BYTES);
+                MessengerWaveVHelpers.scrubJpegFileIfEnabled(copy);
             } catch (Throwable copyErr) {
                 //noinspection ResultOfMethodCallIgnored
                 copy.delete();

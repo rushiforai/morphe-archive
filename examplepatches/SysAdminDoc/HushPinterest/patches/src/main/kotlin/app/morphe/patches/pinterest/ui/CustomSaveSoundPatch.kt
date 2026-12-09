@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Custom save sound"
@@ -46,6 +47,27 @@ internal const val BOARD_SAVE_SOUND_HOOK = "$UI_HOOKS->boardSaveSound(ILandroid/
 
 internal const val QUICK_SAVE_SOUND_HOOK = "$UI_HOOKS->quickSaveSound(I)V"
 
+/** The resource name of the sound Pinterest plays as a Save button is tapped. */
+internal const val SAVE_TAP = "button_click_5"
+
+internal const val SAVE_TAP_SOUND_HOOK = "$UI_HOOKS->saveTapSound(Landroid/content/Context;I)$MEDIA_PLAYER"
+
+internal const val BOARD_PICK_SOUND_HOOK = "$UI_HOOKS->boardPickSound(ILandroid/content/Context;)V"
+
+internal const val SAVE_PICKER_HOOK = "$UI_HOOKS->savePickerOpening()V"
+
+/**
+ * The extra a Save to sheet reads to learn whether a pin page's own Save button opened it. Only the
+ * sheets a save opens read it into a field of their own.
+ */
+internal const val CLOSEUP_SOURCE = "com.pinterest.EXTRA_CLOSEUP_TOPLEVEL_SOURCE"
+
+/**
+ * An EventBus subscriber, a name Pinterest keeps since the bus finds it by name. The pin pages'
+ * save event plays the chime there as Save is tapped, before the save lands.
+ */
+internal const val EVENT_SUBSCRIBER = "onEventMainThread"
+
 /** What a pin's own Save button hands the save it starts, a class whose name Pinterest keeps. */
 internal const val REPIN_ANIMATION = "Lcom/pinterest/feature/pin/animation/RepinAnimationData;"
 
@@ -55,8 +77,15 @@ internal const val REPIN_ANIMATION = "Lcom/pinterest/feature/pin/animation/Repin
  */
 internal val CLICK_HELPER_SHAPE = listOf("Z", "Landroid/view/View;", "Landroid/content/Context;")
 
-/** One player for the save chime: the [method] and where in it MediaPlayer.create is called. */
-internal data class SaveChime(val method: Method, val index: Int)
+/**
+ * One player for a save's sound: the [method], where in it MediaPlayer.create is called, and the
+ * [sound]'s resource name. A [tap] sound plays as Save is tapped, before the save has landed: the
+ * tap sound, or the chime a pin page's save event plays. The chime anywhere else plays as the save
+ * lands or a board is picked.
+ */
+internal data class SaveChime(val method: Method, val index: Int, val sound: String = SAVE_CHIME) {
+    val tap: Boolean get() = sound == SAVE_TAP || method.name == EVENT_SUBSCRIBER
+}
 
 /**
  * Where Pinterest's sound for a save into a board asks whether sound may play: the [helper], the
@@ -69,7 +98,8 @@ val customSaveSoundPatch = bytecodePatch(
     name = PATCH,
     description = "Plays a sound file you pick on your phone when you save a pin, in place of Pinterest's chime, " +
         "and for a one-tap save on a board tab, where Pinterest plays nothing. A second sound for saves into a board " +
-        "and the volume are optional. " +
+        "and the volume are optional, and the sounds follow your media or notification volume, whichever you " +
+        "pick. Each save plays one sound. " +
         "Pinterest's other sounds stay. Starts off. Pick the sound with Pick a save sound in HushPinterest " +
         "settings > Interface, which turns the switch on for you.",
 ) {
@@ -84,18 +114,22 @@ val customSaveSoundPatch = bytecodePatch(
         requireHook("saveSound", RAW_PLAYER_SHAPE, MEDIA_PLAYER)
         requireHook("boardSaveSound", listOf("I", "Landroid/content/Context;"), "I")
         requireHook("quickSaveSound", listOf("I"), "V")
+        requireHook("saveTapSound", RAW_PLAYER_SHAPE, MEDIA_PLAYER)
+        requireHook("boardPickSound", listOf("I", "Landroid/content/Context;"), "V")
+        requireHook("savePickerOpening", listOf(), "V")
         val chimes = saveChimes()
-        if (chimes.isEmpty()) throw PatchException("$PATCH: this Pinterest build makes no player for its save chime")
-        // Each player goes to the hook, which takes the same registers in the same order and answers
-        // a player, so the move-result after it stays right. A method's later calls go first, so
-        // the earlier indexes still point where they were found.
+        if (chimes.none { it.sound == SAVE_CHIME }) throw PatchException("$PATCH: this Pinterest build makes no player for its save chime")
+        // Each player goes to a hook, which takes the same registers in the same order and answers
+        // a player, so the move-result after it stays right. A sound at the tap goes to the tap hook,
+        // which holds the save's sound for when the save lands, so one save sounds once (#63). A
+        // method's later calls go first, so the earlier indexes still point where they were found.
         chimes.groupBy { it.method }.forEach { (method, sites) ->
             val target = mutable(method)
             sites.sortedByDescending { it.index }.forEach { site ->
                 target.instructions().getOrNull(site.index)?.takeIf { it.isRawPlayerCall() } ?: throw PatchException(
                     "$PATCH: ${method.definingClass}->${method.name} doesn't make its player where it was found",
                 )
-                target.sendToStandIn(site.index, SAVE_SOUND_HOOK)
+                target.sendToStandIn(site.index, if (site.tap) SAVE_TAP_SOUND_HOOK else SAVE_SOUND_HOOK)
             }
         }
         // A save into a board you pick on a Save to sheet posts the chime through a helper of its
@@ -103,7 +137,7 @@ val customSaveSoundPatch = bytecodePatch(
         // plays the board sound and answers no, so Pinterest's chime stays quiet.
         var boardSave: BoardSaveClick? = null
         optionalTarget(PATCH, "the sound for a save into a board") {
-            val click = boardSaveClick(chimes)
+            val click = boardSaveClick(chimes.filter { it.sound == SAVE_CHIME && !it.tap })
             mutable(click.helper).addInstructionsAtControlFlowLabel(click.index + 1, """
                 invoke-static { v${click.allowed}, v${click.context} }, $BOARD_SAVE_SOUND_HOOK
                 move-result v${click.allowed}
@@ -111,10 +145,34 @@ val customSaveSoundPatch = bytecodePatch(
             boardSave = click
             enableCapability("boardSaveSound")
         }
+        // Pinterest chimes at the board pick only when a pin page's own Save button opened the Save
+        // to sheet, so a long press slid onto Save or the Save under a pin on the grid sounded at
+        // the tap, before any board was picked (#63). Each Save to sheet tells the extension it's
+        // opening, which holds the tapped save's sound, and the chime helper's start hands it
+        // Pinterest's sound setting and the context, where the held sound plays on the pick.
+        boardSave?.let { click ->
+            optionalTarget(PATCH, "the sound at the board pick") {
+                val setting = soundSetting(click)
+                val implementation = click.helper.implementation ?: throw PatchException("$PATCH: the chime helper has no code")
+                if (implementation.registerCount <= CLICK_HELPER_SHAPE.size) {
+                    throw PatchException("$PATCH: the chime helper has no register of its own to ask with")
+                }
+                // The context is the helper's last parameter, so it sits in its last register.
+                val context = implementation.registerCount - 1
+                if (context > 15) throw PatchException("$PATCH: the chime helper's context doesn't fit a short call")
+                val pickers = savePickers()
+                mutable(click.helper).addInstructions(0, """
+                    invoke-static {}, $setting
+                    move-result v0
+                    invoke-static { v0, v$context }, $BOARD_PICK_SOUND_HOOK
+                """)
+                pickers.forEach { picker -> mutable(picker).addInstructions(0, "invoke-static {}, $SAVE_PICKER_HOOK") }
+            }
+        }
         // A pin on a board tab saves into that board with one tap on its Save button, and Pinterest
         // plays no sound for that, so there was nothing to swap (#48). As the save starts, the
-        // extension gets Pinterest's own sound setting, the one its helper asks first, and plays the
-        // board sound when Pinterest would play a sound at all.
+        // extension gets Pinterest's own sound setting, the one its helper asks first, and holds the
+        // board sound for the board pick, or plays it a moment later when no Save to sheet opens.
         boardSave?.let { click ->
             optionalTarget(PATCH, "the sound for a one-tap save") {
                 val setting = soundSetting(click)
@@ -244,6 +302,38 @@ internal fun Method.isOneTapSave(): Boolean {
         parameters[0].startsWith("L") && parameters[2].startsWith("L") && implementation != null
 }
 
+/**
+ * Where each Save to sheet starts: the onCreate(Bundle) of every fragment that reads [CLOSEUP_SOURCE]
+ * into a boolean field of its own. In 14.46.0 that's the board list, a new section and a new board
+ * made while saving.
+ */
+internal fun BytecodePatchContext.savePickers(): List<Method> {
+    val found = mutableListOf<Method>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
+        if (classDef.methods.none { it.readsCloseupSourceInto(classDef.type) }) return@classDefForEach
+        classDef.methods.singleOrNull { it.isFragmentStart() }?.let(found::add)
+    }
+    if (found.isEmpty()) throw PatchException("$PATCH: no Save to sheet starts in this build")
+    return found
+}
+
+internal fun Method.isFragmentStart(): Boolean =
+    name == "onCreate" && returnType == "V" && !AccessFlags.STATIC.isSet(accessFlags) &&
+        parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;") && implementation != null
+
+/** True when [CLOSEUP_SOURCE] is loaded and, a few instructions on, a boolean field of [owner] is written. */
+internal fun Method.readsCloseupSourceInto(owner: String): Boolean {
+    val body = instructions()
+    return body.indices.any { index ->
+        val loaded = (body[index] as? ReferenceInstruction)?.reference as? StringReference
+        loaded?.string == CLOSEUP_SOURCE && body.subList(index + 1, minOf(body.size, index + 12)).any { instruction ->
+            instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                ((instruction as ReferenceInstruction).reference as? FieldReference)?.definingClass == owner
+        }
+    }
+}
+
 private fun Instruction.makes(type: String): Boolean =
     opcode == Opcode.NEW_INSTANCE && ((this as ReferenceInstruction).reference as? TypeReference)?.type == type
 
@@ -254,24 +344,27 @@ private fun Instruction.isContextCheck(): Boolean {
 }
 
 /**
- * Every call in Pinterest that makes a player for the save chime: MediaPlayer.create on a raw
- * resource whose id was read from the chime's R field by the instruction right before it. The R
- * field keeps its resource name in every build, while the classes around it are renamed.
+ * Every call in Pinterest that makes a player for a save's sound, the chime or the tap sound:
+ * MediaPlayer.create on a raw resource whose id was read from that sound's R field by the
+ * instruction right before it. The R fields keep their resource names in every build, while the
+ * classes around them are renamed.
  */
 internal fun BytecodePatchContext.saveChimes(): List<SaveChime> {
     val found = mutableListOf<SaveChime>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
-        classDef.methods.forEach { method -> saveChimeIndexes(method).forEach { found += SaveChime(method, it) } }
+        classDef.methods.forEach { method -> saveSoundSites(method).forEach { (index, sound) -> found += SaveChime(method, index, sound) } }
     }
     return found
 }
 
-/** Where [method] makes a player for the save chime. */
-internal fun saveChimeIndexes(method: Method): List<Int> {
+/** Where [method] makes a player for a save's sound, with that sound's resource name. */
+internal fun saveSoundSites(method: Method): List<Pair<Int, String>> {
     val body = method.instructions()
-    return body.indices.filter { index ->
-        index > 0 && body[index].isRawPlayerCall() && body[index - 1].readsSaveChimeInto((body[index] as FiveRegisterInstruction).registerD)
+    return body.indices.mapNotNull { index ->
+        if (index == 0 || !body[index].isRawPlayerCall()) return@mapNotNull null
+        val sound = body[index - 1].savedSoundReadInto((body[index] as FiveRegisterInstruction).registerD) ?: return@mapNotNull null
+        index to sound
     }
 }
 
@@ -283,9 +376,10 @@ internal fun Instruction.isRawPlayerCall(): Boolean {
         call.parameters() == RAW_PLAYER_SHAPE
 }
 
-/** True for an sget of the save chime's int R field into [register]. */
-private fun Instruction.readsSaveChimeInto(register: Int): Boolean {
-    if (opcode != Opcode.SGET) return false
-    val field = (this as ReferenceInstruction).reference as? FieldReference ?: return false
-    return field.name == SAVE_CHIME && field.type == "I" && (this as OneRegisterInstruction).registerA == register
+/** The save chime's or the tap sound's resource name, for an sget of its int R field into [register]. */
+private fun Instruction.savedSoundReadInto(register: Int): String? {
+    if (opcode != Opcode.SGET) return null
+    val field = (this as ReferenceInstruction).reference as? FieldReference ?: return null
+    if (field.type != "I" || (this as OneRegisterInstruction).registerA != register) return null
+    return field.name.takeIf { it == SAVE_CHIME || it == SAVE_TAP }
 }

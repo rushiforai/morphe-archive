@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: blinkit-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref_name == 'main'
+    permissions:
+      contents: write
+      packages: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify device-approved source and version
+        run: |
+          grep -Fx 'version = 0.0.3' gradle.properties
+          python3 tests/verify_release_descriptions.py
+          mkdir -p /tmp/blinkit-hint-test
+          javac -d /tmp/blinkit-hint-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistoryHintPolicy.java tests/HistoryHintPolicyTest.java
+          java -cp /tmp/blinkit-hint-test HistoryHintPolicyTest
+      - name: Build and preserve Android MPP
+        run: |
+          set -euo pipefail
+          ./gradlew :patches:buildAndroid --no-daemon
+          python3 tests/verify_icon_assets.py
+          mkdir -p release-staging
+          cp patches/build/libs/patches-0.0.3.mpp release-staging/patches-0.0.3.mpp
+          python3 tests/verify_android_bundle.py release-staging/patches-0.0.3.mpp 0.0.3
+      - name: Generate and verify release metadata
+        run: |
+          set -euo pipefail
+          ./gradlew :patches:generatePatchesList --no-daemon
+          python3 tests/verify_compatibility.py
+          python3 tests/verify_release_descriptions.py release-staging/patches-0.0.3.mpp
+          python3 tests/verify_android_bundle.py release-staging/patches-0.0.3.mpp 0.0.3
+          python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" main patches-list.json README.md
+      - name: Upload verified release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: blinkit-0.0.3-release-mpp
+          path: release-staging/patches-0.0.3.mpp
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish verified 0.0.3 release
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v0.0.3
+          filename=patches-0.0.3.mpp
+          staged="release-staging/$filename"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$filename"
+          mkdir -p "$RUNNER_TEMP/release-check"
+          if ! gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            digest="$(sha256sum "$staged" | cut -d' ' -f1)"
+            cp docs/releases/0.0.3.md "$RUNNER_TEMP/release-notes.md"
+            printf '\n**Bundle SHA-256:** `%s`\n' "$digest" >> "$RUNNER_TEMP/release-notes.md"
+            gh release create "$tag" "$staged" --target "$GITHUB_SHA" --title "Blinkit 0.0.3" --notes-file "$RUNNER_TEMP/release-notes.md" --draft
+          fi
+          # Never overwrite an existing release asset. Verify the recorded digest instead.
+          gh release view "$tag" --json body,assets,isDraft,tagName > "$RUNNER_TEMP/release-info.json"
+          digest="$(python3 -c 'import json,re,sys; d=json.load(open(sys.argv[1])); assert d["tagName"]=="v0.0.3"; a=d["assets"]; assert len(a)==1 and a[0]["name"]=="patches-0.0.3.mpp"; h=re.search(r"Bundle SHA-256:.*?([0-9a-f]{64})",d["body"]).group(1); assert a[0]["digest"]=="sha256:"+h; print(h)' "$RUNNER_TEMP/release-info.json")"
+          gh release download "$tag" --pattern "$filename" --dir "$RUNNER_TEMP/release-check"
+          echo "$digest  $RUNNER_TEMP/release-check/$filename" | sha256sum -c -
+          python3 tests/verify_android_bundle.py "$RUNNER_TEMP/release-check/$filename" 0.0.3
+          python3 tests/verify_release_descriptions.py "$RUNNER_TEMP/release-check/$filename"
+          if jq -e '.isDraft' "$RUNNER_TEMP/release-info.json" >/dev/null; then
+            gh release edit "$tag" --draft=false --prerelease=false --latest
+          fi
+          curl --fail --location --retry 3 --silent --show-error "$url" -o "$RUNNER_TEMP/public-$filename"
+          echo "$digest  $RUNNER_TEMP/public-$filename" | sha256sum -c -
+          gh release view "$tag" --json name,tagName,isDraft,isPrerelease,assets,url,publishedAt > "$RUNNER_TEMP/published.json"
+          jq -e '.name=="Blinkit 0.0.3" and .tagName=="v0.0.3" and (.isDraft|not) and (.isPrerelease|not)' "$RUNNER_TEMP/published.json"
+          python3 - "$RUNNER_TEMP/published.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          release=json.load(open(sys.argv[1]))
+          metadata={"created_at":release["publishedAt"].removesuffix("Z"),"description":Path("docs/releases/0.0.3.md").read_text(),"download_url":release["assets"][0]["url"],"signature_download_url":"","version":"0.0.3"}
+          Path("patches-bundle.json").write_text(json.dumps(metadata,indent=2)+"\n")
+          PY
+          jq -e '.version=="0.0.3" and (.download_url|endswith("/v0.0.3/patches-0.0.3.mpp"))' patches-bundle.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-list.json patches-bundle.json PATCHES.md README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: publish Blinkit 0.0.3 source metadata [skip ci]"
+            git push origin HEAD:main
+          fi
+          cat "$RUNNER_TEMP/published.json"

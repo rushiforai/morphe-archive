@@ -43,6 +43,6 @@ private fun MutableMethod.assertRegisterCount(expected: Int, label: String): Int
 }
 
 private const val APPLY_PREFERENCES = "Lpki;->onCreate()V"
-private const val APPLY_PREFERENCES_REGISTER_COUNT = 11
+private const val APPLY_PREFERENCES_REGISTER_COUNT = 12
 private const val APPLY_PREFERENCES_PARAMETER_WORDS = 1
 private const val PACKED_INVOKE_REGISTER_LIMIT = 16

@@ -182,6 +182,40 @@ class CustomSplashLogoPatchTest {
         )
         val launch = style(document, PINTEREST_LAUNCH_THEME)!!
         assertEquals("Pinterest's theme is left as it was", 2, launch.getElementsByTagName("item").length)
+        assertEquals("no theme to hand back", null, style(document, SPLASH_STOCK_THEME))
+    }
+
+    private fun items(style: Element): Map<String, String> {
+        val items = style.getElementsByTagName("item")
+        return (0 until items.length).associate { (items.item(it) as Element).getAttribute("name") to items.item(it).textContent }
+    }
+
+    /**
+     * #66: Android restarts a task it killed from the manifest's launch theme, and Android 12 never
+     * reads anything else, so a picked logo goes in the launch theme itself. Pinterest's logo stays
+     * as a theme of its own, which the extension hands Android while the switch is off.
+     */
+    @Test
+    fun `a picked logo goes in the launch theme and Pinterest's logo stays as a theme to hand back`() {
+        val document = styles(launchTheme)
+        addSplashTheme(document, picked = true)
+
+        val mark = "@drawable/$SPLASH_MARK"
+        val launch = style(document, PINTEREST_LAUNCH_THEME)!!
+        assertEquals(
+            mapOf(SPLASH_ICON to mark, "android:$SPLASH_ICON" to mark, "postSplashScreenTheme" to "@style/Theme.Pinterest"),
+            items(launch),
+        )
+        assertEquals("@style/Theme.SplashScreen", launch.getAttribute("parent"))
+        val stock = style(document, SPLASH_STOCK_THEME)!!
+        assertEquals("@style/$PINTEREST_LAUNCH_THEME", stock.getAttribute("parent"))
+        val pinterest = "@mipmap/unthemed_app_splash_screen_icon"
+        assertEquals(mapOf(SPLASH_ICON to pinterest, "android:$SPLASH_ICON" to pinterest), items(stock))
+        assertEquals(mapOf(SPLASH_ICON to mark, "android:$SPLASH_ICON" to mark), items(style(document, SPLASH_LOGO_THEME)!!))
+
+        assertThrows(PatchException::class.java) {
+            addSplashTheme(styles(launchTheme + """<style name="$SPLASH_STOCK_THEME" />"""), picked = true)
+        }
     }
 
     @Test
@@ -244,6 +278,9 @@ class CustomSplashLogoPatchTest {
         assertEquals(List(4) { "16.6667%" }, insets(File(res, "drawable/$SPLASH_MARK.xml")))
         val styles = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(res, "values/styles.xml"))
         assertTrue(style(styles, SPLASH_LOGO_THEME) != null)
+        assertEquals("the launch theme keeps Pinterest's logo", "@mipmap/unthemed_app_splash_screen_icon",
+            items(style(styles, PINTEREST_LAUNCH_THEME)!!)[SPLASH_ICON])
+        assertTrue(style(styles, SPLASH_STOCK_THEME) == null)
     }
 
     @Test
@@ -259,6 +296,10 @@ class CustomSplashLogoPatchTest {
             listOf(x, x, y, y).map { String.format(java.util.Locale.US, "%.4f%%", it * 100) },
             insets(File(res, "drawable/$SPLASH_MARK.xml")),
         )
+        val styles = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(res, "values/styles.xml"))
+        assertEquals("the launch theme shows the picked logo", "@drawable/$SPLASH_MARK",
+            items(style(styles, PINTEREST_LAUNCH_THEME)!!)[SPLASH_ICON])
+        assertTrue(style(styles, SPLASH_STOCK_THEME) != null)
     }
 
     @Test

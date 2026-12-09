@@ -89,6 +89,11 @@ public final class ZaxorMapsPrefs {
     public static final String KEY_THERMAL_AUTO_DIM = "thermal_auto_dim";
     public static final String KEY_NIGHT_TINT_MODE = "night_tint_mode";
     public static final String KEY_TUNNEL_AUTO_DIM = "tunnel_auto_dim";
+    public static final String KEY_NIGHT_DASHBOARD_DIMMER = "maps_night_dashboard_dimmer";
+    public static final String KEY_NAV_THERMAL_GOVERNOR = "maps_nav_thermal_governor";
+    public static final String KEY_BATTERY_SAVER_GPS_NOTICE = "maps_battery_saver_gps_notice";
+    public static final String KEY_OFFLINE_TRIP_NOTES = "maps_offline_trip_notes";
+    public static final String KEY_HIGH_CONTRAST_TURN_CARDS = "maps_high_contrast_turn_cards";
 
     // Patch presence markers (rewritten to return true at patch time when the patch is included)
     public static boolean pipPatched() { return false; }
@@ -151,6 +156,11 @@ public final class ZaxorMapsPrefs {
     public static boolean cockpitNightVisionPatched() { return false; }
     public static boolean gpxWaypointImporterPatched() { return false; }
     public static boolean drivingProfilesPatched() { return false; }
+    public static boolean nightDashboardDimmerPatched() { return false; }
+    public static boolean navThermalGovernorPatched() { return false; }
+    public static boolean batterySaverGpsNoticePatched() { return false; }
+    public static boolean offlineTripNotesPatched() { return false; }
+    public static boolean highContrastTurnCardsPatched() { return false; }
 
     // Default dp injected by ElevateRightNavButtonsPatch option
     public static int defaultElevateNavDp() { return 165; }
@@ -224,6 +234,11 @@ public final class ZaxorMapsPrefs {
     public static volatile boolean THERMAL_AUTO_DIM = true;
     public static volatile int NIGHT_TINT_MODE = 0;
     public static volatile boolean TUNNEL_AUTO_DIM = false;
+    public static volatile boolean NIGHT_DASHBOARD_DIMMER = false;
+    public static volatile boolean NAV_THERMAL_GOVERNOR = true;
+    public static volatile boolean BATTERY_SAVER_GPS_NOTICE = true;
+    public static volatile boolean OFFLINE_TRIP_NOTES = true;
+    public static volatile boolean HIGH_CONTRAST_TURN_CARDS = false;
 
     private static final ConcurrentHashMap<String, AtomicInteger> HOOK_HITS = new ConcurrentHashMap<>();
     private static volatile Context appContext;
@@ -243,7 +258,9 @@ public final class ZaxorMapsPrefs {
             APP_LOCK_ENABLED, IMMERSIVE_MODE, DOUBLE_BACK_EXIT, HIDE_WATERMARK,
             DISABLE_VIDEO_AUTOPLAY, DISABLE_SURVEYS, ALLOW_OFFLINE_MOBILE,
             UNLOCK_SPEED_CAM_ALERTS, HIDE_ASK_MAPS, EXTERNAL_LINKS,
-            AUTO_NIGHT_DIMMER, THERMAL_SHIELD_ENABLED, TUNNEL_AUTO_DIM
+            AUTO_NIGHT_DIMMER, THERMAL_SHIELD_ENABLED, TUNNEL_AUTO_DIM,
+            NIGHT_DASHBOARD_DIMMER, NAV_THERMAL_GOVERNOR, BATTERY_SAVER_GPS_NOTICE,
+            OFFLINE_TRIP_NOTES, HIGH_CONTRAST_TURN_CARDS
         };
         int active = 0;
         if (!MASTER_PAUSED) {
@@ -350,6 +367,11 @@ public final class ZaxorMapsPrefs {
         m.put(KEY_THERMAL_AUTO_DIM, PrefType.BOOL);
         m.put(KEY_NIGHT_TINT_MODE, PrefType.INT);
         m.put(KEY_TUNNEL_AUTO_DIM, PrefType.BOOL);
+        m.put(KEY_NIGHT_DASHBOARD_DIMMER, PrefType.BOOL);
+        m.put(KEY_NAV_THERMAL_GOVERNOR, PrefType.BOOL);
+        m.put(KEY_BATTERY_SAVER_GPS_NOTICE, PrefType.BOOL);
+        m.put(KEY_OFFLINE_TRIP_NOTES, PrefType.BOOL);
+        m.put(KEY_HIGH_CONTRAST_TURN_CARDS, PrefType.BOOL);
         // Deliberately exclude security/privacy-boundary keys (KEY_MASTER_PAUSE, KEY_APP_LOCK_ENABLED,
         // KEY_APP_LOCK_TIMEOUT_SEC, KEY_PRIVACY_SHIELD_MODE, KEY_VIRTUAL_LOC_MODE, KEY_VIRTUAL_LOC_COORDS,
         // quick_notes_* private waypoints, and parking_* saved car location PII) from JSON export/import.
@@ -516,6 +538,11 @@ public final class ZaxorMapsPrefs {
                     ? MapsScreenComfort.clampTintMode(safeInt(p, KEY_NIGHT_TINT_MODE, MapsScreenComfort.TINT_BLACK))
                     : MapsScreenComfort.TINT_BLACK;
             TUNNEL_AUTO_DIM = cockpitNightVisionPatched() && safeBool(p, KEY_TUNNEL_AUTO_DIM, false);
+            NIGHT_DASHBOARD_DIMMER = nightDashboardDimmerPatched() && safeBool(p, KEY_NIGHT_DASHBOARD_DIMMER, false);
+            NAV_THERMAL_GOVERNOR = navThermalGovernorPatched() && safeBool(p, KEY_NAV_THERMAL_GOVERNOR, true);
+            BATTERY_SAVER_GPS_NOTICE = batterySaverGpsNoticePatched() && safeBool(p, KEY_BATTERY_SAVER_GPS_NOTICE, true);
+            OFFLINE_TRIP_NOTES = offlineTripNotesPatched() && safeBool(p, KEY_OFFLINE_TRIP_NOTES, true);
+            HIGH_CONTRAST_TURN_CARDS = highContrastTurnCardsPatched() && safeBool(p, KEY_HIGH_CONTRAST_TURN_CARDS, false);
         } catch (Throwable ignored) {}
     }
 
@@ -534,6 +561,7 @@ public final class ZaxorMapsPrefs {
         prefs(ctx).edit().putBoolean(KEY_MASTER_PAUSE, paused).commit();
         MASTER_PAUSED = paused;
         refresh(ctx);
+        Shapes.refreshHideFlags(ctx);
     }
 
     public static boolean getBool(Context ctx, String key, boolean defVal) {
@@ -619,9 +647,11 @@ public final class ZaxorMapsPrefs {
             int count = 0;
             Object langObj = root.opt("language");
             if (langObj instanceof String) {
-                String lang = ((String) langObj).trim().toLowerCase(Locale.ROOT);
-                if ("auto".equals(lang) || "vi".equals(lang) || "tr".equals(lang) || "en".equals(lang)) {
-                    MapsI18n.setLanguageMode(ctx, lang);
+                String rawLang = ((String) langObj).trim();
+                if (app.zaxor.aurora.AuroraI18n.isSupportedMode(rawLang)) {
+                    String norm = app.zaxor.aurora.AuroraI18n.normalizeMode(rawLang);
+                    MapsI18n.setLanguageMode(ctx, norm);
+                    app.zaxor.aurora.AuroraConfig.setLanguageMode(ctx, norm);
                     count++;
                 }
             }
@@ -638,6 +668,7 @@ public final class ZaxorMapsPrefs {
                 ed.commit();
             }
             refresh(ctx);
+            Shapes.refreshHideFlags(ctx);
             return count;
         } catch (Throwable t) {
             return -1;
@@ -752,6 +783,7 @@ public final class ZaxorMapsPrefs {
         }
         ued.commit();
         refresh(ctx);
+        Shapes.refreshHideFlags(ctx);
     }
 
     static boolean isSensitiveKey(String key) {
@@ -762,7 +794,7 @@ public final class ZaxorMapsPrefs {
                 || low.contains("proxy") || low.contains("cred") || low.contains("cookie")
                 || low.contains("email") || low.contains("account") || low.contains("notice_accepted")
                 || low.startsWith("prev_") || low.contains("pulled_at") || low.startsWith("parking_")
-                || low.startsWith("quick_notes_")
+                || low.startsWith("quick_notes_") || low.startsWith("trip_notes_")
                 || low.contains("app_lock") || low.equals("master_pause") || low.contains("privacy_shield")
                 || low.equals("virtual_loc_mode") || low.equals("virtual_loc_coords");
     }
@@ -893,6 +925,11 @@ public final class ZaxorMapsPrefs {
         appendFlag(sb, "Cockpit Night-Vision & Tunnel Dimmer (tint=" + NIGHT_TINT_MODE + ")", cockpitNightVisionPatched(), !MASTER_PAUSED && (NIGHT_TINT_MODE != 0 || TUNNEL_AUTO_DIM));
         appendFlag(sb, "Offline GPX Waypoint Importer", gpxWaypointImporterPatched(), !MASTER_PAUSED);
         appendFlag(sb, "1-Tap Driving Profiles", drivingProfilesPatched(), !MASTER_PAUSED);
+        appendFlag(sb, "Night Driving OLED HUD Dimmer", nightDashboardDimmerPatched(), !MASTER_PAUSED && NIGHT_DASHBOARD_DIMMER);
+        appendFlag(sb, "Thermal-Aware Nav Frame Governor", navThermalGovernorPatched(), !MASTER_PAUSED && NAV_THERMAL_GOVERNOR);
+        appendFlag(sb, "Battery-Saver GPS Accuracy Pill", batterySaverGpsNoticePatched(), !MASTER_PAUSED && BATTERY_SAVER_GPS_NOTICE);
+        appendFlag(sb, "Offline Route & Stop Notes Vault", offlineTripNotesPatched(), !MASTER_PAUSED && OFFLINE_TRIP_NOTES);
+        appendFlag(sb, "High-Contrast Turn Cards (WCAG AA)", highContrastTurnCardsPatched(), !MASTER_PAUSED && HIGH_CONTRAST_TURN_CARDS);
         appendFlag(sb, "Location Provider Toggle", Shapes.locationSourcePatched(), true);
         appendFlag(sb, "HTTP Proxy", Shapes.proxyPatched(), ctx != null && !Shapes.proxy(ctx).isEmpty());
         appendFlag(sb, "MicroG-RE Mode", Shapes.microgPatched(), Shapes.microgPatched());

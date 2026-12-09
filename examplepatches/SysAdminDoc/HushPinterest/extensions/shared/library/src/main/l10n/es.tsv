@@ -261,6 +261,11 @@ Full	Completo
 Three quarters	Tres cuartos
 Half	La mitad
 A quarter	Un cuarto
+%s. How loud the sounds you pick play, as a share of your phone's notification volume.	%s. Qué tan alto suenan los sonidos que eliges, como parte del volumen de notificaciones del teléfono.
+Save sound follows	El sonido al guardar sigue
+%s. Which of your phone's volumes the sounds you pick follow.	%s. Qué volumen del teléfono siguen los sonidos que eliges.
+Media volume	Volumen multimedia
+Notification volume	Volumen de notificaciones
 Custom splash logo	Logo de inicio personalizado
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Muestra el logo elegido al parchear en la pantalla que ves mientras Pinterest se inicia, en lugar del de Pinterest. Android 13 y posteriores. Se ve desde el próximo inicio.
 Disable update nag	Ocultar aviso de actualización
@@ -556,6 +561,16 @@ Pin list saved, but the app holding it blocked the check.	Lista de pines guardad
 The saved list reads back wrong. Save it again as a new file.	La lista guardada no se lee bien. Guárdala como un archivo nuevo.
 Saved a list of one pin.	Se guardó una lista con un pin.
 Saved a list of %d pins.	Se guardó una lista con %d pines.
+# context: a button on the progress dialog of Download visible pins and Download board, shown once the batch is over (finished or stopped). It saves a JSON file saying what became of each pin the batch was given.
+Save results	Guardar resultados
+# context: Save results, a note written into the results file. Download history is HushPinterest's own page of that name.
+Queued means Android's download manager took the download, not that the file finished. Download history shows how each one ended.	En cola significa que el administrador de descargas de Android aceptó la descarga, no que el archivo terminara. El Historial de descargas muestra cómo acabó cada una.
+# context: Save results, the note in the results file that explains three outcome codes. Keep the quoted codes ("skipped_known" and the others) exactly as they are, in English.
+"skipped_known" pins were already in Download history. "stopped_unstarted" pins never started, because the batch was stopped or paused or the pin couldn't be read. "queued_untracked" downloads were queued, but Download history couldn't record them.	Los pines "skipped_known" ya estaban en el Historial de descargas. Los pines "stopped_unstarted" nunca empezaron, porque el lote se detuvo o se pausó o no se pudo leer el pin. Las descargas "queued_untracked" se pusieron en cola, pero el Historial de descargas no pudo registrarlas.
+# context: toast when the file picker for Save results answers after HushPinterest was closed, so the results it was saving no longer exist
+HushPinterest closed, so the batch results are gone.	HushPinterest se cerró, así que los resultados se perdieron.
+# context: toast after a tap on Save results in an older progress dialog, when a newer batch has started since
+A newer batch replaced these results.	Un lote más reciente reemplazó estos resultados.
 Use Download again	Volver a usar Download
 Media details	Detalles del contenido
 Width: %s	Ancho: %s
@@ -693,6 +708,8 @@ Hiding pins that mention any of %1$d words or phrases. Tap to change the list.	O
 cake, wedding dress	pastel, vestido de novia
 # context: the message above the Muted words box; %1$d is how many entries the list holds at most, %2$d how many characters each can have
 Put each word or phrase on its own line or after a comma. Up to %1$d, each up to %2$d characters. Capitals don't matter, and only whole words count.	Escribe cada palabra o frase en su propia línea o después de una coma. Hasta %1$d, cada una de hasta %2$d caracteres. Las mayúsculas no importan, y solo cuentan las palabras completas.
+# context: the sentence after the one above in the Muted words dialog (#65). @username stands for a Pinterest username typed after an @, like @cakebakery; translate the word username and keep the @.
+Add @username to hide the pins that account saves or makes too.	Añade @usuario para ocultar también los pines que esa cuenta guarda o crea.
 # context: button in the Muted words box that saves the list
 Save	Guardar
 # context: button in the Muted words box that empties the list at once
@@ -762,6 +779,7 @@ Board list height	Altura de la lista de tableros
 %s. How far Expand board list opens the sheet when you save a pin. Fit your boards stops under your last board, or at the top of the screen when they don't all fit.	%s. Hasta dónde abre la hoja Abrir toda la lista de tableros cuando guardas un pin. Ajustar a tus tableros se detiene bajo tu último tablero, o arriba de la pantalla si no caben todos.
 Fit your boards	Ajustar a tus tableros
 Full screen	Pantalla completa
+Pinterest's own height	Altura propia de Pinterest
 Save right away	Guardar al instante
 When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Cuando guardas desde un pin abierto, Pinterest espera un momento tras tocar un tablero antes de guardar. Con esto activado, guarda y cierra la hoja al instante. Si el guardado falla, te lo sigue diciendo.
 Install microG-RE to use Google sign-in.	Instala microG-RE para iniciar sesión con Google.
@@ -960,6 +978,27 @@ Black search filters	Filtros de búsqueda en negro
 Hide Refine your search	Ocultar «Refina tu búsqueda»
 # context: the summary under Hide Refine your search.
 Takes the "Refine your search" lists of suggested searches out of search results, and the pins close up where they were. The change shows the next time results load.	Quita de los resultados de búsqueda las listas «Refina tu búsqueda» con búsquedas sugeridas, y los Pins ocupan su lugar. El cambio se ve la próxima vez que se carguen los resultados.
+# context: a Feed switch from the Filter feed patch, under Muted words (#65). With it on, pins saved, made or first pinned by accounts the person blocked on Pinterest leave the home feed, search and related pins. The title is also the name of that part of the patch in the build report and the settings import preview.
+Hide pins from people you've blocked	Ocultar pines de personas que bloqueaste
+# context: the summary under Hide pins from people you've blocked. Blocked accounts is Pinterest's own page in its settings (Social permissions); use the name Pinterest gives it in this language. "It" is the switch.
+Takes pins saved or made by accounts you've blocked out of your home feed, search and related pins. Open Blocked accounts in Pinterest's settings once so it knows who they are.	Quita de tu feed de inicio, la búsqueda y los pines relacionados los pines que guardaron o crearon las cuentas que bloqueaste. Abre una vez «Cuentas bloqueadas» en la configuración de Pinterest para que sepa quiénes son.
+# context: the end of Hide pins from people you've blocked's summary: how many blocked accounts the switch has learned. The first is also Forget blocked accounts' toast when there's nobody to forget.
+Knows no blocked accounts yet.	Aún no conoce ninguna cuenta bloqueada.
+Knows one blocked account.	Conoce una cuenta bloqueada.
+Knows %d blocked accounts.	Conoce %d cuentas bloqueadas.
+# context: a Feed row under Hide pins from people you've blocked (#65). A tap forgets every blocked account the switch has learned, so their pins can show again; the next tap brings them back. It acts at once and opens nothing.
+Forget blocked accounts	Olvidar cuentas bloqueadas
+# context: toast after a second tap on Forget blocked accounts puts back the accounts the first tap forgot
+Brought back one blocked account.	Se recuperó una cuenta bloqueada.
+Brought back %d blocked accounts.	Se recuperaron %d cuentas bloqueadas.
+# context: toast after a tap on Forget blocked accounts
+Forgot one blocked account.	Se olvidó una cuenta bloqueada.
+Forgot %d blocked accounts.	Se olvidaron %d cuentas bloqueadas.
+# context: Forget blocked accounts' row text right after a tap forgot them; another tap puts them back
+Forgot one account. Tap again to bring it back.	Se olvidó una cuenta. Toca otra vez para recuperarla.
+Forgot %d accounts. Tap again to bring them back.	Se olvidaron %d cuentas. Toca otra vez para recuperarlas.
+# context: Forget blocked accounts' row text before a tap
+Tap to forget the accounts it knows, so their pins can show again.	Toca para olvidar las cuentas que conoce, así sus pines pueden volver a aparecer.
 # context: the name of a part of the AMOLED black patch in the build report and patch status, under the Black buttons switch. In dark mode it paints the gray "Your account" card at the top of Pinterest's own settings (your photo, name, View profile and Share profile) black.
 Black account card in settings	Tarjeta de cuenta en negro en los ajustes
 # context: the name of a part of the AMOLED black patch in the build report and patch status, under the Black buttons switch. In dark mode it paints the gray rows of the "Refine your search" lists between search results black. Use the words Pinterest shows for that heading in this language.
@@ -1004,6 +1043,11 @@ Pinterest's label	La etiqueta de Pinterest
 AI	IA
 # context: a choice under AI label: the pin page shows no AI label at all.
 No label	Sin etiqueta
+# context: a Feed switch under AI label. With it on, the AI label on a pin page shows as soon as the page opens rather than after the pin's likes and comments load.
+Show the AI label right away	Mostrar la etiqueta de IA al instante
+A pin Pinterest labels as AI shows its label as soon as its page opens, not after the likes load. Restart Pinterest to see the change.	Un pin que Pinterest etiqueta como IA muestra su etiqueta en cuanto se abre su página, no después de que carguen los me gusta. Reinicia Pinterest para ver el cambio.
+# context: a short name for the same switch, listed in the settings report among what this build covers.
+AI label with the pin	Etiqueta de IA con el pin
 # context: an Interface row under Show image size that opens a choice of what that line shows: the picture's width and height, its file size, or both.
 Image size shows	Qué muestra el tamaño de la imagen
 %s. The file size is for the copy Pinterest sends the app, which can be smaller than the original upload. HushPinterest asks Pinterest's image server for it once per pin.	%s. El tamaño del archivo es el de la copia que Pinterest envía a la app, que puede ser menor que el original subido. HushPinterest se lo pide al servidor de imágenes de Pinterest una vez por pin.
@@ -1016,6 +1060,9 @@ Width, height and file size	Ancho, alto y tamaño del archivo
 # context: Transparent gesture bar is a switch under Interface, part of AMOLED black. The gesture bar is Android's own strip at the very bottom of the screen (the swipe handle, or the Back, Home and Recents buttons). Use the word Android uses for it in this language.
 Transparent gesture bar	Barra de gestos transparente
 Lets the page show through behind the gesture bar or navigation buttons at the bottom of the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay clear of the gesture bar. A change applies the next time Pinterest starts.	Deja que la página se vea por detrás de la barra de gestos o de los botones de navegación en la parte inferior de la pantalla. Pinterest ya lo hace para algunas cuentas. Su barra inferior sube para no tapar la barra de gestos. Un cambio se aplica la próxima vez que Pinterest se inicie.
+# context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
+Transparent status bar	Barra de estado transparente
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Deja que la página se vea por detrás de la barra de estado en la parte superior de la pantalla, donde está el reloj. El reloj y los iconos siguen siendo legibles en páginas claras y oscuras. Un cambio se aplica la próxima vez que Pinterest se inicie.
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Franja de gestos negra
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	En modo oscuro, pinta de negro puro la franja detrás de la barra de gestos o de los botones de navegación, en cuanto desaparece el logo de inicio de Pinterest. Con solo Barra inferior negra activada, esa franja conserva el color de Pinterest. El modo claro se queda como está.

@@ -9,6 +9,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-12-08.
  */
 
 package app.morphe.patches.youtube.video.playback
@@ -79,6 +80,7 @@ import app.morphe.util.fingerprint.methodOrThrow
 import app.morphe.patches.youtube.video.information.onCreateHook
 import app.morphe.patches.youtube.video.information.speedSelectionInsertMethod
 import app.morphe.patches.youtube.video.information.videoInformationPatch
+import app.morphe.patches.youtube.video.information.videoTimeHook
 import app.morphe.patches.youtube.video.information.VideoQualityChangedFingerprint
 import app.morphe.patches.youtube.video.quality.prioritizeVideoQualityPatch
 import app.morphe.patches.youtube.video.videoid.hookPlayerResponseVideoId
@@ -392,6 +394,9 @@ val videoPlaybackPatch = bytecodePatch(
         hookBackgroundPlayVideoInformation("$EXTENSION_PLAYBACK_SPEED_CLASS_DESCRIPTOR->newVideoStarted(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JZ)V")
         hookVideoInformation("$EXTENSION_PLAYBACK_SPEED_CLASS_DESCRIPTOR->newVideoStarted(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JZ)V")
         hookPlayerResponseVideoId("$EXTENSION_PLAYBACK_SPEED_CLASS_DESCRIPTOR->fetchRequest(Ljava/lang/String;Z)V")
+
+        // The playback time that shows the player moves forward, to set a live stream speed it lost while loading.
+        videoTimeHook(EXTENSION_PLAYBACK_SPEED_CLASS_DESCRIPTOR, "videoTimeChanged")
 
         val videoQualitySettingMethod = VideoQualitySettingEnumFingerprint.let {
             val videoQualitySettingType = it.classDef.type

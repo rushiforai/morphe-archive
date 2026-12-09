@@ -20,6 +20,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x3084FF,
         targets = listOf(
+            AppTarget(version = "5.14.health-mobile-1104154603-1032483574"),
             AppTarget(version = "5.13.health-mobile-1104148438-1023845615"),
             AppTarget(version = null, isExperimental = true),
         )

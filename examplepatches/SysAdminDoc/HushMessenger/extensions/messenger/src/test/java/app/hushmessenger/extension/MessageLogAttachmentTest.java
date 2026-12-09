@@ -328,6 +328,7 @@ public class MessageLogAttachmentTest {
 
     /** Messenger builds one message's notification twice, and the second fetch is the one that isn't needed. */
     @Test public void theSameClipIsFetchedOnce() {
+        MessageLog.storeNow(null, THREAD, ID);
         assertEquals(nameOf(MessageLogAttachment.AUDIO), MessageLogAttachment.keepNow(THREAD, ID, audio()));
         assertEquals(nameOf(MessageLogAttachment.AUDIO), MessageLogAttachment.keepNow(THREAD, ID, audio()));
         assertEquals(List.of(ADDRESS), asked);
@@ -370,9 +371,35 @@ public class MessageLogAttachmentTest {
         assertEquals("", entries.get(0).mediaType);
     }
 
-    /** A clip whose message isn't in the log has nothing to belong to, and the next write drops the file. */
+    /** A clip whose message isn't in the log has nothing to belong to. */
     @Test public void aClipWithNoMessageIsntKept() {
         assertFalse(MessageLog.attachNow(THREAD, ID, nameOf(MessageLogAttachment.AUDIO), MessageLogAttachment.AUDIO));
+    }
+
+    /**
+     * #338: a clip that finishes downloading after its message left the log (a Clear, or the switch turned off before the
+     * write) is deleted at once. No write may ever come to drop it, so it used to stay in Messenger's files for good.
+     */
+    @Test public void aClipWhoseMessageLeftTheLogIsntLeftBehind() {
+        String clip = nameOf(MessageLogAttachment.AUDIO);
+        assertEquals(clip, MessageLogAttachment.keepNow(THREAD, ID, audio()));
+        assertEquals(List.of(ADDRESS), asked);
+        assertFalse(MessageLogMedia.file(Settings.appContext, clip).exists());
+        assertFalse(new File(Settings.appContext.getFilesDir(), MessageLogMedia.DIR).isDirectory());
+        assertFalse(logFile().exists());
+    }
+
+    /** A message that's still in the log but already has its picture keeps that picture when a clip for it is refused. */
+    @Test public void aRefusedClipLeavesTheMessagesOwnPicture() throws Exception {
+        MessageLog.storeNow(null, THREAD, ID);
+        String picture = MessageLog.digest(THREAD + (char) 0 + ID);
+        File dir = new File(Settings.appContext.getFilesDir(), MessageLogMedia.DIR);
+        dir.mkdirs();
+        MessageLog.sealInto(dir, picture, "a picture".getBytes(StandardCharsets.UTF_8));
+        assertTrue(MessageLog.attachNow(THREAD, ID, picture, ""));
+        assertEquals(nameOf(MessageLogAttachment.AUDIO), MessageLogAttachment.keepNow(THREAD, ID, audio()));
+        assertTrue(MessageLogMedia.file(Settings.appContext, picture).isFile());
+        assertEquals(picture, MessageLog.entries().get(0).media);
     }
 
     /** The kind is a column of its own, and a log written before it still reads the way it did. */
@@ -728,6 +755,126 @@ public class MessageLogAttachmentTest {
         assertArrayEquals(PREVIEW_JPEG, MessageLogMedia.open(Settings.appContext, MessageLog.entries().get(0).media));
     }
 
+    /**
+     * #307: an encrypted chat's photo usually isn't on the phone yet when its message is logged, only its preview is. The
+     * preview stands in, and the file itself alone is asked for again, so the entry ends up with the photo at full size.
+     */
+    @Test public void anEncryptedChatsPreviewGivesWayToTheFileItselfOnALaterTry() throws Exception {
+        TamServer.files.put(PREVIEW_TOKEN, PREVIEW_JPEG);
+        MessageLog.storeNow(null, THREAD, ID);
+        assertEquals(nameOf(MessageLogAttachment.PHOTO),
+            MessageLogAttachment.keepNow(THREAD, ID, MessageLogAttachment.found(encryptedMessage())));
+        assertArrayEquals(PREVIEW_JPEG, MessageLogMedia.open(Settings.appContext, MessageLog.entries().get(0).media));
+        assertEquals(1, tries.size());
+
+        // Still only the preview: the preview isn't read again, only the file itself is asked for.
+        TamServer.opened.clear();
+        tries.remove(0).run();
+        assertEquals(List.of(fileItselfAddress()), TamServer.opened);
+        assertEquals(1, tries.size());
+
+        TamServer.files.put(FILE_TOKEN, FULL_JPEG);
+        tries.remove(0).run();
+        assertEquals(List.of(), tries);
+        MessageLog.Entry kept = MessageLog.entries().get(0);
+        assertEquals(nameOf(MessageLogAttachment.PHOTO), kept.media);
+        assertEquals("", kept.mediaType);
+        assertArrayEquals(FULL_JPEG, MessageLogMedia.open(Settings.appContext, kept.media));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /** A file itself that never turns up leaves the preview in the entry once the tries run out. */
+    @Test public void aPreviewWhoseFileNeverTurnsUpStaysInTheEntry() throws Exception {
+        TamServer.files.put(PREVIEW_TOKEN, PREVIEW_JPEG);
+        MessageLog.storeNow(null, THREAD, ID);
+        MessageLogAttachment.keepNow(THREAD, ID, MessageLogAttachment.found(encryptedMessage()));
+        int ran = 0;
+        while (!tries.isEmpty() && ran < 50) {
+            tries.remove(0).run();
+            ran++;
+        }
+        assertEquals(MessageLogAttachment.TRY_AGAIN_MS.length, ran);
+        assertArrayEquals(PREVIEW_JPEG, MessageLogMedia.open(Settings.appContext, MessageLog.entries().get(0).media));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /** A video behind the preview takes the entry over from it when it lands, and the preview's file goes. */
+    @Test public void anEncryptedChatsVideoTakesThePlaceOfItsPreview() throws Exception {
+        TamServer.files.put(PREVIEW_TOKEN, PREVIEW_JPEG);
+        MessageLog.storeNow(null, THREAD, ID);
+        MessageLogAttachment.keepNow(THREAD, ID, MessageLogAttachment.found(encryptedMessage()));
+        byte[] movie = mp4("soun", "vide");
+        TamServer.files.put(FILE_TOKEN, movie);
+        tries.remove(0).run();
+        MessageLog.Entry kept = MessageLog.entries().get(0);
+        assertEquals(MessageLogAttachment.VIDEO, kept.mediaType);
+        assertEquals(nameOf(MessageLogAttachment.VIDEO), kept.media);
+        assertArrayEquals(movie, MessageLogMedia.open(Settings.appContext, kept.media));
+        assertFalse(MessageLogMedia.file(Settings.appContext, nameOf(MessageLogAttachment.PHOTO)).exists());
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /** With only Keep video on, a video's preview isn't kept, and the video itself is still asked for. */
+    @Test public void aVideosPreviewWithPhotosOffStillWaitsForTheVideo() throws Exception {
+        Settings.preferences.edit().putBoolean(MessageLog.KEEP_PHOTOS, false).commit();
+        TamServer.files.put(PREVIEW_TOKEN, PREVIEW_JPEG);
+        MessageLog.storeNow(null, THREAD, ID);
+        assertEquals("", MessageLogAttachment.keepNow(THREAD, ID, MessageLogAttachment.found(encryptedMessage())));
+        assertEquals("", MessageLog.entries().get(0).media);
+        assertEquals(1, tries.size());
+        byte[] movie = mp4("soun", "vide");
+        TamServer.files.put(FILE_TOKEN, movie);
+        tries.remove(0).run();
+        assertArrayEquals(movie, MessageLogMedia.open(Settings.appContext, MessageLog.entries().get(0).media));
+    }
+
+    /** Seals [bytes] under the photo's name and points the entry at it, the way the notification's preview is kept. */
+    private String notificationPreview(String bytes) throws Exception {
+        String picture = nameOf(MessageLogAttachment.PHOTO);
+        File dir = new File(Settings.appContext.getFilesDir(), MessageLogMedia.DIR);
+        dir.mkdirs();
+        MessageLog.sealInto(dir, picture, bytes.getBytes(StandardCharsets.UTF_8));
+        assertTrue(MessageLog.attachNow(THREAD, ID, picture, ""));
+        return picture;
+    }
+
+    /**
+     * #307: the log's write keeps the notification's preview under the photo's name, often before the download is done.
+     * The photo at full size replaces it, and a second copy of the message still isn't fetched twice.
+     */
+    @Test public void aNotificationsPreviewGivesWayToThePhotoAtFullSize() throws Exception {
+        MessageLog.storeNow(null, THREAD, ID);
+        String picture = notificationPreview("a preview");
+        assertEquals(picture, MessageLogAttachment.keepNow(THREAD, ID, photo()));
+        assertEquals(List.of(BIG), asked);
+        assertEquals(picture, MessageLog.entries().get(0).media);
+        assertArrayEquals(CLIP, MessageLogMedia.open(Settings.appContext, picture));
+        assertEquals(picture, MessageLogAttachment.keepNow(THREAD, ID, photo()));
+        assertEquals(List.of(BIG), asked);
+    }
+
+    /** #307 in an encrypted chat: the file itself read from inside the app replaces the notification's preview too. */
+    @Test public void anEncryptedChatsFileItselfReplacesTheNotificationsPreview() throws Exception {
+        TamServer.files.put(PREVIEW_TOKEN, PREVIEW_JPEG);
+        TamServer.files.put(FILE_TOKEN, FULL_JPEG);
+        MessageLog.storeNow(null, THREAD, ID);
+        String picture = notificationPreview("a preview");
+        assertEquals(picture, MessageLogAttachment.keepNow(THREAD, ID, MessageLogAttachment.found(encryptedMessage())));
+        assertArrayEquals(FULL_JPEG, MessageLogMedia.open(Settings.appContext, MessageLog.entries().get(0).media));
+        assertEquals(List.of(), tries);
+    }
+
+    /** With Keep video on, a video takes its entry over from the notification's preview picture. */
+    @Test public void aVideoTakesThePlaceOfItsNotificationsPreview() throws Exception {
+        MessageLog.storeNow(null, THREAD, ID);
+        String picture = notificationPreview("a preview");
+        assertEquals(nameOf(MessageLogAttachment.VIDEO), MessageLogAttachment.keepNow(THREAD, ID, video()));
+        MessageLog.Entry kept = MessageLog.entries().get(0);
+        assertEquals(MessageLogAttachment.VIDEO, kept.mediaType);
+        assertEquals(nameOf(MessageLogAttachment.VIDEO), kept.media);
+        assertFalse(MessageLogMedia.file(Settings.appContext, picture).exists());
+    }
+
     /** A video in an encrypted chat is kept on the video switch alone, and a photo there waits on the photo switch. */
     @Test public void anEncryptedChatsMediaWaitsOnItsOwnSwitch() throws Exception {
         Settings.preferences.edit().putBoolean(MessageLog.KEEP_PHOTOS, false).commit();
@@ -864,6 +1011,209 @@ public class MessageLogAttachmentTest {
         assertTrue(kept.attachment);
         assertEquals(MessageLogAttachment.AUDIO, kept.mediaType);
         assertArrayEquals(voice, MessageLogMedia.open(Settings.appContext, kept.media));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /** The base every thread view message model shares, cut down: the message's id behind getId() and when it was sent. */
+    abstract static class ThreadMessage {
+        final String id;
+        final long sent;
+
+        ThreadMessage(String id, long sent) {
+            this.id = id;
+            this.sent = sent;
+        }
+
+        public String getId() {
+            return id;
+        }
+    }
+
+    /** A chat's voice bubble model the way 588 builds it: the clip's length and the clip, on the base's id and time. */
+    static final class VoiceBubble extends ThreadMessage {
+        final long length = 4_200L;
+        final Uri clip;
+
+        VoiceBubble(String id, long sent, Uri clip) {
+            super(id, sent);
+            this.clip = clip;
+        }
+    }
+
+    /** A model with two addresses on it, where nothing says which one is the clip. */
+    static final class TwoClipBubble extends ThreadMessage {
+        final Uri clip = Uri.parse(ADDRESS);
+        final Uri cover = Uri.parse(SMALL);
+
+        TwoClipBubble(String id) {
+            super(id, SENT);
+        }
+    }
+
+    private static MessageLog.Entry entryFor(String id) {
+        for (MessageLog.Entry entry : MessageLog.entries()) if (id.equals(entry.id)) return entry;
+        throw new AssertionError("no entry for " + id);
+    }
+
+    /**
+     * #239: an encrypted chat's voice message is logged from its words alone, and nothing Messenger does with it after
+     * that hands over its clip. Its chat's voice bubble carries the message's id and the clip's in-app address, and the
+     * clip goes with the logged entry that has that id. A bubble with another id changes nothing, and the same bubble
+     * built again when its chat is shown again isn't read twice.
+     */
+    @Test public void anEncryptedVoiceBubbleIsKeptWithTheLoggedMessageItNames() throws Exception {
+        MessageLogAttachment.fetchOn = Runnable::run;
+        byte[] voice = mp4("soun");
+        TamServer.files.put(FILE_TOKEN, voice);
+        Settings.incomingMessageId(ID);
+        Settings.recordReceivedMessage("Sent a voice message", THREAD);
+        MessageLog.drain();
+        assertTrue(MessageLog.entries().get(0).media.isEmpty());
+        Settings.encryptedVoiceBubble(new VoiceBubble("mid.other", SENT, lookedUpAddress()));
+        assertEquals(List.of(), TamServer.opened);
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, lookedUpAddress()));
+        MessageLog.Entry kept = entryFor(ID);
+        assertTrue(kept.attachment);
+        assertEquals("Sent a voice message", kept.text);
+        assertEquals(MessageLogAttachment.AUDIO, kept.mediaType);
+        assertArrayEquals(voice, MessageLogMedia.open(Settings.appContext, kept.media));
+        assertEquals(List.of(fileItselfAddress()), TamServer.opened);
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, lookedUpAddress()));
+        assertEquals(List.of(fileItselfAddress()), TamServer.opened);
+        assertEquals(List.of(), asked);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /**
+     * A voice message logged before Messenger last started isn't waiting in memory any more, and its chat may be opened
+     * hours later. Its bubble is looked for in the saved log by its id and kept with that entry, once. An entry that
+     * already has its clip keeps it.
+     */
+    @Test public void aVoiceBubbleWhoseMessageWasLoggedEarlierIsFoundInTheSavedLog() throws Exception {
+        MessageLogAttachment.fetchOn = Runnable::run;
+        Settings.incomingMessageId(ID);
+        Settings.recordReceivedMessage("Sent a voice message", THREAD);
+        Settings.incomingMessageId("mid.101");
+        Settings.recordReceivedMessage("See you at 6", THREAD);
+        MessageLog.drain();
+        // Messenger started again: nothing waits in memory.
+        MessageLogAttachment.forgetHeld();
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, Uri.parse(ADDRESS)));
+        assertEquals(List.of(ADDRESS), asked);
+        MessageLog.Entry kept = entryFor(ID);
+        assertEquals(MessageLogAttachment.AUDIO, kept.mediaType);
+        assertArrayEquals(CLIP, MessageLogMedia.open(Settings.appContext, kept.media));
+        assertTrue(entryFor("mid.101").media.isEmpty());
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, Uri.parse(ADDRESS)));
+        assertEquals(List.of(ADDRESS), asked);
+        // The same message's bubble after another start finds its entry already has the clip.
+        MessageLogAttachment.forgetHeld();
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, Uri.parse(ADDRESS + "&again=1")));
+        assertEquals(List.of(ADDRESS), asked);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /**
+     * On a phone the saved log is read off the thread that builds the chat, and by then Messenger has built the same
+     * bubbles again: opening a chat builds each one more than once. The read still keeps the clip with its entry.
+     */
+    @Test public void aBubbleBuiltAgainBeforeTheSavedLogIsReadIsStillKept() throws Exception {
+        List<Runnable> fetches = new java.util.ArrayList<>();
+        MessageLogAttachment.fetchOn = fetches::add;
+        Settings.incomingMessageId(ID);
+        Settings.recordReceivedMessage("Sent a voice message", THREAD);
+        MessageLog.drain();
+        // Messenger started again: nothing waits in memory.
+        MessageLogAttachment.forgetHeld();
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, Uri.parse(ADDRESS)));
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, Uri.parse(ADDRESS)));
+        assertEquals(1, fetches.size());
+        for (int i = 0; i < fetches.size(); i++) fetches.get(i).run();
+        assertEquals(List.of(ADDRESS), asked);
+        MessageLog.Entry kept = entryFor(ID);
+        assertEquals(MessageLogAttachment.AUDIO, kept.mediaType);
+        assertArrayEquals(CLIP, MessageLogMedia.open(Settings.appContext, kept.media));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /**
+     * A bubble that names no logged message pairs by the time it was sent, from either side, but only with the one
+     * waiting message in reach or one sent at the very same moment: a voice message and a text sent a moment apart are
+     * both within reach of either's bubble, and neither takes the other's clip.
+     */
+    @Test public void aVoiceBubblePairsByItsTimeOnlyWhenThatTimeSettlesIt() throws Exception {
+        MessageLogAttachment.fetchOn = Runnable::run;
+        long second = SENT + 60_000;
+        long third = SENT + 120_000;
+        // Shown before its message is logged, then the message comes in a second and a half off.
+        Settings.encryptedVoiceBubble(new VoiceBubble("bubble.1", SENT, Uri.parse(ADDRESS + "&n=1")));
+        assertEquals(List.of(), asked);
+        MessageLogAttachment.noteTimes("mid.201", new long[] {SENT + 1_500});
+        Settings.incomingMessageId("mid.201");
+        Settings.recordReceivedMessage("Sent a voice message", THREAD);
+        assertEquals(List.of(ADDRESS + "&n=1"), asked);
+        // Two messages waiting a second apart, and a bubble halfway between them: nothing settles it.
+        MessageLogAttachment.noteTimes("mid.301", new long[] {second});
+        Settings.incomingMessageId("mid.301");
+        Settings.recordReceivedMessage("Sent a voice message", THREAD);
+        MessageLogAttachment.noteTimes("mid.302", new long[] {second + 1_000});
+        Settings.incomingMessageId("mid.302");
+        Settings.recordReceivedMessage("On my way", THREAD);
+        Settings.encryptedVoiceBubble(new VoiceBubble("bubble.2", second + 500, Uri.parse(ADDRESS + "&n=2")));
+        assertEquals(List.of(ADDRESS + "&n=1"), asked);
+        // The bubble sent at the very moment of one of them is that one's.
+        Settings.encryptedVoiceBubble(new VoiceBubble("bubble.3", second, Uri.parse(ADDRESS + "&n=3")));
+        assertEquals(List.of(ADDRESS + "&n=1", ADDRESS + "&n=3"), asked);
+        // From the message's side: two bubbles held a second apart, and a message halfway between them takes neither.
+        Settings.encryptedVoiceBubble(new VoiceBubble("bubble.4", third, Uri.parse(ADDRESS + "&n=4")));
+        Settings.encryptedVoiceBubble(new VoiceBubble("bubble.5", third + 1_000, Uri.parse(ADDRESS + "&n=5")));
+        MessageLogAttachment.noteTimes("mid.401", new long[] {third + 500});
+        Settings.incomingMessageId("mid.401");
+        Settings.recordReceivedMessage("Sent a voice message", THREAD);
+        assertEquals(2, asked.size());
+        MessageLogAttachment.noteTimes("mid.402", new long[] {third + 1_000});
+        Settings.incomingMessageId("mid.402");
+        Settings.recordReceivedMessage("Sent a voice message", THREAD);
+        assertEquals(List.of(ADDRESS + "&n=1", ADDRESS + "&n=3", ADDRESS + "&n=5"), asked);
+        MessageLog.drain();
+        assertEquals(MessageLogAttachment.AUDIO, entryFor("mid.201").mediaType);
+        assertEquals(MessageLogAttachment.AUDIO, entryFor("mid.301").mediaType);
+        assertEquals(MessageLogAttachment.AUDIO, entryFor("mid.402").mediaType);
+        for (String waiting : new String[] {"mid.302", "mid.401"}) assertTrue(waiting, entryFor(waiting).media.isEmpty());
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /**
+     * Opening a chat builds every voice bubble it shows, and bubbles whose message never logs are capped apart from the
+     * lookups, so a photo lookup waiting for its message is still there after them. The saved log is read once for all
+     * of them. A bubble with a clip at an address the log can't read, with no clip or two, or with Keep voice messages
+     * off, is left alone.
+     */
+    @Test public void voiceBubblesAreHeldApartAndOnlyWhenTheLogCanKeepThem() throws Exception {
+        List<Runnable> fetches = new java.util.ArrayList<>();
+        MessageLogAttachment.fetchOn = fetches::add;
+        Settings.encryptedMediaLookedUp(new LookupRow(ID), lookedUpAddress());
+        for (int i = 0; i <= MessageLogAttachment.MAX_HELD; i++) {
+            Settings.encryptedVoiceBubble(new VoiceBubble("mid.v" + i, SENT + 10_000L * i, Uri.parse(ADDRESS)));
+        }
+        assertEquals(1, fetches.size());
+        assertNull(MessageLogAttachment.takeLookedUp("mid.v0"));
+        assertNotNull(MessageLogAttachment.takeLookedUp("mid.v1"));
+        assertNotNull(MessageLogAttachment.takeLookedUp(ID));
+        MessageLogAttachment.forgetHeld();
+        fetches.clear();
+        MessageLogAttachment.waitFor(THREAD, ID);
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, Uri.parse("file:///data/user/0/voice.mp4")));
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, null));
+        Settings.encryptedVoiceBubble(new TwoClipBubble(ID));
+        Settings.encryptedVoiceBubble(new Object());
+        Settings.encryptedVoiceBubble(null);
+        Settings.preferences.edit().putBoolean(MessageLog.KEEP_VOICE, false).commit();
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, Uri.parse(ADDRESS)));
+        assertEquals(0, fetches.size());
+        Settings.preferences.edit().putBoolean(MessageLog.KEEP_VOICE, true).commit();
+        Settings.encryptedVoiceBubble(new VoiceBubble(ID, SENT, Uri.parse(ADDRESS)));
+        assertEquals(1, fetches.size());
         assertTrue(Settings.hookErrors.isEmpty());
     }
 

@@ -1,5 +1,8 @@
 # z0xca's patches
 
+> [!NOTE]
+> I vibe coded this. It works for me. I do not support it.
+
 <a href="https://morphe.software/add-source?github=z0xca/morphe-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
@@ -13,3 +16,4 @@
 |---|---|---|---|---|
 | 1 | [**Omnivox**](PATCHES.md#omnivox-comskytechomnivoxmobile) | 1 | `3.8.9` | [`com.skytech.omnivoxmobile`](https://play.google.com/store/apps/details?id=com.skytech.omnivoxmobile) |
 <!-- PATCHES_END -->
+

@@ -40,6 +40,8 @@ public final class FakhPatchesActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // On mount installs a stock activity hosts this screen, with its own theme.
+        setTheme(android.R.style.Theme_DeviceDefault_DayNight);
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         density = getResources().getDisplayMetrics().density;

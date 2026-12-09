@@ -30,7 +30,7 @@
     <string name="gboard_patches_frosted_glass_faq_flickering_title">為什麼 Pixel 手機輸入文字時會閃爍？</string>
     <string name="gboard_patches_activity_title">Patches</string>
     <string name="gboard_patches_header_badge">Rambler Bangla</string>
-    <string name="gboard_patches_header_summary">鍵盤外觀、輸入工具、語音、剪貼簿與系統控制。</string>
+    <string name="gboard_patches_header_summary">Rambler 語音、鍵盤主題、版面與工具。</string>
     <string name="gboard_patches_preview_label">預覽</string>
     <string name="gboard_patches_confirm_action">確認</string>
     <string name="gboard_patches_dialog_cancel">取消</string>
@@ -45,7 +45,7 @@
     <string name="gboard_patches_section_features">功能</string>
     <string name="gboard_patches_section_about">關於</string>
     <string name="gboard_patches_section_keyboard">鍵盤</string>
-    <string name="gboard_patches_section_voice_input">語音與智慧輸入</string>
+    <string name="gboard_patches_section_voice_input">Rambler 與語音</string>
     <string name="gboard_patches_section_clipboard_sharing">剪貼簿與分享</string>
     <string name="gboard_patches_section_system">系統與偏好設定</string>
     <string name="gboard_patches_about_author_title">作者</string>
@@ -73,19 +73,19 @@
     <string name="gboard_patches_restart_action">重新啟動 Rambler Bangla</string>
     <string name="gboard_patches_restart_failed">無法重新啟動 Rambler Bangla。請重新開啟設定後再試一次。</string>
     <string name="gboard_patches_language_title">Patch 介面語言</string>
-    <string name="gboard_patches_language_summary">Patch 設定選單與對話框使用的介面語言。</string>
+    <string name="gboard_patches_language_summary">Patches 選單與對話框顯示語言。</string>
     <string name="gboard_patches_language_system_label">跟隨系統</string>
     <string name="gboard_patches_language_english_label">English</string>
     <string name="gboard_patches_language_traditional_chinese_label">繁體中文</string>
     <string name="gboard_patches_language_system_value">跟隨系統（%1$s）</string>
     <string name="gboard_patches_group_keyboard_appearance_title">外觀與主題</string>
-    <string name="gboard_patches_group_keyboard_appearance_summary">AMOLED 純黑、毛玻璃模糊、自訂主題、圓角鍵盤、空白鍵圖示、表情增強與 Google Sans Flex 字體。</string>
+    <string name="gboard_patches_group_keyboard_appearance_summary">深色模式、毛玻璃、主題、圓角與字體。</string>
     <string name="gboard_patches_group_keyboard_tools_title">輸入工具與手勢</string>
-    <string name="gboard_patches_group_keyboard_tools_summary">常用片段與腳本、無限復原、游標觸控板、快速插入、無限翻譯、拼字建議、OCR 與計算機。</string>
+    <string name="gboard_patches_group_keyboard_tools_summary">片段、復原、觸控板、翻譯、OCR 與計算機。</string>
     <string name="gboard_patches_group_ai_voice_title">AI 與語音輸入</string>
-    <string name="gboard_patches_group_ai_voice_summary">AI 撰寫工具、進階語音輸入與藍牙麥克風。</string>
+    <string name="gboard_patches_group_ai_voice_summary">AI 撰寫工具、語音輸入與藍牙麥克風。</string>
     <string name="gboard_patches_group_keyboard_layout_title">版面與工具列</string>
-    <string name="gboard_patches_group_keyboard_layout_summary">雙層工具列與數量、選單樣式、分割與無障礙版面、隱藏長按重音、地球鍵延遲與分頁排序。</string>
+    <string name="gboard_patches_group_keyboard_layout_summary">工具列、選單樣式、分割與按鍵版面。</string>
     <string name="gboard_patches_group_keyboard_header_summary"></string>
     <string name="gboard_patches_group_keyboard_empty_title">沒有可用的鍵盤設定</string>
     <string name="gboard_patches_group_keyboard_empty_summary">這個 build 沒有包含任何鍵盤設定功能。</string>
@@ -109,7 +109,7 @@
     <string name="gboard_patches_access_point_count_value_hint">3–8</string>
     <string name="gboard_patches_access_point_count_value_error">請輸入 3 到 8 的整數。</string>
     <string name="gboard_patches_developer_options_title">開發人員選項</string>
-    <string name="gboard_patches_developer_options_summary">開啟 開發人員選項 與 Flag 編輯器。</string>
+    <string name="gboard_patches_developer_options_summary">Gboard 開發人員旗標與診斷工具。</string>
     <string name="gboard_patches_developer_options_package_warning_title">不支援的 Gboard 套件名稱</string>
     <string name="gboard_patches_developer_options_package_warning_message">目前的 Gboard 套件名稱是 %1$s。Rambler Bangla 只支援官方套件名稱 com.google.android.inputmethod.latin，以及其 Package Rename 修補設定的套件名稱；其他工具改過的套件名稱不支援，混用多個來源的 Gboard 可能導致不穩定。</string>
     <string name="gboard_patches_developer_options_try_anyway">嘗試看看</string>
@@ -292,7 +292,7 @@
     <string name="gboard_patches_ai_writing_tools_backend_type_dialog_title">後端類型</string>
     <string name="gboard_patches_ai_writing_tools_section_behavior">行為</string>
     <string name="gboard_patches_clipboard_title">剪貼簿</string>
-    <string name="gboard_patches_clipboard_summary">調整剪貼簿保留時間、項目數量上限、預覽行數、metadata 標籤、排序索引、欄數，以及由手機提供的網頁剪貼簿。</string>
+    <string name="gboard_patches_clipboard_summary">保留時間、上限、欄數版面與網頁剪貼簿。</string>
     <string name="gboard_patches_clipboard_error_title">剪貼簿設定無法使用</string>
     <string name="gboard_patches_clipboard_error_summary">剪貼簿設定畫面載入失敗。請重新開啟 Gboard 設定再試一次。</string>
     <string name="gboard_patches_clipboard_section_general">一般</string>
@@ -371,13 +371,18 @@
     <string name="gboard_patches_web_clipboard_pairing_code_title">配對碼</string>
     <string name="gboard_patches_web_clipboard_urls_title">目前網址</string>
     <string name="gboard_patches_web_clipboard_clients_title">已連線的用戶端</string>
-    <string name="gboard_patches_web_clipboard_pairing_error">請輸入 4 位數配對碼。</string>
-    <string name="gboard_patches_web_clipboard_pairing_summary">預設為開啟。桌面瀏覽器在同步前必須輸入簡單的 4 位數配對碼，除非你關閉這個選項。</string>
-    <string name="gboard_patches_web_clipboard_pairing_code_summary_on">桌面使用者必須輸入這組 4 位數配對碼，或開啟包含 ?code=%1$s 的網址。</string>
+    <string name="gboard_patches_web_clipboard_pairing_error">請輸入 4 到 20 位的英文字母或數字。</string>
+    <string name="gboard_patches_web_clipboard_pairing_summary">預設為開啟。桌面瀏覽器在同步前必須輸入配對碼，除非你關閉這個選項。</string>
+    <string name="gboard_patches_web_clipboard_pairing_code_summary_on">桌面使用者必須輸入這組配對碼，或開啟包含 ?code=%1$s 的網址。你可以自訂 4 到 20 位的英文字母或數字。</string>
     <string name="gboard_patches_web_clipboard_pairing_code_summary_off">配對功能目前關閉；只有在重新啟用後才會使用這組配對碼。</string>
     <string name="gboard_patches_web_clipboard_port_summary">選擇由手機提供的 Web UI 所使用的連接埠。</string>
     <string name="gboard_patches_web_clipboard_regenerate_code_title">重新產生配對碼</string>
     <string name="gboard_patches_web_clipboard_regenerate_code_summary">建立新的 4 位數配對碼，並在入口正在執行時重新啟動服務。</string>
+    <string name="gboard_patches_web_clipboard_pairing_lockout_title">配對碼錯誤次數限制</string>
+    <string name="gboard_patches_web_clipboard_pairing_lockout_summary">同一個 IP 位址輸入錯誤的配對碼 5 次後，會被封鎖 1 分鐘。關閉再重新開啟網頁剪貼簿會清除所有封鎖。</string>
+    <string name="gboard_patches_web_clipboard_pairing_blocked_title">封鎖紀錄（最近 24 小時）</string>
+    <string name="gboard_patches_web_clipboard_pairing_blocked_none">最近 24 小時內沒有 IP 位址被封鎖。</string>
+    <string name="gboard_patches_web_clipboard_pairing_blocked_active">封鎖中，剩餘 %1$d 秒</string>
     <string name="gboard_patches_web_clipboard_no_clients">目前沒有瀏覽器用戶端連線。</string>
     <string name="gboard_patches_web_clipboard_clients_summary">點一下可檢視並中斷瀏覽器用戶端。</string>
     <string name="gboard_patches_web_clipboard_connected_summary">目前連線到網頁剪貼簿入口網站的瀏覽器用戶端。</string>
@@ -390,7 +395,7 @@
     <string name="gboard_patches_web_clipboard_client_agent_fallback">未知代理</string>
     <string name="gboard_patches_web_clipboard_port_hint_default">%1$d</string>
     <string name="gboard_patches_settings_homepage_title">設定樣式</string>
-    <string name="gboard_patches_settings_homepage_summary">選擇 Gboard 設定使用新樣式或舊樣式。</string>
+    <string name="gboard_patches_settings_homepage_summary">切換新版或舊版 Gboard 設定版面。</string>
     <string name="gboard_patches_settings_homepage_header_summary">控制 Gboard 設定使用新的或舊的設定體驗。變更後請重新開啟 Gboard 設定。</string>
     <string name="gboard_patches_settings_homepage_error_title">設定首頁無法使用</string>
     <string name="gboard_patches_settings_homepage_error_summary">首頁切換器載入失敗。請重新開啟 Gboard 設定再試一次。</string>
@@ -650,7 +655,7 @@
     <string name="gboard_patches_floating_web_search_error_title">懸浮網頁搜尋設定無法使用</string>
     <string name="gboard_patches_floating_web_search_error_summary">懸浮網頁搜尋設定畫面載入失敗。請重新開啟 Gboard 設定再試一次。</string>
     <string name="gboard_patches_lan_ftp_title">FTP 伺服器</string>
-    <string name="gboard_patches_lan_ftp_summary">使用區域網路內的 FTP 用戶端傳輸檔案</string>
+    <string name="gboard_patches_lan_ftp_summary">透過區域網路 Wi-Fi FTP 傳輸手機檔案。</string>
     <string name="gboard_patches_lan_ftp_section_server">伺服器</string>
     <string name="gboard_patches_lan_ftp_section_account">帳號</string>
     <string name="gboard_patches_lan_ftp_section_status">狀態</string>
@@ -699,7 +704,7 @@
     <string name="gboard_patches_lan_ftp_error_summary">無法安全載入設定，因此伺服器維持停止。</string>
     <string name="lan_ftp_tile_label">FTP Server</string>
     <string name="gboard_patches_backup_restore_title">備份與還原</string>
-    <string name="gboard_patches_backup_restore_summary">一鍵完整備份，或分別匯出與還原 Patches 設定與 Gboard 資料</string>
+    <string name="gboard_patches_backup_restore_summary">匯出或還原 Patches 設定與 Gboard 資料。</string>
     <string name="gboard_migration_section_title">換新手機</string>
     <string name="gboard_migration_section_description">一個檔案包含全部：Patches 設定、Rambler 增強功能（孟加拉語引擎、個人化建議列、SwiftKey、AMOLED、聲波與語音工具）與 Gboard 個人資料。</string>
     <string name="gboard_migration_export_title">一鍵匯出全部</string>
@@ -918,7 +923,7 @@
     <string name="gboard_patches_advanced_voice_modes_summary">語音輸入分為三種：標準、標準-進階功能（彩色麥克風）以及 Rambler。「標準-進階功能」需要 Dictation payload。</string>
     <string name="language_models_entry_title">字典與預測</string>
     <string name="language_models_title">語言模型版本</string>
-    <string name="language_models_summary">按語言選擇字典與預測資源，並查看已觀察到的載入版本。</string>
+    <string name="language_models_summary">依語言選擇字典與預測模型。</string>
     <string name="language_models_enabled_help">開啟使用自選版本；關閉恢復 APK 內建資源。變更後需重啟 Gboard。</string>
     <string name="language_models_apk">APK 內建</string>
     <string name="language_models_group_suggestions">詞語建議與字典</string>
@@ -1102,7 +1107,7 @@
     <string name="gboard_patches_row_swipe_undo_note_title">手勢相容性</string>
     <string name="gboard_patches_row_swipe_undo_note_summary">完全保留第一排自訂滑動、Shift、退格滑刪、空白鍵游標與長按彈窗；啟用時所選排的純水平快滑會觸發復原／重做而非水平滑行輸入。</string>
     <string name="gboard_patches_launcher_icon_title">隱藏啟動器圖示</string>
-    <string name="gboard_patches_launcher_icon_summary">從主畫面與應用程式抽屜中隱藏 Rambler Bangla 圖示。</string>
+    <string name="gboard_patches_launcher_icon_summary">從應用程式抽屜隱藏 Rambler Bangla 圖示。</string>
     <string name="gboard_patches_launcher_icon_section">應用程式抽屜顯示</string>
     <string name="gboard_patches_launcher_icon_enabled_title">隱藏啟動器圖示</string>
     <string name="gboard_patches_launcher_icon_enabled_summary">從主畫面與應用程式抽屜中隱藏 Rambler Bangla 圖示。您仍可隨時透過鍵盤齒輪按鈕或系統鍵盤設定開啟。</string>
@@ -1114,7 +1119,7 @@
     <string name="gboard_patches_clipboard_quick_paste_title">建議列一鍵快貼晶片</string>
     <string name="gboard_patches_clipboard_quick_paste_summary">從建議列的快速貼上晶片一鍵貼上剛複製的文字。</string>
     <string name="gboard_patches_at_mention_title">個人化建議列 (@, /, #, 郵件)</string>
-    <string name="gboard_patches_at_mention_summary">在原生建議列即時顯示 @提及、/指令、#標籤、/片段、電子郵件與數字建議。</string>
+    <string name="gboard_patches_at_mention_summary">@提及、/指令、#標籤、郵件與 /片段建議。</string>
     <string name="gboard_patches_at_mention_section">個人化建議列</string>
     <string name="gboard_patches_at_mention_enabled_title">啟用個人化建議列</string>
     <string name="gboard_patches_at_mention_enabled_summary">在原生建議列提示已學習的 @提及、/指令、#標籤、/片段、完整電子郵件、網域與數字 ID。密碼、PIN 與無痕欄位永不啟用。</string>
@@ -1140,7 +1145,7 @@
     <string name="gboard_patches_native_email_completion_title">原生郵件網域補全（固定清單）</string>
     <string name="gboard_patches_native_email_completion_summary">選用：啟用內建固定郵件網域清單。預設關閉以保持個人化建議列乾淨。</string>
     <string name="gboard_patches_rambler_hub_title">Rambler 孟加拉語與語音</string>
-    <string name="gboard_patches_rambler_hub_summary">孟加拉語音譯引擎、即時語音實驗室、Hex 波形動畫、聽寫規則、語音動作、詞典與統計。</string>
+    <string name="gboard_patches_rambler_hub_summary">孟加拉語引擎、語音實驗室、規則與歷史紀錄。</string>
     <string name="gboard_patches_rambler_hub_section">Rambler 增強功能</string>
     <string name="gboard_patches_rambler_hub_unavailable_toast">此版本未包含 Rambler 增強設定頁面。</string>
     <string name="gboard_patches_rambler_open_hub_title">開啟 Rambler 孟加拉語與語音中心</string>
@@ -1156,7 +1161,7 @@
     <string name="gboard_patches_rambler_updates_title">應用程式更新 (OTA)</string>
     <string name="gboard_patches_rambler_updates_summary">檢查 Rambler Bangla 版本並安裝已驗證的更新。</string>
     <string name="gboard_patches_swiftkey_mode_title">SwiftKey 模式</string>
-    <string name="gboard_patches_swiftkey_mode_summary">Suggestion 列的 SwiftKey 風格 Shift 大小寫、智慧標點去空白、文字捷徑與打字統計 — 僅加入 Gboard 沒有的功能，預設全部關閉。</string>
+    <string name="gboard_patches_swiftkey_mode_summary">建議列大小寫、智慧標點空白、捷徑與打字統計。</string>
     <string name="gboard_patches_swiftkey_mode_enabled_title">啟用 SwiftKey 模式</string>
     <string name="gboard_patches_swiftkey_mode_enabled_summary">預設關閉：全新安裝與原生 Gboard 完全一致。下列每項 SwiftKey 功能皆可單獨開啟。</string>
     <string name="gboard_patches_swiftkey_section_shift">Shift 與大小寫</string>
@@ -1199,6 +1204,7 @@
     <string name="gboard_patches_top_row_ap_label">常用片段與腳本</string>
     <string name="gboard_patches_top_row_panel_pin_cd">釘選面板（保持開啟）</string>
     <string name="gboard_patches_top_row_panel_settings_cd">開啟設定</string>
+    <string name="gboard_patches_top_row_panel_undo_cd">復原上次腳本</string>
     <string name="gboard_patches_top_row_panel_columns_title">面板每列顯示數量</string>
     <string name="gboard_patches_top_row_panel_columns_summary">設定懸浮面板每一列顯示幾個動作按鈕。</string>
     <string name="gboard_patches_top_row_panel_columns_option">每列 %1$d 個</string>
@@ -1250,6 +1256,12 @@
     <string name="gboard_patches_top_row_reset_done_format">已重設「%1$s」的 slot</string>
     <string name="gboard_patches_top_row_editor_auto_use_all_input">未框選時自動使用全部輸入內容</string>
     <string name="gboard_patches_top_row_editor_auto_use_all_input_summary">有框選時優先使用框選文字；未框選時自動讀取整個輸入框內容，並以回傳文字覆蓋原內容。</string>
+    <string name="gboard_patches_top_row_toolbar_badge">工具列</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_label">直接顯示在工具列</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_summary">將此動作註冊為工具列按鈕（也可用於第二工具列），一鍵即可執行。新增或移除按鈕後請重新啟動 Gboard。</string>
+    <string name="gboard_patches_top_row_editor_toolbar_icon_label">工具列圖示</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_label">徽章短文字（選填）</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_hint">留空則自動產生；可按 Enter 或輸入 %1$s 換行（例如：AI、譯、翻譯%1$s英文）。</string>
     <string name="gboard_patches_top_row_js_guide_docs_title">QuickJS-NG 官方文件</string>
     <string name="gboard_patches_top_row_js_guide_docs_summary">開啟 quickjs-ng.github.io/quickjs 查看內建 JavaScript 函式與語法支援（QuickJS-NG v0.18.0，含 btoa/atob 與標準 ES 功能）。</string>
     <string name="gboard_patches_top_row_panel_columns_custom">自訂</string>
@@ -1370,9 +1382,13 @@
     <string name="gboard_patches_second_toolbar_layout_section">版面配置</string>
     <string name="gboard_patches_second_toolbar_alignment_title">按鈕對齊方式</string>
     <string name="gboard_patches_second_toolbar_alignment_summary">選擇按鈕數量少於一整排寬度時的水平對齊方式。</string>
-    <string name="gboard_patches_second_toolbar_alignment_left">靠左（對齊主工具列）</string>
+    <string name="gboard_patches_second_toolbar_alignment_left">靠左</string>
     <string name="gboard_patches_second_toolbar_alignment_center">置中</string>
     <string name="gboard_patches_second_toolbar_alignment_even">平均分散</string>
+    <string name="gboard_patches_second_toolbar_visible_count_title">每排顯示數量</string>
+    <string name="gboard_patches_second_toolbar_visible_count_summary">設定單排可顯示的圖示數量，或滑到最左側與主工具列同步。</string>
+    <string name="gboard_patches_second_toolbar_visible_count_sync">同步</string>
+    <string name="gboard_patches_second_toolbar_visible_count_default">預設 (%1$d)</string>
     <string name="gboard_patches_second_toolbar_icon_size_title">圖示大小</string>
     <string name="gboard_patches_second_toolbar_icon_size_summary">相對於 Gboard 主工具列圖示調整第二排圖示大小。</string>
     <string name="gboard_patches_second_toolbar_row_height_title">工具列高度</string>
@@ -1440,4 +1456,13 @@
     <string name="gboard_patches_accessibility_layout_summary">顯示 Gboard 的高可見度無障礙鍵盤版面選項。</string>
     <string name="gboard_patches_quick_insert_summary">解鎖 Gboard 快速插入列與工具列捷徑。</string>
     <string name="gboard_flag_store_replacement_summary">匯出或替換原始 Gboard Phenotype .pb 與 .xml 旗標儲存檔。</string>
+
+    <!-- v40.2: Patches homepage overhaul direct launchers & Help & feedback -->
+    <string name="gboard_patches_floating_voice_toolbar_title">懸浮語音工具列與圓球</string>
+    <string name="gboard_patches_floating_voice_toolbar_summary">可移動膠囊、圓形語音球、放射輪盤與語音指令。</string>
+    <string name="gboard_patches_waveform_animations_title">波形與圓球動畫</string>
+    <string name="gboard_patches_waveform_animations_summary">16 種錄音波形條與語音球邊框動畫。</string>
+    <string name="gboard_patches_help_feedback_title">說明與意見回饋</string>
+    <string name="gboard_patches_help_feedback_summary">前往 GitHub 回報問題或提出功能建議。</string>
+    <string name="gboard_patches_help_feedback_unavailable_toast">找不到可開啟 GitHub Issues 的瀏覽器。</string>
 </resources>

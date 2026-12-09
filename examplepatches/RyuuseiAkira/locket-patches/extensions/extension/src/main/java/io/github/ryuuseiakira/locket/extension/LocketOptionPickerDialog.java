@@ -15,7 +15,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -90,8 +89,13 @@ final class LocketOptionPickerDialog extends Dialog {
         if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
             return;
         }
-        super.show();
-        LocketLifecycle.registerDialog(this);
+        try {
+            super.show();
+            LocketLifecycle.registerDialog(this);
+        } catch (RuntimeException t) {
+            LocketLifecycle.unregisterDialog(this);
+            LocketPatchesLogger.warn("Dialog", "LocketOptionPickerDialog show failed: " + t.getClass().getSimpleName());
+        }
     }
 
     @Override
@@ -115,16 +119,7 @@ final class LocketOptionPickerDialog extends Dialog {
                 || option.type == LocketPatchOption.Type.ZOOM_STOPS_TEXT);
         LocketSheetComponents.applyBottomSheetWindowInsets(
                 getWindow(), backdropView, sheetContainer, theme.dp(48), 0, hasCustomInput);
-        if (sheetContainer != null) {
-            sheetContainer.setTranslationY(theme.dp(48));
-            sheetContainer.setAlpha(0f);
-            sheetContainer.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(190L)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
-        }
+        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 190L);
     }
 
     private void buildUi() {
@@ -260,14 +255,17 @@ final class LocketOptionPickerDialog extends Dialog {
         if (!logModePicker && LocketPatchesSettings.isOptionModified(option)) {
             TextView resetBtn = new TextView(hostActivity);
             resetBtn.setText("Reset");
+            resetBtn.setContentDescription("Reset option to default");
+            resetBtn.setGravity(Gravity.CENTER);
+            resetBtn.setMinimumHeight(theme.dp(44));
             resetBtn.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
             resetBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             resetBtn.setTypeface(theme.fontBold);
-            resetBtn.setPadding(theme.dp(10), theme.dp(6), theme.dp(10), theme.dp(6));
+            resetBtn.setPadding(theme.dp(12), theme.dp(8), theme.dp(12), theme.dp(8));
             resetBtn.setBackground(theme.buildValueChipBackground());
             LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            resetLp.rightMargin = theme.dp(8);
+            resetLp.rightMargin = theme.dp(4);
             resetBtn.setLayoutParams(resetLp);
             resetBtn.setOnClickListener(v -> {
                 LocketPatchesSettings.resetOptionToDefault(hostActivity, option);
@@ -276,9 +274,7 @@ final class LocketOptionPickerDialog extends Dialog {
             header.addView(resetBtn);
         }
 
-        View closeBtn = ui.buildIconBadge(
-                "ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(32), theme.dp(14));
-        closeBtn.setOnClickListener(v -> dismiss());
+        View closeBtn = ui.buildCloseButton("Close", this::dismiss);
         header.addView(closeBtn);
 
         return header;
@@ -290,6 +286,8 @@ final class LocketOptionPickerDialog extends Dialog {
         LinearLayout row = new LinearLayout(hostActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(theme.dp(48));
+        row.setContentDescription(mode.label + (selected ? ", selected" : "") + ". " + mode.description);
         row.setPadding(theme.dp(16), theme.dp(13), theme.dp(16), theme.dp(13));
         row.setBackground(theme.buildRowRipple());
         row.setOnClickListener(v -> {
@@ -333,6 +331,8 @@ final class LocketOptionPickerDialog extends Dialog {
         LinearLayout row = new LinearLayout(hostActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(theme.dp(48));
+        row.setContentDescription(preset.label + (selected ? ", selected" : ""));
         row.setPadding(theme.dp(16), theme.dp(13), theme.dp(16), theme.dp(13));
         row.setBackground(theme.buildRowRipple());
         row.setOnClickListener(v -> {
@@ -562,6 +562,8 @@ final class LocketOptionPickerDialog extends Dialog {
         input.setText(initialText);
         input.setSelection(initialText.length());
         input.setHint(hint);
+        input.setContentDescription(hint);
+        input.setMinimumHeight(theme.dp(48));
         input.setHintTextColor(LocketTheme.COLOR_WHITE_50);
         input.setTextColor(LocketTheme.COLOR_WHITE);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -580,10 +582,12 @@ final class LocketOptionPickerDialog extends Dialog {
     private TextView buildSaveButton() {
         TextView btn = new TextView(hostActivity);
         btn.setText("Apply");
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinimumHeight(theme.dp(48));
         btn.setTextColor(LocketTheme.COLOR_SHEET_BG);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         btn.setTypeface(theme.fontBold);
-        btn.setPadding(theme.dp(16), theme.dp(10), theme.dp(16), theme.dp(10));
+        btn.setPadding(theme.dp(18), theme.dp(12), theme.dp(18), theme.dp(12));
         GradientDrawable bg = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{LocketTheme.COLOR_GOLD_LIGHT, LocketTheme.COLOR_GOLD}
@@ -599,6 +603,7 @@ final class LocketOptionPickerDialog extends Dialog {
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         label.setTypeface(theme.fontMedium);
         label.setPadding(theme.dp(2), theme.dp(6), theme.dp(2), 0);
+        label.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         label.setVisibility(View.GONE);
         return label;
     }
@@ -652,19 +657,9 @@ final class LocketOptionPickerDialog extends Dialog {
                     float dy = Math.max(0f, event.getRawY() - dragStartRawY);
                     isDraggingSheet = false;
                     if (dy >= dismissThreshold) {
-                        sheetContainer.animate()
-                                .translationY(sheetContainer.getHeight())
-                                .alpha(0f)
-                                .setDuration(170L)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .withEndAction(this::dismiss)
-                                .start();
+                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
                     } else {
-                        sheetContainer.animate()
-                                .translationY(0f)
-                                .setDuration(170L)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .start();
+                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
                     }
                     return true;
                 }

@@ -13,6 +13,7 @@ import app.morphe.extension.youtube.swipecontrols.controller.gesture.core.SwipeD
 import app.morphe.extension.youtube.swipecontrols.misc.Point
 import app.morphe.extension.youtube.swipecontrols.misc.Rectangle
 import app.morphe.extension.youtube.swipecontrols.misc.SwipeSide
+import app.morphe.extension.youtube.swipecontrols.misc.SwipeZoneGeometry
 import app.morphe.extension.youtube.swipecontrols.misc.contains
 import kotlin.math.max
 import kotlin.math.min
@@ -55,8 +56,6 @@ class SwipeZonesController(
      * 20dp, in pixels
      */
     private val _20dp = dipToPixels(20f)
-    private val portraitTopInset = dipToPixels(16f)
-    private val portraitBottomInset = dipToPixels(24f)
 
     /**
      * 40dp, in pixels
@@ -89,7 +88,7 @@ class SwipeZonesController(
      *
      * @return whether the touch started in an active Shorts zone.
      */
-    internal fun prepareShortsTouch(shortsPlayer: View, event: MotionEvent): Boolean =
+    fun prepareShortsTouch(shortsPlayer: View, event: MotionEvent): Boolean =
         prepareInlineTouch(shortsPlayer, event) != null
 
     private fun prepareInlineTouch(player: View?, event: MotionEvent): Rectangle? {
@@ -98,21 +97,15 @@ class SwipeZonesController(
 
         player.getLocationInWindow(locationInWindow)
         inlineBounds.offset(locationInWindow[0], locationInWindow[1])
-        val safeBounds = Rectangle(
-            inlineBounds.left + _20dp,
-            inlineBounds.top + portraitTopInset,
-            inlineBounds.width() - _20dp * 2,
-            inlineBounds.height() - portraitTopInset - portraitBottomInset,
-        )
+        val playerBounds = Rectangle(inlineBounds.left, inlineBounds.top, inlineBounds.width(), inlineBounds.height())
+        val swipeBounds = SwipeZoneGeometry.inlineSwipeBounds(playerBounds) { dipToPixels(it) } ?: return null
         val origin = Point(event.x.toInt(), event.y.toInt())
-        if (safeBounds.width <= 0 || safeBounds.height <= 0 || origin !in safeBounds) return null
+        if (origin !in swipeBounds) return null
 
-        inlineSwipeRect = safeBounds
+        inlineSwipeRect = swipeBounds
         if (!containsActiveZone(origin)) return null
 
-        return Rectangle(
-            inlineBounds.left, inlineBounds.top, inlineBounds.width(), inlineBounds.height()
-        )
+        return playerBounds
     }
 
     /**
@@ -177,19 +170,15 @@ class SwipeZonesController(
      * Additional dead zone applied *inside* the `effectiveSwipeRect` for horizontal swipes
      * to avoid conflicting with system back gestures.
      */
-    private val horizontalInnerDeadZone = _40dp
+    private val horizontalInnerDeadZone = dipToPixels(SwipeZoneGeometry.HORIZONTAL_INNER_DEAD_ZONE_DP)
 
-    private fun horizontalZone(fromTop: Boolean): Rectangle {
-        val rect = effectiveSwipeRect
-        val height = max(0, rect.height * config.horizontalSwipeZoneSize / 100)
-
-        return Rectangle(
-            rect.left + horizontalInnerDeadZone,
-            if (fromTop) rect.top else rect.bottom - height,
-            max(0, rect.width - horizontalInnerDeadZone * 2),
-            height,
+    private fun horizontalZone(fromTop: Boolean): Rectangle =
+        SwipeZoneGeometry.horizontalZone(
+            effectiveSwipeRect,
+            config.horizontalSwipeZoneSize,
+            horizontalInnerDeadZone,
+            fromTop,
         )
-    }
 
     /** The rectangle of the top control zone. */
     val top: Rectangle get() = horizontalZone(fromTop = true)

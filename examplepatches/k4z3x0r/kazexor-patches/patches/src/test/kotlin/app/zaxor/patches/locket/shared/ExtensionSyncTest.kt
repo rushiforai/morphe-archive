@@ -107,9 +107,12 @@ import app.zaxor.patches.locket.camera.virtualHorizonAndProHudPatch
 import app.zaxor.patches.locket.camera.burstPhotoboothPatch
 import app.zaxor.patches.locket.camera.cinemaFilmFxPatch
 import app.zaxor.patches.locket.camera.halfFrameDiptychPatch
+import app.zaxor.patches.locket.camera.highContrastCameraHudPatch
+import app.zaxor.patches.locket.camera.keepHolidayCaptionsPatch
 import app.zaxor.patches.locket.camera.liveDynamicBadgesPatch
 import app.zaxor.patches.locket.camera.mechanicalShutterSoundPatch
 import app.zaxor.patches.locket.camera.musicCaptionSpooferPatch
+import app.zaxor.patches.locket.camera.offlineCaptionMusicHistoryPatch
 import app.zaxor.patches.locket.camera.videoSpeedAndMutePatch
 import app.zaxor.patches.locket.camera.zodiacSeasonSpooferPatch
 import app.zaxor.patches.locket.camera.boomerangSlideshowPatch
@@ -139,6 +142,7 @@ import app.zaxor.patches.locket.updates.disablePlayStoreUpdatesPatch
 import app.zaxor.patches.locket.widget.cleanMinimalWidgetPatch
 import app.zaxor.patches.locket.widget.quickSettingsTileAndShortcutsPatch
 import app.zaxor.patches.locket.widget.vipWidgetStudioPatch
+import app.zaxor.patches.locket.widget.widgetBatteryThrottlePatch
 import app.zaxor.patches.locket.widget.widgetControlPatch
 import java.io.File
 import kotlin.test.Test
@@ -286,6 +290,10 @@ class ExtensionSyncTest {
         momentSearchAndVaultPatch,
         widgetProAndEncryptedBackupPatch,
         keepReactionAnimationsPatch,
+        keepHolidayCaptionsPatch,
+        widgetBatteryThrottlePatch,
+        offlineCaptionMusicHistoryPatch,
+        highContrastCameraHudPatch,
     )
 
     private val optInPatches = setOf(
@@ -304,7 +312,7 @@ class ExtensionSyncTest {
             Constants.CATEGORY_FEED_PRIVACY,
             Constants.CATEGORY_SYSTEM_TOOLS,
         )
-        assertEquals(137, allPatches.size)
+        assertEquals(141, allPatches.size)
         for (patch in allPatches) {
             assertFalse(patch.name.isNullOrBlank(), "Patch name must not be blank.")
             assertFalse(patch.description.isNullOrBlank(), "Patch ${patch.name} missing description.")
@@ -346,7 +354,7 @@ class ExtensionSyncTest {
             }
             .map { it.name to it.readText() }
             .toList()
-        assertEquals(137, patchSources.size, "Expected 137 Kotlin Locket patch files.")
+        assertEquals(141, patchSources.size, "Expected 141 Kotlin Locket patch files.")
 
         // 1. Parse all enum feature IDs and runtimeConfigKeys from LocketPatchFeature.java.
         val enumEntryRegex = Regex(
@@ -356,7 +364,7 @@ class ExtensionSyncTest {
         val javaFeatureEntries = enumEntryRegex.findAll(featureJava).toList()
         val javaFeatureIds = javaFeatureEntries.map { it.groupValues[1] }.toSet()
         val javaConfigKeys = javaFeatureEntries.mapNotNull { it.groupValues[4].takeIf(String::isNotEmpty) }.toSet()
-        assertEquals(136, javaFeatureIds.size, "Expected 136 feature entries in LocketPatchFeature.java.")
+        assertEquals(140, javaFeatureIds.size, "Expected 140 feature entries in LocketPatchFeature.java.")
 
         // 2. Every PatchFeatureId.* constant matches a LocketPatchFeature.id 1-to-1.
         val kotlinFeatureIds = setOf(
@@ -496,6 +504,10 @@ class ExtensionSyncTest {
             PatchFeatureId.MOMENT_SEARCH_VAULT,
             PatchFeatureId.WIDGET_PRO_ENCRYPTED_BACKUP,
             PatchFeatureId.KEEP_REACTION_ANIMATIONS,
+            PatchFeatureId.KEEP_HOLIDAY_CAPTIONS,
+            PatchFeatureId.WIDGET_BATTERY_THROTTLE,
+            PatchFeatureId.OFFLINE_CAPTION_MUSIC_HISTORY,
+            PatchFeatureId.HIGH_CONTRAST_CAMERA_HUD,
         )
         assertEquals(javaFeatureIds, kotlinFeatureIds, "Kotlin PatchFeatureId must match Java LocketPatchFeature 1-to-1.")
 
@@ -504,7 +516,7 @@ class ExtensionSyncTest {
             .findAll(patchSources.joinToString("\n") { it.second })
             .map { it.groupValues[1] }
             .toSet()
-        assertEquals(136, markedConsts.size, "All 136 PatchFeatureId constants must be marked applied by patches.")
+        assertEquals(140, markedConsts.size, "All 140 PatchFeatureId constants must be marked applied by patches.")
 
         // 4. Every configKey used in runtime-guarded Hermes mutations is declared in LocketPatchFeature or LocketPatchOption.
         val optionEntryRegex = Regex(
@@ -813,6 +825,10 @@ class ExtensionSyncTest {
         assertEquals(true, defaultsById["burst_photobooth_live"], "Live 4-Shot Burst Photobooth must default ON in Settings.")
         assertEquals(true, defaultsById["native_ux_polish_pack"], "Native UX Polish Pack must default ON in Settings.")
         assertEquals(true, defaultsById["keep_reaction_animations"], "Keep reaction animations must default ON in Settings.")
+        assertEquals(true, defaultsById["keep_holiday_captions"], "Keep seasonal & holiday captions must default ON in Settings.")
+        assertEquals(true, defaultsById["widget_battery_throttle"], "Battery-aware widget refresh throttle must default ON in Settings.")
+        assertEquals(true, defaultsById["offline_caption_music_history"], "Offline caption & music history must default ON in Settings.")
+        assertEquals(false, defaultsById["high_contrast_camera_hud"], "High-contrast outdoor camera HUD must default OFF in Settings.")
     }
 
     private fun locateRepoRoot(): File? {

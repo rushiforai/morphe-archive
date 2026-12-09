@@ -179,10 +179,14 @@ internal object Wave2FeaturesRewriter {
             val lblBakedEmojis = asm.createLabel("bakedEmojis")
             val lblBuildResult = asm.createLabel("buildResult")
 
-            // Fast runtime path: if constants[emojisValueKey] is a non-empty string, r1 = value.split("|").
+            // Fast runtime path: if typeof constants[emojisValueKey] === "string" && non-empty, r1 = value.split("|").
+            val stringWordId = stringIds.getValue("string")
             asm.loadConstString(5, emojisValueKeyId)
             asm.getByVal(4, 8, 5)
             asm.jmpFalse(4, lblBakedEmojis)
+            asm.typeOf(5, 4)
+            asm.loadConstString(6, stringWordId)
+            asm.jStrictNotEqual(5, 6, lblBakedEmojis)
             asm.getById(5, 4, splitId)
             asm.loadConstString(6, pipeId)
             asm.call2(1, 5, 4, 6)
@@ -418,7 +422,7 @@ internal object Wave2FeaturesRewriter {
         val candidatePool = debugScratchRegs.filter { it < safeCall3Limit && it !in excluded } +
             ((safeCall3Limit - 1) downTo 0).filter { it !in excluded }
         for (cand in candidatePool.distinct()) {
-            if (!HbcDecoder.canReadBeforeWrite(code, listOf(insertOff), cand)) {
+            if (!HbcDecoder.canReadBeforeWrite(code, listOf(insertOff), cand, fn.frameSize)) {
                 deadRegs.add(cand)
                 if (deadRegs.size == 6) break
             }
@@ -477,7 +481,7 @@ internal object Wave2FeaturesRewriter {
 
         asm.bind(lblDone)
 
-        val newCode = HbcRelocator.insertAndAdjustJumps(
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
             origCode = code,
             insertOff = insertOff,
             insertedBlock = asm.finish(),
@@ -487,10 +491,12 @@ internal object Wave2FeaturesRewriter {
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = fn,
-            newCode = newCode,
+            newCode = inserted.code,
             newFrameSize = fn.frameSize,
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:AccountManagementSheet",
+            exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -565,7 +571,7 @@ internal object Wave2FeaturesRewriter {
         val excluded = setOf(rIsBeta, rTrue)
         val scratch = ArrayList<Int>(3)
         for (cand in 0 until safeCall2Limit) {
-            if (cand !in excluded && !HbcDecoder.canReadBeforeWrite(code, listOf(insertOff), cand)) {
+            if (cand !in excluded && !HbcDecoder.canReadBeforeWrite(code, listOf(insertOff), cand, fn.frameSize)) {
                 scratch.add(cand)
                 if (scratch.size == 3) break
             }
@@ -594,7 +600,7 @@ internal object Wave2FeaturesRewriter {
         asm.loadConstOp(OP_LOAD_CONST_TRUE, rIsBeta)
         asm.bind(lblDone)
 
-        val newCode = HbcRelocator.insertAndAdjustJumps(
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
             origCode = code,
             insertOff = insertOff,
             insertedBlock = asm.finish(),
@@ -604,10 +610,12 @@ internal object Wave2FeaturesRewriter {
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = fn,
-            newCode = newCode,
+            newCode = inserted.code,
             newFrameSize = fn.frameSize,
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:requestCatchUpDebugPreview",
+            exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 

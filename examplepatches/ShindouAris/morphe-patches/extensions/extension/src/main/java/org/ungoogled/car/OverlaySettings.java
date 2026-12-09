@@ -13,6 +13,7 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     private static final String XADAS = "xadas";
     private static final String ALERT_RAIL = "alert_rail";
     private static final String ALERT_SCALE = "alert_scale";
+    private static final String OVERSPEED_BORDER = "overspeed_border";
     private static final String DYNAMIC_SPEEDOMETER = "dynamic_speedometer";
     private static final String IGNORE_SPEEDOMETER_SAFE_ZONE = "ignore_speedometer_safe_zone";
 
@@ -34,6 +35,14 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
 
     public static void setAlertScale(Context context, int value) {
         preferences(context).edit().putInt(ALERT_SCALE, clampAlertScale(value)).apply();
+    }
+
+    public static boolean overspeedBorder(Context context) {
+        return preferences(context).getBoolean(OVERSPEED_BORDER, false);
+    }
+
+    public static void setOverspeedBorder(Context context, boolean enabled) {
+        preferences(context).edit().putBoolean(OVERSPEED_BORDER, enabled).apply();
     }
 
     static int clampAlertScale(int value) {
@@ -129,6 +138,7 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     volatile boolean xadas;
     volatile boolean alertRail;
     volatile int alertScale;
+    volatile boolean overspeedBorder;
     volatile boolean dynamicSpeedometer;
     volatile boolean ignoreSpeedometerSafeZone;
 
@@ -152,6 +162,7 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
         xadas = xadas(context);
         alertRail = alertRail(context);
         alertScale = alertScale(context);
+        overspeedBorder = overspeedBorder(context);
         dynamicSpeedometer = dynamicSpeedometer(context);
         ignoreSpeedometerSafeZone = ignoreSpeedometerSafeZone(context);
     }

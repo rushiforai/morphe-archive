@@ -54,6 +54,16 @@ final class ExploreCategory {
                                 + "or none.")));
                 explore.addPreference(page.searchDateRow(context, Settings.SEARCH_DATE_FROM, L10n.t("From")));
                 explore.addPreference(page.searchDateRow(context, Settings.SEARCH_DATE_TO, L10n.t("To")));
+                if (PatchFamily.searchDateButtonInBuild()) {
+                    explore.addPreference(toggle(context, Settings.SEARCH_DATE_BUTTON,
+                            L10n.t("Date button on search results"),
+                            L10n.t("Puts a calendar button at the top of search results. Pick the From and To days "
+                                    + "there to turn on Filter search results by date, or Any date to turn it off.")));
+                }
+                explore.addPreference(toggle(context, Settings.SEARCH_ACCOUNTS_FIRST,
+                        L10n.t("Open Accounts first in search results"),
+                        L10n.t("Search results open on the Accounts tab in place of For you. The other tabs stay a "
+                                + "tap away.")));
             }
             if (build.contains(PatchFamily.RECENT_SEARCHES)) {
                 explore.addPreference(toggle(context, Settings.DONT_SAVE_RECENT_SEARCHES,
@@ -66,6 +76,12 @@ final class ExploreCategory {
                         L10n.t("Show all recent searches"),
                         L10n.t("Lists every recent search under the search bar, not just the first few. See all and "
                                 + "the x on each row work as before.")));
+                if (PatchFamily.searchRecentStoriesInBuild()) {
+                    explore.addPreference(toggle(context, Settings.HIDE_SEARCH_RECENT_STORIES,
+                            L10n.t("Hide Recent stories in Search"),
+                            L10n.t("Takes the Recent row of story circles off Search before you type, header and all. "
+                                    + "Recent searches shown as a list stay.")));
+                }
             }
             if (build.contains(PatchFamily.EXPLORE_MENU)) {
                 explore.addPreference(toggle(context, Settings.EXPLORE_WITHOUT_PERSONALIZATION,

@@ -109,6 +109,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * as the column reads it and each button's filter through {@link #reelButtons(ColorFilter)} as the
  * column builds the button.
  *
+ * <p>With {@link Settings#ACCENT_REEL_TEXT} on, a reel's author name and caption take the picked color
+ * (#1005). The reel viewer builds that text itself, in a color resolved from its own theme, so the
+ * color goes through {@link #reelText(int)} right before the text or its style takes it.
+ *
  * <p>With {@link Settings#ACCENT_RINGS} on, the picked color's ring style goes on (#187). It points the
  * {@code igds_color_gradient_*} attributes Instagram's story rings read at the picked shades. Other
  * things read those gradient colors too, a few pink highlights among them, and change with the rings.
@@ -173,6 +177,9 @@ public final class AccentTheme {
 
     /** What's counted each time a reel's button column takes the picked color for its counts or icons (#187). */
     static final String REEL_BUTTONS = "Reel buttons given the accent color";
+
+    /** What's counted each time a reel's name or caption takes the picked color (#1005). */
+    static final String REEL_TEXT = "Reel names and captions given the accent color";
 
     /** What's counted each time a top bar's icon, a profile tab or the Search tab's Saved bookmark takes the picked color (#187). */
     static final String BAR_ICONS = "Top bar and profile tab icons given the accent color";
@@ -1467,6 +1474,30 @@ public final class AccentTheme {
         }
     }
 
+    /**
+     * Injected right before a reel's author name or caption takes its text color, for that color,
+     * [color] (#1005): white over the video, or the theme's text color where the reel sits on a page.
+     * With Reel names and captions in the accent color on, answers the picked color's link shade for a
+     * dark screen when [color] reads light and its shade for a light screen when it reads dark, with
+     * [color]'s alpha, as {@link #reelButtons(int)} does for the buttons beside it. A Custom color is
+     * made lighter or darker the same way. Answers [color] with the switch off, HushGram paused or
+     * anything thrown.
+     */
+    public static int reelText(int color) {
+        try {
+            HookStatus.invoked(FamilyNames.ACCENT_COLOR);
+            AccentHue hue = AccentColor.picked();
+            if (hue == null || !Settings.ACCENT_REEL_TEXT.get()) return color;
+            int shade = AccentColor.swap(readsLight(color) ? LINK_ON_DARK : LINK_ON_LIGHT, hue);
+            int text = (color & 0xff000000) | (shade & 0xffffff);
+            if (text != color) HookStatus.counted(FamilyNames.ACCENT_COLOR, REEL_TEXT);
+            return text;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "reel names and captions", failure);
+            return color;
+        }
+    }
+
     /** Counted each time a story's like, comment or share icon takes the picked color (#187). */
     static final String STORY_BUTTONS = "Story buttons given the accent color";
 
@@ -1544,6 +1575,55 @@ public final class AccentTheme {
             return icons;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.ACCENT_COLOR, "bar icons", failure);
+            return color;
+        }
+    }
+
+    /** Counted each time a tab's icon on Instagram's newer tab bar takes the picked color (#187). */
+    static final String NEWER_TAB_ICONS = "Newer tab bar icons given the accent color";
+
+    /**
+     * The tint for a tab's icon on Instagram's newer tab bar, for the one its layout gave it, [tint] (#187).
+     * That bar's icons aren't the image view {@link #tabIcons(int)}'s colors reach: they take their tint from
+     * the theme, so with Icons in the accent color on they stayed white or black, selected or not. Each
+     * neutral color in [tint] takes the picked color's shade as {@link #barIcons(int)} answers it, so the tab
+     * you're on and the others keep their difference ({@link AccentTabIcons}). Answers null, leaving the icon
+     * as it is, for no tint, a list of its own kind, no neutral color, the switch off, HushGram paused or
+     * anything thrown.
+     */
+    @Nullable
+    static ColorStateList newerTabIcon(@Nullable ColorStateList tint) {
+        try {
+            if (tint == null || tint.getClass() != ColorStateList.class) return null;
+            if (AccentColor.picked() == null || !Settings.ACCENT_ICONS.get()) return null;
+            AccentColor.Read read = AccentColor.read(tint);
+            if (read == null) return null;
+            boolean changed = false;
+            for (int i = 0; i < read.colors.length; i++) {
+                int color = read.colors[i];
+                read.colors[i] = iconShade(color);
+                changed |= read.colors[i] != color;
+            }
+            if (!changed) return null;
+            HookStatus.counted(FamilyNames.ACCENT_COLOR, NEWER_TAB_ICONS);
+            return new ColorStateList(read.states, read.colors);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "newer tab icons", failure);
+            return null;
+        }
+    }
+
+    /**
+     * The one color the glass draws the tab icons in, for the white or near black it picked for its shade,
+     * [color] (#875): the picked color's shade for that with Icons in the accent color on, so the glass
+     * doesn't put the icons back to white or black (#187). Answers [color] with the switch off, HushGram
+     * paused or anything thrown.
+     */
+    static int glassTabIcons(int color) {
+        try {
+            return iconShade(color);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "glass tab icons", failure);
             return color;
         }
     }

@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
@@ -12,20 +13,75 @@ import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
 import app.morphe.util.requireLocalRegisters
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import org.w3c.dom.Element
 
 private const val SETTINGS_ACTIVITY_DESCRIPTOR =
     "Lcom/google/android/apps/youtube/app/settings/SettingsActivity;"
+private const val MAIN_ACTIVITY_DESCRIPTOR =
+    "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;"
 private const val PREFERENCE_DESCRIPTOR = "Landroidx/preference/Preference;"
 private const val SETTINGS_XML_PATH = "res/xml/settings_fragment_cairo.xml"
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val APP_NS = "http://schemas.android.com/apk/res-auto"
+
+internal object MainActivityOnCreateBootstrapFingerprint : Fingerprint(
+    definingClass = MAIN_ACTIVITY_DESCRIPTOR,
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+)
+
+internal object MainActivityOnResumeBootstrapFingerprint : Fingerprint(
+    definingClass = MAIN_ACTIVITY_DESCRIPTOR,
+    name = "onResume",
+    returnType = "V",
+    parameters = emptyList(),
+)
+
+/**
+ * Registers an installed PatchLab feature key on MainActivity.onCreate using a zero-register
+ * private static helper so MainActivity's local register frame is never clobbered.
+ */
+internal fun registerInstalledPatchKey(patchKey: String) {
+    val cls = MainActivityOnCreateBootstrapFingerprint.classDef
+    val helperName = "patchlab_reg_$patchKey"
+    if (cls.methods.none { it.name == helperName }) {
+        cls.methods.add(
+            ImmutableMethod(
+                cls.type,
+                helperName,
+                emptyList(),
+                "V",
+                AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                MutableMethodImplementation(1),
+            ).toMutable().apply {
+                addInstructions(
+                    0,
+                    """
+                        const-string v0, "$patchKey"
+                        invoke-static { v0 }, $PATCHLAB_PREFS_DESCRIPTOR->registerPatch(Ljava/lang/String;)V
+                        return-void
+                    """.trimIndent(),
+                )
+            },
+        )
+        MainActivityOnCreateBootstrapFingerprint.method.addInstructions(
+            0,
+            "invoke-static {}, ${cls.type}->$helperName()V",
+        )
+    }
+}
 
 internal object SettingsActivityOnCreateFingerprint : Fingerprint(
     definingClass = SETTINGS_ACTIVITY_DESCRIPTOR,
@@ -71,14 +127,31 @@ val patchLabSettingsPatch = patch(
     extendWith(::patchLabSettingsDex)
 
     execute {
-        // 1. Initialize PatchLabPrefs with Activity context when SettingsActivity starts.
-        SettingsActivityOnCreateFingerprint.method.apply {
+        // 1. Initialize PatchLabBootstrap in MainActivity (onCreate/onResume) & SettingsActivity.
+        MainActivityOnCreateBootstrapFingerprint.method.apply {
             val superIdx = indexOfFirstInstructionOrThrow {
-                opcode == Opcode.INVOKE_SUPER && getReference<MethodReference>()?.name == "onCreate"
+                (opcode == Opcode.INVOKE_SUPER || opcode == Opcode.INVOKE_SUPER_RANGE) &&
+                    getReference<MethodReference>()?.name == "onCreate"
             }
             addInstructions(
                 superIdx + 1,
-                "invoke-static/range { p0 .. p0 }, $PATCHLAB_PREFS_DESCRIPTOR->init(Landroid/content/Context;)V",
+                "invoke-static/range { p0 .. p0 }, $PATCHLAB_BOOTSTRAP_DESCRIPTOR->onMainActivityCreate(Landroid/app/Activity;)V",
+            )
+        }
+        MainActivityOnResumeBootstrapFingerprint.method.apply {
+            addInstructions(
+                0,
+                "invoke-static/range { p0 .. p0 }, $PATCHLAB_BOOTSTRAP_DESCRIPTOR->onMainActivityResume(Landroid/app/Activity;)V",
+            )
+        }
+        SettingsActivityOnCreateFingerprint.method.apply {
+            val superIdx = indexOfFirstInstructionOrThrow {
+                (opcode == Opcode.INVOKE_SUPER || opcode == Opcode.INVOKE_SUPER_RANGE) &&
+                    getReference<MethodReference>()?.name == "onCreate"
+            }
+            addInstructions(
+                superIdx + 1,
+                "invoke-static/range { p0 .. p0 }, $PATCHLAB_BOOTSTRAP_DESCRIPTOR->onSettingsActivityCreate(Landroid/app/Activity;)V",
             )
         }
 
@@ -147,7 +220,7 @@ val patchLabSettingsPatch = patch(
             pref.setAttributeNS(ANDROID_NS, "android:persistent", "false")
             pref.setAttributeNS(ANDROID_NS, "android:layout", "@layout/preference_with_icon")
             pref.setAttributeNS(ANDROID_NS, "android:title", "Opciones de PatchLab")
-            pref.setAttributeNS(ANDROID_NS, "android:summary", "SponsorBlock, Shorts, anuncios y mejoras")
+            pref.setAttributeNS(ANDROID_NS, "android:summary", "Rendimiento, Reproductor, Audio, RYD, Smart Feed, IA y más")
             pref.setAttributeNS(ANDROID_NS, "android:key", "patchlab_settings")
             pref.setAttributeNS(APP_NS, "app:iconSpaceReserved", "true")
 

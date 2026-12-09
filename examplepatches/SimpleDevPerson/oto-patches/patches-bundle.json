@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-08T20:07:41",
+  "description": "Sette patch per Oto Music 5.1.8 (280050108). Ripristina la rimozione dei brani da Coda e Riproduzione automatica.",
+  "download_url": "https://github.com/SimpleDevPerson/oto-patches/releases/download/v1.1.4/oto-patches-1.1.4.mpp",
+  "signature_download_url": "",
+  "version": "1.1.4"
+}

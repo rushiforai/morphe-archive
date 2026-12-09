@@ -152,6 +152,40 @@ public class ChatJumpTest {
         assertEquals(ChatJump.DATELESS_LOOKS - 1, chat.olders);
     }
 
+    /** #312: the first unread message is the first one after where the chat was read up to, whatever day it came. */
+    @Test public void theFirstUnreadMessageIsTheOneRightAfterTheReadPoint() {
+        long[] times = days(20);
+        Chat chat = new Chat(times);
+        assertEquals(ChatJump.Outcome.FOUND, run(new ChatJump.Loader(chat, times[40] + 1, true)));
+        assertEquals(times[41], chat.scrolledTo);
+
+        // Read up to the last message of Jan 5: the next one is Jan 6's first, and that's a find, not "the next day".
+        Chat overnight = new Chat(times);
+        assertEquals(ChatJump.Outcome.FOUND, run(new ChatJump.Loader(overnight, times[14] + 1, true)));
+        assertEquals(ChatJump.midnight(2025, 0, 6), overnight.scrolledTo);
+
+        // Read before anything still in the chat: the very first message is unread.
+        Chat all = new Chat(times);
+        assertEquals(ChatJump.Outcome.FOUND, run(new ChatJump.Loader(all, ChatJump.midnight(2024, 11, 1), true)));
+        assertEquals(times[0], all.scrolledTo);
+    }
+
+    @Test public void readUpToTheLastMessageThereIsNothingUnreadAndNothingLoads() {
+        long[] times = days(20);
+        Chat chat = new Chat(times);
+        assertEquals(ChatJump.Outcome.NOTHING_AFTER, run(new ChatJump.Loader(chat, times[times.length - 1] + 1, true)));
+        assertEquals(-1, chat.scrolledTo);
+        assertEquals(0, chat.olders);
+    }
+
+    @Test public void theUnreadJumpSaysItsOwnEnds() {
+        assertEquals("chat_jump_unread_found", ChatJump.Jump.said(ChatJump.Outcome.FOUND, true));
+        assertEquals("chat_jump_unread_none", ChatJump.Jump.said(ChatJump.Outcome.NOTHING_AFTER, true));
+        assertEquals("chat_jump_found", ChatJump.Jump.said(ChatJump.Outcome.FOUND, false));
+        assertEquals("chat_jump_none", ChatJump.Jump.said(ChatJump.Outcome.NOTHING_AFTER, false));
+        assertEquals("chat_jump_no_dates", ChatJump.Jump.said(ChatJump.Outcome.NO_DATES, true));
+    }
+
     /** A message row the way a list keeps one: the row view holds its bound message. */
     static final class Bubble extends FrameLayout {
         Object message;
@@ -278,6 +312,7 @@ public class ChatJumpTest {
         Settings.hookErrors.clear();
         CrashGuard.resetForTests();
         CrashGuard.onProcessStart(context);
+        ChatJump.readUpTo = 0;
         ChatJump.chooser = (where, target) -> asked.add(target);
         ChatJump.picker = (where, day, target) -> {
             opened.add(day);
@@ -288,6 +323,7 @@ public class ChatJumpTest {
     @After public void restore() {
         ChatJump.chooser = shown;
         ChatJump.picker = picks;
+        ChatJump.readUpTo = 0;
         if (ChatJump.running != null) ChatJump.running.stop(ChatJump.Outcome.CANCELLED);
         if (controller != null) controller.pause().stop().destroy();
     }
@@ -445,6 +481,38 @@ public class ChatJumpTest {
         assertTrue(Settings.hookErrors.isEmpty());
     }
 
+    /**
+     * #315: with Translucent chat bars on, the list runs on under the chat's top bar and the message box and pads
+     * itself by their height, so a date can sit right under the place you type. A tap there is the bar's.
+     */
+    @Test public void aTapOnTheMessageBoxOverADateOpensNoPicker() {
+        on(true);
+        openChat();
+        list.setPadding(0, 60, 0, 100);
+        list.setClipToPadding(false);
+        idle(0);
+        View underBox = dateRow(ChatJump.midnight(2025, 2, 14), 0, 40);
+        View underBar = dateRow(ChatJump.midnight(2025, 2, 13), 0, 40);
+        // The stand-in list stacks its rows again on every layout pass, so both go in place after the last one.
+        Runnable place = () -> {
+            underBox.layout(0, list.getHeight() - 70, list.getWidth(), list.getHeight() - 30);
+            underBar.layout(0, 10, list.getWidth(), 50);
+        };
+        place.run();
+        assertEquals(0, ChatJump.dateAt(chat, screenX(underBox), screenY(underBox)));
+        assertEquals(0, ChatJump.dateAt(chat, screenX(underBar), screenY(underBar)));
+        tap(underBox);
+        place.run();
+        tap(underBar);
+        assertTrue(opened.isEmpty());
+        assertTrue(asked.isEmpty());
+
+        long when = ChatJump.midnight(2025, 2, 12) + 9 * 3_600_000L;
+        View among = dateRow(when, (list.getPaddingTop() + list.getHeight() - list.getPaddingBottom()) / 2 - 20, 40);
+        assertEquals("A date among the messages still opens the picker", when,
+            ChatJump.dateAt(chat, screenX(among), screenY(among)));
+    }
+
     private static int screenX(View view) {
         int[] at = new int[2];
         view.getLocationOnScreen(at);
@@ -515,6 +583,76 @@ public class ChatJumpTest {
         assertEquals(0, list.older);
         assertEquals(80, jump.loader.count());
         assertEquals("This is the start of the chat", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** #312: once Messenger says where the chat was read up to, Jump to offers the first unread message. */
+    @Test public void theFirstUnreadMessageIsOfferedOnceMessengerSaysWhereTheChatWasRead() {
+        on(true);
+        openChat();
+        ChatJump.chooser = shown;
+        long read = ChatJump.midnight(2025, 0, 10) + 3_600_000L;
+        ChatJump.readState(0);
+        assertEquals("A chat never read has no read point", 0, ChatJump.unreadFrom());
+        ChatJump.readState(read);
+        assertEquals(read, ChatJump.unreadFrom());
+        hold(name);
+        AlertDialog menu = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals(3, menu.getListView().getAdapter().getCount());
+        assertEquals("The first unread message", menu.getListView().getAdapter().getItem(1).toString());
+        assertEquals("A date", menu.getListView().getAdapter().getItem(2).toString());
+        shadowOf(menu).clickOnItem(1);
+        ChatJump.Jump jump = ChatJump.running;
+        assertNotNull(jump);
+        assertTrue(jump.loader.unread);
+        assertEquals(read + 1, jump.loader.day);
+        jump.loader.seeking = true;
+        jump.bar.update();
+        assertEquals("Finding the first unread message", jump.bar.status.getText().toString());
+        jump.stop(ChatJump.Outcome.NOTHING_AFTER);
+        assertEquals("Nothing unread in this chat", ShadowToast.getTextOfLatestToast());
+
+        // The date is still the third choice and still asks for the day.
+        hold(name);
+        shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(2);
+        assertEquals(1, opened.size());
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void withNoReadPointTheUnreadJumpSaysSoAndNothingMoves() {
+        on(true);
+        openChat();
+        int pulls = list.pulls;
+        ChatJump.start(chat, ChatJump.UNREAD);
+        assertNull(ChatJump.running);
+        assertEquals("Nothing unread in this chat", ShadowToast.getTextOfLatestToast());
+        idle(3 * ChatJump.TICK_MS);
+        assertEquals(pulls, list.pulls);
+    }
+
+    @Test public void theReadPointIsOnlyKeptWhileJumpToIsOn() {
+        ChatJump.readState(ChatJump.midnight(2025, 0, 10));
+        assertEquals(0, ChatJump.unreadFrom());
+        on(true);
+        Settings.preferences.edit().putBoolean("paused", true).commit();
+        ChatJump.readState(ChatJump.midnight(2025, 0, 10));
+        assertEquals(0, ChatJump.unreadFrom());
+        Settings.preferences.edit().putBoolean("paused", false).commit();
+        ChatJump.readState(ChatJump.midnight(2025, 0, 10));
+        assertEquals(ChatJump.midnight(2025, 0, 10), ChatJump.unreadFrom());
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void aFailedReadPointIsRecordedAndTheListGoesOn() {
+        on(true);
+        java.util.Set<String> shipped = Settings.installed;
+        try {
+            Settings.installed = null;
+            ChatJump.readState(ChatJump.midnight(2025, 0, 10));
+        } finally {
+            Settings.installed = shipped;
+        }
+        assertNotNull(Settings.hookErrors.get(ChatJump.KEY));
+        assertEquals(0, ChatJump.unreadFrom());
     }
 
     @Test public void theBarHasAnEdgeTakesTapsBesideCancelAndIsNamedForTalkBack() {

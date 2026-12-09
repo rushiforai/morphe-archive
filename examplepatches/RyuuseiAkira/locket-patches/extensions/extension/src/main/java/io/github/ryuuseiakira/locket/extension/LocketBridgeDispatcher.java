@@ -14,6 +14,9 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.widget.Toast;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.lang.ref.WeakReference;
 
 /**
@@ -43,6 +46,7 @@ public final class LocketBridgeDispatcher {
     public static final String TAG_MOMENTS = "locket:moments:";
     public static final String TAG_CHAT = "locket:chat:";
     public static final String TAG_CAMERA = "locket:camera:";
+    public static final String TAG_DRAFT = "locket:draft:";
 
     public static final String VOLUME_MODE_ZOOM_STOPS = "zoom_stops";
     public static final String VOLUME_MODE_ZOOM_SMOOTH = "zoom_smooth";
@@ -275,12 +279,20 @@ public final class LocketBridgeDispatcher {
                         if (act != null) {
                             final Activity targetAct = act;
                             LocketCustomCaptionsDialog.show(targetAct, () -> {
-                                LocketPatchesSettings.markPendingRestart();
-                                Toast.makeText(
-                                        targetAct,
-                                        "Saved \u2014 restart Locket to see new custom captions",
-                                        Toast.LENGTH_SHORT
-                                ).show();
+                                if (LocketCaptionPresets.wasLastPushLive()) {
+                                    Toast.makeText(
+                                            targetAct,
+                                            "Applied live",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                } else {
+                                    LocketPatchesSettings.markPendingRestart();
+                                    Toast.makeText(
+                                            targetAct,
+                                            "Saved \u2014 restart Locket to see new custom captions",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                }
                             });
                         }
                     });
@@ -298,6 +310,19 @@ public final class LocketBridgeDispatcher {
                         }
                     });
                 }
+            } else if ("music".equals(target)) {
+                if (LocketPatchesSettings.isApplied(LocketPatchFeature.MUSIC_CAPTION_SPOOFER)
+                        && !LocketPatchesSettings.isPaused()) {
+                    postMain(() -> {
+                        Activity act = LocketPatchesEntry.getCurrentActivity();
+                        if (act == null) {
+                            act = LocketLifecycle.getResumedActivity();
+                        }
+                        if (act != null) {
+                            LocketMusicSpooferDialog.show(act);
+                        }
+                    });
+                }
             }
             return true;
         }
@@ -308,6 +333,17 @@ public final class LocketBridgeDispatcher {
                 if (!payload.isEmpty()) {
                     LocketChatExporter.onDmChunkFromJs(payload);
                 }
+            }
+            return true;
+        }
+        if (raw.startsWith(TAG_DRAFT)) {
+            if (!LocketPatchesSettings.isApplied(LocketPatchFeature.MOMENT_DRAFTS)
+                    || !LocketPatchesSettings.isActive(LocketPatchFeature.MOMENT_DRAFTS)) {
+                return true;
+            }
+            String payload = raw.substring(TAG_DRAFT.length()).trim();
+            if (!payload.isEmpty()) {
+                handleDraftBridgePayload(payload);
             }
             return true;
         }
@@ -605,6 +641,79 @@ public final class LocketBridgeDispatcher {
                 h.postDelayed(trigger, delay);
             }
         });
+    }
+
+    private static void handleDraftBridgePayload(final String payload) {
+        if (payload.startsWith("sent:")) {
+            if (LocketPatchesSettings.getOptionBoolean(LocketPatchOption.DRAFTS_AUTO_DELETE_ON_SEND)) {
+                String sentId = payload.substring("sent:".length()).trim();
+                if (!sentId.isEmpty()) {
+                    LocketDraftStore.deleteDraftAsync(sentId, LocketGridDrawable::refreshAll);
+                }
+            }
+            return;
+        }
+        String action = "save";
+        String deleteId = "";
+        try {
+            JSONObject obj = new JSONObject(payload);
+            String parsedAction = obj.optString("action", "save");
+            if (parsedAction != null && !parsedAction.trim().isEmpty()) {
+                action = parsedAction.trim();
+            }
+            if ("delete".equals(action)) {
+                String parsedId = obj.optString("id", "");
+                deleteId = parsedId == null ? "" : parsedId.trim();
+            }
+        } catch (JSONException ex) {
+            LocketPatchesLogger.warn("Drafts", "Invalid draft bridge payload: " + ex.getMessage());
+            postMain(() -> showAppToast("Failed to save draft"));
+            return;
+        }
+        if ("delete".equals(action)) {
+            if (LocketPatchesSettings.getOptionBoolean(LocketPatchOption.DRAFTS_AUTO_DELETE_ON_SEND)
+                    && !deleteId.isEmpty()) {
+                LocketDraftStore.deleteDraftAsync(deleteId, LocketGridDrawable::refreshAll);
+            }
+            return;
+        }
+        Context appCtx = resolveAppContext();
+        if (appCtx == null) {
+            appCtx = LocketPatchesSettings.getAppContext();
+        }
+        LocketDraftStore.saveFromBridgeJson(
+                appCtx,
+                payload,
+                () -> {
+                    postMain(() -> showAppToast("Saved to drafts"));
+                    LocketGridDrawable.refreshAll();
+                },
+                () -> postMain(() -> showAppToast("Failed to save draft"))
+        );
+    }
+
+    private static void showAppToast(String message) {
+        if (message == null || message.isEmpty()) {
+            return;
+        }
+        Context ctx = LocketPatchesSettings.getAppContext();
+        if (ctx == null) {
+            ctx = resolveAppContext();
+        }
+        if (ctx == null) {
+            Activity act = LocketPatchesEntry.getCurrentActivity();
+            if (act != null) {
+                ctx = act.getApplicationContext();
+            }
+        }
+        if (ctx == null) {
+            return;
+        }
+        try {
+            Context appCtx = ctx.getApplicationContext();
+            Toast.makeText(appCtx != null ? appCtx : ctx, message, Toast.LENGTH_SHORT).show();
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private static Context resolveAppContext() {

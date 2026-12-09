@@ -3,6 +3,7 @@ package app.hushmessenger.extension;
 import android.app.Activity;
 import android.app.Application;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -76,7 +77,47 @@ public class PastePhotoTest {
         Settings.activeAt.clear();
         Settings.hookErrors.clear();
         CrashGuard.resetForTests();
+        PastePhoto.resetForTests();
         Robolectric.setupContentProvider(PastedProvider.class, AUTHORITY);
+    }
+
+    /**
+     * The keyboard's image as Messenger's message box gets it, shaped like androidx's InputContentInfoCompat: the content
+     * URI, the types the keyboard declares, and the read grant to ask for.
+     */
+    public static class KeyboardImage {
+        final Uri uri;
+        final ClipDescription description;
+        int grantsAsked;
+
+        KeyboardImage(Uri uri, String... types) {
+            this.uri = uri;
+            this.description = new ClipDescription("keyboard", types);
+        }
+
+        public Uri getContentUri() { return uri; }
+        public ClipDescription getDescription() { return description; }
+        public void requestPermission() { grantsAsked++; }
+    }
+
+    /** A keyboard image whose grant the keyboard won't give, the way a keyboard that's gone answers. */
+    public static class RefusedImage extends KeyboardImage {
+        RefusedImage(Uri uri, String... types) {
+            super(uri, types);
+        }
+
+        @Override public void requestPermission() {
+            throw new SecurityException("the keyboard took its grant back");
+        }
+    }
+
+    /** A chat whose message box holds the focus, as it does while the keyboard types into it. */
+    private View focusedChat(Object fragment) {
+        View input = openChat(fragment);
+        input.setFocusable(true);
+        input.setFocusableInTouchMode(true);
+        assertTrue(input.requestFocus());
+        return input;
     }
 
     private static void on() {
@@ -233,5 +274,132 @@ public class PastePhotoTest {
         PastePhoto.chatShown(new Chat(), null);
         assertFalse(PastePhoto.pasted(new View(app), clip(item("/image/7"))));
         assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    // #180 on 0.32.0: the Samsung Keyboard's clipboard hands its screenshot to the message box through commitContent, which
+    // Messenger's composer gives to its sticker maker and sends at once. The paste route above never sees it.
+    @Test public void theKeyboardsImageWaitsInTheChatTheKeyboardTypedIn() {
+        on();
+        Chat other = new Chat();
+        openChat(other);
+        Chat chat = new Chat();
+        focusedChat(chat);
+        openChat(new Chat());
+        KeyboardImage screenshot = new KeyboardImage(item("/image/9"), "image/png");
+        assertTrue(PastePhoto.keyboardCommitted(screenshot, 1));
+        assertEquals(1, chat.taken.size());
+        assertTrue("Only the chat holding the focus takes it", other.taken.isEmpty());
+        assertArrayEquals(new int[] {1112, Activity.RESULT_OK}, chat.requests.get(0));
+        Intent one = chat.taken.get(0);
+        assertEquals(screenshot.uri, one.getData());
+        assertEquals("The keyboard's own type wins", "image/png", one.getType());
+        assertTrue(one.getBooleanExtra(GalleryPicker.ONE_ITEM, false));
+        assertEquals("The grant is asked for once, before the chat reads it", 1, screenshot.grantsAsked);
+        assertTrue(Settings.lastActive(PastePhoto.KEY) > 0);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void theGrantIsOnlyAskedForWhenTheKeyboardOffersOne() {
+        on();
+        Chat chat = new Chat();
+        focusedChat(chat);
+        KeyboardImage image = new KeyboardImage(item("/image/9"), "image/jpeg");
+        assertTrue(PastePhoto.keyboardCommitted(image, 0));
+        assertEquals(1, chat.taken.size());
+        assertEquals(0, image.grantsAsked);
+    }
+
+    @Test public void withNoChatHoldingTheFocusTheNewestChatOnScreenTakesIt() {
+        on();
+        Chat hidden = new Chat();
+        openChat(hidden);
+        Chat shown = new Chat();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(activity);
+        activity.setContentView(root);
+        PastePhoto.chatShown(shown, root);
+        assertTrue(PastePhoto.keyboardCommitted(new KeyboardImage(item("/image/9"), "image/png"), 1));
+        assertEquals(1, shown.taken.size());
+        assertTrue(hidden.taken.isEmpty());
+    }
+
+    @Test public void theKeyboardsDeclaredTypeWinsAndTheProvidersFillsIn() {
+        assertEquals("image/png", PastePhoto.keyboardType(new ClipDescription("k", new String[] {"image/png"}), "image/jpeg"));
+        assertEquals("image/png", PastePhoto.keyboardType(new ClipDescription("k", new String[] {"image/png"}), null));
+        assertEquals("image/webp", PastePhoto.keyboardType(new ClipDescription("k", new String[] {"text/plain", "image/webp"}), null));
+        assertEquals("IMAGE/PNG", PastePhoto.keyboardType(new ClipDescription("k", new String[] {"IMAGE/PNG"}), null));
+        // "image/*" names no format, so the provider's type is used.
+        assertEquals("image/jpeg", PastePhoto.keyboardType(new ClipDescription("k", new String[] {"image/*"}), "image/jpeg"));
+        assertEquals("image/jpeg", PastePhoto.keyboardType(new ClipDescription("k", new String[] {"application/octet-stream"}), "image/jpeg"));
+        assertEquals("image/jpeg", PastePhoto.keyboardType(null, "image/jpeg"));
+        // A GIF anywhere, or nothing that's a photo, stays Messenger's.
+        assertNull(PastePhoto.keyboardType(new ClipDescription("k", new String[] {"image/gif"}), "image/gif"));
+        assertNull(PastePhoto.keyboardType(new ClipDescription("k", new String[] {"image/png"}), "image/gif"));
+        assertNull(PastePhoto.keyboardType(new ClipDescription("k", new String[] {"image/gif", "image/png"}), null));
+        assertNull(PastePhoto.keyboardType(new ClipDescription("k", new String[] {"image/*"}), null));
+        assertNull(PastePhoto.keyboardType(new ClipDescription("k", new String[] {"text/plain"}), "text/plain"));
+        assertNull(PastePhoto.keyboardType(null, null));
+    }
+
+    @Test public void gifsTextAndAnythingElseFromTheKeyboardStayMessengers() {
+        on();
+        Chat chat = new Chat();
+        focusedChat(chat);
+        KeyboardImage[] refused = {
+            new KeyboardImage(item("/gif/1"), "image/gif"),
+            new KeyboardImage(item("/image/1"), "image/gif"),
+            new KeyboardImage(item("/text/1"), "text/plain"),
+            new KeyboardImage(item("/unknown/1")),
+            new KeyboardImage(Uri.parse("file:///sdcard/1.png"), "image/png"),
+            new KeyboardImage(null, "image/png"),
+        };
+        for (KeyboardImage image : refused) {
+            assertFalse(String.valueOf(image.uri), PastePhoto.keyboardCommitted(image, 1));
+            assertEquals(String.valueOf(image.uri), 0, image.grantsAsked);
+        }
+        assertFalse(PastePhoto.keyboardCommitted(null, 1));
+        assertTrue(chat.taken.isEmpty());
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void withNoChatOnScreenTheKeyboardsImageStaysMessengers() {
+        on();
+        KeyboardImage image = new KeyboardImage(item("/image/9"), "image/png");
+        assertFalse(PastePhoto.keyboardCommitted(image, 1));
+        Chat closed = new Chat();
+        openChat(closed);
+        assertFalse("A chat that isn't on screen and doesn't hold the focus isn't the one typed in",
+            PastePhoto.keyboardCommitted(image, 1));
+        assertTrue(closed.taken.isEmpty());
+        assertEquals(0, image.grantsAsked);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void offPauseAndSafeModeLeaveTheKeyboardsImageWithoutAskingForTheGrant() {
+        for (String state : new String[] {"off", "paused", "safe"}) {
+            Settings.preferences.edit().clear().putBoolean(PastePhoto.KEY, !state.equals("off"))
+                .putBoolean("paused", state.equals("paused")).putBoolean("safe_mode", state.equals("safe")).commit();
+            CrashGuard.resetForTests();
+            CrashGuard.onProcessStart(app);
+            Chat chat = new Chat();
+            focusedChat(chat);
+            KeyboardImage image = new KeyboardImage(item("/image/9"), "image/png");
+            assertFalse(state, PastePhoto.keyboardCommitted(image, 1));
+            assertTrue(state, chat.taken.isEmpty());
+            assertEquals(state, 0, image.grantsAsked);
+            assertTrue(state, Settings.hookErrors.isEmpty());
+        }
+    }
+
+    @Test public void aKeyboardObjectOfAnotherShapeOrARefusedGrantIsRecordedAndTheInsertGoesOn() {
+        on();
+        Chat chat = new Chat();
+        focusedChat(chat);
+        assertFalse(PastePhoto.keyboardCommitted(new Object(), 1));
+        assertTrue(Settings.hookErrorAt(PastePhoto.KEY) > 0);
+        Settings.hookErrors.clear();
+        assertFalse(PastePhoto.keyboardCommitted(new RefusedImage(item("/image/9"), "image/png"), 1));
+        assertTrue(Settings.hookErrorAt(PastePhoto.KEY) > 0);
+        assertTrue(chat.taken.isEmpty());
     }
 }

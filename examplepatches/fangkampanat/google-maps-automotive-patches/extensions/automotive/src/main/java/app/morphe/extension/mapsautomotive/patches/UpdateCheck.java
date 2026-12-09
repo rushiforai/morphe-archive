@@ -67,9 +67,12 @@ import app.morphe.extension.shared.Utils;
  * offers (GET /v1/apk: version, direct link, size; the owner sets it in the server's viewer). When that APK is newer
  * than this build, the dialog has "Download and install": ApkInstaller downloads it, checks that it is this app signed
  * with the key in Gradle property apkUpdateSigner, and Android installs it over this app after the user confirms.
- * A "-dev" APK is offered to test builds only. The server is not asked on Android 9 (the APK is the Android 10 build),
- * by a build without a server or signer, or by an app signed with another key (Android would refuse the APK); the
- * dialog then says to patch with Morphe Desktop, as the project page shows (its QR code). The state is a small JSON
+ * A "-dev" APK is offered to test builds only. The server is not asked for the APK on Android 9 (the APK is the
+ * Android 10 build), by a build without a server or signer, or by an app signed with another key (Android would refuse
+ * the APK); the dialog then says to patch with Morphe Desktop, as the project page shows (its QR code). From
+ * 0.2.2 each check (also "Check now") asks the report server which MicroG-RE versions break Maps
+ * (GET /v1/microg, MicroGNotice) on every build with a server, and while "Check once a day" is on also between update
+ * checks every 6 h or as soon as MicroG-RE's version changed. The state is a small JSON
  * file that the main process and the report screen's process both read and write, replaced atomically under a file
  * lock.
  */
@@ -120,8 +123,11 @@ public final class UpdateCheck {
     private static WeakReference<Activity> openHost;
     private static long openingSince;
     private static final long OPENING_MS = 10_000;
-    /** How long "Check now" waits for a running daily check (two requests of up to 25 s each) before it shows what is stored. */
-    private static final long BUSY_WAIT_MS = 60_000;
+    /**
+     * How long "Check now" waits for a running daily check (GitHub with one redirect, /v1/apk and /v1/microg, up to
+     * 25 s each) before it shows what is stored.
+     */
+    private static final long BUSY_WAIT_MS = 100_000;
 
     private UpdateCheck() {
     }
@@ -146,13 +152,30 @@ public final class UpdateCheck {
         /** The APK the report server last offered: its patches version, direct link and size (null, 0: none). */
         String apkVersion, apkUrl;
         long apkSize;
+        /**
+         * The report server's MicroG-RE notice (MicroGNotice, GET /v1/microg): the bad versions (to: null up to now),
+         * the version to use, a link, the notes and when the owner set it; all null: none.
+         */
+        String microgFrom, microgTo, microgUse, microgUrl, microgNoteTh, microgNoteEn, microgSetAt;
+        /** The server's last answer about it and the last failure (wall clock, 0: none) and why. */
+        long microgCheckedAt, microgFailedAt;
+        String microgFailure;
+        /** MicroG-RE's version at the last answer ("" when not installed or another build). */
+        String microgAskedFor;
+        /** The notice last shown (MicroGNotice.shownKey). */
+        String microgShown;
 
         JSONObject toJson() throws JSONException {
             return new JSONObject().put("auto", auto).put("checked_at", checkedAt).put("failed_at", failedAt)
                     .putOpt("failure", failure).putOpt("tag", tag).putOpt("latest", latest)
                     .putOpt("published_at", publishedAt).putOpt("notes", notes)
                     .put("no_release", noRelease).putOpt("etag", etag).putOpt("notified", notified)
-                    .putOpt("apk_version", apkVersion).putOpt("apk_url", apkUrl).put("apk_size", apkSize);
+                    .putOpt("apk_version", apkVersion).putOpt("apk_url", apkUrl).put("apk_size", apkSize)
+                    .putOpt("microg_from", microgFrom).putOpt("microg_to", microgTo).putOpt("microg_use", microgUse)
+                    .putOpt("microg_url", microgUrl).putOpt("microg_note_th", microgNoteTh).putOpt("microg_note_en", microgNoteEn)
+                    .putOpt("microg_set_at", microgSetAt).put("microg_checked_at", microgCheckedAt)
+                    .put("microg_failed_at", microgFailedAt).putOpt("microg_failure", microgFailure)
+                    .putOpt("microg_asked_for", microgAskedFor).putOpt("microg_shown", microgShown);
         }
 
         /**
@@ -178,6 +201,18 @@ public final class UpdateCheck {
                 state.apkVersion = text(json, "apk_version");
                 state.apkUrl = text(json, "apk_url");
                 state.apkSize = json.optLong("apk_size", 0);
+                state.microgFrom = text(json, "microg_from");
+                state.microgTo = text(json, "microg_to");
+                state.microgUse = text(json, "microg_use");
+                state.microgUrl = text(json, "microg_url");
+                state.microgNoteTh = text(json, "microg_note_th");
+                state.microgNoteEn = text(json, "microg_note_en");
+                state.microgSetAt = text(json, "microg_set_at");
+                state.microgCheckedAt = json.optLong("microg_checked_at", 0);
+                state.microgFailedAt = json.optLong("microg_failed_at", 0);
+                state.microgFailure = text(json, "microg_failure");
+                state.microgAskedFor = text(json, "microg_asked_for");
+                state.microgShown = text(json, "microg_shown");
             } catch (JSONException | RuntimeException error) {
                 return unreadable();
             }
@@ -769,10 +804,15 @@ public final class UpdateCheck {
 
     /** GET [server]/v1/apk with the app key (as reports are sent); no redirect is followed. Never throws. */
     static OfferResponse fetchOffer(String server, String key, String userAgent) {
+        return fetchServer(server, "/v1/apk", key, userAgent);
+    }
+
+    /** GET [server][path] with the app key; no redirect is followed; a 200 body of at most 16 KB. Never throws. */
+    static OfferResponse fetchServer(String server, String path, String key, String userAgent) {
         OfferResponse response = new OfferResponse();
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(server + "/v1/apk").openConnection();
+            connection = (HttpURLConnection) new URL(server + path).openConnection();
             connection.setRequestMethod("GET");
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
@@ -828,17 +868,33 @@ public final class UpdateCheck {
             response = fetch(api, etag, "MapsCar/" + installed());
         }
         OfferResponse offer = asksServer(sameSigner(context)) ? fetchOffer(ReportPatch.URL, ReportPatch.KEY, "MapsCar/" + installed()) : null;
+        String microg = MicroGNotice.installedVersion(context);
+        OfferResponse notice = MicroGNotice.asks() ? fetchServer(ReportPatch.URL, MicroGNotice.PATH, ReportPatch.KEY, "MapsCar/" + installed()) : null;
         long now = System.currentTimeMillis();
-        String[] what = new String[2];
+        String[] what = new String[3];
         State after = update(context, state -> {
             what[0] = apply(state, response, now);
             if (offer != null) what[1] = applyOffer(state, offer);
+            if (notice != null) what[2] = MicroGNotice.apply(state, notice, microg, now);
         });
         String installed = installed();
         Integer order = after == null || after.latest == null ? null : compare(after.latest, installed);
         ReportLog.i(TAG, "Update check: " + what[0] + "; installed " + installed + (order == null ? "" : order > 0 ? ", a newer release"
-                : order == 0 ? ", the latest" : ", newer than the release") + (what[1] == null ? "" : "; " + what[1]));
+                : order == 0 ? ", the latest" : ", newer than the release") + (what[1] == null ? "" : "; " + what[1])
+                + (what[2] == null ? "" : "; " + what[2] + "; MicroG-RE " + (microg == null ? "none" : microg)));
+        if (after != null) MicroGNotice.afterCheck(context, after);
         return after;
+    }
+
+    /** Between update checks: only the MicroG-RE notice (MicroGNotice), off the main thread. */
+    private static void checkMicroG(Context context) {
+        String microg = MicroGNotice.installedVersion(context);
+        OfferResponse notice = fetchServer(ReportPatch.URL, MicroGNotice.PATH, ReportPatch.KEY, "MapsCar/" + installed());
+        long now = System.currentTimeMillis();
+        String[] what = new String[1];
+        State after = update(context, state -> what[0] = MicroGNotice.apply(state, notice, microg, now));
+        ReportLog.i(TAG, "MicroG-RE check: " + what[0] + "; MicroG-RE " + (microg == null ? "none" : microg));
+        if (after != null) MicroGNotice.afterCheck(context, after);
     }
 
     /** A check from the dialog: none without a network; otherwise the request decides. */
@@ -888,11 +944,18 @@ public final class UpdateCheck {
         }
     }
 
-    /** One automatic look; true when a due check waits for a network. */
+    /**
+     * One automatic look; true when a due check waits for a network. Between update checks only the MicroG-RE notice
+     * is asked for when it is due (MicroGNotice.due).
+     */
     private static boolean automatic(Context app) {
         if (SafeMode.automatic()) return false;
         State state = read(app);
-        if (!state.auto || !due(state, System.currentTimeMillis())) return false;
+        if (!state.auto) return false;
+        long now = System.currentTimeMillis();
+        boolean updateDue = due(state, now);
+        boolean noticeDue = !updateDue && MicroGNotice.asks() && MicroGNotice.due(state, MicroGNotice.installedVersion(app), now);
+        if (!updateDue && !noticeDue) return false;
         ReportDiagnostics.NetworkState network = ReportDiagnostics.readNetwork(app);
         boolean known = network != null;
         if (dailyWaits(known, known ? network.type : null, known && network.validated, validationWaits)) {
@@ -902,9 +965,13 @@ public final class UpdateCheck {
         validationWaits = 0;
         if (!checking.compareAndSet(false, true)) return false;
         try {
-            State after = check(app);
-            // Still "checking" while it notifies, so a dialog waiting for this check sees the notification first.
-            if (after != null) notifyIfNewer(app, after);
+            if (noticeDue) {
+                checkMicroG(app);
+            } else {
+                State after = check(app);
+                // Still "checking" while it notifies, so a dialog waiting for this check sees the notification first.
+                if (after != null) notifyIfNewer(app, after);
+            }
         } finally {
             checking.set(false);
         }
@@ -1152,7 +1219,9 @@ public final class UpdateCheck {
             autoRow.setMinimumHeight(views.px(56));
             M3.selectable(autoRow, views.colors);
             TextView autoText = views.text(16, views.primary, false);
-            autoText.setText(asks ? (thai ? "ตรวจอัตโนมัติวันละครั้ง (ติดต่อ GitHub และเซิร์ฟเวอร์รายงาน)" : "Check once a day (contacts GitHub and the report server)")
+            // The report server is asked for the APK (asks) or for the MicroG-RE notice (MicroGNotice), which every
+            // build with a server asks.
+            autoText.setText(asks || MicroGNotice.asks() ? (thai ? "ตรวจอัตโนมัติวันละครั้ง (ติดต่อ GitHub และเซิร์ฟเวอร์รายงาน)" : "Check once a day (contacts GitHub and the report server)")
                     : thai ? "ตรวจอัตโนมัติวันละครั้ง (ติดต่อ GitHub)" : "Check once a day (contacts GitHub)");
             autoText.setPadding(0, 0, views.px(16), 0);
             autoRow.addView(autoText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));

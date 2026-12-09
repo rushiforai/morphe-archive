@@ -151,8 +151,9 @@ More detail: [tools/pc-transcribe/README.md](tools/pc-transcribe/README.md).
 ## Sync between devices
 
 SABP keeps each book's position, bookmarks and characters as files in the book's folder (`position.sabp.dat`,
-`bookmarks.sabp.xml`, `characters.sabp.xml`). Keep the library folder the same on your phone and tablet, and those
-travel with the books, along with PC transcript files and the EPUB/PDF. eppy adds no network code for this; a
+`bookmarks.sabp.xml`, `characters.sabp.xml`), and eppy (v0.21.0) saves each device's own position there too
+(`position.phone-pixel-8.json`). Keep the library folder the same on your phone and tablet, and those travel with the
+books, along with PC transcript files and the EPUB/PDF. eppy adds no network code for this; a
 folder-sync app does the syncing. Why it's built this way: [docs/adr/0002](docs/adr/0002-sync-through-book-folder.md).
 
 **Setup (Syncthing, home Wi-Fi only):**
@@ -164,30 +165,37 @@ folder-sync app does the syncing. Why it's built this way: [docs/adr/0002](docs/
 3. Pair the two devices (scan one's QR code with the other) and share the folder that holds your audiobooks as a
    *Send & Receive* folder. Put it where SABP's library folder is on each device (or point SABP at it).
 4. In that folder's settings set **File Versioning** to *No File Versioning* (the PC holds the books; old copies
-   would only fill the phone), and in its ignore patterns add `*Smart AudioBook Player Statistics`. SABP's listening statistics are one
-   file for the whole library that both devices write, so each device keeps its own.
+   would only fill the phone), and in its ignore patterns add two lines, `*Smart AudioBook Player Statistics` and
+   `position.sabp.dat`. SABP's listening statistics are one file for the whole library that both devices write, so
+   each device keeps its own. SABP's position file is the same: both devices rewrote it, and when both saved before
+   Syncthing caught up, one of them became a conflict copy. Each device's own position file travels instead
+   ([docs/adr/0005](docs/adr/0005-each-device-writes-its-own-position-file.md)). Add `position.sabp.dat` on every
+   device that shares the folder, the PC too, but only once the phone and tablet both run eppy 0.21.0 or later: an
+   older eppy saves nothing else.
 5. Apply the **Sync between devices** patch on both devices.
 
 **Using it:**
-- Pause before you switch devices: SABP writes the position on every pause (and every 2 minutes while playing).
-  A minute on the same Wi-Fi is enough for it to arrive.
-- **Settings → Sync between devices** shows whether Syncthing is installed and what the playing book's folder holds,
-  and opens Syncthing. **Check the other device** (there, or in the player's More menu) looks right away.
+- Pause before you switch devices: each device saves its position on every pause (and every 2 minutes while
+  playing). A minute on the same Wi-Fi is enough for it to arrive.
+- **Settings → Sync between devices** shows whether Syncthing is installed, this device's name and every device's
+  position in the playing book's folder, newest first, and opens Syncthing. **Check other devices** (there, or in the
+  player's More menu) looks right away.
 - **Paired with** (same screen): paste Syncthing's API key once (Syncthing → ⋮ → Web GUI → Actions → Settings → GUI →
   API Key) to see which device it's paired with, whether that device is connected, and whether the book's folder is up
   to date. Syncthing's web GUI must use HTTPS (its default).
-- Open the book on the other device: if the book's folder holds the other device's position and it's more than
-  30 seconds from where you are, eppy shows *Another device is at 3:12:40,
-  2 hours ago* with **Jump** and a close button. It stays until you tap one of them (or switch books), never jumps
+- Open the book on another device: if another device played it since this one, and more than 30 seconds from where
+  you are, eppy names it: *The tablet is at 3:12:40, 2 hours ago*, with **Jump** and a close button. With two, it's
+  the more recently played. A device still on an older eppy shows as *Another device*. It stays until you tap one of them (or switch books), never jumps
   without asking, and each offer appears only once. Playing on instead
   keeps this device's position, which then syncs back.
-- A book that's new to SABP (copied to the PC's folder, synced to both) starts where the other device left it, because
-  SABP reads the position file when it first adds a book.
+- A book that's new to a device (copied to the PC's folder, synced to both) starts at the beginning, and eppy offers
+  the other device's place. (Before `position.sabp.dat` was ignored, SABP started it there itself.)
 - Bookmarks and character notes need nothing: SABP reads them from the folder each time. If both devices change the
   same book's bookmarks before syncing, the newer file wins; Syncthing keeps the other as a `.sync-conflict` file.
 - **The PC** (v0.17.0): the PC read-along userscript for Audiobookshelf saves the PC's position as `position.pc.json`
   in the book's folder. eppy offers whichever other device played the book most recently, phone, tablet or PC (*The PC
-  is at …*). The PC never writes SABP's own file. Why: [docs/adr/0004](docs/adr/0004-pc-writes-its-own-position-file.md).
+  is at …*). The PC never writes the phone's or tablet's files, and from PC read-along helper 0.7.0 it reads them and
+  names them too. Why: [docs/adr/0004](docs/adr/0004-pc-writes-its-own-position-file.md).
 - Not synced: listening statistics, transcripts made on the device itself, and eppy's settings.
 - **Reorganised the library folder** (books moved or renamed, on any device)? **Settings → Smart AudioBook Player →
   Rebuild library** (v0.18.0) clears SABP's book list and runs its Full scan, so every book is added again from its
@@ -206,7 +214,9 @@ folder-sync app does the syncing. Why it's built this way: [docs/adr/0002](docs/
   (verified in AOSP source; see [docs/TESTING.md](docs/TESTING.md)). eppy feeds it decoded audiobook audio and never
   opens the microphone, but Android may still show its microphone indicator while recognition runs.
 - **Read along never uploads** documents or audio.
-- **Sync between devices** only reads SABP's position file in the book folder; it has no network code. With the
+- **Sync between devices** reads the position files in the book folder and writes this device's own: the audio
+  file's name, the place, when it was played, whether it's a phone or tablet, and the device name Android shows
+  (Settings → About), so your other devices can name it. It has no network code. With the
   Syncthing settings above, your files only move between your own devices on your home network. If you give eppy
   Syncthing's API key, eppy asks Syncthing on the same device (127.0.0.1) and nothing else; the key isn't in settings
   backups.

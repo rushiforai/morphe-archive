@@ -133,9 +133,11 @@ val hidePremiumOffersPatch = bytecodePatch(
                     val init = (stringIndex + 1..minOf(stringIndex + 12, instructions.lastIndex)).firstOrNull {
                         instructions[it].isInvoke() && instructions[it].method().name == "<init>"
                     } ?: return@forEach // a comparison, not a route
-                    val call = (init + 1 until instructions.size).first {
+                    // Since 9.26.1 a popup object (OnboardingPaywall) also keeps the route in a static
+                    // field; nothing is called with it there.
+                    val call = (init + 1 until instructions.size).firstOrNull {
                         instructions[it].isInvoke() && instructions[it].method().name != "<init>"
-                    }
+                    } ?: return@forEach
                     val insn = instructions[call]
                     val target = insn.method()
                     when {

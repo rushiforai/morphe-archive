@@ -43,10 +43,13 @@ public class ToastLengthTest {
         "theme_accent_saved", "theme_accent_saved_on", "theme_pasted", "theme_pasted_on",
         "own_chat_sounds_saved", "own_chat_sounds_removed", "own_chat_sounds_remove_failed", "own_chat_sounds_not_sound",
         "own_chat_sounds_unreadable", "own_chat_sounds_not_saved", "own_chat_sounds_busy", "own_chat_sounds_timeout",
+        "own_chat_sounds_silenced", "own_chat_sounds_silence_failed",
         "app_lock_failed",
         "emoji_font_saved", "emoji_font_removed", "emoji_font_remove_failed", "emoji_font_no_emoji",
         "scheduled_messages_no_text", "scheduled_messages_too_soon", "scheduled_messages_full", "scheduled_messages_failed",
         "scheduled_messages_cancel_failed", "scheduled_messages_canceled", "scheduled_messages_removed", "scheduled_messages_exact_missing",
+        "message_log_space_restored", "message_log_media_delete_failed", "message_log_media_restore_failed",
+        "chat_jump_unread_found", "chat_jump_unread_none",
     };
 
     @Test public void everyToastFitsOnTwoLinesInEveryLanguage() {
@@ -69,6 +72,8 @@ public class ToastLengthTest {
         check(cut, "own_chat_sounds_too_large", words.get("own_chat_sounds_too_large", OwnChatSounds.MAX_MEGABYTES));
         check(cut, "emoji_font_too_large", words.get("emoji_font_too_large", OwnEmojiFont.MAX_MEGABYTES));
         check(cut, "auto_reply_saved", words.get("auto_reply_saved", 12));
+        // The log's kept media is held to a few dozen megabytes, so three figures is more than it gets to.
+        check(cut, "message_log_space_freed", words.get("message_log_space_freed", words.megabytes(999_900_000L)));
         check(cut, "call_recording_saved", words.get("call_recording_saved", "Recordings/" + CallRecording.FOLDER));
         check(cut, "save_voice_menu_saved", words.get("save_voice_menu_saved", "Recordings/" + VoiceMessages.FOLDER));
         check(cut, "call_captions_picked", words.get("call_captions_picked", CallCaptions.name("zh-TW")));
@@ -101,6 +106,8 @@ public class ToastLengthTest {
             check(cut, "thin_story_rings_picked " + level, words.get("thin_story_rings_picked", words.percent(Integer.parseInt(level))));
         for (String wait : AutoReply.WAITS)
             check(cut, "auto_reply_wait_picked " + wait, words.get("auto_reply_wait_picked", words.get(AutoReply.WAIT + "_" + wait)));
+        for (String pick : AutoReply.PICKS)
+            check(cut, "auto_reply_wait_picked " + pick, words.get("auto_reply_wait_picked", words.get(AutoReply.PICK + "_" + pick)));
         for (String size : TabIcons.SIZES)
             check(cut, "tab_icons_size_picked " + size, words.get("tab_icons_size_picked", words.percent(Integer.parseInt(size))));
         // A switch's toast names it the way its row does, so a translated row puts its translated name in the toast.

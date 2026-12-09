@@ -40,4 +40,22 @@ object Constants {
             )
         )
     )
+
+    const val MURDERHILL_PACKAGE_NAME = "com.murder.hill"
+    const val MURDERHILL_TARGET_VERSION = "1.0.5"
+
+    val COMPATIBILITY_MURDERHILL = Compatibility(
+        name = "Murderhill",
+        packageName = MURDERHILL_PACKAGE_NAME,
+        description = "Murderhill game patch",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0xE53935,
+        targets = listOf(
+            AppTarget(
+                version = MURDERHILL_TARGET_VERSION,
+                isExperimental = false,
+                description = "Murderhill v1.0.5",
+            )
+        )
+    )
 }

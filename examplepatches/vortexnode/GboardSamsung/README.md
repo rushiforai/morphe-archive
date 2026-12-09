@@ -12,16 +12,38 @@
 
 *A curated, no-root Morphe patch suite for Gboard — pairing Google's typing engine and predictions with Samsung Keys Cafe-style visual effects & custom sounds, Samsung-grade gestures, true AMOLED black, whole-block clipboard, Text Shortcuts, and quality-of-life upgrades you won't find in stock Gboard.*
 
-[English](README.md) · [Русский](README.ru.md)
+**English** · [Русский](README.ru.md)
 
-[![Add to Morphe](https://img.shields.io/badge/Add%20to%20Morphe-1--Tap%20Install-1a73e8?style=for-the-badge&logo=android&logoColor=white)](https://morphe.software/add-source?github=vortexnode/GboardSamsung)
+<p>
+  <a href="https://morphe.software/add-source?github=vortexnode/GboardSamsung"><img src="https://img.shields.io/badge/Add%20to%20Morphe-1--Tap%20Install-1a73e8?style=for-the-badge&logo=android&logoColor=white" alt="Add to Morphe: 1-Tap Install" /></a>
+  <a href="#-support-the-project"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Boosty%20%E2%80%A2%20USDT%20%E2%80%A2%20BTC-F15F2C?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Support the Author: Boosty, USDT, BTC" /></a>
+  <a href="https://t.me/vortex_node"><img src="https://img.shields.io/badge/Telegram-%40vortex__node-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram: @vortex_node" /></a>
+</p>
 
-[![Latest Release](https://img.shields.io/github/v/release/vortexnode/GboardSamsung?style=flat-square&label=release&color=00ACC1)](https://github.com/vortexnode/GboardSamsung/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/vortexnode/GboardSamsung/total?style=flat-square&label=downloads&color=brightgreen)](https://github.com/vortexnode/GboardSamsung/releases)
-[![CI](https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml/badge.svg)](https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml)
-![Patches](https://img.shields.io/badge/patches-42-blue?style=flat-square)
-![Target Gboard](https://img.shields.io/badge/Gboard-18.5.4%20APKM-informational?style=flat-square)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green?style=flat-square)](LICENSE)
+<details>
+<summary>☕ <b>Support the Author</b> · Boosty · USDT (TRC20 / TON) · Bitcoin (BTC)</summary>
+<br />
+
+| Method | Address / Link |
+| :--- | :--- |
+| **Boosty (Visa / Mastercard / PayPal / SBP)** | [boosty.to/vortexnode/donate](https://boosty.to/vortexnode/donate) |
+| **USDT (TRC20)** | `TL1dvN9DLJMgo1zoKQ682BoUNr2wVYB6rW` |
+| **USDT (TON)** | `UQBy-hdr5yjVBPV8W4cz-stesuYvvHRghALfqltCEyagM-8N` |
+| **Bitcoin (BTC)** | `17tzAY6JXuy6KzfZcDmb22DiHsxDKiNpx1` |
+
+</details>
+
+<br />
+
+<p>
+  <a href="https://github.com/vortexnode/GboardSamsung/releases/latest"><img src="https://img.shields.io/github/v/release/vortexnode/GboardSamsung?style=flat-square&label=release&color=00ACC1" alt="Latest Release" /></a>
+  <a href="https://github.com/vortexnode/GboardSamsung/releases"><img src="https://img.shields.io/github/downloads/vortexnode/GboardSamsung/total?style=flat-square&label=downloads&color=brightgreen" alt="Total Downloads" /></a>
+  <a href="https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml"><img src="https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/patches-44-blue?style=flat-square" alt="44 Patches" />
+  <img src="https://img.shields.io/badge/Gboard-18.5.4%20APKM-1428A0?style=flat-square" alt="Target Gboard 18.5.4 APKM" />
+  <img src="https://img.shields.io/badge/languages-20-6f42c1?style=flat-square" alt="20 Languages" />
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/vortexnode/GboardSamsung?style=flat-square&color=green" alt="GPL-3.0 License" /></a>
+</p>
 
 <br/>
 
@@ -53,7 +75,7 @@ Built as a focused downstream fork of [jasonwu1994/Gboard-patches](https://githu
     </td>
     <td valign="top" width="50%">
       <h4>🎯 Samsung-Style 2D Cursor Control Veil <code>NEW</code></h4>
-      Built directly into Spacebar language swipe: dims the keyboard with a minimalist One UI icon and a live <b>«Cursor control»</b> label automatically matching your active keyboard layout language (20 locales).
+      Built directly into Spacebar language swipe: dims the keyboard and navigation bar area to the very bottom with a minimalist One UI icon and a live <b>«Cursor control»</b> label matching your active keyboard layout (20 locales), plus clean cursor movement inside Gboard Translate.
     </td>
   </tr>
   <tr>
@@ -121,6 +143,25 @@ Built as a focused downstream fork of [jasonwu1994/Gboard-patches](https://githu
 ---
 
 ## 📸 Preview
+
+### ✨ v4.22.0 - Autofill Toolbar Key, Full-Bottom Cursor Veil & Translate Cursor Fix
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/assets/preview-autofill-toolbar.jpg" alt="Autofill Toolbar Button" width="260"/><br/>
+      <sub><b>Autofill Key on Toolbar</b>: One-tap access to saved passwords and passkeys (Bitwarden, Google, Samsung Pass) even when system autofill does not pop up automatically (off by default in Patch settings)</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/assets/preview-spacebar-cursor-veil.jpg" alt="Full-Bottom Cursor Control Veil" width="260"/><br/>
+      <sub><b>Full-Bottom Cursor Veil</b>: The spacebar cursor dimming veil now extends smoothly all the way down under the system navigation buttons</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/assets/preview-spacebar-translate-cursor.jpg" alt="Translate Input Cursor Control" width="260"/><br/>
+      <sub><b>Translate Input Cursor</b>: Sliding on the spacebar inside Gboard's Translate bar moves the cursor accurately inside the translation box without dimming the screen</sub>
+    </td>
+  </tr>
+</table>
 
 ### ✨ v4.20.0 — Keys Cafe-Style Visual Effects, Custom Sounds & Suggestion Studio
 

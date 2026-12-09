@@ -823,6 +823,64 @@ public enum SoundCloudPatchFeature {
             "Ẩn nút Tải lên & Chuông thông báo",
             "Hides the Upload and Notification Bell icons from the SoundCloud top navigation bar for a cleaner header",
             "Ẩn biểu tượng Tải nhạc lên và Chuông thông báo trên thanh tiêu đề SoundCloud để giao diện gọn gàng hơn"
+    ),
+
+    // ---- Wave V Original Non-Root Innovations (5) ----
+
+    SC_SLEEP_TIMER_FADEOUT(
+            "sc_sleep_timer_fadeout",
+            "sc_wavev_sleep_fadeout",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Sleep timer smooth cosine fade-out",
+            "Giảm âm lượng đường cong Cosine khi hẹn giờ ngủ",
+            "Smooths sleep timer endings with a raised-cosine gain curve so music fades naturally instead of cutting abruptly",
+            "Hạ âm lượng mượt theo đường cong Cosine ở cuối đồng hồ hẹn giờ tắt nhạc để tránh dừng đột ngột gây giật mình"
+    ),
+    SC_METERED_ARTWORK_GUARD(
+            "sc_metered_artwork_guard",
+            "sc_wavev_metered_artwork",
+            false,
+            Section.WIDGETS_PRIVACY_SYSTEM,
+            ToggleMode.LIVE,
+            "Metered cellular artwork & waveform guard",
+            "Tiết kiệm dữ liệu ảnh bìa & sóng nhạc trên 4G/5G",
+            "Downscales high-res cover artwork requests and suppresses heavy waveform prefetches on metered cellular data",
+            "Tự hạ độ phân giải ảnh bìa lớn và giảm tải trước sóng nhạc khi dùng mạng di động 4G/5G giới hạn dung lượng"
+    ),
+    SC_LOCAL_QUEUE_SNAPSHOT(
+            "sc_local_queue_snapshot",
+            "sc_wavev_queue_snapshot",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Local queue & track metadata JSON exporter",
+            "Xuất & lưu hàng đợi phát nhạc ra JSON cục bộ",
+            "Captures your active queue and track metadata into a portable offline UTF-8 JSON snapshot with zero uploads",
+            "Lưu nhanh danh sách hàng đợi đang phát và thông tin bài hát ra định dạng JSON hoàn toàn cục bộ trên máy"
+    ),
+    SC_HIGH_CONTRAST_WAVEFORM(
+            "sc_high_contrast_waveform",
+            "sc_wavev_hc_waveform",
+            false,
+            Section.INTERFACE_THEMES,
+            ToggleMode.LIVE,
+            "High-contrast accessibility waveform palette",
+            "Bảng màu sóng nhạc tương phản cao trợ năng (WCAG AAA)",
+            "Applies an Okabe-Ito color-blind safe high-contrast waveform palette and restores original colors cleanly when OFF",
+            "Áp dụng bảng màu sóng nhạc tương phản cao Okabe-Ito thân thiện người mù màu và khôi phục màu gốc khi tắt"
+    ),
+    SC_BT_AUTO_RESUME_GUARD(
+            "sc_bt_auto_resume_guard",
+            "sc_wavev_bt_auto_resume",
+            false,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Bluetooth reconnect auto-play suppression guard",
+            "Chặn tự phát nhạc khi kết nối lại Bluetooth/xe hơi",
+            "Suppresses accidental Bluetooth A2DP/BLE reconnect auto-play blasts when playback was paused before connecting",
+            "Ngăn tai nghe Bluetooth hoặc đầu giải trí ô tô tự động bấm phát nhạc ngoài ý muốn ngay khi vừa kết nối lại"
     );
 
     public enum Section {

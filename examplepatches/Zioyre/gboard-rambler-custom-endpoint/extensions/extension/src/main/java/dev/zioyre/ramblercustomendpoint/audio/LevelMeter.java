@@ -1,6 +1,12 @@
 package dev.zioyre.ramblercustomendpoint.audio;
 
-/** RMS energy of 16-bit little-endian PCM mapped to a 0–100 UI level (−60 dBFS … 0 dBFS). */
+/**
+ * DC-removed RMS energy of 16-bit little-endian PCM mapped to a 0–100 level (−60 dBFS … 0 dBFS).
+ *
+ * <p>The mean (DC offset) of the frame is removed first, like Gboard's own
+ * {@link GboardSpeechLevelMeter}, so a microphone with a DC bias cannot pin the level high and
+ * keep silence auto-stop from ever firing.</p>
+ */
 public final class LevelMeter {
     public static final double FLOOR_DB = -60.0;
 
@@ -13,13 +19,17 @@ public final class LevelMeter {
             return 0.0;
         }
         double sum = 0.0;
+        double sumSq = 0.0;
         for (int i = 0; i < samples; i++) {
             int lo = pcm[offset + 2 * i] & 0xFF;
             int hi = pcm[offset + 2 * i + 1];
             int s = (hi << 8) | lo;
-            sum += (double) s * s;
+            sum += s;
+            sumSq += (double) s * s;
         }
-        return Math.sqrt(sum / samples);
+        double mean = sum / samples;
+        double variance = sumSq / samples - mean * mean;
+        return variance <= 0.0 ? 0.0 : Math.sqrt(variance);
     }
 
     public static double dbfs(double rms) {

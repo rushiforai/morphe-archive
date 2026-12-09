@@ -116,6 +116,55 @@ public final class SpeechSync {
         return DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getDocumentId(folder) + "/" + fileName);
     }
 
+    /** Writes a file in SABP's book folder, creating it the first time and replacing its contents after that. */
+    public static void writeFile(Context c, String folderUri, String name, String mime, byte[] data) throws Exception {
+        Uri target = fileUri(folderUri, name);
+        if ("file".equals(target.getScheme())) {
+            try (OutputStream out = new java.io.FileOutputStream(target.getPath())) {
+                out.write(data);
+            }
+            return;
+        }
+        android.content.ContentResolver cr = c.getContentResolver();
+        boolean exists;
+        try (android.database.Cursor cur = cr.query(target, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
+            exists = cur != null && cur.moveToFirst();
+        } catch (Throwable t) {
+            exists = false;
+        }
+        if (!exists) {
+            Uri folder = Uri.parse(folderUri);
+            target = DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getDocumentId(folder)), mime, name);
+            if (target == null) throw new java.io.FileNotFoundException("couldn't create " + name);
+        }
+        try (OutputStream out = cr.openOutputStream(target, "wt")) {
+            if (out != null) out.write(data);
+        }
+    }
+
+    /** Names in the book folder (or a subfolder of it) to a File or a document Uri. */
+    public static java.util.Map<String, Object> children(Context c, String folderUri, Object sub) {
+        java.util.Map<String, Object> out = new java.util.HashMap<>();
+        Uri folder = Uri.parse(folderUri);
+        if ("file".equals(folder.getScheme()) || folderUri.startsWith("/")) {
+            java.io.File dir = sub instanceof java.io.File ? (java.io.File) sub : new java.io.File(folder.getPath() != null ? folder.getPath() : folderUri);
+            java.io.File[] fs = dir.listFiles();
+            if (fs != null) for (java.io.File f : fs) out.put(f.getName(), f);
+            return out;
+        }
+        // The book folder is a document inside the library's tree: list it, not the tree's root (as Transcriber does).
+        String parent = DocumentsContract.getDocumentId(sub instanceof Uri ? (Uri) sub : folder);
+        Uri list = DocumentsContract.buildChildDocumentsUriUsingTree(folder, parent);
+        try (android.database.Cursor cur = c.getContentResolver().query(list, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            while (cur != null && cur.moveToNext()) {
+                String name = cur.getString(1);
+                if (name != null) out.put(name, DocumentsContract.buildDocumentUriUsingTree(folder, cur.getString(0)));
+            }
+        }
+        return out;
+    }
+
     /** Transcribes seconds [start, start+length) of an audio file. Callback runs on the main thread. */
     public void transcribe(Uri audio, double start, double length, String language, Callback cb) {
         if (busy) {

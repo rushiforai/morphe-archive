@@ -19,12 +19,15 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -63,6 +66,17 @@ import app.hushpinterest.extension.shared.settings.BooleanSetting;
  * <p>The strip and the window's navigation bar band over it have a switch of their own, Black
  * gesture strip. With it on in dark mode both are black from the main screen's first frame (#48),
  * and the bar's draws find a strip Pinterest adds late. Transparent gesture bar wins over it.
+ * Under Pinterest's launch logo the bands take the color of the logo's frame, so no line crosses
+ * the launch screen. With Black bottom bar on in dark mode the main screen looks for its bar
+ * before each frame as it starts, so the tabs are black on their first frame, and a bar under the
+ * launch logo stays out of sight until the logo leaves (#48).
+ *
+ * <p>Transparent gesture bar and Transparent status bar let the page show through behind the
+ * system bars. Pinterest answers its own see-through experiment for the gesture bar, yet on
+ * Android 14 and older still gives the window opaque bar colors, so with either switch on each
+ * window's bars are looked after before every frame: the window's band clear, Android's contrast
+ * scrim off and Pinterest's own band there see-through, with the clock and icons kept readable.
+ * With the switches off or paused nothing of the bars changes (#56, #59, #64).
  *
  * <p>The comments sheet, a pin's menu and the Save to sheet carry the same gray, each behind its own switch. They are
  * painted as Pinterest finishes building them and again after their layout passes, on the views
@@ -71,7 +85,9 @@ import app.hushpinterest.extension.shared.settings.BooleanSetting;
  * them, so each card is painted as it's built and follows the pin menu's switch. Where Pinterest's
  * theme makes their gray see-through, they still turn black. The Save to sheet's board tiles and
  * its Profile tile are looked at before each of its frames, since Pinterest fills a tile's empty
- * slots as it binds the tile with no layout pass to catch it (#31). The
+ * slots as it binds the tile with no layout pass to catch it (#31). The Save to sheet Pinterest
+ * opens as a list, and the sheet for picking a board's section, follow the Save to sheet's switch
+ * too, with the reds in their search field kept (#48). The
  * strip behind the gesture handle draws over a sheet's last rows, so it is black while a black
  * sheet is open and gets its page's color back when the sheet leaves. The window's own navigation
  * bar band, drawn over the strip, goes with it. Pinterest colors both again whenever it likes, so
@@ -135,6 +151,7 @@ public final class AmoledBlack {
     static int gestureStrip = -1;
     static int launchLogo = -1;
     static int launchIcon = -1;
+    static int statusStrip = -1;
 
     /**
      * Pinterest fills the row again, styles its tabs and builds new ones whenever the screen above
@@ -145,7 +162,9 @@ public final class AmoledBlack {
     private static final View.OnLayoutChangeListener REPAINT =
             (bar, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
                 try {
-                    paintBar(bar, wanted(bar));
+                    boolean black = wanted(bar);
+                    paintBar(bar, black);
+                    veil(bar, black);
                 } catch (Throwable failure) {
                     HookStatus.threw(FamilyNames.AMOLED_BLACK, "bottom bar layout", failure);
                 }
@@ -163,7 +182,9 @@ public final class AmoledBlack {
                 bar.addOnLayoutChangeListener(REPAINT);
                 EveryFrame.watch(bar, "bottom bar frame", AmoledBlack::barFrame);
             }
-            paintBar(bar, UiHooks.enabled(FamilyNames.AMOLED_BLACK, Settings.BLACK_BOTTOM_BAR) && night(bar));
+            boolean black = UiHooks.enabled(FamilyNames.AMOLED_BLACK, Settings.BLACK_BOTTOM_BAR) && night(bar);
+            paintBar(bar, black);
+            veil(bar, black);
             View strip = gestureStrip(bar);
             if (strip != null) paintStrip(strip, stripWanted(bar.getRootView(), null));
         } catch (Throwable failure) {
@@ -193,7 +214,8 @@ public final class AmoledBlack {
     /**
      * Called as Pinterest starts. On a cold start the window's navigation bar band and the strip
      * behind the gesture handle show Pinterest's gray until the bottom bar's first frame, so with
-     * Black gesture strip on the main screen is watched from its start (#48).
+     * Black gesture strip on the main screen is watched from its start (#48). Each screen's window
+     * is handed over as it starts too, for the bottom bar's first frame and the see-through bars.
      */
     public static void install(Context context) {
         try {
@@ -264,10 +286,11 @@ public final class AmoledBlack {
         }
     }
 
-    /** Hands Pinterest's main screen to [mainScreenStarting] as it starts. */
+    /** Hands each of Pinterest's screens to [mainScreenStarting] and [windowStarting] as it starts. */
     private static final class StartWatcher implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityStarted(Activity activity) {
             mainScreenStarting(activity);
+            windowStarting(activity);
         }
 
         @Override public void onActivityCreated(Activity activity, Bundle saved) {}
@@ -287,6 +310,7 @@ public final class AmoledBlack {
     private static void barFrame(View bar) {
         if (!visible(bar)) return;
         boolean black = wanted(bar);
+        veil(bar, black);
         if (black || Boolean.TRUE.equals(bars.get(bar))) paintBar(bar, black);
     }
 
@@ -330,7 +354,7 @@ public final class AmoledBlack {
      * so each one is painted on the screen's layout passes.
      */
     public static void comments(View sheet) {
-        built(sheet, Settings.BLACK_COMMENTS, false, false, true, "comment_starters", null, "comments",
+        built(sheet, Settings.BLACK_COMMENTS, false, false, true, false, "comment_starters", null, "comments",
                 "comments_feed", "comment_bottom_bar", "floating_comment_view", "comment_reaction_header",
                 "community_insight_comment_header");
     }
@@ -340,7 +364,7 @@ public final class AmoledBlack {
      * header and the scrolling list under it carry the gray.
      */
     public static void pinMenu(View sheet) {
-        built(sheet, Settings.BLACK_PIN_MENU, false, false, false, null, null, "pin menu", "modal_header", "modal_container");
+        built(sheet, Settings.BLACK_PIN_MENU, false, false, false, false, null, null, "pin menu", "modal_header", "modal_container");
     }
 
     /**
@@ -353,7 +377,7 @@ public final class AmoledBlack {
      * Profile tile follow before each of its frames.
      */
     public static void saveSheet(View sheet) {
-        built(sheet, Settings.BLACK_SAVE_SHEET, false, false, false, null, null, "Save to sheet", "draggable_sheet",
+        built(sheet, Settings.BLACK_SAVE_SHEET, false, false, false, false, null, null, "Save to sheet", "draggable_sheet",
                 "gestalt_sheet_header", "gestalt_sheet_container", "sheet_overlay_container", "sheet_scroll_view",
                 "sheet_scroll_inner_layout", "footer_container");
         try {
@@ -363,6 +387,284 @@ public final class AmoledBlack {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.AMOLED_BLACK, "Save to sheet tiles", failure);
         }
+    }
+
+    /**
+     * Called with the Save to sheet Pinterest opens as a list, and with the sheet for picking one of
+     * a board's sections, as each one's view is built (#48, Android 15). Their background, header,
+     * list, empty-state footer and loading frame carry the gray, as plain colors or a rounded card.
+     * The search field at the top carries it as a shape and as the tints of its parts, and only its
+     * grays turn black: a part Pinterest tints light red keeps its red, and the red Create board
+     * button sits outside every view painted here.
+     */
+    public static void listSaveSheet(View sheet) {
+        built(sheet, Settings.BLACK_SAVE_SHEET, false, false, false, true, "board_picker_search_bar",
+                "board_picker_search_bar", "list Save to sheet", "board_picker_bottom_sheet_view", "bottom_sheet_view",
+                "header_view", "fl_empty_state_footer_text", "p_recycler_view", "loading_container", "section_picker_wrapper");
+    }
+
+    /** The windows whose system bars are looked after before each frame, each with what it changed. */
+    private static final Map<View, SeeThrough> seeThrough = new WeakHashMap<>();
+    /** Main screens searched for their bottom bar before each frame until it turns up. */
+    private static final Map<View, Boolean> barsStarting = new WeakHashMap<>();
+    /** The bars kept out of sight under Pinterest's launch logo, each with its alpha before. */
+    private static final Map<View, Float> veiled = new WeakHashMap<>();
+    /** Pinterest's bottom bar, told apart by its simple name. */
+    private static final String BOTTOM_BAR = "FloatingBottomNavBar";
+
+    /**
+     * Called as each of Pinterest's screens starts. With Transparent gesture bar or Transparent
+     * status bar on, its window's system bars are looked after from then on (#56, #59). With Black
+     * bottom bar on in dark mode, the main screen looks for its bar before each frame, so the bar is
+     * black on its first (#48).
+     */
+    static void windowStarting(Activity activity) {
+        try {
+            Window window = activity == null ? null : activity.getWindow();
+            View root = window == null ? null : window.peekDecorView();
+            if (root == null) return;
+            if (!seeThrough.containsKey(root) && (UiHooks.enabled(FamilyNames.AMOLED_BLACK, Settings.TRANSPARENT_GESTURE_BAR)
+                    || UiHooks.enabled(FamilyNames.AMOLED_BLACK, Settings.TRANSPARENT_STATUS_BAR))) {
+                SeeThrough bars = new SeeThrough(window, root);
+                seeThrough.put(root, bars);
+                root.getViewTreeObserver().addOnPreDrawListener(bars);
+                bars.apply();
+            }
+            barStarting(activity, root);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.AMOLED_BLACK, "window start", failure);
+        }
+    }
+
+    /**
+     * One window's system bars while Transparent gesture bar or Transparent status bar is on. Before
+     * each frame the bar's band in the window is clear on Android 14 and older (Android 15 and up
+     * draw every window edge to edge and ignore the color), Android's contrast scrim is off, and the
+     * band Pinterest draws there itself is see-through, keeping its color. Pinterest colors them
+     * again as pages change, so its latest color is the one given back. Under the status bar the
+     * clock and icons stay readable, light over a dark page and dark over a light one, and the
+     * headers keep their top inset. Off or paused, each goes back as Pinterest last set it.
+     */
+    @SuppressWarnings("deprecation") // The window's bar colors and light-icon flag are what Android 14 and older draw.
+    private static final class SeeThrough implements ViewTreeObserver.OnPreDrawListener {
+        private final WeakReference<Window> window;
+        private final WeakReference<View> root;
+        /** Pinterest's latest color for each of the window's bands while it's cleared, null otherwise. */
+        private Integer navColor, statusColor;
+        /** Whether Android's contrast scrim behind each bar was turned off here. */
+        private boolean navContrast, statusContrast;
+        /** Pinterest's light-icon look under the status bar before it changed here, null while unchanged. */
+        private Integer lightIcons;
+        /** The status bar's light-icon look needs no change. Both looks are 0 or a positive flag. */
+        private static final int UNCHANGED = -1;
+        /** Pinterest's own bands made see-through, each with its alpha before. */
+        private final Map<View, Float> navFaded = new WeakHashMap<>(), statusFaded = new WeakHashMap<>();
+
+        SeeThrough(Window window, View root) {
+            this.window = new WeakReference<>(window);
+            this.root = new WeakReference<>(root);
+        }
+
+        @Override public boolean onPreDraw() {
+            try {
+                apply();
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.AMOLED_BLACK, "see-through bars", failure);
+            }
+            return true;
+        }
+
+        void apply() {
+            Window bars = window.get();
+            View decor = root.get();
+            if (bars == null || decor == null) return;
+            boolean ready = Utils.settingsReady();
+            nav(bars, decor, ready && Settings.TRANSPARENT_GESTURE_BAR.get());
+            status(bars, decor, ready && Settings.TRANSPARENT_STATUS_BAR.get());
+        }
+
+        private void nav(Window bars, View decor, boolean on) {
+            if (on) {
+                if (Build.VERSION.SDK_INT < 35) {
+                    int color = bars.getNavigationBarColor();
+                    if (color != Color.TRANSPARENT) {
+                        navColor = color;
+                        bars.setNavigationBarColor(Color.TRANSPARENT);
+                    }
+                }
+                if (bars.isNavigationBarContrastEnforced()) {
+                    navContrast = true;
+                    bars.setNavigationBarContrastEnforced(false);
+                }
+                fade(navFaded, stripIn(decor));
+                return;
+            }
+            if (navColor != null) {
+                if (bars.getNavigationBarColor() == Color.TRANSPARENT) bars.setNavigationBarColor(navColor);
+                navColor = null;
+            }
+            if (navContrast) {
+                navContrast = false;
+                bars.setNavigationBarContrastEnforced(true);
+            }
+            unfade(navFaded);
+        }
+
+        private void status(Window bars, View decor, boolean on) {
+            if (on) {
+                if (Build.VERSION.SDK_INT < 35) {
+                    int color = bars.getStatusBarColor();
+                    if (color != Color.TRANSPARENT) {
+                        statusColor = color;
+                        bars.setStatusBarColor(Color.TRANSPARENT);
+                    }
+                }
+                if (bars.isStatusBarContrastEnforced()) {
+                    statusContrast = true;
+                    bars.setStatusBarContrastEnforced(false);
+                }
+                if (statusStrip < 0) statusStrip = id(decor, "status_bar_background");
+                fade(statusFaded, statusStrip == 0 ? null : decor.findViewById(statusStrip));
+                icons(bars, decor, true);
+                return;
+            }
+            if (statusColor != null) {
+                if (bars.getStatusBarColor() == Color.TRANSPARENT) bars.setStatusBarColor(statusColor);
+                statusColor = null;
+            }
+            if (statusContrast) {
+                statusContrast = false;
+                bars.setStatusBarContrastEnforced(true);
+            }
+            unfade(statusFaded);
+            if (lightIcons != null) icons(bars, decor, false);
+        }
+
+        /**
+         * The clock and icons light over a dark page and dark over a light one, or Pinterest's look back.
+         * Android 11 and up keep the look on the insets controller, Android 10 in the decor's flag. The
+         * controller's calls sit right under their own SDK check: a check kept in a boolean proves nothing
+         * to the device build's host-reference verifier, which refused them on minSdk 29.
+         */
+        private void icons(Window bars, View decor, boolean on) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController controller = bars.getInsetsController();
+                if (controller == null) return;
+                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                int want = lookWanted(controller.getSystemBarsAppearance() & light, light, decor, on);
+                if (want != UNCHANGED) controller.setSystemBarsAppearance(want, light);
+                return;
+            }
+            int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            int want = lookWanted(decor.getSystemUiVisibility() & light, light, decor, on);
+            if (want != UNCHANGED) decor.setSystemUiVisibility((decor.getSystemUiVisibility() & ~light) | want);
+        }
+
+        /**
+         * The light-icon bit to give the status bar, from the bit it has now, or UNCHANGED. Turning on
+         * keeps Pinterest's latest look to give back, and turning off hands that look back once.
+         */
+        private int lookWanted(int now, int light, View decor, boolean on) {
+            int want;
+            if (on) {
+                want = night(decor) ? 0 : light;
+                if (now == want) return UNCHANGED;
+                lightIcons = now;
+            } else {
+                want = lightIcons;
+                lightIcons = null;
+                if (now == want) return UNCHANGED;
+            }
+            return want;
+        }
+
+        private static void fade(Map<View, Float> faded, View band) {
+            if (band == null) return;
+            if (!faded.containsKey(band)) faded.put(band, band.getAlpha());
+            if (band.getAlpha() != 0f) band.setAlpha(0f);
+        }
+
+        private static void unfade(Map<View, Float> faded) {
+            if (faded.isEmpty()) return;
+            for (Map.Entry<View, Float> entry : faded.entrySet()) {
+                View band = entry.getKey();
+                if (band != null && band.getAlpha() == 0f) band.setAlpha(entry.getValue());
+            }
+            faded.clear();
+        }
+    }
+
+    /**
+     * Pinterest's main screen is starting in dark mode with Black bottom bar on and no bar drawn in
+     * its window yet. The bar was painted in its own first draw, so its tabs showed Pinterest's gray
+     * for a moment as Pinterest started (#48). Before each frame the window is searched for the bar,
+     * which is handed over the moment it turns up, before its first frame, until the hold runs out.
+     */
+    private static void barStarting(Activity activity, View root) {
+        if (!"MainActivity".equals(activity.getClass().getSimpleName()) || barsStarting.containsKey(root) || barIn(root)) return;
+        if (!UiHooks.enabled(FamilyNames.AMOLED_BLACK, Settings.BLACK_BOTTOM_BAR) || !night(root)) return;
+        barsStarting.put(root, Boolean.TRUE);
+        root.getViewTreeObserver().addOnPreDrawListener(new BarStart(root));
+    }
+
+    private static final class BarStart implements ViewTreeObserver.OnPreDrawListener {
+        private final WeakReference<View> root;
+        private final long until = SystemClock.uptimeMillis() + START_HOLD_MS;
+
+        BarStart(View root) {
+            this.root = new WeakReference<>(root);
+        }
+
+        @Override public boolean onPreDraw() {
+            View window = root.get();
+            try {
+                if (window == null) return true;
+                if (barIn(window) || SystemClock.uptimeMillis() > until || !wanted(window)) {
+                    done(window);
+                    return true;
+                }
+                View bar = barUnder(window);
+                if (bar == null) return true;
+                done(window);
+                bottomBar(bar);
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.AMOLED_BLACK, "bottom bar start", failure);
+                if (window != null) done(window);
+            }
+            return true;
+        }
+
+        private void done(View window) {
+            window.getViewTreeObserver().removeOnPreDrawListener(this);
+            barsStarting.remove(window);
+        }
+    }
+
+    /** Pinterest's bottom bar in this view or under it, or null. */
+    private static View barUnder(View view) {
+        if (BOTTOM_BAR.equals(view.getClass().getSimpleName())) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int index = 0; index < group.getChildCount(); index++) {
+            View child = group.getChildAt(index);
+            View bar = child == null ? null : barUnder(child);
+            if (bar != null) return bar;
+        }
+        return null;
+    }
+
+    /**
+     * A black bar under Pinterest's launch logo is kept out of sight until the logo leaves, since the
+     * bar drew over the logo on a cold start (#48). Anything else shows it again as it was.
+     */
+    private static void veil(View bar, boolean black) {
+        if (black && launchScreenUp(bar)) {
+            if (!veiled.containsKey(bar)) veiled.put(bar, bar.getAlpha());
+            if (bar.getAlpha() != 0f) bar.setAlpha(0f);
+            return;
+        }
+        Float alpha = veiled.remove(bar);
+        if (alpha != null && bar.getAlpha() == 0f) bar.setAlpha(alpha);
     }
 
     /** The Save to sheets watched before each frame for their tiles. */
@@ -476,7 +778,7 @@ public final class AmoledBlack {
      * handed over by its own switch, or one inside or around it, keeps that switch.
      */
     public static void gestaltSheet(View sheet) {
-        built(sheet, Settings.BLACK_SHEETS, true, false, false, null, "collab_board_rep", "sheet", "draggable_sheet", "gestalt_sheet_header",
+        built(sheet, Settings.BLACK_SHEETS, true, false, false, false, null, "collab_board_rep", "sheet", "draggable_sheet", "gestalt_sheet_header",
                 "gestalt_sheet_container", "sheet_overlay_container", "sheet_scroll_view", "sheet_scroll_inner_layout",
                 "gestalt_sheet_footer", "footer_container");
     }
@@ -489,7 +791,7 @@ public final class AmoledBlack {
      * keeps its gray.
      */
     public static void legoModal(View menu) {
-        built(menu, Settings.BLACK_SHEETS, true, true, false, null, null, "menu", "modal_header", "modal_container",
+        built(menu, Settings.BLACK_SHEETS, true, true, false, false, null, null, "menu", "modal_header", "modal_container",
                 "lego_modal_scroll_view", "lego_modal_container", "lego_modal_content_container", "lego_close_container",
                 "lego_close_container_sticky");
     }
@@ -501,7 +803,7 @@ public final class AmoledBlack {
      * buttons keep their gray.
      */
     public static void pinDetails(View drawer) {
-        built(drawer, Settings.BLACK_SHEETS, true, false, false, null, null, "pin details", "metadata_drawer_bottom_sheet",
+        built(drawer, Settings.BLACK_SHEETS, true, false, false, false, null, null, "pin details", "metadata_drawer_bottom_sheet",
                 "drag_handle_container", "metadata_drawer_footer", "footer_container", "metadata_drawer_footer_fade");
     }
 
@@ -969,17 +1271,18 @@ public final class AmoledBlack {
      * [chips] names a row whose every child is painted, see-through grays included, or is null.
      * [card] names one view painted the same way, or is null. A [generic] sheet is any sheet or menu, and one with a switch of its own, the same view or
      * one inside or around it, keeps that switch: the generic one follows it, whichever was handed
-     * over first. An [own] sheet carries the gray on its own fill as well.
+     * over first. An [own] sheet carries the gray on its own fill as well. A [grayOnly] sheet's row
+     * and card turn black only where they're gray, so a red in them keeps its red.
      */
     private static void built(View sheet, BooleanSetting setting, boolean generic, boolean own, boolean topBand,
-                              String chips, String card, String what, String... fills) {
+                              boolean grayOnly, String chips, String card, String what, String... fills) {
         try {
             if (sheet == null) return;
             Sheet before = sheets.get(sheet);
             if (generic && before != null && !before.generic) return;
             int[] ids = new int[fills.length];
             for (int index = 0; index < fills.length; index++) ids[index] = id(sheet, fills[index]);
-            Sheet known = new Sheet(setting, generic, own, topBand, ids, chips == null ? 0 : id(sheet, chips),
+            Sheet known = new Sheet(setting, generic, own, topBand, grayOnly, ids, chips == null ? 0 : id(sheet, chips),
                     card == null ? 0 : id(sheet, card));
             sheets.put(sheet, known);
             if (before == null) {
@@ -1036,17 +1339,50 @@ public final class AmoledBlack {
             ViewGroup chips = (ViewGroup) row;
             for (int index = 0; index < chips.getChildCount(); index++) {
                 View chip = chips.getChildAt(index);
-                if (chip != null) paintFill(chip, black, true);
+                if (chip != null) paintPart(chip, known, black);
             }
         }
         View card = known.card == 0 ? null : sheet.findViewById(known.card);
-        if (card != null) paintFill(card, black, true);
+        if (card != null) paintPart(card, known, black);
         if (known.topBand) band(sheet, known, black);
         View root = sheet.getRootView();
         View strip = stripIn(root);
         if (strip == null) return;
         known.strip = new WeakReference<>(strip);
-        paintStrip(strip, black || stripWanted(root, sheet));
+        // With Transparent gesture bar on, the page shows through there and nothing paints over it (#59).
+        paintStrip(strip, !seeThroughNav() && (black || stripWanted(root, sheet)));
+    }
+
+    /**
+     * A part of a sheet's row or its card, see-through grays included. On a [Sheet#grayOnly] sheet a
+     * part only turns black while it's gray: a part Pinterest tints another color keeps that color,
+     * and the gray it had before isn't given back over it.
+     */
+    private static void paintPart(View part, Sheet known, boolean black) {
+        if (!black || !known.grayOnly || grayFilled(part)) {
+            paintFill(part, black, true);
+            return;
+        }
+        tints.remove(part);
+        Drawable fill = part.getBackground();
+        if (fill instanceof GradientDrawable) shapes.remove(fill);
+        else if (fill instanceof ColorDrawable) colors.remove(fill);
+    }
+
+    /**
+     * Whether a part carries one of Pinterest's grays, as its tint, its plain color or its shape's
+     * color. A fill this can't read counts as gray, as a sheet's own fills do.
+     */
+    private static boolean grayFilled(View part) {
+        ColorStateList tint = part.getBackgroundTintList();
+        if (tint != null) return darkGray(tint.getDefaultColor());
+        Drawable fill = part.getBackground();
+        if (fill instanceof ColorDrawable) return darkGray(((ColorDrawable) fill).getColor());
+        if (fill instanceof GradientDrawable) {
+            ColorStateList color = ((GradientDrawable) fill).getColor();
+            return color == null || darkGray(color.getDefaultColor());
+        }
+        return true;
     }
 
     /**
@@ -1107,13 +1443,19 @@ public final class AmoledBlack {
     private static void paintBand(View band, boolean black, String what) {
         if (band == null) return;
         if (!black) {
+            uncover(band);
             paint(band, false);
             return;
         }
         String was = colorOf(band);
-        // Under the launch logo the band keeps Pinterest's color, and its keeper paints it once the logo leaves.
+        // Under the launch logo the band takes the logo's frame color, and its keeper paints it once the logo leaves.
         boolean waits = launchScreenUp(band);
-        paint(band, !waits);
+        if (waits) {
+            underLaunch(band, true);
+        } else {
+            uncover(band);
+            paint(band, true);
+        }
         if (kept.put(band, Boolean.TRUE) != null) return;
         Logger.printDebug(() -> what + " " + was + (waits ? " waits for the launch logo to leave" : " painted black"));
         band.getViewTreeObserver().addOnPreDrawListener(new Keeper(band, what));
@@ -1135,9 +1477,10 @@ public final class AmoledBlack {
                 View view = band.get();
                 if (view == null) return true;
                 if (launchScreenUp(view)) {
-                    paint(view, false);
+                    underLaunch(view, stripWanted(view.getRootView(), null));
                     return true;
                 }
+                uncover(view);
                 if (showsBlack(view) || !stripWanted(view.getRootView(), null)) return true;
                 if (!noted) {
                     noted = true;
@@ -1153,10 +1496,12 @@ public final class AmoledBlack {
     }
 
     /**
-     * Whether Pinterest's launch logo still covers this band's window. On a cold start Android hands
-     * its launch screen to the main screen, then Pinterest animates its logo away in a frame of the
-     * page's color. The strip and the window's band draw over that frame, so a black band showed as
-     * a black line across the bottom of the launch screen (#48, 14.45.0 and 14.46.0).
+     * Whether a launch screen still covers this band's window. On a cold start Android hands its
+     * launch screen to the main screen, then Pinterest shows its own logo and animates it away in a
+     * frame of the launch screen's color. The strip and the window's band draw over that frame, so a
+     * black band showed as a black line across the bottom of the launch screen, and one in
+     * Pinterest's gray as a gray line (#48, 14.45.0 and 14.46.0). The launch lasts until Pinterest's
+     * logo has come and gone: the moment between Android's screen and Pinterest's logo ended it.
      */
     static boolean launchScreenUp(View band) {
         View root = band.getRootView();
@@ -1168,11 +1513,13 @@ public final class AmoledBlack {
         return launch.up(root);
     }
 
-    /** One window's launch logo: up while it shows, then over for good once it leaves or the hold runs out. */
+    /** One window's launch: up while a launch screen shows, then over for good once Pinterest's logo leaves or the hold runs out. */
     private static final class Launch {
         private final WeakReference<View> logo;
         private final long watchUntil = SystemClock.uptimeMillis() + LAUNCH_WATCH_MS;
         private long holdUntil;
+        /** Whether Android's own launch screen was seen in the window. */
+        private boolean androidShown;
         private boolean over;
 
         Launch(View root) {
@@ -1183,19 +1530,38 @@ public final class AmoledBlack {
         boolean up(View root) {
             if (over) return false;
             long now = SystemClock.uptimeMillis();
-            if (!shows(root)) {
-                // A window that showed its logo, or never did in time, is past its launch.
-                if (holdUntil != 0 || now > watchUntil) over = true;
-                return false;
+            if (ownShows()) {
+                if (holdUntil == 0) holdUntil = now + LAUNCH_HOLD_MS;
+                if (now > holdUntil) over = true;
+                return !over;
             }
-            if (holdUntil == 0) holdUntil = now + LAUNCH_HOLD_MS;
-            if (now > holdUntil) over = true;
-            return !over;
+            if (androidShows(root)) {
+                androidShown = true;
+                if (now > watchUntil) over = true;
+                return !over;
+            }
+            // Past the launch: Pinterest's logo came and went, Android's screen left a window with no
+            // logo of Pinterest's to follow, or nothing turned up in time.
+            if (holdUntil != 0 || (androidShown && logo.get() == null) || now > watchUntil) over = true;
+            return false;
         }
 
-        private boolean shows(View root) {
+        /** The color of the frame Pinterest's logo shows on, while it shows, or 0 when that isn't a plain solid color. */
+        int cover() {
             View own = logo.get();
-            if (own != null && own.isAttachedToWindow() && visible(own)) return true;
+            if (!ownShows()) return 0;
+            Drawable frame = own.getBackground();
+            if (!(frame instanceof ColorDrawable)) return 0;
+            int color = ((ColorDrawable) frame).getColor();
+            return opaque(color) ? color : 0;
+        }
+
+        private boolean ownShows() {
+            View own = logo.get();
+            return own != null && own.isAttachedToWindow() && visible(own);
+        }
+
+        private static boolean androidShows(View root) {
             if (!(root instanceof ViewGroup)) return false;
             ViewGroup decor = (ViewGroup) root;
             for (int i = 0; i < decor.getChildCount(); i++) {
@@ -1204,6 +1570,39 @@ public final class AmoledBlack {
             }
             return false;
         }
+    }
+
+    /** Each band given the launch frame's color: the color it was given, then the one it had before. */
+    private static final Map<ColorDrawable, int[]> covers = new WeakHashMap<>();
+
+    /**
+     * A band under a launch screen. Black wanted, it takes the color of the frame Pinterest's logo
+     * shows on, so no line crosses the launch screen. Otherwise, or under Android's own screen, it
+     * keeps Pinterest's color.
+     */
+    private static void underLaunch(View band, boolean wanted) {
+        Launch launch = wanted ? launches.get(band.getRootView()) : null;
+        int color = launch == null ? 0 : launch.cover();
+        if (color == 0) uncover(band);
+        paint(band, false);
+        if (color != 0) cover(band, color);
+    }
+
+    private static void cover(View band, int color) {
+        if (!(band.getBackground() instanceof ColorDrawable)) return;
+        ColorDrawable fill = (ColorDrawable) band.getBackground();
+        if (fill.getColor() == color) return;
+        fill.mutate();
+        covers.put(fill, new int[] {color, fill.getColor()});
+        fill.setColor(color);
+    }
+
+    /** The band's own color back, unless Pinterest colored it since. */
+    private static void uncover(View band) {
+        if (covers.isEmpty() || !(band.getBackground() instanceof ColorDrawable)) return;
+        ColorDrawable fill = (ColorDrawable) band.getBackground();
+        int[] covered = covers.remove(fill);
+        if (covered != null && fill.getColor() == covered[0]) fill.setColor(covered[1]);
     }
 
     /** Android's launch screen in the window: its own view on Android 12 and up, androidx's on older versions. */
@@ -1258,10 +1657,18 @@ public final class AmoledBlack {
     /**
      * Whether the strip in this window is wanted black: Black gesture strip in dark mode, or a black
      * sheet other than [except] on show. A black bar alone doesn't count, so with only Black bottom
-     * bar on the strip keeps Pinterest's color under the black tabs (#56).
+     * bar on the strip keeps Pinterest's color under the black tabs (#56). Transparent gesture bar
+     * wins over both: a black sheet painted the strip on Android 11 with it on, so the page had no
+     * room to show through (#59).
      */
     private static boolean stripWanted(View root, View except) {
+        if (seeThroughNav()) return false;
         return (Utils.settingsReady() && blackStrip() && night(root)) || blackElsewhere(root, except);
+    }
+
+    /** Transparent gesture bar on and running: the page shows through behind the gesture handle. */
+    private static boolean seeThroughNav() {
+        return Utils.settingsReady() && Settings.TRANSPARENT_GESTURE_BAR.get();
     }
 
     /**
@@ -1380,6 +1787,8 @@ public final class AmoledBlack {
         final boolean own;
         /** Whether the band under the status bar turns black with the sheet. */
         final boolean topBand;
+        /** Whether its row and card turn black only where they're gray. */
+        final boolean grayOnly;
         final int[] fills;
         /** The row whose children each carry the gray, 0 for none. */
         final int chips;
@@ -1390,11 +1799,12 @@ public final class AmoledBlack {
         /** The black band over the sheet's top padding while it's drawn, null otherwise. */
         ColorDrawable band;
 
-        Sheet(BooleanSetting setting, boolean generic, boolean own, boolean topBand, int[] fills, int chips, int card) {
+        Sheet(BooleanSetting setting, boolean generic, boolean own, boolean topBand, boolean grayOnly, int[] fills, int chips, int card) {
             this.setting = setting;
             this.generic = generic;
             this.own = own;
             this.topBand = topBand;
+            this.grayOnly = grayOnly;
             this.fills = fills;
             this.chips = chips;
             this.card = card;

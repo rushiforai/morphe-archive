@@ -19,6 +19,7 @@ val laneGuidancePatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("lane-guidance")
         recordBoolean(
                 "lan", true,
                 "CONFIG_VALUE_LANE_GUIDANCE_ENABLED",

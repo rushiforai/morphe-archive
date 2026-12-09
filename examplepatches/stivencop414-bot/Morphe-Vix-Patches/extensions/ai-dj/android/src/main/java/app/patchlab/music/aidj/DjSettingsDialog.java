@@ -1,24 +1,33 @@
 package app.patchlab.music.aidj;
 
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -30,34 +39,43 @@ import android.widget.Toast;
 import java.util.List;
 
 /**
- * Unified, clean, intuitive PatchLab Hub for YouTube Music + AI DJ Intelligence 2.0.
- * Merges PatchLab Music & AI DJ into ONE simple 4-tab dark-theme menu with progressive
- * disclosure so everyday users see only clear controls while power users can expand
- * endpoint, voice, and JSON backup options.
+ * Redesigned PatchLab AI DJ Settings as a native 92% Bottom Sheet (Vista 3) matching the HTML prototype:
+ * - Drag handle + light header with circular X button (no bottom "Cerrar" stealing screen height)
+ * - 5 horizontally scrollable tabs: General, Cerebro y Voz, Música, YT Music, Diagnóstico
+ * - Clean Slate + Mint cards (#0B1116 / #131B22 / #1C2731 / #10D9A0)
+ * - API Key field with "Guardada ✓" badge + show/hide + "Editar" toggle
+ * - Plain muted help text with subtle info icon (no boxed noise)
+ * - Differentiated primary Mint + secondary outline action buttons + left-aligned accordions
+ * - Dedicated Diagnóstico tab with monospace log console & "Copiar log" button
  */
 public final class DjSettingsDialog {
 
     private static final String MUSIC_PREFS_NAME = "patchlab_music_prefs";
 
-    private static final int BG_DARK = DjBrandViews.OBSIDIAN_BG;
-    private static final int CARD_DARK = DjBrandViews.SURFACE_CARD;
-    private static final int BTN_DARK = DjBrandViews.SURFACE_CONTROL;
-    private static final int ACCENT = 0xFF00BFA5;
-    private static final int ACCENT_BLUE = 0xFF1DE9B6;
-    private static final int TEXT_PRIMARY = DjBrandViews.TEXT_LIGHT;
-    private static final int TEXT_SECONDARY = DjBrandViews.TEXT_SLATE;
+    private static final int SURFACE_BASE = DjBrandViews.SURFACE_BASE;
+    private static final int SURFACE_CARD = DjBrandViews.SURFACE_CARD;
+    private static final int SURFACE_CONTROL = DjBrandViews.SURFACE_CONTROL;
+    private static final int BORDER_SUBTLE = DjBrandViews.BORDER_SUBTLE;
+    private static final int DIVIDER_SUBTLE = DjBrandViews.DIVIDER_SUBTLE;
+    private static final int MINT = DjBrandViews.MINT;
+    private static final int MINT_SOFT = DjBrandViews.MINT_SOFT;
+    private static final int MINT_BORDER = DjBrandViews.MINT_BORDER;
+    private static final int DANGER = DjBrandViews.DANGER;
+    private static final int TEXT_PRIMARY = DjBrandViews.TEXT_PRIMARY;
+    private static final int TEXT_SLATE = DjBrandViews.TEXT_SLATE;
 
     private static final String[] TABS = new String[] {
-            "AI DJ",
+            "General",
             "Cerebro y Voz",
             "Música",
-            "YouTube Music"
+            "YT Music",
+            "Diagnóstico"
     };
 
     private DjSettingsDialog() {}
 
     public static void show(final Context ctx) {
-        show(ctx, 0);
+        show(ctx, 1); // Default to Cerebro y Voz (or General if opened from settings)
     }
 
     static void showBrainVoice(Context ctx) {
@@ -69,77 +87,124 @@ public final class DjSettingsDialog {
         final Handler main = new Handler(Looper.getMainLooper());
         final DjCore core = DjCore.get();
         final float dp = ctx.getResources().getDisplayMetrics().density;
+        final DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
 
-        LinearLayout outer = new LinearLayout(ctx);
-        outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(BG_DARK);
+        final Dialog dialog = new Dialog(ctx);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCanceledOnTouchOutside(true);
 
-        // Clean OLED Studio Header with Signature DJ Logo
-        int pad = (int) (14 * dp);
+        LinearLayout sheet = new LinearLayout(ctx);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable sheetBg = new GradientDrawable();
+        sheetBg.setColor(SURFACE_BASE);
+        float topRad = 26f * dp;
+        sheetBg.setCornerRadii(new float[] { topRad, topRad, topRad, topRad, 0f, 0f, 0f, 0f });
+        sheetBg.setStroke((int) Math.max(1f, dp), 0x1AFFFFFF);
+        sheet.setBackground(sheetBg);
+
+        // Top drag handle
+        LinearLayout handleWrap = new LinearLayout(ctx);
+        handleWrap.setGravity(Gravity.CENTER);
+        handleWrap.setPadding(0, (int) (10 * dp), 0, (int) (4 * dp));
+        View handle = new View(ctx);
+        GradientDrawable hBg = new GradientDrawable();
+        hBg.setColor(0x33FFFFFF);
+        hBg.setCornerRadius(99f * dp);
+        handle.setBackground(hBg);
+        handle.setLayoutParams(new LinearLayout.LayoutParams((int) (40 * dp), (int) (4 * dp)));
+        handleWrap.addView(handle);
+        sheet.addView(handleWrap);
+
+        // Fixed Header with circular X (no bottom Cerrar button!)
         LinearLayout headerBox = new LinearLayout(ctx);
         headerBox.setOrientation(LinearLayout.HORIZONTAL);
         headerBox.setGravity(Gravity.CENTER_VERTICAL);
-        headerBox.setPadding(pad, pad, pad, (int) (10 * dp));
-        DjBrandViews.DjSignatureLogoView brandLogo = new DjBrandViews.DjSignatureLogoView(ctx);
-        int blPx = (int) (38 * dp);
-        LinearLayout.LayoutParams blLp = new LinearLayout.LayoutParams(blPx, blPx);
-        blLp.rightMargin = (int) (10 * dp);
-        brandLogo.setLayoutParams(blLp);
-        headerBox.addView(brandLogo);
+        headerBox.setPadding((int) (18 * dp), (int) (6 * dp), (int) (16 * dp), (int) (10 * dp));
+
+        FrameLayout logoCircle = new FrameLayout(ctx);
+        int cPx = (int) (36 * dp);
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(cPx, cPx);
+        cLp.rightMargin = (int) (12 * dp);
+        logoCircle.setLayoutParams(cLp);
+        styleCircle(logoCircle, MINT_SOFT, 0x4D10D9A0, dp);
+        DjBrandViews.DjEqualizerBarsView logoEq = new DjBrandViews.DjEqualizerBarsView(ctx);
+        logoEq.setBarColor(MINT);
+        logoEq.setMode(DjBrandViews.DjEqualizerBarsView.MODE_LIVE);
+        logoEq.setLayoutParams(new FrameLayout.LayoutParams((int) (14 * dp), (int) (14 * dp), Gravity.CENTER));
+        logoCircle.addView(logoEq);
+        headerBox.addView(logoCircle);
 
         LinearLayout headerTitles = new LinearLayout(ctx);
         headerTitles.setOrientation(LinearLayout.VERTICAL);
-        headerTitles.addView(makeText(ctx, "PatchLab AI DJ", 19, TEXT_PRIMARY, true));
+        headerTitles.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        headerTitles.addView(makeText(ctx, "PatchLab AI DJ", 16, Color.WHITE, true));
+        headerTitles.addView(makeText(ctx, "Mezclador · Sin anuncios · Sin Premium", 11, 0xCC94A3B8, false));
         headerBox.addView(headerTitles);
-        outer.addView(headerBox);
 
-        // Clean 4-tab bar (obsidian dark + turquoise active tab)
+        FrameLayout closeBtn = new FrameLayout(ctx);
+        int xPx = (int) (40 * dp);
+        closeBtn.setLayoutParams(new LinearLayout.LayoutParams(xPx, xPx));
+        styleCircle(closeBtn, SURFACE_CARD, BORDER_SUBTLE, dp);
+        closeBtn.setClickable(true);
+        closeBtn.setFocusable(true);
+        closeBtn.setContentDescription("Cerrar ajustes");
+        DjBrandViews.DjIconView xIcon = new DjBrandViews.DjIconView(ctx, DjBrandViews.IconType.CLOSE, TEXT_PRIMARY);
+        xIcon.setLayoutParams(new FrameLayout.LayoutParams((int) (18 * dp), (int) (18 * dp), Gravity.CENTER));
+        closeBtn.addView(xIcon);
+        closeBtn.setOnClickListener(v -> dialog.dismiss());
+        headerBox.addView(closeBtn);
+        sheet.addView(headerBox);
+
+        // Horizontally scrollable 5-tab bar (never squeezes text!)
+        HorizontalScrollView tabScroll = new HorizontalScrollView(ctx);
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        tabScroll.setPadding((int) (14 * dp), (int) (2 * dp), (int) (14 * dp), (int) (10 * dp));
         LinearLayout tabBar = new LinearLayout(ctx);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
-        tabBar.setBackgroundColor(0xFF0F141D);
-        tabBar.setPadding((int) (6 * dp), (int) (6 * dp), (int) (6 * dp), (int) (6 * dp));
-        outer.addView(tabBar);
+        tabScroll.addView(tabBar);
+        sheet.addView(tabScroll);
+        sheet.addView(makeDivider(ctx, dp));
 
+        // Scrollable tab content body
         ScrollView bodyScroll = new ScrollView(ctx);
-        bodyScroll.setBackgroundColor(BG_DARK);
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (470 * dp));
-        bodyScroll.setLayoutParams(scrollLp);
+        bodyScroll.setFillViewport(true);
+        bodyScroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         final LinearLayout content = new LinearLayout(ctx);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(pad, (int) (10 * dp), pad, pad);
+        content.setPadding((int) (16 * dp), (int) (14 * dp), (int) (16 * dp), (int) (24 * dp));
         bodyScroll.addView(content);
-        outer.addView(bodyScroll);
+        sheet.addView(bodyScroll);
 
-        final Button[] tabButtons = new Button[TABS.length];
+        final TextView[] tabButtons = new TextView[TABS.length];
         final Runnable[] renderers = new Runnable[TABS.length];
-        final int[] activeIdx = new int[] { initialTab };
+        final int[] activeIdx = new int[] { Math.max(0, Math.min(TABS.length - 1, initialTab)) };
 
         final Runnable refreshTabStyles = () -> {
             for (int i = 0; i < tabButtons.length; i++) {
                 boolean sel = (i == activeIdx[0]);
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(sel ? ACCENT : BTN_DARK);
-                bg.setCornerRadius(10 * dp);
-                tabButtons[i].setBackground(bg);
-                tabButtons[i].setTextColor(sel ? 0xFF041314 : TEXT_SECONDARY);
+                styleRounded(tabButtons[i], sel ? MINT_SOFT : SURFACE_CARD,
+                        sel ? 0x6610D9A0 : Color.TRANSPARENT, 12f * dp, dp);
+                tabButtons[i].setTextColor(sel ? MINT : 0xFFCBD5E1);
+                tabButtons[i].setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             }
         };
 
-        renderers[0] = () -> renderAiDjTab(ctx, content, core, main, dp);
+        renderers[0] = () -> renderGeneralTab(ctx, content, core, main, dp);
         renderers[1] = () -> renderBrainVoiceTab(ctx, content, core, main, dp);
         renderers[2] = () -> renderMusicTab(ctx, content, core, main, dp);
-        renderers[3] = () -> renderYouTubeMusicTab(ctx, content, core, dp);
+        renderers[3] = () -> renderYouTubeMusicTab(ctx, content, dp);
+        renderers[4] = () -> renderDiagnosticsTab(ctx, content, core, dp);
 
         for (int i = 0; i < TABS.length; i++) {
             final int idx = i;
-            Button tb = new Button(ctx);
-            tb.setText(TABS[i]);
-            tb.setAllCaps(false);
-            tb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            tb.setPadding((int) (4 * dp), (int) (8 * dp), (int) (4 * dp), (int) (8 * dp));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-            lp.setMargins((int) (3 * dp), 0, (int) (3 * dp), 0);
+            TextView tb = makeText(ctx, TABS[i], 12, 0xFFCBD5E1, false);
+            tb.setSingleLine(true);
+            tb.setPadding((int) (14 * dp), (int) (8 * dp), (int) (14 * dp), (int) (8 * dp));
+            tb.setClickable(true);
+            tb.setFocusable(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = (int) (6 * dp);
             tb.setLayoutParams(lp);
             tb.setOnClickListener(v -> {
                 activeIdx[0] = idx;
@@ -153,75 +218,55 @@ public final class DjSettingsDialog {
         }
 
         refreshTabStyles.run();
-        renderers[initialTab].run();
+        renderers[activeIdx[0]].run();
 
-        AlertDialog dialog = new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setView(outer)
-                .setPositiveButton("Cerrar", null)
-                .create();
+        dialog.setContentView(sheet);
         dialog.show();
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, (int) (dm.heightPixels * 0.92f));
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            w.setGravity(Gravity.BOTTOM);
+        }
     }
 
-    // ==================== TAB 1: AI DJ (SIMPLE & DIRECTO) ====================
-    private static void renderAiDjTab(Context ctx, LinearLayout root, DjCore core, Handler main, float dp) {
-        LlmProviderConfig brain = DjSettings.getBrainPrimaryConfig();
-        boolean hasBrain = !brain.modelId.isEmpty()
-                && (!brain.requiresApiKey || DjSecurity.resolveBrainApiKey(brain, false) != null);
-        DjContextEngine.ContextSnapshot snap = core.getContextEngine().snapshot();
-        String playing = (snap != null && snap.current != null && snap.current.isValid())
-                ? (snap.current.title + " · " + snap.current.artist)
-                : "Sin canción activa detectada";
+    // ==================== TAB 0: GENERAL ====================
+    private static void renderGeneralTab(Context ctx, LinearLayout root, DjCore core, Handler main, float dp) {
+        LinearLayout mainCard = makeCard(ctx, dp);
 
-        final TextView statusCard = makeCardText(ctx,
-                (DjSettings.isEnabled() ? "● AI DJ ACTIVO" : "○ AI DJ DESACTIVADO")
-                        + "\nCerebro: " + (hasBrain ? brain.name : "Selección local de canciones")
-                        + "\nVoz: " + DjSettings.getVoiceProvider().labelEs
-                        + "\nSonando: " + playing,
-                dp);
-        root.addView(statusCard);
-
-        Switch enableSw = makeSwitch(ctx, "Activar AI DJ", DjSettings.isEnabled(), dp);
-        enableSw.setOnCheckedChangeListener((b, checked) -> {
-            core.setEnabled(checked);
-            statusCard.setText((checked ? "● AI DJ ACTIVO" : "○ AI DJ DESACTIVADO")
-                    + "\nCerebro: " + (hasBrain ? brain.name : "Selección local de canciones")
-                    + "\nVoz: " + DjSettings.getVoiceProvider().labelEs
-                    + "\nSonando: " + playing);
-            toast(ctx, checked ? "AI DJ activado" : "AI DJ desactivado");
+        Switch enableSw = makeSwitchRow(ctx, mainCard, "Activar DJ Ambiente",
+                "YouTube Music controla tu música; el DJ solo anima", DjSettings.isEnabled(), dp);
+        enableSw.setOnCheckedChangeListener((b, c) -> {
+            core.setEnabled(c);
+            toast(ctx, c ? "DJ Ambiente activado" : "DJ Ambiente desactivado");
         });
-        root.addView(enableSw);
+        mainCard.addView(makeDivider(ctx, dp));
 
-        // Quick Action Row: Speak Now + Feedback Panel
-        LinearLayout actionRow = new LinearLayout(ctx);
-        actionRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button speakNowBtn = makeBtn(ctx, "Hablar ahora", ACCENT, dp);
-        speakNowBtn.setOnClickListener(v -> {
-            statusCard.setText("Generando una intervención del DJ…");
-            core.triggerDjNowAsync((ok, msg) -> main.post(() -> {
-                statusCard.setText(msg);
-                toast(ctx, msg);
-            }));
+        Switch midSongSw = makeSwitchRow(ctx, mainCard, "Intervenir a medio tema",
+                "Comentarios breves durante la canción", DjSettings.isAllowMidSongInterrupt(), dp);
+        midSongSw.setOnCheckedChangeListener((b, c) -> DjSettings.setAllowMidSongInterrupt(c));
+        mainCard.addView(makeDivider(ctx, dp));
+
+        Switch pillSw = makeSwitchRow(ctx, mainCard, "Mostrar píldora flotante",
+                "Visible sobre el reproductor de YouTube Music", DjSettings.isShowPlayerButton(), dp);
+        pillSw.setOnCheckedChangeListener((b, c) -> {
+            DjSettings.setShowPlayerButton(c);
+            DjUiController.refreshIndicator();
         });
-        Button fbBtn = makeBtn(ctx, "Abrir Mezclador DJ", 0xFF00897B, dp);
-        fbBtn.setOnClickListener(v -> DjConsoleSheet.show(ctx));
-        addWeighted(actionRow, speakNowBtn, dp);
-        addWeighted(actionRow, fbBtn, dp);
-        root.addView(actionRow);
+        mainCard.addView(makeDivider(ctx, dp));
 
-        // Frequency (Frequent options right at the top!)
-        root.addView(makeLabel(ctx, "¿Qué tan seguido habla el DJ?", dp));
-        DjSettings.Frequency[] freqs = DjSettings.Frequency.values();
-        String[] freqLabels = new String[freqs.length];
-        int fSel = 0;
-        for (int i = 0; i < freqs.length; i++) {
-            freqLabels[i] = freqs[i].labelEs;
-            if (freqs[i] == DjSettings.getFrequency()) fSel = i;
-        }
-        Spinner freqSp = makeSpinner(ctx, freqLabels, fSel, dp);
-        freqSp.setOnItemSelectedListener(onSelect(pos -> DjSettings.setFrequency(freqs[pos])));
-        root.addView(freqSp);
+        Switch longPressSw = makeSwitchRow(ctx, mainCard, "Gesto de pulsación larga",
+                "Mantener la píldora dispara «Hablar ahora»", DjSettings.isLongPressSpeakEnabled(), dp);
+        longPressSw.setOnCheckedChangeListener((b, c) -> DjSettings.setLongPressSpeakEnabled(c));
 
-        root.addView(makeLabel(ctx, "Idioma del DJ", dp));
+        root.addView(mainCard);
+
+        // Language & Rhythm card
+        LinearLayout langCard = makeCard(ctx, dp);
+        langCard.addView(makeSectionHeading(ctx, "Idioma y ritmo", dp));
+
+        langCard.addView(makeFieldLabel(ctx, "Idioma obligatorio del DJ", dp));
         DjSettings.Language[] langs = DjSettings.Language.values();
         String[] langLabels = new String[langs.length];
         int lSel = 0;
@@ -229,542 +274,701 @@ public final class DjSettingsDialog {
             langLabels[i] = langs[i].labelEs;
             if (langs[i] == DjSettings.getLanguage()) lSel = i;
         }
-        Spinner langSp = makeSpinner(ctx, langLabels, lSel, dp);
+        Spinner langSp = makeCleanSpinner(ctx, langLabels, lSel, dp);
         langSp.setOnItemSelectedListener(onSelect(pos -> DjSettings.setLanguage(langs[pos])));
-        root.addView(langSp);
+        langCard.addView(langSp);
 
-        Switch pillSw = makeSwitch(ctx, "Mostrar botón rápido DJ en el reproductor", DjSettings.isShowPlayerButton(), dp);
-        pillSw.setOnCheckedChangeListener((b, c) -> {
-            DjSettings.setShowPlayerButton(c);
-            DjUiController.refreshIndicator();
-        });
-        root.addView(pillSw);
+        langCard.addView(makeFieldLabel(ctx, "Frecuencia de intervención", dp));
+        DjSettings.Frequency[] freqs = DjSettings.Frequency.values();
+        String[] freqLabels = new String[freqs.length];
+        int fSel = 0;
+        for (int i = 0; i < freqs.length; i++) {
+            freqLabels[i] = freqs[i].labelEs;
+            if (freqs[i] == DjSettings.getFrequency()) fSel = i;
+        }
+        Spinner freqSp = makeCleanSpinner(ctx, freqLabels, fSel, dp);
+        freqSp.setOnItemSelectedListener(onSelect(pos -> DjSettings.setFrequency(freqs[pos])));
+        langCard.addView(freqSp);
 
-        // Collapsible DJ style tuning
-        final LinearLayout advDjBox = new LinearLayout(ctx);
-        advDjBox.setOrientation(LinearLayout.VERTICAL);
-        advDjBox.setVisibility(View.GONE);
-        advDjBox.addView(makeSeekRow(ctx, "Energía del DJ", 10, 100, DjSettings.getEnergyLevel(), "%", DjSettings::setEnergyLevel, dp));
-        advDjBox.addView(makeSeekRow(ctx, "Humor / espontaneidad", 0, 100, DjSettings.getHumorLevel(), "%", DjSettings::setHumorLevel, dp));
-        advDjBox.addView(makeSeekRow(ctx, "Duración máxima al hablar", 5, 25, DjSettings.getMaxSpeechSeconds(), " s", DjSettings::setMaxSpeechSeconds, dp));
-        advDjBox.addView(makeSeekRow(ctx, "Intervalo personalizado (si aplica)", 1, 60, DjSettings.getCustomIntervalMinutes(), " min", DjSettings::setCustomIntervalMinutes, dp));
-        advDjBox.addView(makeLabel(ctx, "Tu nombre (opcional)", dp));
+        langCard.addView(makeFieldLabel(ctx, "Tu nombre (opcional)", dp));
         final EditText nameEt = makeInput(ctx, "Cómo te puede llamar el DJ", dp);
         nameEt.setText(DjSettings.getListenerName());
-        advDjBox.addView(nameEt);
-        Button saveName = makeBtn(ctx, "Guardar nombre", BTN_DARK, dp);
-        saveName.setOnClickListener(v -> {
+        langCard.addView(nameEt);
+        langCard.addView(makeInfoHint(ctx, "El DJ solo usará tu nombre de vez en cuando (bienvenida y cada ~5 intervenciones) para que no resulte repetitivo.", dp));
+
+        Button saveNameBtn = makeSecondaryBtn(ctx, "Guardar nombre", dp);
+        saveNameBtn.setOnClickListener(v -> {
             DjSettings.setListenerName(nameEt.getText().toString().trim());
             toast(ctx, "Nombre guardado");
         });
-        advDjBox.addView(saveName);
+        langCard.addView(saveNameBtn);
+        root.addView(langCard);
 
-        root.addView(makeCollapsibleToggle(ctx, "▸ Ajustes de personalidad y ritmo", "▾ Ocultar ajustes de ritmo", advDjBox, dp));
-        root.addView(advDjBox);
-        // Actividad reciente en vivo (para verificar detección entre canciones)
-        LinearLayout logCard = new LinearLayout(ctx);
-        logCard.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable logBg = new GradientDrawable();
-        logBg.setColor(CARD_DARK);
-        logBg.setCornerRadius(10 * dp);
-        logCard.setBackground(logBg);
-        int lpad = (int) (10 * dp);
-        logCard.setPadding(lpad, lpad, lpad, lpad);
-        LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        logLp.setMargins(0, (int) (8 * dp), 0, (int) (4 * dp));
-        logCard.setLayoutParams(logLp);
-        logCard.addView(makeText(ctx, "Actividad en vivo", 13, 0xFFFF8A80, true));
-        TextView logTv = makeText(ctx, DjDiagnostics.getRecentEventsText(5), 11, TEXT_SECONDARY, false);
-        logTv.setPadding(0, (int) (4 * dp), 0, 0);
-        logCard.addView(logTv);
-        root.addView(logCard);
+        // Collapsible personality tuning
+        LinearLayout persBody = new LinearLayout(ctx);
+        persBody.setOrientation(LinearLayout.VERTICAL);
+        persBody.addView(makeSeekRow(ctx, "Energía del DJ", 10, 100, DjSettings.getEnergyLevel(), "%", DjSettings::setEnergyLevel, dp));
+        persBody.addView(makeSeekRow(ctx, "Humor / espontaneidad", 0, 100, DjSettings.getHumorLevel(), "%", DjSettings::setHumorLevel, dp));
+        persBody.addView(makeSeekRow(ctx, "Duración máxima al hablar", 4, 20, DjSettings.getMaxSpeechSeconds(), " s", DjSettings::setMaxSpeechSeconds, dp));
+        persBody.addView(makeSeekRow(ctx, "Intervalo personalizado", 1, 60, DjSettings.getCustomIntervalMinutes(), " min", DjSettings::setCustomIntervalMinutes, dp));
+        root.addView(makeLeftAccordion(ctx, "Ajustes de personalidad y ritmo", persBody, dp));
     }
 
-    // ==================== TAB 2: CEREBRO Y VOZ (LIMPIO Y CLARO) ====================
+    // ==================== TAB 1: CEREBRO Y VOZ (EXACT HTML REDESIGN) ====================
     private static void renderBrainVoiceTab(Context ctx, LinearLayout root, DjCore core, Handler main, float dp) {
-        // --- CARD 1: CEREBRO (MOTOR A) ---
-        root.addView(makeSectionTitle(ctx, "Cerebro del DJ", dp));
+        // --- BLOQUE 1: CEREBRO DEL DJ ---
+        root.addView(makeSectionHeading(ctx, "Cerebro del DJ", dp));
         final LlmProviderConfig cfg = DjSettings.getBrainPrimaryConfig();
 
-        root.addView(makeLabel(ctx, "Protocolo del endpoint personalizado", dp));
+        root.addView(makeFieldLabel(ctx, "Protocolo del endpoint personalizado", dp));
         LlmProviderConfig.Protocol[] protos = {
-                LlmProviderConfig.Protocol.OPENAI_COMPATIBLE, LlmProviderConfig.Protocol.ANTHROPIC_MESSAGES
+                LlmProviderConfig.Protocol.OPENAI_COMPATIBLE,
+                LlmProviderConfig.Protocol.OPENAI_RESPONSES,
+                LlmProviderConfig.Protocol.ANTHROPIC_MESSAGES,
+                LlmProviderConfig.Protocol.GOOGLE_GEMINI
         };
-        Spinner protoSp = makeSpinner(ctx, new String[]{"OpenAI Chat Completions", "Claude Messages"},
-                cfg.protocol == protos[1] ? 1 : 0, dp);
+        String[] protoLabels = {
+                "OpenAI Chat Completions",
+                "OpenAI Responses API",
+                "Claude Messages",
+                "Google Gemini API"
+        };
+        int pSel = 0;
+        for (int i = 0; i < protos.length; i++) {
+            if (cfg.protocol == protos[i]) { pSel = i; break; }
+        }
+        Spinner protoSp = makeCleanSpinner(ctx, protoLabels, pSel, dp);
         root.addView(protoSp);
 
-        root.addView(makeLabel(ctx, "Modelo", dp));
+        root.addView(makeFieldLabel(ctx, "Modelo", dp));
         final EditText modelEt = makeInput(ctx, "ID exacto del modelo en tu servidor", dp);
         modelEt.setText(cfg.modelId);
         root.addView(modelEt);
 
-        root.addView(makeLabel(ctx, "URL completa de la API", dp));
+        root.addView(makeFieldLabel(ctx, "URL completa de la API", dp));
         final EditText endpointEt = makeInput(ctx, "https://tu-servidor/v1/chat/completions", dp);
+        endpointEt.setTypeface(Typeface.MONOSPACE);
+        endpointEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         endpointEt.setText(cfg.baseUrl.isEmpty() && cfg.endpointPath.isEmpty() ? "" : cfg.resolvedEndpointUrl());
         root.addView(endpointEt);
 
-        root.addView(makeLabel(ctx, "Clave API del cerebro", dp));
-        final EditText brainKeyEt = makePasswordInput(ctx, DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY)
-                ? "Clave guardada · escribe para cambiarla" : "Pega la clave de tu proveedor", dp);
-        root.addView(brainKeyEt);
+        // Redesigned API Key field with "Guardada ✓" badge + show/hide + Editar button
+        final boolean hasSavedBrainKey = DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY);
+        LinearLayout keyHeader = new LinearLayout(ctx);
+        keyHeader.setOrientation(LinearLayout.HORIZONTAL);
+        keyHeader.setGravity(Gravity.CENTER_VERTICAL);
+        keyHeader.setPadding(0, (int) (10 * dp), 0, (int) (4 * dp));
+        TextView keyLbl = makeText(ctx, "Clave API del cerebro", 12, 0xFFCBD5E1, true);
+        keyLbl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        keyHeader.addView(keyLbl);
 
-        root.addView(makeLabel(ctx, "Temperatura", dp));
+        final TextView keyBadge = makeText(ctx, hasSavedBrainKey ? "Guardada ✓" : "Sin clave", 11,
+                hasSavedBrainKey ? MINT : TEXT_SLATE, true);
+        keyBadge.setPadding((int) (8 * dp), (int) (2 * dp), (int) (8 * dp), (int) (2 * dp));
+        styleRounded(keyBadge, hasSavedBrainKey ? MINT_SOFT : SURFACE_CONTROL, Color.TRANSPARENT, 6f * dp, dp);
+        keyHeader.addView(keyBadge);
+        root.addView(keyHeader);
+
+        LinearLayout keyRow = new LinearLayout(ctx);
+        keyRow.setOrientation(LinearLayout.HORIZONTAL);
+        keyRow.setGravity(Gravity.CENTER_VERTICAL);
+        final EditText brainKeyEt = makePasswordInput(ctx,
+                hasSavedBrainKey ? "••••••••••••••••" : "Pega la clave de tu proveedor", dp);
+        brainKeyEt.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        brainKeyEt.setEnabled(!hasSavedBrainKey);
+        keyRow.addView(brainKeyEt);
+
+        final boolean[] brainKeyVisible = { false };
+        final TextView eyeBtn = makeText(ctx, "Ver", 11, TEXT_SLATE, true);
+        eyeBtn.setPadding((int) (10 * dp), (int) (10 * dp), (int) (10 * dp), (int) (10 * dp));
+        styleRounded(eyeBtn, SURFACE_CARD, BORDER_SUBTLE, 10f * dp, dp);
+        LinearLayout.LayoutParams eyeLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        eyeLp.leftMargin = (int) (6 * dp);
+        eyeBtn.setLayoutParams(eyeLp);
+        eyeBtn.setOnClickListener(v -> {
+            brainKeyVisible[0] = !brainKeyVisible[0];
+            brainKeyEt.setInputType(brainKeyVisible[0]
+                    ? (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
+                    : (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
+            eyeBtn.setText(brainKeyVisible[0] ? "Ocultar" : "Ver");
+        });
+        keyRow.addView(eyeBtn);
+
+        final TextView editKeyBtn = makeText(ctx, hasSavedBrainKey ? "Editar" : "Listo", 11, TEXT_PRIMARY, true);
+        editKeyBtn.setPadding((int) (10 * dp), (int) (10 * dp), (int) (10 * dp), (int) (10 * dp));
+        styleRounded(editKeyBtn, SURFACE_CARD, BORDER_SUBTLE, 10f * dp, dp);
+        LinearLayout.LayoutParams ekLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ekLp.leftMargin = (int) (6 * dp);
+        editKeyBtn.setLayoutParams(ekLp);
+        editKeyBtn.setOnClickListener(v -> {
+            boolean nowEditing = !brainKeyEt.isEnabled();
+            brainKeyEt.setEnabled(nowEditing);
+            if (nowEditing) {
+                brainKeyEt.setHint("Escribe la nueva clave API");
+                brainKeyEt.requestFocus();
+                editKeyBtn.setText("Listo");
+                keyBadge.setText("Editando");
+                keyBadge.setTextColor(0xFFCBD5E1);
+                styleRounded(keyBadge, SURFACE_CONTROL, Color.TRANSPARENT, 6f * dp, dp);
+            } else {
+                editKeyBtn.setText("Editar");
+                boolean saved = DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY)
+                        || !brainKeyEt.getText().toString().trim().isEmpty();
+                keyBadge.setText(saved ? "Guardada ✓" : "Sin clave");
+                keyBadge.setTextColor(saved ? MINT : TEXT_SLATE);
+                styleRounded(keyBadge, saved ? MINT_SOFT : SURFACE_CONTROL, Color.TRANSPARENT, 6f * dp, dp);
+            }
+        });
+        keyRow.addView(editKeyBtn);
+        root.addView(keyRow);
+
+        // Plain muted help text with subtle info icon (NO boxed card!)
+        root.addView(makeInfoHint(ctx, "Pega la URL completa, el ID del modelo y la clave de tu servidor.", dp));
+
+        // Advanced brain accordion (temperature, response_format, requires key, local HTTP, list models, delete key)
+        LinearLayout advBrainBody = new LinearLayout(ctx);
+        advBrainBody.setOrientation(LinearLayout.VERTICAL);
+
+        advBrainBody.addView(makeFieldLabel(ctx, "Temperatura", dp));
         LlmProviderConfig.SamplingMode[] samplingModes = LlmProviderConfig.SamplingMode.values();
         String[] samplingLabels = new String[samplingModes.length];
         for (int i = 0; i < samplingModes.length; i++) samplingLabels[i] = samplingModes[i].labelEs;
-        Spinner samplingSp = makeSpinner(ctx, samplingLabels, cfg.samplingMode.ordinal(), dp);
-        root.addView(samplingSp);
-        EditText temperatureEt = makeInput(ctx, "Valor fijo", dp);
-        temperatureEt.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        temperatureEt.setContentDescription("Temperatura fija del modelo");
+        Spinner samplingSp = makeCleanSpinner(ctx, samplingLabels, cfg.samplingMode.ordinal(), dp);
+        advBrainBody.addView(samplingSp);
+
+        final EditText temperatureEt = makeInput(ctx, "Valor fijo (0–2)", dp);
+        temperatureEt.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         temperatureEt.setText(Double.toString(cfg.temperature));
-        root.addView(temperatureEt);
-        TextView samplingHelp = makeText(ctx, "", 12, TEXT_SECONDARY, false);
-        root.addView(samplingHelp);
+        temperatureEt.setVisibility(cfg.samplingMode == LlmProviderConfig.SamplingMode.FIXED ? View.VISIBLE : View.GONE);
+        advBrainBody.addView(temperatureEt);
 
-        Runnable updateSamplingHelp = () -> {
-            LlmProviderConfig.SamplingMode mode = samplingModes[samplingSp.getSelectedItemPosition()];
-            boolean fixed = mode == LlmProviderConfig.SamplingMode.FIXED;
-            temperatureEt.setVisibility(fixed ? View.VISIBLE : View.GONE);
-            if (fixed) {
-                int max = LlmProviderConfig.maxTemperature(protos[protoSp.getSelectedItemPosition()]);
-                samplingHelp.setText("Introduce el valor que exige tu API, entre 0 y " + max + ".");
-            } else if (mode == LlmProviderConfig.SamplingMode.SERVER_DEFAULT) {
-                samplingHelp.setText("El modelo decide la temperatura. Usa esta opción si tu API rechaza el parámetro.");
-            } else {
-                samplingHelp.setText("Usa la configuración habitual del DJ.");
-            }
-        };
-        samplingSp.setOnItemSelectedListener(onSelect(pos -> updateSamplingHelp.run()));
-        protoSp.setOnItemSelectedListener(onSelect(pos -> {
-            endpointEt.setHint(pos == 0 ? "https://tu-servidor/v1/chat/completions" : "https://tu-servidor/v1/messages");
-            updateSamplingHelp.run();
-        }));
-        updateSamplingHelp.run();
+        samplingSp.setOnItemSelectedListener(onSelect(pos ->
+                temperatureEt.setVisibility(samplingModes[pos] == LlmProviderConfig.SamplingMode.FIXED
+                        ? View.VISIBLE : View.GONE)));
 
-        // Hidden advanced Brain fields (clean progressive disclosure!)
-        final LinearLayout advBrainBox = new LinearLayout(ctx);
-        advBrainBox.setOrientation(LinearLayout.VERTICAL);
-        advBrainBox.setVisibility(View.GONE);
+        final Switch jsonSw = makeSimpleSwitch(ctx, "Enviar response_format JSON estricto", cfg.supportsStructuredJson, dp);
+        final Switch reqKeySw = makeSimpleSwitch(ctx, "Requiere clave API", cfg.requiresApiKey, dp);
+        final Switch localHttpSw = makeSimpleSwitch(ctx, "Permitir HTTP local (Ollama / LAN)", cfg.allowLocalHttp, dp);
+        advBrainBody.addView(jsonSw);
+        advBrainBody.addView(reqKeySw);
+        advBrainBody.addView(localHttpSw);
 
-        final Switch jsonSw = makeSwitch(ctx, "Enviar response_format JSON estricto", cfg.supportsStructuredJson, dp);
-        final Switch reqKeySw = makeSwitch(ctx, "Requiere API Key", cfg.requiresApiKey, dp);
-        final Switch localHttpSw = makeSwitch(ctx, "Permitir HTTP local (Ollama / LAN)", cfg.allowLocalHttp, dp);
-        advBrainBox.addView(jsonSw);
-        advBrainBox.addView(reqKeySw);
-        advBrainBox.addView(localHttpSw);
+        final TextView brainResTv = makeText(ctx, "", 12, MINT, true);
+        brainResTv.setPadding(0, (int) (8 * dp), 0, (int) (4 * dp));
+        brainResTv.setVisibility(View.GONE);
 
-        final TextView brainResTv = makeCardText(ctx,
-                "Pega la URL completa, el ID del modelo y la clave de tu servidor.", dp);
         final java.util.function.BooleanSupplier saveBrain = () -> {
             LlmProviderConfig previous = DjSettings.getBrainPrimaryConfig();
             LlmProviderConfig u = LlmProviderConfig.fromJson(previous.toJson().toString());
-            u.protocol = protos[protoSp.getSelectedItemPosition()];
-            u.name = u.protocol == protos[1] ? "Claude Messages" : "OpenAI Chat Completions";
+            int pIdx = protoSp.getSelectedItemPosition();
+            u.protocol = protos[pIdx];
+            u.name = protoLabels[pIdx];
             String endpoint = endpointEt.getText().toString().trim();
             u.endpointPath = endpoint;
-            u.baseUrl = endpoint.replaceFirst("(?i)/v1/(?:chat/completions|messages)$", "");
+            u.baseUrl = endpoint.replaceFirst("(?i)/v1/(?:chat/completions|responses|messages)$", "");
             u.modelId = modelEt.getText().toString().trim();
             u.supportsStructuredJson = jsonSw.isChecked();
             u.requiresApiKey = reqKeySw.isChecked();
             u.allowLocalHttp = localHttpSw.isChecked();
             String error = DjSecurity.validateEndpointUrl(endpoint, u.allowLocalHttp || DjSettings.isAllowLocalHttp());
             if (error != null || u.modelId.isEmpty()) {
-                brainResTv.setText(error != null ? error : "Escribe la URL completa y el modelo.");
+                showInlineResult(brainResTv, error != null ? error : "Escribe la URL completa y el modelo.", false);
                 return false;
             }
             u.samplingMode = samplingModes[samplingSp.getSelectedItemPosition()];
             try {
                 if (u.samplingMode == LlmProviderConfig.SamplingMode.FIXED) {
                     u.temperature = LlmProviderConfig.parseFixedTemperature(temperatureEt.getText().toString(), u.protocol);
-                } else if (u.samplingMode == LlmProviderConfig.SamplingMode.STANDARD
-                        && previous.samplingMode != LlmProviderConfig.SamplingMode.STANDARD) {
-                    u.temperature = LlmProviderConfig.DEFAULT_TEMPERATURE;
                 }
             } catch (NumberFormatException e) {
-                temperatureEt.setError("Escribe un número entre 0 y " + LlmProviderConfig.maxTemperature(u.protocol));
-                temperatureEt.requestFocus();
+                showInlineResult(brainResTv, "Temperatura inválida (usa un número entre 0 y "
+                        + LlmProviderConfig.maxTemperature(u.protocol) + ").", false);
                 return false;
             }
-            boolean destinationChanged = (previous.protocol == protos[1]) != (u.protocol == protos[1])
-                    || !DjSecurity.sameEndpointOrigin(previous.resolvedEndpointUrl(), u.resolvedEndpointUrl());
             String key = brainKeyEt.getText().toString().trim();
-            if (u.requiresApiKey && key.isEmpty()
-                    && (destinationChanged || !DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY))) {
-                brainResTv.setText("Escribe la clave del nuevo proveedor para guardar este cambio.");
+            if (u.requiresApiKey && key.isEmpty() && !DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY)) {
+                showInlineResult(brainResTv, "Escribe la clave API del cerebro.", false);
                 return false;
             }
             if (!key.isEmpty() && !DjSecurity.saveSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY, key)) {
-                brainResTv.setText("No se pudo guardar la clave del cerebro en Android.");
+                showInlineResult(brainResTv, "No se pudo guardar la clave del cerebro.", false);
                 return false;
             }
-            if (destinationChanged) {
-                if (key.isEmpty()) DjSecurity.deleteSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY);
-                u.extraHeadersJson = "{}";
-            }
             DjSettings.setBrainPrimaryConfig(u);
-            DjSettings.setBrainFallbackEnabled(false);
             brainKeyEt.setText("");
+            brainKeyEt.setEnabled(false);
+            editKeyBtn.setText("Editar");
+            keyBadge.setText("Guardada ✓");
+            keyBadge.setTextColor(MINT);
+            styleRounded(keyBadge, MINT_SOFT, Color.TRANSPARENT, 6f * dp, dp);
             return true;
         };
 
+        // Differentiated buttons: Guardar cambios (Primary Mint) + Probar conexión (Secondary Outline)
         LinearLayout brainBtnRow = new LinearLayout(ctx);
         brainBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button saveBrainBtn = makeBtn(ctx, "Guardar Cerebro", ACCENT, dp);
+        LinearLayout.LayoutParams bbrLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bbrLp.topMargin = (int) (10 * dp);
+        brainBtnRow.setLayoutParams(bbrLp);
+
+        Button saveBrainBtn = makePrimaryBtn(ctx, "Guardar cambios", dp);
         saveBrainBtn.setOnClickListener(v -> {
             if (!saveBrain.getAsBoolean()) return;
-            brainResTv.setText("✓ Cerebro guardado: " + DjSettings.getBrainPrimaryConfig().modelId);
+            showInlineResult(brainResTv, "✓ Configuración guardada (" + DjSettings.getBrainPrimaryConfig().modelId + ")", true);
             toast(ctx, "Cerebro guardado");
         });
-        Button testBrainBtn = makeBtn(ctx, "Probar Cerebro", ACCENT_BLUE, dp);
+        Button testBrainBtn = makeSecondaryBtn(ctx, "Probar conexión", dp);
         testBrainBtn.setOnClickListener(v -> {
             if (!saveBrain.getAsBoolean()) return;
-            brainResTv.setText("Probando " + DjSettings.getBrainPrimaryConfig().modelId + "…");
-            core.testBrainReasoningAsync(DjSettings.getBrainPrimaryConfig(), false,
-                    (ok, msg) -> main.post(() -> brainResTv.setText((ok ? "✓ " : "⚠ ") + msg)));
+            testBrainBtn.setEnabled(false);
+            testBrainBtn.setText("Probando…");
+            showInlineResult(brainResTv, "Probando " + DjSettings.getBrainPrimaryConfig().modelId + "…", true);
+            core.testBrainReasoningAsync(DjSettings.getBrainPrimaryConfig(), false, (ok, msg) -> main.post(() -> {
+                testBrainBtn.setEnabled(true);
+                testBrainBtn.setText("Probar conexión");
+                showInlineResult(brainResTv, (ok ? "✓ " : "⚠ ") + msg, ok);
+            }));
         });
-        addWeighted(brainBtnRow, saveBrainBtn, dp);
-        addWeighted(brainBtnRow, testBrainBtn, dp);
+        addWeighted(brainBtnRow, saveBrainBtn, dp, true);
+        addWeighted(brainBtnRow, testBrainBtn, dp, false);
         root.addView(brainBtnRow);
         root.addView(brainResTv);
 
-        // Fallback & model list inside collapsible advanced box
-        LinearLayout advTestRow = new LinearLayout(ctx);
-        advTestRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button listModBtn = makeBtn(ctx, "Listar modelos", BTN_DARK, dp);
+        LinearLayout advBrainBtns = new LinearLayout(ctx);
+        advBrainBtns.setOrientation(LinearLayout.HORIZONTAL);
+        Button listModBtn = makeSecondaryBtn(ctx, "Listar modelos", dp);
         listModBtn.setOnClickListener(v -> {
             if (!saveBrain.getAsBoolean()) return;
-            brainResTv.setText("Listando modelos…");
+            showInlineResult(brainResTv, "Listando modelos…", true);
             core.listBrainModelsAsync(DjSettings.getBrainPrimaryConfig(), false,
-                    (ok, msg) -> main.post(() -> brainResTv.setText(msg)));
+                    (ok, msg) -> main.post(() -> showInlineResult(brainResTv, msg, ok)));
         });
-        Button delBrainKeyBtn = makeBtn(ctx, "Borrar clave", BTN_DARK, dp);
+        Button delBrainKeyBtn = makeSecondaryBtn(ctx, "Borrar clave", dp);
+        delBrainKeyBtn.setTextColor(DANGER);
         delBrainKeyBtn.setOnClickListener(v -> {
             DjSecurity.deleteSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY);
-            toast(ctx, "Clave del Cerebro eliminada");
+            keyBadge.setText("Sin clave");
+            keyBadge.setTextColor(TEXT_SLATE);
+            toast(ctx, "Clave del cerebro eliminada");
         });
-        addWeighted(advTestRow, listModBtn, dp);
-        addWeighted(advTestRow, delBrainKeyBtn, dp);
-        advBrainBox.addView(advTestRow);
+        addWeighted(advBrainBtns, listModBtn, dp, true);
+        addWeighted(advBrainBtns, delBrainKeyBtn, dp, false);
+        advBrainBody.addView(advBrainBtns);
 
-        root.addView(makeCollapsibleToggle(ctx, "▸ Opciones avanzadas del Cerebro", "▾ Ocultar opciones del Cerebro", advBrainBox, dp));
-        root.addView(advBrainBox);
+        root.addView(makeLeftAccordion(ctx, "Opciones avanzadas del Cerebro", advBrainBody, dp));
 
-        root.addView(makeSectionTitle(ctx, "Voz del DJ", dp));
+        View midDiv = makeDivider(ctx, dp);
+        LinearLayout.LayoutParams mdLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) Math.max(1f, dp));
+        mdLp.topMargin = (int) (14 * dp);
+        mdLp.bottomMargin = (int) (14 * dp);
+        midDiv.setLayoutParams(mdLp);
+        root.addView(midDiv);
+
+        // --- BLOQUE 2: VOZ DEL DJ ---
+        root.addView(makeSectionHeading(ctx, "Voz del DJ", dp));
+
         DjSettings.VoiceProvider[] providers = DjSettings.VoiceProvider.values();
         String[] voiceLabels = new String[providers.length];
         for (int i = 0; i < providers.length; i++) voiceLabels[i] = providers[i].labelEs;
-        Spinner voiceSp = makeSpinner(ctx, voiceLabels, DjSettings.getVoiceProvider().ordinal(), dp);
+        Spinner voiceSp = makeCleanSpinner(ctx, voiceLabels, DjSettings.getVoiceProvider().ordinal(), dp);
         root.addView(voiceSp);
 
-        TextView localHelp = makeCardText(ctx,
+        View localHelp = makeInfoHint(ctx,
                 "Usa una voz instalada en Android. Descarga el idioma en los ajustes de texto a voz del dispositivo.", dp);
         root.addView(localHelp);
-        LinearLayout geminiForm = new LinearLayout(ctx);
-        geminiForm.setOrientation(LinearLayout.VERTICAL);
-        root.addView(geminiForm);
-        geminiForm.addView(makeLabel(ctx, "Clave API de Gemini", dp));
-        EditText geminiKey = makePasswordInput(ctx, "Clave de la voz principal", dp);
-        geminiForm.addView(geminiKey);
 
-        geminiForm.addView(makeLabel(ctx, "Clave API de Deepgram", dp));
-        EditText deepgramKey = makePasswordInput(ctx, "Clave de la voz de respaldo", dp);
-        geminiForm.addView(deepgramKey);
-        geminiForm.addView(makeCardText(ctx, "Deepgram usa Aura 2 cuando Gemini agota la cuota o falla temporalmente.", dp));
+        LinearLayout cloudVoiceForm = new LinearLayout(ctx);
+        cloudVoiceForm.setOrientation(LinearLayout.VERTICAL);
+        root.addView(cloudVoiceForm);
 
-        LinearLayout geminiModels = new LinearLayout(ctx);
-        geminiModels.setOrientation(LinearLayout.VERTICAL);
-        geminiModels.setVisibility(View.GONE);
-        geminiForm.addView(makeCollapsibleToggle(ctx, "▸ Modelo y voz de Gemini", "▾ Ocultar modelo y voz", geminiModels, dp));
-        geminiForm.addView(geminiModels);
-        EditText geminiModel = makeInput(ctx, "Modelo TTS", dp);
+        cloudVoiceForm.addView(makeFieldLabel(ctx, "Clave API de Deepgram (principal o respaldo)", dp));
+        final EditText deepgramKey = makePasswordInput(ctx, DjSecurity.hasSecret(DjSecurity.SLOT_DEEPGRAM_VOICE_KEY)
+                ? "Guardada ✓ · escribe para cambiarla" : "Pega tu clave de Deepgram Aura-2", dp);
+        cloudVoiceForm.addView(deepgramKey);
+
+        cloudVoiceForm.addView(makeFieldLabel(ctx, "Voz Deepgram Aura-2 (Español)", dp));
+        DjSettings.DeepgramVoiceOption[] dgEsOpts = DjSettings.DEEPGRAM_VOICES_ES;
+        String[] dgEsLabels = new String[dgEsOpts.length];
+        int dgEsSel = 0;
+        String savedDgEs = DjSettings.getDeepgramVoiceEs();
+        for (int i = 0; i < dgEsOpts.length; i++) {
+            dgEsLabels[i] = dgEsOpts[i].labelEs;
+            if (dgEsOpts[i].modelId.equalsIgnoreCase(savedDgEs)) dgEsSel = i;
+        }
+        Spinner dgEsSp = makeCleanSpinner(ctx, dgEsLabels, dgEsSel, dp);
+        dgEsSp.setOnItemSelectedListener(onSelect(pos -> DjSettings.setDeepgramVoiceEs(dgEsOpts[pos].modelId)));
+        cloudVoiceForm.addView(dgEsSp);
+
+        cloudVoiceForm.addView(makeFieldLabel(ctx, "Voz Deepgram Aura-2 (Inglés)", dp));
+        DjSettings.DeepgramVoiceOption[] dgEnOpts = DjSettings.DEEPGRAM_VOICES_EN;
+        String[] dgEnLabels = new String[dgEnOpts.length];
+        int dgEnSel = 0;
+        String savedDgEn = DjSettings.getDeepgramVoiceEn();
+        for (int i = 0; i < dgEnOpts.length; i++) {
+            dgEnLabels[i] = dgEnOpts[i].labelEs;
+            if (dgEnOpts[i].modelId.equalsIgnoreCase(savedDgEn)) dgEnSel = i;
+        }
+        Spinner dgEnSp = makeCleanSpinner(ctx, dgEnLabels, dgEnSel, dp);
+        dgEnSp.setOnItemSelectedListener(onSelect(pos -> DjSettings.setDeepgramVoiceEn(dgEnOpts[pos].modelId)));
+        cloudVoiceForm.addView(dgEnSp);
+
+        cloudVoiceForm.addView(makeFieldLabel(ctx, "Clave API de Gemini TTS (principal o respaldo)", dp));
+        final EditText geminiKey = makePasswordInput(ctx, DjSecurity.hasSecret(DjSecurity.SLOT_VOICE_KEY)
+                ? "Guardada ✓ · escribe para cambiarla" : "Pega tu clave de Gemini TTS", dp);
+        cloudVoiceForm.addView(geminiKey);
+
+        Switch cloudFbSw = makeSimpleSwitch(ctx, "Respaldo automático Deepgram ↔ Gemini",
+                DjSettings.isCloudVoiceFallbackEnabled(), dp);
+        cloudFbSw.setOnCheckedChangeListener((b, c) -> DjSettings.setCloudVoiceFallbackEnabled(c));
+        cloudVoiceForm.addView(cloudFbSw);
+
+        Switch localFbSw = makeSimpleSwitch(ctx, "Usar voz de Android si fallan las APIs",
+                DjSettings.isLocalVoiceFallbackEnabled(), dp);
+        localFbSw.setOnCheckedChangeListener((b, c) -> DjSettings.setLocalVoiceFallbackEnabled(c));
+        cloudVoiceForm.addView(localFbSw);
+
+        LinearLayout gemAdvBody = new LinearLayout(ctx);
+        gemAdvBody.setOrientation(LinearLayout.VERTICAL);
+        gemAdvBody.addView(makeFieldLabel(ctx, "Modelo Gemini TTS", dp));
+        EditText geminiModel = makeInput(ctx, "gemini-3.8-flash-tts", dp);
         geminiModel.setText(DjSettings.getGeminiTtsModel());
-        geminiModels.addView(geminiModel);
-        EditText geminiVoice = makeInput(ctx, "Nombre de voz", dp);
+        gemAdvBody.addView(geminiModel);
+        gemAdvBody.addView(makeFieldLabel(ctx, "Voz Gemini", dp));
+        EditText geminiVoice = makeInput(ctx, "Charon", dp);
         geminiVoice.setText(DjSettings.getGeminiVoiceName());
-        geminiModels.addView(geminiVoice);
+        gemAdvBody.addView(geminiVoice);
+        cloudVoiceForm.addView(makeLeftAccordion(ctx, "Modelo y voz de Gemini", gemAdvBody, dp));
 
+        // Custom OpenAI / Kokoro voice form
         LinearLayout remoteForm = new LinearLayout(ctx);
         remoteForm.setOrientation(LinearLayout.VERTICAL);
         root.addView(remoteForm);
 
-        remoteForm.addView(makeLabel(ctx, "URL de síntesis", dp));
+        remoteForm.addView(makeFieldLabel(ctx, "URL de síntesis", dp));
         EditText voiceEndpointEt = makeInput(ctx, "https://tu-servidor/v1/audio/speech", dp);
         voiceEndpointEt.setText(DjSettings.getVoiceEndpoint());
         remoteForm.addView(voiceEndpointEt);
-        remoteForm.addView(makeLabel(ctx, "Modelo y voz de la API", dp));
+        remoteForm.addView(makeFieldLabel(ctx, "Modelo y voz de la API", dp));
         EditText ttsModelEt = makeInput(ctx, "Modelo de voz", dp);
         if (!DjSettings.getVoiceEndpoint().isEmpty()) ttsModelEt.setText(DjSettings.getTtsModel());
         remoteForm.addView(ttsModelEt);
         EditText voiceNameEt = makeInput(ctx, "Nombre de la voz", dp);
         if (!DjSettings.getVoiceEndpoint().isEmpty()) voiceNameEt.setText(DjSettings.getVoiceName());
         remoteForm.addView(voiceNameEt);
-
-        EditText voiceKeyEt = makePasswordInput(ctx, "Clave API de voz", dp);
+        EditText voiceKeyEt = makePasswordInput(ctx, DjSecurity.hasSecret(DjSecurity.SLOT_CUSTOM_VOICE_KEY)
+                ? "Guardada ✓ · escribe para cambiarla" : "Clave API (si tu servidor la requiere)", dp);
         remoteForm.addView(voiceKeyEt);
-        remoteForm.addView(makeCardText(ctx, "Ejemplo: un servidor Kokoro con una voz en español y salida WAV.", dp));
-        Switch localFallback = makeSwitch(ctx, "Usar voz de Android si la API agota la cuota",
-                DjSettings.isLocalVoiceFallbackEnabled(), dp);
-        localFallback.setOnCheckedChangeListener((b, c) -> DjSettings.setLocalVoiceFallbackEnabled(c));
-        remoteForm.addView(localFallback);
-        Switch voiceLocalHttp = makeSwitch(ctx, "Permitir HTTP para servidores de la red local",
-                DjSettings.isAllowLocalHttp(), dp);
+        Switch voiceLocalHttp = makeSimpleSwitch(ctx, "Permitir HTTP en red local", DjSettings.isAllowLocalHttp(), dp);
         remoteForm.addView(voiceLocalHttp);
-        Button deleteVoiceKey = makeBtn(ctx, "Borrar clave de voz", BTN_DARK, dp);
-        remoteForm.addView(deleteVoiceKey);
 
-        final LinearLayout advVoiceBox = new LinearLayout(ctx);
-        advVoiceBox.setOrientation(LinearLayout.VERTICAL);
-        advVoiceBox.setVisibility(View.GONE);
-        advVoiceBox.addView(makeSeekRow(ctx, "Música mientras habla el DJ", 10, 70,
-                DjSettings.getMusicDuckPercent(), "%", DjSettings::setMusicDuckPercent, dp));
-        advVoiceBox.addView(makeSeekRow(ctx, "Volumen de voz", 20, 100,
-                DjSettings.getDjVoicePercent(), "%", DjSettings::setDjVoicePercent, dp));
-
-        Runnable updateVoiceFields = () -> {
-            DjSettings.VoiceProvider selected = providers[voiceSp.getSelectedItemPosition()];
-            remoteForm.setVisibility(selected == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS ? View.VISIBLE : View.GONE);
-            geminiForm.setVisibility(selected == DjSettings.VoiceProvider.GOOGLE_GEMINI ? View.VISIBLE : View.GONE);
-            localHelp.setVisibility(selected == DjSettings.VoiceProvider.ANDROID_LOCAL ? View.VISIBLE : View.GONE);
-            geminiKey.setHint(DjSecurity.hasSecret(DjSecurity.SLOT_VOICE_KEY)
-                    ? "Clave guardada · escribe para cambiarla" : "Clave de la voz principal");
-            deepgramKey.setHint(DjSecurity.hasSecret(DjSecurity.SLOT_DEEPGRAM_VOICE_KEY)
-                    ? "Clave guardada · escribe para cambiarla" : "Clave de la voz de respaldo");
-            voiceKeyEt.setHint(DjSecurity.hasSecret(DjSecurity.SLOT_CUSTOM_VOICE_KEY)
-                    ? "Clave guardada · escribe para cambiarla" : "Clave API (si tu servidor la requiere)");
+        Runnable updateVoiceVisibility = () -> {
+            DjSettings.VoiceProvider sel = providers[voiceSp.getSelectedItemPosition()];
+            boolean isCloud = sel == DjSettings.VoiceProvider.DEEPGRAM || sel == DjSettings.VoiceProvider.GOOGLE_GEMINI;
+            cloudVoiceForm.setVisibility(isCloud ? View.VISIBLE : View.GONE);
+            remoteForm.setVisibility(sel == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS ? View.VISIBLE : View.GONE);
+            localHelp.setVisibility(sel == DjSettings.VoiceProvider.ANDROID_LOCAL ? View.VISIBLE : View.GONE);
         };
-        voiceSp.setOnItemSelectedListener(onSelect(pos -> updateVoiceFields.run()));
-        updateVoiceFields.run();
-        deleteVoiceKey.setOnClickListener(v -> {
-            DjSecurity.deleteSecret(DjSecurity.SLOT_CUSTOM_VOICE_KEY);
-            voiceKeyEt.setText("");
-            updateVoiceFields.run();
-            toast(ctx, "Clave de voz eliminada");
-        });
+        voiceSp.setOnItemSelectedListener(onSelect(pos -> updateVoiceVisibility.run()));
+        updateVoiceVisibility.run();
 
-        TextView voiceResTv = makeCardText(ctx, "", dp);
+        final TextView voiceResTv = makeText(ctx, "", 12, MINT, true);
+        voiceResTv.setPadding(0, (int) (8 * dp), 0, (int) (4 * dp));
+        voiceResTv.setVisibility(View.GONE);
+
         java.util.function.BooleanSupplier saveVoice = () -> {
-            DjSettings.VoiceProvider selected = providers[voiceSp.getSelectedItemPosition()];
-            if (selected == DjSettings.VoiceProvider.GOOGLE_GEMINI) {
-                String model = geminiModel.getText().toString().trim();
-                String voice = geminiVoice.getText().toString().trim();
-                if (model.isEmpty() || voice.isEmpty()) {
-                    voiceResTv.setText("Escribe el modelo y la voz de Gemini.");
-                    return false;
-                }
+            DjSettings.VoiceProvider sel = providers[voiceSp.getSelectedItemPosition()];
+            if (sel == DjSettings.VoiceProvider.DEEPGRAM || sel == DjSettings.VoiceProvider.GOOGLE_GEMINI) {
                 if (!saveVoiceKey(geminiKey, DjSecurity.SLOT_VOICE_KEY)
                         || !saveVoiceKey(deepgramKey, DjSecurity.SLOT_DEEPGRAM_VOICE_KEY)) {
-                    voiceResTv.setText("No se pudo guardar la clave de voz en Android.");
+                    showInlineResult(voiceResTv, "No se pudo guardar la clave de voz.", false);
                     return false;
                 }
-                DjSettings.setGeminiTtsModel(model);
-                DjSettings.setGeminiVoiceName(voice);
-                updateVoiceFields.run();
-            } else if (selected == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS) {
-                String endpoint = voiceEndpointEt.getText().toString().trim();
-                String model = ttsModelEt.getText().toString().trim();
-                String voice = voiceNameEt.getText().toString().trim();
-                String error = DjSecurity.validateEndpointUrl(endpoint, voiceLocalHttp.isChecked());
-                if (error != null || model.isEmpty() || voice.isEmpty()) {
-                    voiceResTv.setText(error != null ? error : "Escribe el modelo y la voz de la API.");
+                DjSettings.setDeepgramVoiceEs(dgEsOpts[dgEsSp.getSelectedItemPosition()].modelId);
+                DjSettings.setDeepgramVoiceEn(dgEnOpts[dgEnSp.getSelectedItemPosition()].modelId);
+                String m = geminiModel.getText().toString().trim();
+                String v = geminiVoice.getText().toString().trim();
+                if (!m.isEmpty()) DjSettings.setGeminiTtsModel(m);
+                if (!v.isEmpty()) DjSettings.setGeminiVoiceName(v);
+            } else if (sel == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS) {
+                String ep = voiceEndpointEt.getText().toString().trim();
+                String m = ttsModelEt.getText().toString().trim();
+                String v = voiceNameEt.getText().toString().trim();
+                String err = DjSecurity.validateEndpointUrl(ep, voiceLocalHttp.isChecked());
+                if (err != null || m.isEmpty() || v.isEmpty()) {
+                    showInlineResult(voiceResTv, err != null ? err : "Completa URL, modelo y voz.", false);
                     return false;
                 }
-                String slot = DjSecurity.SLOT_CUSTOM_VOICE_KEY;
-                String key = voiceKeyEt.getText().toString().trim();
-                String previous = DjSettings.getVoiceEndpoint();
-                boolean sameDestination = DjSecurity.sameEndpointOrigin(previous, endpoint);
-                if (key.isEmpty() && !sameDestination && DjSecurity.hasSecret(slot)) {
-                    voiceResTv.setText("Escribe la clave del nuevo servidor o borra la clave anterior si no se requiere.");
-                    return false;
-                }
-                if (!key.isEmpty() && !DjSecurity.saveSecret(slot, key)) {
-                    voiceResTv.setText("No se pudo guardar la clave de voz en Android.");
-                    return false;
-                }
+                saveVoiceKey(voiceKeyEt, DjSecurity.SLOT_CUSTOM_VOICE_KEY);
                 DjSettings.setAllowLocalHttp(voiceLocalHttp.isChecked());
-                DjSettings.setVoiceEndpoint(endpoint);
-                DjSettings.setTtsModel(model);
-                DjSettings.setVoiceName(voice);
-                voiceKeyEt.setText("");
-                updateVoiceFields.run();
+                DjSettings.setVoiceEndpoint(ep);
+                DjSettings.setTtsModel(m);
+                DjSettings.setVoiceName(v);
             }
-            DjSettings.setVoiceProvider(selected);
+            DjSettings.setVoiceProvider(sel);
             return true;
         };
 
         LinearLayout voiceBtnRow = new LinearLayout(ctx);
         voiceBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button saveVoiceBtn = makeBtn(ctx, "Guardar voz", ACCENT, dp);
+        LinearLayout.LayoutParams vbrLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        vbrLp.topMargin = (int) (10 * dp);
+        voiceBtnRow.setLayoutParams(vbrLp);
+
+        Button saveVoiceBtn = makePrimaryBtn(ctx, "Guardar voz", dp);
         saveVoiceBtn.setOnClickListener(v -> {
-            if (saveVoice.getAsBoolean()) voiceResTv.setText("Voz guardada: " + DjSettings.getVoiceProvider().labelEs);
+            if (saveVoice.getAsBoolean()) {
+                showInlineResult(voiceResTv, "✓ Voz guardada: " + DjPersonalityEngine.getProfileSummary(), true);
+                toast(ctx, "Voz guardada");
+            }
         });
-        Button testVoiceBtn = makeBtn(ctx, "Probar voz", ACCENT_BLUE, dp);
+        Button testVoiceBtn = makeSecondaryBtn(ctx, "Probar voz", dp);
         testVoiceBtn.setOnClickListener(v -> {
             if (!saveVoice.getAsBoolean()) return;
             testVoiceBtn.setEnabled(false);
-            voiceResTv.setText("Generando una muestra…");
+            testVoiceBtn.setText("Generando…");
             core.testVoiceAsync(false, (ok, msg) -> main.post(() -> {
                 testVoiceBtn.setEnabled(true);
-                voiceResTv.setText(msg);
+                testVoiceBtn.setText("Probar voz");
+                showInlineResult(voiceResTv, (ok ? "✓ " : "⚠ ") + msg, ok);
             }));
         });
-        Button testDeepgramBtn = makeBtn(ctx, "Probar Deepgram", BTN_DARK, dp);
-        testDeepgramBtn.setOnClickListener(v -> {
-            if (!saveVoice.getAsBoolean()) return;
-            testDeepgramBtn.setEnabled(false);
-            voiceResTv.setText("Generando muestra con Deepgram…");
-            core.testVoiceAsync(true, (ok, msg) -> main.post(() -> {
-                testDeepgramBtn.setEnabled(true);
-                voiceResTv.setText(msg);
-            }));
-        });
-        geminiForm.addView(testDeepgramBtn);
-        addWeighted(voiceBtnRow, saveVoiceBtn, dp);
-        addWeighted(voiceBtnRow, testVoiceBtn, dp);
+        addWeighted(voiceBtnRow, saveVoiceBtn, dp, true);
+        addWeighted(voiceBtnRow, testVoiceBtn, dp, false);
         root.addView(voiceBtnRow);
-        root.addView(voiceResTv);
-        root.addView(makeCollapsibleToggle(ctx, "▸ Volúmenes de la mezcla", "▾ Ocultar volúmenes", advVoiceBox, dp));
-        root.addView(advVoiceBox);
-    }
 
-    private static boolean saveVoiceKey(EditText input, String slot) {
-        String key = input.getText().toString().trim();
-        if (key.isEmpty()) return true;
-        if (!DjSecurity.saveSecret(slot, key)) return false;
-        input.setText("");
-        return true;
-    }
-
-    // ==================== TAB 3: MÚSICA (CURADURÍA Y SESIÓN AI) ====================
-    private static void renderMusicTab(Context ctx, LinearLayout root, DjCore core, Handler main, float dp) {
-        root.addView(makeSectionTitle(ctx, "Curaduría y Descubrimiento Musical", dp));
-
-        root.addView(makeLabel(ctx, "Modo musical", dp));
-        DjSettings.MusicMode[] modes = DjSettings.MusicMode.values();
-        String[] modeLabels = new String[modes.length];
-        int mSel = 0;
-        for (int i = 0; i < modes.length; i++) {
-            modeLabels[i] = modes[i].labelEs;
-            if (modes[i] == DjSettings.getMusicMode()) mSel = i;
-        }
-        Spinner modeSp = makeSpinner(ctx, modeLabels, mSel, dp);
-        modeSp.setOnItemSelectedListener(onSelect(pos -> {
-            if (DjSettings.getMusicMode() == modes[pos]) return;
-            DjSettings.setMusicMode(modes[pos]);
-            if (modes[pos] != DjSettings.MusicMode.CUSTOM_AI_SESSION && core.getOrchestrator() != null) {
-                core.getOrchestrator().requestReplanAsync("mix_mode_changed");
-            }
-        }));
-        root.addView(modeSp);
-
-        root.addView(makeLabel(ctx, "Ambiente / Mood", dp));
-        DjSettings.Mood[] moods = DjSettings.Mood.values();
-        String[] moodLabels = new String[moods.length];
-        int mdSel = 0;
-        for (int i = 0; i < moods.length; i++) {
-            moodLabels[i] = moods[i].labelEs;
-            if (moods[i] == DjSettings.getSessionMood()) mdSel = i;
-        }
-        Spinner moodSp = makeSpinner(ctx, moodLabels, mdSel, dp);
-        moodSp.setOnItemSelectedListener(onSelect(pos -> {
-            if (DjSettings.getSessionMood() == moods[pos]) return;
-            DjSettings.setSessionMood(moods[pos]);
-            if (DjSettings.getMusicMode() == DjSettings.MusicMode.MOOD_SESSION && core.getOrchestrator() != null) {
-                core.getOrchestrator().requestReplanAsync("mood_changed");
-            }
-        }));
-        root.addView(moodSp);
-
-        root.addView(makeSeekRow(ctx, "Música nueva (Discovery)", 0, 100,
-                DjSettings.getDiscoveryPercent(), "%", DjSettings::setDiscoveryPercent, dp));
-
-        root.addView(makeLabel(ctx, "Pide una sesión AI con tus palabras", dp));
-        final EditText promptEt = makeMultilineInput(ctx, "Ej: electrónica nocturna suave para trabajar sin distracciones", 2, dp);
-        promptEt.setText(DjSettings.getCustomSessionPrompt());
-        root.addView(promptEt);
-
-        final TextView musicStatus = makeCardText(ctx,
-                "Bloque curado: " + core.getQueueController().size() + " pistas reales verificadas.", dp);
-        LinearLayout row = new LinearLayout(ctx);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        Button curateBtn = makeBtn(ctx, "Crear sesión", ACCENT, dp);
-        curateBtn.setOnClickListener(v -> {
-            musicStatus.setText("Buscando canciones reales en YouTube Music…");
-            core.startCustomAiSessionAsync(promptEt.getText().toString().trim(),
-                    (ok, msg) -> main.post(() -> musicStatus.setText(msg)));
+        Button testDgBtn = makeSecondaryBtn(ctx, "Probar Deepgram Aura-2", dp);
+        testDgBtn.setOnClickListener(v -> {
+            if (!saveVoice.getAsBoolean()) return;
+            testDgBtn.setEnabled(false);
+            testDgBtn.setText("Probando Deepgram…");
+            core.testVoiceAsync(true, (ok, msg) -> main.post(() -> {
+                testDgBtn.setEnabled(true);
+                testDgBtn.setText("Probar Deepgram Aura-2");
+                showInlineResult(voiceResTv, (ok ? "✓ " : "⚠ ") + msg, ok);
+            }));
         });
-        Button playNextBtn = makeBtn(ctx, "Siguiente pista", ACCENT_BLUE, dp);
-        playNextBtn.setOnClickListener(v -> musicStatus.setText(core.playNextPlannedTrack()));
-        addWeighted(row, curateBtn, dp);
-        addWeighted(row, playNextBtn, dp);
-        root.addView(row);
-        root.addView(musicStatus);
+        cloudVoiceForm.addView(testDgBtn);
+        root.addView(voiceResTv);
+
+        // Studio intervention style + Deepgram/Voice speed & pitch controls (matching HTML prototype!)
+        root.addView(makeFieldLabel(ctx, "Estilo de intervención en cabina", dp));
+        DjSettings.InterventionStyle[] stOpts = DjSettings.InterventionStyle.values();
+        String[] stLabels = new String[stOpts.length];
+        int stSel = 0;
+        for (int i = 0; i < stOpts.length; i++) {
+            stLabels[i] = stOpts[i].labelEs;
+            if (stOpts[i] == DjSettings.getInterventionStyle()) stSel = i;
+        }
+        Spinner styleSp = makeCleanSpinner(ctx, stLabels, stSel, dp);
+        styleSp.setOnItemSelectedListener(onSelect(pos -> DjSettings.setInterventionStyle(stOpts[pos])));
+        root.addView(styleSp);
+
+        root.addView(makeSeekRow(ctx, "Velocidad de locución (agilidad DJ)", 85, 135,
+                DjSettings.getVoiceSpeedPercent(), "%", DjSettings::setVoiceSpeedPercent, dp));
+        root.addView(makeSeekRow(ctx, "Tono / brillo de voz", 90, 115,
+                DjSettings.getVoicePitchPercent(), "%", DjSettings::setVoicePitchPercent, dp));
+        root.addView(makeInfoHint(ctx,
+                "Recomendado para Deepgram Aura-2: Javier o Carina a 112% de velocidad y 103% de brillo con estilo Cabina Radio FM.", dp));
+    }
+
+    // ==================== TAB 2: MÚSICA ====================
+    private static void renderMusicTab(Context ctx, LinearLayout root, DjCore core, Handler main, float dp) {
+        LinearLayout card = makeCard(ctx, dp);
+        card.addView(makeSectionHeading(ctx, "Comportamiento musical", dp));
+        card.addView(makeInfoHint(ctx,
+                "Por defecto YouTube Music maneja tus mezclas y el DJ solo ambienta. Activa el control de cola solo si deseas que el DJ elija pistas.", dp));
+
+        Switch queueSw = makeSwitchRow(ctx, card, "Permitir que el DJ controle la cola",
+                "Desactivado por defecto (recomendado)", DjSettings.isAllowQueueAutomation(), dp);
+        queueSw.setOnCheckedChangeListener((b, c) -> DjSettings.setAllowQueueAutomation(c));
+        card.addView(makeDivider(ctx, dp));
+
+        card.addView(makeSeekRow(ctx, "Volumen de voz del DJ", 20, 100, DjSettings.getDjVoicePercent(), "%",
+                DjSettings::setDjVoicePercent, dp));
+        card.addView(makeSeekRow(ctx, "Música al hablar (Ducking)", 10, 70, DjSettings.getMusicDuckPercent(), "%",
+                DjSettings::setMusicDuckPercent, dp));
+        card.addView(makeSeekRow(ctx, "Suavizado de entrada (Fade-in)", 150, 2500, DjSettings.getDuckFadeInMs(), " ms",
+                DjSettings::setDuckFadeInMs, dp));
+        card.addView(makeSeekRow(ctx, "Suavizado de salida (Fade-out)", 150, 3000, DjSettings.getDuckFadeOutMs(), " ms",
+                DjSettings::setDuckFadeOutMs, dp));
+        root.addView(card);
+
+        // Toggleable advanced cabin upgrades (#2, #3, #4 — each independently disableable to restore normal mode!)
+        LinearLayout advCabinCard = makeCard(ctx, dp);
+        advCabinCard.addView(makeSectionHeading(ctx, "Cabina inteligente (opcional)", dp));
+        advCabinCard.addView(makeInfoHint(ctx,
+                "Puedes desactivar cualquiera de estas mejoras para volver al comportamiento normal del DJ.", dp));
+
+        Switch studioFxSw = makeSwitchRow(ctx, advCabinCard, "Reverb de cabina y Sidechain dinámico",
+                "Calidez de estudio y música que respira en las pausas de la voz",
+                DjSettings.isStudioEffectsEnabled(), dp);
+        studioFxSw.setOnCheckedChangeListener((b, c) -> DjSettings.setStudioEffectsEnabled(c));
+        advCabinCard.addView(makeDivider(ctx, dp));
+
+        Switch reactiveSw = makeSwitchRow(ctx, advCabinCard, "Intervenciones reactivas (vibra y rachas)",
+                "Reacciona a cambios fuertes de estilo y maratones de canciones",
+                DjSettings.isReactiveContextEnabled(), dp);
+        reactiveSw.setOnCheckedChangeListener((b, c) -> DjSettings.setReactiveContextEnabled(c));
+        advCabinCard.addView(makeDivider(ctx, dp));
+
+        Switch respectSw = makeSwitchRow(ctx, advCabinCard, "Respeto inteligente al retroceder",
+                "No interrumpe a medio tema si retrocediste para repetir una parte",
+                DjSettings.isSmartRespectEnabled(), dp);
+        respectSw.setOnCheckedChangeListener((b, c) -> DjSettings.setSmartRespectEnabled(c));
+        root.addView(advCabinCard);
 
         if (core.getProfileEngine() != null) {
-            root.addView(makeCardText(ctx, core.getProfileEngine().buildHumanSummary(), dp));
+            LinearLayout profCard = makeCard(ctx, dp);
+            profCard.addView(makeSectionHeading(ctx, "Perfil musical", dp));
+            profCard.addView(makeText(ctx, core.getProfileEngine().buildHumanSummary(), 12, TEXT_SLATE, false));
             List<String> excl = core.getProfileEngine().getExcludedArtistsList();
             if (!excl.isEmpty()) {
-                Button clearExcl = makeBtn(ctx, "Limpiar exclusiones (" + excl.size() + ")", BTN_DARK, dp);
-                clearExcl.setOnClickListener(v -> {
+                Button clr = makeSecondaryBtn(ctx, "Limpiar exclusiones (" + excl.size() + ")", dp);
+                clr.setOnClickListener(v -> {
                     core.getProfileEngine().clearExclusions();
                     toast(ctx, "Exclusiones limpiadas");
                 });
-                root.addView(clearExcl);
+                profCard.addView(clr);
             }
+            root.addView(profCard);
         }
     }
 
-    // ==================== TAB 4: YOUTUBE MUSIC (PATCHLAB UNIFICADO) ====================
-    private static void renderYouTubeMusicTab(Context ctx, LinearLayout root, DjCore core, float dp) {
+    // ==================== TAB 3: YT MUSIC ====================
+    private static void renderYouTubeMusicTab(Context ctx, LinearLayout root, float dp) {
         final SharedPreferences mp = ctx.getApplicationContext().getSharedPreferences(MUSIC_PREFS_NAME, Context.MODE_PRIVATE);
 
-        root.addView(makeSectionTitle(ctx, "Anuncios y Premium (YouTube Music)", dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "block_music_ads", "Bloquear anuncios de audio y video", true, dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "hide_ad_ui", "Ocultar pestaña y banners de Actualizar a Premium", true, dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "hide_mealbar_promos", "Ocultar avisos emergentes promocionales", true, dp));
+        LinearLayout bridgeCard = makeCard(ctx, dp);
+        LinearLayout brRow = new LinearLayout(ctx);
+        brRow.setOrientation(LinearLayout.HORIZONTAL);
+        brRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brLbl = makeText(ctx, "Estado del puente", 13, Color.WHITE, true);
+        brLbl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        brRow.addView(brLbl);
+        TextView brBadge = makeText(ctx, "Conectado", 11, MINT, true);
+        brBadge.setPadding((int) (8 * dp), (int) (3 * dp), (int) (8 * dp), (int) (3 * dp));
+        styleRounded(brBadge, MINT_SOFT, Color.TRANSPARENT, 6f * dp, dp);
+        brRow.addView(brBadge);
+        bridgeCard.addView(brRow);
+        TextView brDesc = makeText(ctx,
+                "Sincronizando metadatos de cola, posición Canción ↔ Vídeo y estado de reproducción en tiempo real sin requerir Premium.",
+                12, 0xCC94A3B8, false);
+        brDesc.setPadding(0, (int) (6 * dp), 0, 0);
+        bridgeCard.addView(brDesc);
+        root.addView(bridgeCard);
 
-        root.addView(makeSectionTitle(ctx, "Reproducción y Audio", dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "background_playback", "Reproducción en segundo plano", true, dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "audio_video_switch", "Cambio Canción / Video desbloqueado", true, dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "disable_drc", "Desactivar compresión de audio (DRC)", true, dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "allow_screenshots", "Permitir capturas de pantalla", true, dp));
+        LinearLayout adsCard = makeCard(ctx, dp);
+        adsCard.addView(makeSectionHeading(ctx, "Anuncios y Premium", dp));
+        addMusicPrefSwitch(ctx, adsCard, mp, "block_music_ads", "Bloquear anuncios de audio y video", true, dp);
+        addMusicPrefSwitch(ctx, adsCard, mp, "hide_ad_ui", "Ocultar banners de Actualizar a Premium", true, dp);
+        addMusicPrefSwitch(ctx, adsCard, mp, "hide_mealbar_promos", "Ocultar avisos promocionales", true, dp);
+        root.addView(adsCard);
 
-        root.addView(makeSectionTitle(ctx, "Rendimiento y Privacidad", dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "opt_ram_cache", "Optimizar RAM y caché de imágenes", true, dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "opt_startup_battery", "Optimizar inicio y batería", true, dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "disable_telemetry", "Bloquear telemetría y analítica", true, dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "sanitize_shares", "Limpiar enlaces compartidos (si/utm)", true, dp));
-        root.addView(makeMusicPrefSwitch(ctx, mp, "opt_network_quic", "Optimizar red (sin hints ads / NQE)", true, dp));
+        LinearLayout playCard = makeCard(ctx, dp);
+        playCard.addView(makeSectionHeading(ctx, "Reproducción y Audio", dp));
+        addMusicPrefSwitch(ctx, playCard, mp, "background_playback", "Reproducción en segundo plano", true, dp);
+        addMusicPrefSwitch(ctx, playCard, mp, "audio_video_switch", "Cambio Canción / Video sin reiniciar", true, dp);
+        addMusicPrefSwitch(ctx, playCard, mp, "disable_drc", "Desactivar compresión de audio (DRC)", true, dp);
+        addMusicPrefSwitch(ctx, playCard, mp, "allow_screenshots", "Permitir capturas de pantalla", true, dp);
+        root.addView(playCard);
 
-        // Collapsible Memory, JSON Backup & Diagnostics
-        final LinearLayout advBox = new LinearLayout(ctx);
-        advBox.setOrientation(LinearLayout.VERTICAL);
-        advBox.setVisibility(View.GONE);
+        LinearLayout perfCard = makeCard(ctx, dp);
+        perfCard.addView(makeSectionHeading(ctx, "Rendimiento y Privacidad", dp));
+        addMusicPrefSwitch(ctx, perfCard, mp, "opt_ram_cache", "Optimizar RAM y caché de imágenes", true, dp);
+        addMusicPrefSwitch(ctx, perfCard, mp, "opt_startup_battery", "Optimizar inicio y batería", true, dp);
+        addMusicPrefSwitch(ctx, perfCard, mp, "disable_telemetry", "Bloquear telemetría y analítica", true, dp);
+        addMusicPrefSwitch(ctx, perfCard, mp, "sanitize_shares", "Limpiar enlaces compartidos (si/utm)", true, dp);
+        addMusicPrefSwitch(ctx, perfCard, mp, "opt_network_quic", "Optimizar red (sin hints ads / NQE)", true, dp);
+        root.addView(perfCard);
 
-        Switch memSw = makeSwitch(ctx, "Memoria persistente entre sesiones", DjSettings.isMemoryEnabled(), dp);
+        root.addView(makeInfoHint(ctx, "Algunos cambios de YouTube Music requieren reiniciar la app.", dp));
+    }
+
+    // ==================== TAB 4: DIAGNÓSTICO (MOVED FROM DJ PANEL!) ====================
+    private static void renderDiagnosticsTab(Context ctx, LinearLayout root, DjCore core, float dp) {
+        LinearLayout topRow = new LinearLayout(ctx);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        topRow.setPadding(0, 0, 0, (int) (10 * dp));
+        TextView hdr = makeText(ctx, "Registro de diagnóstico", 14, Color.WHITE, true);
+        hdr.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        topRow.addView(hdr);
+
+        final String summary = DjDiagnostics.buildSummary(
+                core.getStateMachine(), core.getAudioMixer(), core.getCacheManager(),
+                core.getQueueController(), core.getProfileEngine(), core.getMemoryEngine());
+        final String fullLog = summary + "\n\n--- Eventos recientes ---\n" + DjDiagnostics.getRecentEventsText(16);
+
+        LinearLayout copyBtn = new LinearLayout(ctx);
+        copyBtn.setOrientation(LinearLayout.HORIZONTAL);
+        copyBtn.setGravity(Gravity.CENTER_VERTICAL);
+        copyBtn.setPadding((int) (12 * dp), (int) (7 * dp), (int) (12 * dp), (int) (7 * dp));
+        styleRounded(copyBtn, SURFACE_CONTROL, BORDER_SUBTLE, 10f * dp, dp);
+        copyBtn.setClickable(true);
+        copyBtn.setFocusable(true);
+        DjBrandViews.DjIconView cpIc = new DjBrandViews.DjIconView(ctx, DjBrandViews.IconType.COPY, TEXT_PRIMARY);
+        int cpPx = (int) (14 * dp);
+        LinearLayout.LayoutParams cpLp = new LinearLayout.LayoutParams(cpPx, cpPx);
+        cpLp.rightMargin = (int) (6 * dp);
+        cpIc.setLayoutParams(cpLp);
+        copyBtn.addView(cpIc);
+        copyBtn.addView(makeText(ctx, "Copiar log", 12, TEXT_PRIMARY, true));
+        copyBtn.setOnClickListener(v -> {
+            try {
+                ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("PatchLab AI DJ Log", fullLog));
+                toast(ctx, "Registro copiado al portapapeles");
+            } catch (Throwable ignored) {}
+        });
+        topRow.addView(copyBtn);
+        root.addView(topRow);
+
+        // Dark monospace log console (#070B0E)
+        TextView consoleTv = makeText(ctx, fullLog, 11, 0xFFCBD5E1, false);
+        consoleTv.setTypeface(Typeface.MONOSPACE);
+        consoleTv.setTextIsSelectable(true);
+        styleRounded(consoleTv, 0xFF070B0E, BORDER_SUBTLE, 12f * dp, dp);
+        int cp = (int) (12 * dp);
+        consoleTv.setPadding(cp, cp, cp, cp);
+        root.addView(consoleTv);
+
+        // Memory, JSON backup & secret wipe
+        LinearLayout toolsCard = makeCard(ctx, dp);
+        LinearLayout.LayoutParams tcLp = (LinearLayout.LayoutParams) toolsCard.getLayoutParams();
+        tcLp.topMargin = (int) (14 * dp);
+        toolsCard.setLayoutParams(tcLp);
+
+        Switch memSw = makeSwitchRow(ctx, toolsCard, "Memoria persistente",
+                "Recuerda estilo y evita repetir guiones", DjSettings.isMemoryEnabled(), dp);
         memSw.setOnCheckedChangeListener((b, c) -> DjSettings.setMemoryEnabled(c));
-        advBox.addView(memSw);
+        toolsCard.addView(makeDivider(ctx, dp));
 
         LinearLayout expRow = new LinearLayout(ctx);
         expRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button exportBtn = makeBtn(ctx, "Exportar JSON (sin secretos)", ACCENT_BLUE, dp);
-        exportBtn.setOnClickListener(v -> {
+        LinearLayout.LayoutParams erLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        erLp.topMargin = (int) (10 * dp);
+        expRow.setLayoutParams(erLp);
+
+        Button expBtn = makeSecondaryBtn(ctx, "Exportar JSON", dp);
+        expBtn.setOnClickListener(v -> {
             String json = DjSettings.exportConfigWithoutSecrets();
             try {
                 ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("PatchLab Config", json));
             } catch (Throwable ignored) {}
-            new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Configuración exportada (sin API Keys)")
-                    .setMessage(json)
-                    .setPositiveButton("OK", null)
-                    .show();
+            toast(ctx, "JSON copiado (sin claves API)");
         });
-        Button importBtn = makeBtn(ctx, "Importar JSON", BTN_DARK, dp);
-        importBtn.setOnClickListener(v -> {
-            final EditText impEt = makeMultilineInput(ctx, "Pega aquí el JSON exportado sin secretos", 5, dp);
+        Button impBtn = makeSecondaryBtn(ctx, "Importar JSON", dp);
+        impBtn.setOnClickListener(v -> {
+            final EditText impEt = makeInput(ctx, "Pega el JSON exportado sin secretos", dp);
+            impEt.setSingleLine(false);
+            impEt.setMinLines(4);
             new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle("Importar configuración")
                     .setView(impEt)
@@ -775,38 +979,40 @@ public final class DjSettingsDialog {
                     .setNegativeButton("Cancelar", null)
                     .show();
         });
-        addWeighted(expRow, exportBtn, dp);
-        addWeighted(expRow, importBtn, dp);
-        advBox.addView(expRow);
+        addWeighted(expRow, expBtn, dp, true);
+        addWeighted(expRow, impBtn, dp, false);
+        toolsCard.addView(expRow);
 
-        LinearLayout clearRow = new LinearLayout(ctx);
-        clearRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button clearMemBtn = makeBtn(ctx, "Borrar memoria", BTN_DARK, dp);
-        clearMemBtn.setOnClickListener(v -> {
+        LinearLayout wipeRow = new LinearLayout(ctx);
+        wipeRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button clearMem = makeSecondaryBtn(ctx, "Borrar memoria", dp);
+        clearMem.setOnClickListener(v -> {
             if (core.getMemoryEngine() != null) core.getMemoryEngine().clearAllMemory();
             if (core.getCacheManager() != null) core.getCacheManager().clearAll();
             toast(ctx, "Memoria y caché limpiadas");
         });
-        Button wipeKeysBtn = makeBtn(ctx, "Borrar claves API", 0xFF8E2424, dp);
-        wipeKeysBtn.setOnClickListener(v -> {
+        Button wipeKeys = makeSecondaryBtn(ctx, "Borrar claves API", dp);
+        wipeKeys.setTextColor(DANGER);
+        wipeKeys.setOnClickListener(v -> {
             DjSecurity.deleteAllSecrets();
-            toast(ctx, "Todas las API Keys eliminadas");
+            toast(ctx, "Todas las claves API eliminadas");
         });
-        addWeighted(clearRow, clearMemBtn, dp);
-        addWeighted(clearRow, wipeKeysBtn, dp);
-        advBox.addView(clearRow);
+        addWeighted(wipeRow, clearMem, dp, true);
+        addWeighted(wipeRow, wipeKeys, dp, false);
+        toolsCard.addView(wipeRow);
 
-        advBox.addView(makeCardText(ctx, DjDiagnostics.buildSummary(
-                core.getStateMachine(), core.getAudioMixer(), core.getCacheManager(),
-                core.getQueueController(), core.getProfileEngine(), core.getMemoryEngine()
-        ), dp));
-
-        root.addView(makeCollapsibleToggle(ctx, "▸ Memoria, Respaldo JSON y Diagnóstico", "▾ Ocultar diagnóstico", advBox, dp));
-        root.addView(advBox);
-        root.addView(makeText(ctx, "Nota: algunos cambios de YouTube Music requieren reiniciar la app.", 11, TEXT_SECONDARY, false));
+        root.addView(toolsCard);
     }
 
-    // ==================== CLEAN DARK UI HELPERS ====================
+    // ==================== REDESIGN UI BUILDING BLOCKS ====================
+
+    private static boolean saveVoiceKey(EditText input, String slot) {
+        String key = input.getText().toString().trim();
+        if (key.isEmpty()) return true;
+        if (!DjSecurity.saveSecret(slot, key)) return false;
+        input.setText("");
+        return true;
+    }
 
     private interface IntConsumer { void accept(int value); }
 
@@ -817,77 +1023,151 @@ public final class DjSettingsDialog {
         };
     }
 
-    private static Switch makeMusicPrefSwitch(Context ctx, SharedPreferences mp, String key, String label, boolean def, float dp) {
-        Switch sw = makeSwitch(ctx, label, mp.getBoolean(key, def), dp);
+    private static void addMusicPrefSwitch(Context ctx, LinearLayout parent, SharedPreferences mp,
+                                           String key, String label, boolean def, float dp) {
+        Switch sw = makeSimpleSwitch(ctx, label, mp.getBoolean(key, def), dp);
         sw.setOnCheckedChangeListener((b, c) -> mp.edit().putBoolean(key, c).apply());
+        parent.addView(sw);
+    }
+
+    private static LinearLayout makeSectionHeading(Context ctx, String title, float dp) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, (int) (4 * dp), 0, (int) (8 * dp));
+        View bar = new View(ctx);
+        styleRounded(bar, MINT, Color.TRANSPARENT, 99f * dp, dp);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams((int) (4 * dp), (int) (16 * dp));
+        blp.rightMargin = (int) (8 * dp);
+        bar.setLayoutParams(blp);
+        row.addView(bar);
+        row.addView(makeText(ctx, title, 15, Color.WHITE, true));
+        return row;
+    }
+
+    private static LinearLayout makeInfoHint(Context ctx, String text, float dp) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.TOP);
+        row.setPadding(0, (int) (8 * dp), 0, (int) (4 * dp));
+        DjBrandViews.DjIconView ic = new DjBrandViews.DjIconView(ctx, DjBrandViews.IconType.INFO, 0xCC94A3B8);
+        int sz = (int) (15 * dp);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(sz, sz);
+        ilp.rightMargin = (int) (8 * dp);
+        ilp.topMargin = (int) (1 * dp);
+        ic.setLayoutParams(ilp);
+        row.addView(ic);
+        TextView tv = makeText(ctx, text, 12, 0xB394A3B8, false);
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(tv);
+        return row;
+    }
+
+    private static LinearLayout makeLeftAccordion(Context ctx, String title, final View body, float dp) {
+        LinearLayout card = makeCard(ctx, dp);
+        card.setPadding(0, 0, 0, 0);
+        LinearLayout.LayoutParams clp = (LinearLayout.LayoutParams) card.getLayoutParams();
+        clp.topMargin = (int) (8 * dp);
+        card.setLayoutParams(clp);
+
+        LinearLayout hdr = new LinearLayout(ctx);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        hdr.setPadding((int) (14 * dp), (int) (12 * dp), (int) (14 * dp), (int) (12 * dp));
+        hdr.setClickable(true);
+        hdr.setFocusable(true);
+        TextView t = makeText(ctx, title, 13, 0xFFE2E8F0, true);
+        t.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        hdr.addView(t);
+        final DjBrandViews.DjIconView chev = new DjBrandViews.DjIconView(ctx, DjBrandViews.IconType.CHEVRON_DOWN, TEXT_SLATE);
+        chev.setLayoutParams(new LinearLayout.LayoutParams((int) (15 * dp), (int) (15 * dp)));
+        hdr.addView(chev);
+        card.addView(hdr);
+
+        LinearLayout wrap = new LinearLayout(ctx);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding((int) (14 * dp), 0, (int) (14 * dp), (int) (14 * dp));
+        wrap.addView(makeDivider(ctx, dp));
+        wrap.addView(body);
+        wrap.setVisibility(View.GONE);
+        card.addView(wrap);
+
+        hdr.setOnClickListener(v -> {
+            boolean open = wrap.getVisibility() != View.VISIBLE;
+            wrap.setVisibility(open ? View.VISIBLE : View.GONE);
+            chev.setRotation(open ? 180f : 0f);
+        });
+        return card;
+    }
+
+    private static Switch makeSwitchRow(Context ctx, LinearLayout parent, String title, String subtitle,
+                                        boolean checked, float dp) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, (int) (8 * dp), 0, (int) (8 * dp));
+        LinearLayout col = new LinearLayout(ctx);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        col.addView(makeText(ctx, title, 13, Color.WHITE, true));
+        col.addView(makeText(ctx, subtitle, 11, 0xBF94A3B8, false));
+        row.addView(col);
+        Switch sw = new Switch(ctx);
+        sw.setChecked(checked);
+        styleMintSwitch(sw);
+        row.addView(sw);
+        parent.addView(row);
         return sw;
     }
 
-    private static Button makeCollapsibleToggle(Context ctx, String closedText, String openText, View target, float dp) {
-        Button b = makeBtn(ctx, closedText, 0xFF20202A, dp);
-        b.setTextColor(0xFF90CAF9);
-        b.setOnClickListener(v -> {
-            boolean show = target.getVisibility() != View.VISIBLE;
-            target.setVisibility(show ? View.VISIBLE : View.GONE);
-            b.setText(show ? openText : closedText);
-        });
-        return b;
-    }
-
-    private static TextView makeSectionTitle(Context ctx, String text, float dp) {
-        TextView tv = makeText(ctx, text, 14, 0xFFFF8A80, true);
-        tv.setPadding(0, (int) (10 * dp), 0, (int) (4 * dp));
-        return tv;
-    }
-
-    private static TextView makeLabel(Context ctx, String text, float dp) {
-        TextView tv = makeText(ctx, text, 12, TEXT_SECONDARY, false);
-        tv.setPadding(0, (int) (8 * dp), 0, (int) (3 * dp));
-        return tv;
-    }
-
-    private static TextView makeText(Context ctx, String text, int sp, int color, boolean bold) {
-        TextView tv = new TextView(ctx);
-        tv.setText(text);
-        tv.setTextColor(color);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
-        return tv;
-    }
-
-    private static TextView makeCardText(Context ctx, String text, float dp) {
-        TextView tv = makeText(ctx, text, 12, TEXT_PRIMARY, false);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(CARD_DARK);
-        bg.setCornerRadius(10 * dp);
-        bg.setStroke((int) Math.max(1, dp), 0xFF2F2F3D);
-        tv.setBackground(bg);
-        int p = (int) (10 * dp);
-        tv.setPadding(p, p, p, p);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, (int) (6 * dp), 0, (int) (6 * dp));
-        tv.setLayoutParams(lp);
-        return tv;
-    }
-
-    private static Switch makeSwitch(Context ctx, String label, boolean checked, float dp) {
+    private static Switch makeSimpleSwitch(Context ctx, String label, boolean checked, float dp) {
         Switch sw = new Switch(ctx);
         sw.setText(label);
         sw.setTextColor(TEXT_PRIMARY);
         sw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         sw.setChecked(checked);
-        sw.setPadding(0, (int) (6 * dp), 0, (int) (6 * dp));
+        sw.setPadding(0, (int) (7 * dp), 0, (int) (7 * dp));
+        styleMintSwitch(sw);
         return sw;
     }
 
-    private static Spinner makeSpinner(Context ctx, String[] items, int selectedIdx, float dp) {
+    private static void styleMintSwitch(Switch sw) {
+        try {
+            int[][] states = new int[][] {
+                    new int[] { android.R.attr.state_checked },
+                    new int[] {}
+            };
+            sw.setThumbTintList(new ColorStateList(states, new int[] { Color.WHITE, 0xFFCBD5E1 }));
+            sw.setTrackTintList(new ColorStateList(states, new int[] { MINT, SURFACE_CONTROL }));
+        } catch (Throwable ignored) {}
+    }
+
+    private static LinearLayout makeCard(Context ctx, float dp) {
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        styleRounded(card, SURFACE_CARD, BORDER_SUBTLE, 16f * dp, dp);
+        int p = (int) (14 * dp);
+        card.setPadding(p, p, p, p);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = (int) (12 * dp);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
+    private static TextView makeFieldLabel(Context ctx, String text, float dp) {
+        TextView tv = makeText(ctx, text, 12, 0xFFCBD5E1, true);
+        tv.setPadding(0, (int) (10 * dp), 0, (int) (5 * dp));
+        return tv;
+    }
+
+    private static Spinner makeCleanSpinner(Context ctx, String[] items, int selectedIdx, float dp) {
         Spinner sp = new Spinner(ctx);
         ArrayAdapter<String> adapter = new ArrayAdapter<String>(ctx, android.R.layout.simple_spinner_item, items) {
             @Override
             public View getView(int pos, View convertView, ViewGroup parent) {
                 TextView tv = (TextView) super.getView(pos, convertView, parent);
-                tv.setTextColor(TEXT_PRIMARY);
+                tv.setTextColor(Color.WHITE);
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 return tv;
             }
@@ -895,20 +1175,16 @@ public final class DjSettingsDialog {
             public View getDropDownView(int pos, View convertView, ViewGroup parent) {
                 TextView tv = (TextView) super.getDropDownView(pos, convertView, parent);
                 tv.setTextColor(TEXT_PRIMARY);
-                tv.setBackgroundColor(CARD_DARK);
-                int p = (int) (10 * dp);
+                tv.setBackgroundColor(SURFACE_CARD);
+                int p = (int) (12 * dp);
                 tv.setPadding(p, p, p, p);
                 return tv;
             }
         };
         sp.setAdapter(adapter);
         if (selectedIdx >= 0 && selectedIdx < items.length) sp.setSelection(selectedIdx);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(CARD_DARK);
-        bg.setCornerRadius(10 * dp);
-        bg.setStroke((int) Math.max(1, dp), 0xFF3A3A4A);
-        sp.setBackground(bg);
-        int p = (int) (8 * dp);
+        styleRounded(sp, SURFACE_CONTROL, BORDER_SUBTLE, 12f * dp, dp);
+        int p = (int) (10 * dp);
         sp.setPadding(p, p, p, p);
         return sp;
     }
@@ -916,11 +1192,14 @@ public final class DjSettingsDialog {
     private static EditText makeInput(Context ctx, String hint, float dp) {
         EditText et = new EditText(ctx);
         et.setHint(hint);
-        et.setHintTextColor(0xFF7A7E8C);
-        et.setTextColor(TEXT_PRIMARY);
+        et.setHintTextColor(0xFF64748B);
+        et.setTextColor(Color.WHITE);
         et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         et.setSingleLine(true);
-        styleInput(et, dp);
+        styleRounded(et, SURFACE_CONTROL, BORDER_SUBTLE, 12f * dp, dp);
+        int px = (int) (12 * dp);
+        int py = (int) (10 * dp);
+        et.setPadding(px, py, px, py);
         return et;
     }
 
@@ -930,27 +1209,38 @@ public final class DjSettingsDialog {
         return et;
     }
 
-    private static EditText makeMultilineInput(Context ctx, String hint, int lines, float dp) {
-        EditText et = new EditText(ctx);
-        et.setHint(hint);
-        et.setHintTextColor(0xFF7A7E8C);
-        et.setTextColor(TEXT_PRIMARY);
-        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        et.setMinLines(lines);
-        et.setMaxLines(lines + 3);
-        et.setGravity(Gravity.TOP | Gravity.START);
-        styleInput(et, dp);
-        return et;
+    private static Button makePrimaryBtn(Context ctx, String label, float dp) {
+        Button b = new Button(ctx);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextColor(SURFACE_BASE);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setMinimumHeight((int) (44 * dp));
+        b.setMinHeight((int) (44 * dp));
+        styleRounded(b, MINT, Color.TRANSPARENT, 12f * dp, dp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = (int) (6 * dp);
+        b.setLayoutParams(lp);
+        return b;
     }
 
-    private static void styleInput(EditText et, float dp) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(CARD_DARK);
-        bg.setCornerRadius(10 * dp);
-        bg.setStroke((int) Math.max(1, dp), 0xFF3A3A4A);
-        et.setBackground(bg);
-        int p = (int) (9 * dp);
-        et.setPadding(p, p, p, p);
+    private static Button makeSecondaryBtn(Context ctx, String label, float dp) {
+        Button b = new Button(ctx);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextColor(TEXT_PRIMARY);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setMinimumHeight((int) (44 * dp));
+        b.setMinHeight((int) (44 * dp));
+        styleRounded(b, Color.TRANSPARENT, 0x26FFFFFF, 12f * dp, dp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = (int) (6 * dp);
+        b.setLayoutParams(lp);
+        return b;
     }
 
     private static LinearLayout makeSeekRow(
@@ -959,19 +1249,25 @@ public final class DjSettingsDialog {
     ) {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
-        final TextView tv = makeText(ctx, label + ": " + current + suffix, 12, TEXT_SECONDARY, false);
-        tv.setPadding(0, (int) (6 * dp), 0, (int) (2 * dp));
-        box.addView(tv);
+        LinearLayout hdr = new LinearLayout(ctx);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.setPadding(0, (int) (10 * dp), 0, (int) (4 * dp));
+        TextView nameTv = makeText(ctx, label, 12, 0xFFCBD5E1, false);
+        nameTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView valTv = makeText(ctx, current + suffix, 12, MINT, true);
+        hdr.addView(nameTv);
+        hdr.addView(valTv);
+        box.addView(hdr);
 
         SeekBar sb = new SeekBar(ctx);
         sb.setMax(Math.max(1, max - min));
         sb.setProgress(Math.max(0, Math.min(max - min, current - min)));
-        sb.getProgressDrawable().setColorFilter(DjBrandViews.TURQUOISE, android.graphics.PorterDuff.Mode.SRC_IN);
-        sb.getThumb().setColorFilter(DjBrandViews.TURQUOISE, android.graphics.PorterDuff.Mode.SRC_IN);
+        sb.getProgressDrawable().setColorFilter(MINT, PorterDuff.Mode.SRC_IN);
+        sb.getThumb().setColorFilter(MINT, PorterDuff.Mode.SRC_IN);
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
                 int v = min + p;
-                tv.setText(label + ": " + v + suffix);
+                valTv.setText(v + suffix);
                 if (fromUser) onChange.accept(v);
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
@@ -981,36 +1277,51 @@ public final class DjSettingsDialog {
         return box;
     }
 
-    private static Button makeBtn(Context ctx, String label, int bgColor, float dp) {
-        Button b = new Button(ctx);
-        b.setText(label);
-        b.setAllCaps(false);
-        boolean isLightAccent = (bgColor == ACCENT || bgColor == ACCENT_BLUE);
-        b.setTextColor(isLightAccent ? 0xFF041314 : TEXT_PRIMARY);
-        b.setTypeface(isLightAccent ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(bgColor);
-        bg.setCornerRadius(12 * dp);
-        if (!isLightAccent) {
-            bg.setStroke((int) Math.max(1, dp), DjBrandViews.BORDER_DARK);
-        }
-        b.setBackground(bg);
-        int p = (int) (9 * dp);
-        b.setPadding(p, p, p, p);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, (int) (5 * dp), 0, (int) (4 * dp));
-        b.setLayoutParams(lp);
-        return b;
+    private static void showInlineResult(TextView tv, String msg, boolean ok) {
+        tv.setText(msg);
+        tv.setTextColor(ok ? MINT : DANGER);
+        tv.setVisibility(View.VISIBLE);
     }
 
-    private static void addWeighted(LinearLayout row, Button b, float dp) {
+    private static void addWeighted(LinearLayout row, Button b, float dp, boolean isLeft) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        int m = (int) (3 * dp);
-        lp.setMargins(m, m, m, m);
+        if (isLeft) lp.rightMargin = (int) (5 * dp);
+        else lp.leftMargin = (int) (5 * dp);
+        lp.topMargin = (int) (4 * dp);
         b.setLayoutParams(lp);
         row.addView(b);
+    }
+
+    private static View makeDivider(Context ctx, float dp) {
+        View d = new View(ctx);
+        d.setBackgroundColor(DIVIDER_SUBTLE);
+        d.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) Math.max(1f, dp)));
+        return d;
+    }
+
+    private static void styleCircle(View v, int fillColor, int strokeColor, float dp) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(fillColor);
+        if (strokeColor != Color.TRANSPARENT) bg.setStroke((int) Math.max(1f, dp), strokeColor);
+        v.setBackground(bg);
+    }
+
+    private static void styleRounded(View v, int fillColor, int strokeColor, float radiusPx, float dp) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fillColor);
+        bg.setCornerRadius(radiusPx);
+        if (strokeColor != Color.TRANSPARENT) bg.setStroke((int) Math.max(1f, dp), strokeColor);
+        v.setBackground(bg);
+    }
+
+    private static TextView makeText(Context ctx, String text, int sp, int color, boolean bold) {
+        TextView tv = new TextView(ctx);
+        tv.setText(text);
+        tv.setTextColor(color);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
+        return tv;
     }
 
     private static void toast(Context ctx, String msg) {

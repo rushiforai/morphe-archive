@@ -29,22 +29,29 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 
 /** Pinterest's collage image model, pin closeup builder and pin image size set in each declared APK. */
 @Category(FixtureTests::class)
 class OriginalImagesFixtureTest {
-    /** The classes the patch reads in one build: the image model, the closeup builder's class, the size bucket, the page lookups and the follow-up code. */
+    /**
+     * The classes the patch reads in one build: the image model, the closeup builder's class, the size
+     * bucket, the page lookups, the follow-up code and the API field builder's class.
+     */
     private class Build(
         val name: String, val model: ClassDef, val builder: ClassDef, val bucket: ClassDef, val pages: List<ClassDef>, val followUps: List<ClassDef>,
+        val fields: ClassDef,
     ) {
-        val classes get() = listOf(model, builder, bucket) + pages + followUps
+        val classes get() = listOf(model, builder, bucket) + pages + followUps + fields
+        val fieldBuilder get() = fields.methods.single { it.requestFieldsMade() != null }
         val stock get() = followUps.flatMap { it.methods }.single { it.isFollowUp(PROXY_AUTH_ERROR) }
         val loop get() = followUps.flatMap { it.methods }.single { it.isFollowUp(FOLLOW_UP_LIMIT) }
         fun owner(method: Method) = followUps.single { it.type == method.definingClass }
@@ -103,6 +110,72 @@ class OriginalImagesFixtureTest {
             assertEquals(build.name, listOf(set), registers(sizes[exit]))
             assertEquals(build.name, Opcode.RETURN_OBJECT, sizes[exit + 1].opcode)
             assertEquals("${build.name}: one hook in the size set", sizeSet.instructions().size + 1, sizes.size)
+        }
+    }
+
+    @Test
+    fun `each declared original APK hands every field list to the hook before Pinterest keeps or sends it`() {
+        for (build in Fixtures.declaredBuilds().map(::read)) {
+            val clean = build.fieldBuilder
+            val was = clean.instructions()
+            val made = clean.requestFieldsMade()!!
+            val type = clean.implementation!!.registerCount - 1
+            val text = (was[made] as OneRegisterInstruction).registerA
+            val exit = was.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+            assertEquals("${build.name}: the list the builder answers", text, (was[exit] as OneRegisterInstruction).registerA)
+            val context = PatchContexts.of(ExtensionDex.classes() + build.classes)
+            originalImagesPatch.execute(context)
+
+            val body = patched(context, clean)
+            val hook = body[made + 1]
+            assertEquals(build.name, "$UI_HOOKS->requestFields(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;",
+                (hook as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name}: the list's type, then the list", listOf(type, text), registers(hook))
+            assertEquals(build.name, Opcode.MOVE_RESULT_OBJECT, body[made + 2].opcode)
+            assertEquals("${build.name}: the hook's answer replaces the list", text, (body[made + 2] as OneRegisterInstruction).registerA)
+            assertEquals("${build.name}: one hook in the builder", shape(was).size + 2, shape(body).size)
+            assertEquals("${build.name}: the builder's own code leads in", shape(was.take(made + 1)), shape(body.take(made + 1)))
+            assertEquals("${build.name}: the builder's own code follows", shape(was.drop(made + 1)), shape(body.drop(made + 3)))
+            // The copy Pinterest keeps for later requests is the one the hook answered.
+            val kept = body.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == "Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;" }
+            assertTrue("${build.name}: the list is kept after the hook, at $kept", kept > made + 2)
+        }
+    }
+
+    @Test
+    fun `a field builder gone or its type overwritten on the way refuses with the chooser untouched`() {
+        val build = read(Fixtures.declaredBuilds().last())
+        val others = ExtensionDex.classes() + listOf(build.model, build.builder, build.bucket) + build.pages + build.followUps
+        val builder: (Method) -> Boolean = { it.requestFieldsMade() != null }
+        val type = build.fieldBuilder.implementation!!.registerCount - 1
+        // The type written first: the list would then be judged by some other value. Each change keeps
+        // the code's length in even units, so the builder's switch table stays where its offsets say.
+        val overwritten = replace(build.fields, builder) { instructions ->
+            listOf(ImmutableInstruction11n(Opcode.CONST_4, type, 0), ImmutableInstruction10x(Opcode.NOP)) + instructions
+        }
+        // Without the builder's own text, nothing says which method builds the lists.
+        val untold = replace(build.fields, builder) { instructions ->
+            instructions.flatMap {
+                if (((it as? ReferenceInstruction)?.reference as? StringReference)?.string != UNSUPPORTED_FIELDS) listOf(it)
+                else listOf(ImmutableInstruction10x(Opcode.NOP), ImmutableInstruction10x(Opcode.NOP))
+            }
+        }
+        val cases = linkedMapOf(
+            "field builder gone" to others,
+            "type overwritten on the way" to others + overwritten,
+            "builder's text gone" to others + untold,
+        )
+        val large = build.model.methods.single { it.name == "toString" }.imageLabels().getValue(IMAGE_DESCRIPTION)
+        for ((reason, input) in cases) {
+            val context = PatchContexts.of(input)
+            assertThrows(reason, PatchException::class.java) { originalImagesPatch.execute(context) }
+            val status = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == "originalImages" }
+            assertEquals("$reason left the family flag set", 0, (status.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral)
+            val chooser = context.mutableClassDefBy(build.model.type).methods.single { method ->
+                method.parameterTypes.isEmpty() && method.returnType == large.type && method.name != "toString"
+            }
+            assertEquals("$reason changed the chooser", large.toString(),
+                (chooser.implementation!!.instructions.first() as ReferenceInstruction).reference.toString())
         }
     }
 
@@ -168,7 +241,7 @@ class OriginalImagesFixtureTest {
     fun `a follow-up path gone or a missing retry status stub refuses with the chooser untouched`() {
         val build = read(Fixtures.declaredBuilds().last())
         val extension = ExtensionDex.classes()
-        val others = listOf(build.model, build.builder, build.bucket) + build.pages
+        val others = listOf(build.model, build.builder, build.bucket) + build.pages + build.fields
         val stock = build.owner(build.stock)
         val loop = build.owner(build.loop)
         // Without the jump, the loop's path with no next request can't be told from any other branch.
@@ -225,7 +298,7 @@ class OriginalImagesFixtureTest {
     fun `a page image lookup gone or a missing page status stub refuses with the chooser untouched`() {
         val build = read(Fixtures.declaredBuilds().last())
         val extension = ExtensionDex.classes()
-        val others = listOf(build.model, build.builder, build.bucket) + build.followUps
+        val others = listOf(build.model, build.builder, build.bucket) + build.followUps + build.fields
         val lookup: (Method) -> Boolean = { it.pageImageReads().isNotEmpty() }
         // A size read only after the method replaced its parameter is no longer the size it was asked for.
         val overwritten = replace(build.pages.first(), lookup) { instructions ->
@@ -269,7 +342,7 @@ class OriginalImagesFixtureTest {
             listOf(ImmutableInstruction10x(Opcode.NOP)) + it
         }
         val extension = ExtensionDex.classes()
-        val closeup = listOf(build.builder, build.bucket) + build.pages + build.followUps
+        val closeup = listOf(build.builder, build.bucket) + build.pages + build.followUps + build.fields
         val cases = linkedMapOf(
             "missing model" to extension + closeup,
             "renamed description" to extension + closeup + renamed,
@@ -310,7 +383,7 @@ class OriginalImagesFixtureTest {
                 set(at, ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, call.registerD, call.registerD, 0, 0, 0, (call as ReferenceInstruction).reference))
             }
         }
-        val extension = ExtensionDex.classes() + build.followUps
+        val extension = ExtensionDex.classes() + build.followUps + build.fields
         val cases = linkedMapOf(
             "missing closeup builder" to extension + build.pages + build.model + build.bucket,
             "missing size set" to extension + build.pages + build.model + build.builder + noSizeSet,
@@ -361,9 +434,11 @@ class OriginalImagesFixtureTest {
         val builders = mutableListOf<ClassDef>()
         val pages = mutableListOf<ClassDef>()
         val followUps = mutableListOf<ClassDef>()
+        val fields = mutableListOf<ClassDef>()
         FixtureDex.forEach(build) { dex ->
             for (classDef in dex.classes) {
                 if (classDef.methods.any { it.pageImageReads().isNotEmpty() }) pages += ImmutableClassDef.of(classDef)
+                if (classDef.methods.any { it.requestFieldsMade() != null }) fields += ImmutableClassDef.of(classDef)
                 // Both follow-up paths live in interceptors, which keeps this from reading every method's text.
                 if (classDef.methods.any { it.name == "intercept" && it.parameterTypes.size == 1 } &&
                     classDef.methods.any { it.isFollowUp(PROXY_AUTH_ERROR) || it.isFollowUp(FOLLOW_UP_LIMIT) }) followUps += ImmutableClassDef.of(classDef)
@@ -379,7 +454,8 @@ class OriginalImagesFixtureTest {
         val builder = builders.singleOrNull() ?: error("${build.name}: ${builders.size} closeup builders")
         val bucket = builder.methods.firstNotNullOf { it.closeupHelper() }.second.parameterTypes[1].toString()
         return Build(build.name, checkNotNull(model) { "${build.name}: no image model" }, builder,
-            checkNotNull(FixtureDex.classes(build, setOf(bucket))[bucket]) { "${build.name}: no size bucket" }, pages, followUps)
+            checkNotNull(FixtureDex.classes(build, setOf(bucket))[bucket]) { "${build.name}: no size bucket" }, pages, followUps,
+            fields.singleOrNull() ?: error("${build.name}: ${fields.size} API field builders"))
     }
 }
 

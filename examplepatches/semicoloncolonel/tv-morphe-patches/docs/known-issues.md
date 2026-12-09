@@ -1,6 +1,6 @@
 # Known issues
 
-These problems are already known. Each row gives the cause, or a workaround when there is one. If your problem is not listed, please [report it](https://github.com/semicoloncolonel/tv-morphe-patches/issues/new/choose).
+These problems are already known. Each row gives the cause, or a workaround when there is one. If your problem is not listed, please [report it](https://github.com/semicoloncolonel/tv-stream-patches/issues/new/choose).
 
 Ad blockers and DNS filters, such as AdGuard, Control D, NextDNS, and Pi-hole, cause many playback and sign-in problems on their own. Before you report a problem, try again with them turned off.
 

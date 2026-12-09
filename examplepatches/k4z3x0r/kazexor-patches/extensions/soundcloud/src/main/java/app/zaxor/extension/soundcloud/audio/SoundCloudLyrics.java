@@ -57,6 +57,7 @@ import app.zaxor.extension.soundcloud.BuildConfig;
 import app.zaxor.extension.soundcloud.SoundCloudI18n;
 import app.zaxor.extension.soundcloud.SoundCloudRuntime;
 import app.zaxor.extension.soundcloud.SoundCloudSettings;
+import app.zaxor.extension.soundcloud.SoundCloudWaveVController;
 import app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio;
 import app.zaxor.extension.soundcloud.ui.SoundCloudSquareWidget;
 
@@ -299,6 +300,7 @@ public final class SoundCloudLyrics {
                 SoundCloudSquareWidget.onMetadataUpdate(currentTitle, currentArtist, art);
                 SoundCloudCoverArtStudio.onMetadataUpdate(currentTitle, currentArtist, artUri, art);
                 SoundCloudTrackBlocklist.onTrackMetadata(currentUrn, currentTitle, currentArtist);
+                SoundCloudWaveVController.recordTrackInLiveQueue(currentUrn, currentTitle, currentArtist, currentDurationMs);
             }
         } catch (Throwable ignored) {
         }

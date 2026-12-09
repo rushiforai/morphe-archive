@@ -176,7 +176,7 @@ val richTextFormattingPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -352,6 +352,9 @@ val richTextFormattingPatch = patch(
         val groupRegister = (first as TwoRegisterInstruction).registerA
         check(rightCode.drop(1).none { it.writesRegister(groupRegister) }) {
             "Rich text: v$groupRegister is reassigned in setupLayoutRightFunctions"
+        }
+        check(!app.zaxor.patches.shared.isParamRegisterClobbered(rightFunctions, 0)) {
+            "Rich text: p0 is reassigned in setupLayoutRightFunctions"
         }
         val rightReturn = rightCode.indices.single { rightCode[it].opcode == Opcode.RETURN_VOID }
         rightFunctions.replaceInstruction(rightReturn,

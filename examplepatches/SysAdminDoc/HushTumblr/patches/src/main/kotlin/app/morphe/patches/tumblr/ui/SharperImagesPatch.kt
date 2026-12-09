@@ -64,7 +64,7 @@ val sharperImagesPatch = bytecodePatch(
         " Tumblr shows them at, even on a slow connection. GIFs go up too, but never past the pixel count of a" +
         " 1280 by 960 one. Uses more" +
         " data. Starts off." +
-        " Turn it on in Tumblr settings > HushTumblr > Posts.",
+        " Turn it on in Tumblr settings > HushTumblr > Posts. Tumblr can see this one.",
     default = true,
 ) {
     category("Posts")

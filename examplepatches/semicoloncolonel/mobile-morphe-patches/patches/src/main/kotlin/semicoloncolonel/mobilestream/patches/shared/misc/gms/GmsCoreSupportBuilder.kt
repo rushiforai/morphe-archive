@@ -122,19 +122,22 @@ internal object AnyPlayServicesGetCredentialFingerprint : Fingerprint(
 )
 
 // CredentialProviderFrameworkImpl.isAvailableOnDevice, the system Credential
-// Manager provider. Its class keeps its log text even where R8 renamed it.
+// Manager provider. Its class usually keeps its log text even where R8 renamed
+// it. Where R8 also removed the log text (Yahoo Finance 26.24.0), it is the
+// class that holds the system android.credentials.CredentialManager.
 internal object FrameworkCredentialProviderAvailableFingerprint : Fingerprint(
     name = "isAvailableOnDevice",
     returnType = "Z",
     parameters = listOf(),
     custom = { _, classDef ->
-        classDef.methods.any { method ->
-            method.implementation?.instructions?.any { insn ->
-                insn.opcode == Opcode.CONST_STRING &&
-                    ((insn as ReferenceInstruction).reference as StringReference).string
-                        .startsWith("In CredentialProviderFrameworkImpl")
-            } == true
-        }
+        classDef.fields.any { it.type == "Landroid/credentials/CredentialManager;" } ||
+            classDef.methods.any { method ->
+                method.implementation?.instructions?.any { insn ->
+                    insn.opcode == Opcode.CONST_STRING &&
+                        ((insn as ReferenceInstruction).reference as StringReference).string
+                            .startsWith("In CredentialProviderFrameworkImpl")
+                } == true
+            }
     },
 )
 
@@ -173,6 +176,10 @@ private fun com.android.tools.smali.dexlib2.iface.Method.isAvailableOnDeviceCall
  * @param required Whether the app cannot sign in without it. Apps that also
  *   offer email or other sign-ins get it as an opt-in patch, because it also
  *   moves push notifications to GmsCore.
+ * @param cloneSharedNames Permissions and provider authorities the app declares
+ *   outside its package name, which the stock app also claims. In clone mode
+ *   each gets the clone's package name added to its end, so the clone installs
+ *   beside the stock app.
  */
 internal fun gmsCoreSupportPatch(
     compatibility: Compatibility,
@@ -184,6 +191,7 @@ internal fun gmsCoreSupportPatch(
     required: Boolean = false,
     // App-specific fixes that only matter when sign-in goes through GmsCore.
     extraPatches: Set<Patch> = emptySet(),
+    cloneSharedNames: Set<String> = emptySet(),
 ): BytecodePatch {
     lateinit var cloneApp: Option<Boolean>
     lateinit var clonePackage: Option<String>
@@ -205,17 +213,32 @@ internal fun gmsCoreSupportPatch(
                 val ownPrefix = "$packageName."
                 fun own(value: String) = if (value.startsWith(ownPrefix)) target + value.removePrefix(packageName) else value
 
+                // The Facebook SDK's share provider is named after the Facebook
+                // app ID, not the package, so the clone and the stock app would
+                // both claim it and the clone would not install beside it
+                // (Bumble For Friends 5.439.0). Only photo sharing to the Facebook
+                // app looks it up.
+                val facebookProvider = "com.facebook.app.FacebookContentProvider"
+                fun ownAuthority(value: String) =
+                    if (value.startsWith(facebookProvider) || value in cloneSharedNames) "$value.$target" else own(value)
+                fun ownPermission(value: String) = if (value in cloneSharedNames) "$value.$target" else own(value)
+
                 // In clone mode, the app's own permissions and authorities.
                 if (target != packageName) {
                     listOf("permission", "uses-permission").forEach { tag ->
                         val nodes = document.getElementsByTagName(tag)
-                        for (i in 0 until nodes.length) (nodes.item(i) as Element).renameAttribute("android:name", ::own)
+                        for (i in 0 until nodes.length) (nodes.item(i) as Element).renameAttribute("android:name", ::ownPermission)
                     }
                     val providers = document.getElementsByTagName("provider")
                     for (i in 0 until providers.length) {
+                        listOf("android:permission", "android:readPermission", "android:writePermission").forEach { attribute ->
+                            (providers.item(i) as Element).renameAttribute(attribute) {
+                                if (it in cloneSharedNames) "$it.$target" else it
+                            }
+                        }
                         (providers.item(i) as Element).renameAttribute("android:authorities") { authorities ->
                             authorities.split(';').joinToString(";") { authority ->
-                                own(authority).also { if (it != authority) renamedAuthorities[authority] = it }
+                                ownAuthority(authority).also { if (it != authority) renamedAuthorities[authority] = it }
                             }
                         }
                     }
@@ -429,9 +452,11 @@ internal fun gmsCoreSupportPatch(
                     }
                 }
             }
-            // Older androidx.credentials versions, where neither of the above
+            // Older androidx.credentials versions, and builds where R8 merged
+            // the provider choice into getCredential without the leanback
+            // check (Yahoo Finance 26.24.0), where neither of the above
             // matches: the system provider reports itself unavailable, so the
-            // factory falls back to the Play services provider.
+            // Play services provider is used.
             FrameworkCredentialProviderAvailableFingerprint.methodOrNull?.returnEarly(false)
 
             AnyPlayServicesGetCredentialFingerprint.methodOrNull?.apply {

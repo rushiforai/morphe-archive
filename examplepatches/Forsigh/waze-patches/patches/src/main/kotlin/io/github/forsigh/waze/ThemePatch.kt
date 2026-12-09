@@ -58,6 +58,12 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
  * renderer dies on them at launch (SIGSEGV in the render thread). Patches run before packaging,
  * so no bundle-side trick can undo that - a code-only theme sidesteps it entirely.
  */
+/** The option value that installs the runtime hook instead of baking a palette. */
+internal const val RUNTIME_CHOICE = "In-app"
+
+private const val THEME_HOOK =
+    "Lio/github/forsigh/waze/extension/audioapps/settings/MapThemeHook;"
+
 internal val SkinLoadFingerprint = Fingerprint(
     definingClass = "Lcom/waze/resources/ResourcesNativeManagerBase;",
     name = "loadSkinJNI",
@@ -106,13 +112,17 @@ internal val ExtractCopyV2Fingerprint = Fingerprint(
 val themePatch = bytecodePatch(
     name = "Theme",
     description = "Picks the map theme for day and night.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
     category("UI Customization")
     // The hooks rewrite skins on the way to the renderer, and Waze still re-extracts its bundled
     // resources only when the app's versionCode rises - the refresh keeps a re-patch re-extracting.
     dependsOn(skinRefreshPatch)
+    // Only needed for the "In-app" choice, but the row is shared: the settings extension is what
+    // carries the runtime hook and the store the panel writes.
+    dependsOn(forsighSettingsPatch)
+    dependsOn(featureFlagPatch("map_theme"))
 
     val dayTheme by stringOption(
         "dayTheme", "Stock",
@@ -129,20 +139,35 @@ val themePatch = bytecodePatch(
     )
 
     execute {
+    markPresent("theme")
         val day = dayTheme ?: "Stock"
         val night = nightTheme ?: "AMOLED"
 
-        val dayWanted: Map<String, String>? = if (day == "Stock") {
+        // "In-app" installs the runtime hook: both slots are then picked in Forsigh Waze Settings and
+        // read while Waze loads its skins, so a change needs a restart. Mixing it with a baked palette
+        // would leave one slot decided at build time and the other at runtime - refuse it outright.
+        val runtime = day == RUNTIME_CHOICE || night == RUNTIME_CHOICE
+        if (runtime) {
+            val other = if (day == RUNTIME_CHOICE) night else day
+            if (other != "Stock" && other != RUNTIME_CHOICE) {
+                throw PatchException(
+                    "themePatch: 'In-app' cannot be mixed with the baked theme '$other' - pick " +
+                        "'In-app' for both slots, or 'Stock' for the one you do not want themed",
+                )
+            }
+        }
+
+        val dayWanted: Map<String, String>? = if (day == "Stock" || day == RUNTIME_CHOICE) {
             null
         } else {
             THEMES[day] ?: throw PatchException("themePatch: unknown day theme '$day'")
         }
-        val nightWanted: Map<String, String>? = if (night == "Stock") {
+        val nightWanted: Map<String, String>? = if (night == "Stock" || night == RUNTIME_CHOICE) {
             null
         } else {
             THEMES[night] ?: throw PatchException("themePatch: unknown night theme '$night'")
         }
-        if (dayWanted == null && nightWanted == null) {
+        if (!runtime && dayWanted == null && nightWanted == null) {
             throw PatchException(
                 "themePatch: both selectors are Stock - pick at least one theme, or disable the Theme row",
             )
@@ -154,10 +179,18 @@ val themePatch = bytecodePatch(
             (if (nightWanted != null && !isDarkCanvas(nightWanted)) NIGHT_TEXT_TO_DAY else emptyList())
         val dayPairs = (dayWanted?.let { replacementPairs(it, STOCK_DAY, STOCK_DAY_EDITOR) } ?: emptyList()) +
             (if (dayWanted != null && isDarkCanvas(dayWanted)) DAY_TEXT_TO_NIGHT else emptyList())
-        val emitNight = nightPairs.isNotEmpty()
-        val emitDay = dayPairs.isNotEmpty()
-        val nightLabel = if (nightWanted == null) "Stock (untouched)" else "$night (${nightPairs.size} pairs)"
-        val dayLabel = if (dayWanted == null) "Stock (untouched)" else "$day (${dayPairs.size} pairs)"
+        val emitNight = runtime || nightPairs.isNotEmpty()
+        val emitDay = runtime || dayPairs.isNotEmpty()
+        val nightLabel = when {
+            runtime -> "In-app (picked in Forsigh Waze Settings)"
+            nightWanted == null -> "Stock (untouched)"
+            else -> "$night (${nightPairs.size} pairs)"
+        }
+        val dayLabel = when {
+            runtime -> "In-app (picked in Forsigh Waze Settings)"
+            dayWanted == null -> "Stock (untouched)"
+            else -> "$day (${dayPairs.size} pairs)"
+        }
 
         // ---- seam 1: the loadSkinJNI bridge ----
         val method = SkinLoadFingerprint.method
@@ -188,7 +221,14 @@ val themePatch = bytecodePatch(
         // so the transform reuses all three: p1 frees up after the name guards, and p0 becomes
         // scratch once the original bytes are folded into a String (it is set to the new bytes
         // again before the method's own `return-object p0`).
-        val skinHookSmali = buildString {
+        val skinHookSmali = if (runtime) {
+            // One call: the hook reads the picked theme and rewrites the bytes itself.
+            listOf(
+                "invoke-static {p0, p1}, " +
+                    "$THEME_HOOK->apply([BLjava/lang/String;)[B",
+                "move-result-object p0",
+            ).joinToString("\n")
+        } else buildString {
             appendLine("if-nez p0, :theme_done")
             if (emitNight) {
                 val off = if (emitDay) ":theme_day" else ":theme_done"
@@ -258,7 +298,14 @@ val themePatch = bytecodePatch(
         val copierClassName = copier.definingClass
             ?: throw PatchException("themePatch: the matched extractor has no defining class")
         val helperName = "themePaletteHook"
-        val helperSmali = buildString {
+        val helperSmali = if (runtime) {
+            listOf(
+                "invoke-static {p0, p1, p2}, " +
+                    "$THEME_HOOK->applyEntry([BILjava/util/zip/ZipEntry;)I",
+                "move-result v0",
+                "return v0",
+            ).joinToString("\n")
+        } else buildString {
             // The entry is passed in, not the name: the caller has no spare register to hold a
             // String, and reading the name here keeps the injected call to three live operands.
             appendLine("invoke-virtual {p2}, Ljava/util/zip/ZipEntry;->getName()Ljava/lang/String;")

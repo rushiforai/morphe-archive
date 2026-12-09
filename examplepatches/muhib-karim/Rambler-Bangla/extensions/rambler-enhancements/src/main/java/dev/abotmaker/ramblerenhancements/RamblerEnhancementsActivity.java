@@ -31,6 +31,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -81,6 +82,8 @@ public final class RamblerEnhancementsActivity extends Activity {
     private static final String STATE_SCROLL_Y = "state_scroll_y";
     private static final String STATE_HUB_SEARCH_QUERY = "state_hub_search_query";
     private static final String EXPORT_KIND_WORDS = "words";
+    static final String GITHUB_ISSUES_URL =
+            "https://github.com/muhib-karim/Rambler-Bangla/issues";
     static final String TAG_HUB_SEARCH_INPUT = "rambler_hub_search_input";
     static final String TAG_HUB_SEARCH_CLEAR = "rambler_hub_search_clear";
     static final String TAG_HUB_SEARCH_RESULTS = "rambler_hub_search_results";
@@ -94,6 +97,11 @@ public final class RamblerEnhancementsActivity extends Activity {
             RamblerWaveformSettings.LISTENING_AURORA_WAVE,
             RamblerWaveformSettings.LISTENING_VOICE_FILAMENT,
             RamblerWaveformSettings.LISTENING_PARTICLE_STREAM,
+            RamblerWaveformSettings.LISTENING_PERPLEXITY_SONAR,
+            RamblerWaveformSettings.LISTENING_CLAUDE_SPARK,
+            RamblerWaveformSettings.LISTENING_GEMINI_STARLIGHT,
+            RamblerWaveformSettings.LISTENING_SIRI_AURA,
+            RamblerWaveformSettings.LISTENING_LIQUID_GLASS,
             RamblerWaveformSettings.LISTENING_STOCK,
             RamblerWaveformSettings.LISTENING_STOCK_GRADIENT
     };
@@ -105,6 +113,11 @@ public final class RamblerEnhancementsActivity extends Activity {
             "Aurora Wave",
             "Voice Filament",
             "Particle Stream",
+            "Perplexity Liquid",
+            "Claude Spark",
+            "Gemini Aurora",
+            "Siri Aura",
+            "Liquid Glass",
             "Gboard Default",
             "Gboard Default (Gradient)"
     };
@@ -116,6 +129,11 @@ public final class RamblerEnhancementsActivity extends Activity {
             "Flowing luminous aurora curtains crowned by a razor-sharp horizon spline.",
             "Analog CRT phosphor oscilloscope spline with dual fading ghost-echo trails.",
             "Center-emitting stardust embers with velocity micro-streaks and soft halos.",
+            "Whole-bar Perplexity liquid-teal fluid wave shader, Comet shimmer & 3D particle voice orb.",
+            "Claude Code terracotta-cream shimmer with live animated Mini Clawd & starburst.",
+            "Editorial Google Gemini diffused bottom-up plasma mesh & graceful cubic-Bezier sparkle.",
+            "Apple Intelligence chromatic pastel nebula mesh across the full bar & morphing glass orb.",
+            "Frosted liquid-glass optical refraction & minimalist studio voice wave (fits every color).",
             "Disable custom animations and use Gboard's stock Rambler light bar.",
             "Gboard's stock bar in its four-colour GLIF gradient look, which Gboard itself "
                     + "switches to while it listens."
@@ -128,7 +146,12 @@ public final class RamblerEnhancementsActivity extends Activity {
             RamblerWaveformSettings.PROCESSING_COMET_ORBIT,
             RamblerWaveformSettings.PROCESSING_THINKING_WAVE,
             RamblerWaveformSettings.PROCESSING_HARMONIC_RIPPLE,
-            RamblerWaveformSettings.PROCESSING_PRISM_SHIMMER
+            RamblerWaveformSettings.PROCESSING_PRISM_SHIMMER,
+            RamblerWaveformSettings.PROCESSING_PERPLEXITY_SONAR,
+            RamblerWaveformSettings.PROCESSING_CLAUDE_SPARK,
+            RamblerWaveformSettings.PROCESSING_GEMINI_STARLIGHT,
+            RamblerWaveformSettings.PROCESSING_SIRI_AURA,
+            RamblerWaveformSettings.PROCESSING_LIQUID_GLASS
     };
     private static final String[] PROCESSING_LABELS = {
             "Flow",
@@ -137,7 +160,12 @@ public final class RamblerEnhancementsActivity extends Activity {
             "Comet Orbit",
             "Thinking Wave",
             "Harmonic Ripple",
-            "Prism Shimmer"
+            "Prism Shimmer",
+            "Perplexity Liquid",
+            "Claude Spark",
+            "Gemini Aurora",
+            "Siri Aura",
+            "Liquid Glass"
     };
     private static final String[] PROCESSING_DESCS = {
             "Braid keeps turning while light flows left to right.",
@@ -146,12 +174,21 @@ public final class RamblerEnhancementsActivity extends Activity {
             "Three glowing beads glide along a figure-8 Lissajous orbit with comet tails.",
             "Calm breathing dual silk ribbon with a bright traveling phase crest.",
             "Symmetrical center-out cosine ripple gliding across rounded studio bars.",
-            "Translucent AI thinking capsule with dual counter-traveling shimmer highlights."
+            "Translucent AI thinking capsule with dual counter-traveling shimmer highlights.",
+            "Full-bar Perplexity Comet diagonal light-beam sweep & swirling 3D teal particle orb.",
+            "Claude Code rotating 12-petal terracotta starburst & warm copper-cream shimmer.",
+            "Google Gemini diffused velvet veil & signature smooth 90\u00b0 quarter-turn sparkle.",
+            "Apple Intelligence rotating pastel nebula aura & morphing pearlescent glass core.",
+            "Silky frosted-glass diagonal refraction sweep & rippling studio micro-capsules."
     };
 
     private static final String[] COLOR_VALUES = {
             RamblerWaveformSettings.COLOR_HEX_DEFAULT,
             RamblerWaveformSettings.COLOR_THEME_AUTO,
+            RamblerWaveformSettings.COLOR_BRAND_GEMINI,
+            RamblerWaveformSettings.COLOR_BRAND_CLAUDE,
+            RamblerWaveformSettings.COLOR_BRAND_PERPLEXITY,
+            RamblerWaveformSettings.COLOR_BRAND_SIRI,
             RamblerWaveformSettings.PRESET_PEARL,
             RamblerWaveformSettings.PRESET_AGENT_BLUE,
             RamblerWaveformSettings.PRESET_CORAL,
@@ -163,12 +200,12 @@ public final class RamblerEnhancementsActivity extends Activity {
             RamblerWaveformSettings.COLOR_SELECTION_CUSTOM
     };
     private static final String[] LISTENING_COLOR_LABELS = {
-            "Hex Pearl", "Theme accent", "Pearl", "Agent Blue", "Coral",
-            "Emerald", "Violet", "Amber", "Cyan", "White", "Custom"
+            "Hex Pearl", "Theme accent", "Gemini", "Claude", "Perplexity", "Siri Aura",
+            "Pearl", "Agent Blue", "Coral", "Emerald", "Violet", "Amber", "Cyan", "White", "Custom"
     };
     private static final String[] PROCESSING_COLOR_LABELS = {
-            "Hex Blue", "Theme accent", "Pearl", "Agent Blue", "Coral",
-            "Emerald", "Violet", "Amber", "Cyan", "White", "Custom"
+            "Hex Blue", "Theme accent", "Gemini", "Claude", "Perplexity", "Siri Aura",
+            "Pearl", "Agent Blue", "Coral", "Emerald", "Violet", "Amber", "Cyan", "White", "Custom"
     };
 
     public static final String EXTRA_SECTION = "section";
@@ -194,6 +231,7 @@ public final class RamblerEnhancementsActivity extends Activity {
     private ScrollView rootScrollView;
     private LinearLayout contentContainer;
     private HexDotScopeSimulation.Stage previewStage = HexDotScopeSimulation.Stage.RECORDING;
+    private int orbPreviewStage = RamblerBorderWaveformRenderer.STAGE_LISTENING;
     private String pendingExportKind;
     private final SectionNavigator navigator = new SectionNavigator();
     private Object backInvokedCallback;
@@ -356,14 +394,14 @@ public final class RamblerEnhancementsActivity extends Activity {
                     "playground test live trace debug fix learn simulator"),
             new SettingsSearchEntry(
                     "Waveform animation (Hex & Studio)",
-                    "Hex Dot Scope, Liquid Ribbon, Spectrum Bars, Aurora Wave, Voice Filament, Particle Stream & 7 processing effects.",
+                    "Perplexity Liquid, Gemini Aurora, Claude Spark, Siri Aura, Liquid Glass, Hex Dot Scope & 12 processing effects.",
                     SECTION_WAVEFORM,
-                    "waveform hex dot scope android wave liquid ribbon spectrum bars aurora filament particle comet orbit prism shimmer color glow halo listening processing bar"),
+                    "waveform hex dot scope android wave liquid ribbon spectrum bars aurora filament particle perplexity sonar liquid claude spark gemini starlight aurora siri apple intelligence liquid glass comet orbit prism shimmer color glow full bar halo listening processing bar"),
             new SettingsSearchEntry(
-                    "Floating Voice Toolbar",
-                    "Movable Horizontal/Vertical pill, shrinkable Circular Rambler+ Orb, GTA 5 hold-wheel for languages & waveform border.",
+                    "Floating Voice Toolbar & Orb",
+                    "Movable pill, circular orb, radial wheel, settings destination, dim slider, button reorder, full-bar glow & live voice commands.",
                     SECTION_VOICE_ORB,
-                    "floating voice toolbar orb radial wheel horizontal vertical shrink drag language waveform border"),
+                    "floating voice toolbar orb radial wheel horizontal vertical shrink drag reorder arrange settings button destination gboard enhancements language add languages dim level slider opacity full bar glow waveform border backspace chip enter auto hide quick actions undo live voice commands seamless"),
             new SettingsSearchEntry(
                     "Instructions, per-app & language rules",
                     "Default custom instructions, per-app rules, per-language locale rules, and disabled apps.",
@@ -391,9 +429,14 @@ public final class RamblerEnhancementsActivity extends Activity {
                     "auto stop silence timeout max duration parallel retry flaky network reliability"),
             new SettingsSearchEntry(
                     "Long-press spacebar for Rambler & Toolbar button",
-                    "Hold spacebar to start Rambler or pin the draggable Rambler toolbar quick-access button.",
+                    "Hold spacebar to start Rambler, Ridmik-style Spacebar swipe to switch language, or pin toolbar button.",
                     SECTION_BEHAVIOR,
-                    "spacebar long press trigger toolbar quick access button"),
+                    "spacebar long press trigger toolbar quick access button ridmik swipe switch change language bangla english layout"),
+            new SettingsSearchEntry(
+                    "Bluetooth earbuds low-latency audio",
+                    "Eliminate 2–4s Bluetooth earbuds voice-typing delay with Instant Phone Mic or Keep-Warm SCO mode.",
+                    SECTION_BEHAVIOR,
+                    "bluetooth earbuds headset airpods galaxy buds delay lag latency sco phone mic keep warm audio"),
             new SettingsSearchEntry(
                     "Rambler UI & live flags",
                     "Toggle live Rambler feature flags and UI extras.",
@@ -425,10 +468,10 @@ public final class RamblerEnhancementsActivity extends Activity {
                     SECTION_PERSONALIZED_STRIP,
                     "personalized strip mention email slash hashtag shortcuts suggestion"),
             new SettingsSearchEntry(
-                    "App updates (GitHub Releases)",
-                    "Check for SHA-256-verified Rambler Bangla updates and install in-place.",
+                    "App updates & Help (GitHub)",
+                    "Check SHA-256-verified updates or report an issue / request a feature on GitHub.",
                     SECTION_UPDATES,
-                    "updates release download version github auto check ota")
+                    "updates release download version github auto check ota help feedback bug issue")
     };
 
     static boolean isSectionAvailable(String section) {
@@ -1836,7 +1879,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         if (hasNewerUpdate) {
             addRow(
                     "App update available (" + pendingUpdate.tagName + ")",
-                    "New SHA-256-verified Rambler Bangla release ready. Tap to view notes and update in-place.",
+                    "SHA-256-verified release ready — tap to view notes and update.",
                     "Update",
                     true,
                     () -> showUpdateAvailableDialog(pendingUpdate));
@@ -1858,35 +1901,14 @@ public final class RamblerEnhancementsActivity extends Activity {
             boolean enabled = GboardRamblerScriptFixSettings.isEnabled(this);
             int converted = GboardRamblerScriptFixSettings.getConvertedCount(this);
             String badge = enabled ? "ON" : "OFF";
-            String summary = (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT ? "Lite policy" : "")
-                    + (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
-                    && RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC ? " · " : "")
-                    + (RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC ? "Phonetic, ITN & punctuation" : "")
-                    + (converted > 0 ? (" · " + converted + " converted") : "");
+            String baseSummary = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
+                    ? "3-keyboard modes, ITN & auto-punctuation"
+                    : "Lite Bangla script policy";
+            String summary = converted > 0
+                    ? (baseSummary + " · " + converted + " converted")
+                    : baseSummary;
             addRow("Rambler Bangla (engine & modes)", summary, badge, true,
                     () -> openSection(SECTION_BANGLA));
-        }
-
-        addRow(
-                "Live Dictation Playground",
-                "Test Pure Bangla, Mixed abc→বাংলা & English live with stage-by-stage trace and 1-tap Fix & Learn.",
-                "Test",
-                true,
-                () -> openSection(SECTION_PLAYGROUND));
-
-        if (RamblerDynamicConfig.FEATURE_WAVEFORM) {
-            SharedPreferences prefs = RamblerWaveformSettings.preferencesOrNull(this);
-            RamblerWaveformSettings.SettingsSnapshot snap =
-                    RamblerWaveformSettings.snapshotFromPreferences(prefs);
-            boolean hexOn = !snap.isGboardDefault();
-            String badge = displayListening(snap.getListeningStyle());
-            String summary = hexOn
-                    ? "Listening: " + displayColor(snap.getListeningColorValue(), false)
-                    + " · Processing: " + displayProcessing(snap.getProcessingStyle())
-                    + " (" + displayColor(snap.getProcessingColorValue(), true) + ")"
-                    : "Using Gboard's stock Rambler light bar.";
-            addRow("Waveform animation (Hex)", summary, badge, true,
-                    () -> openSection(SECTION_WAVEFORM));
         }
 
         if (RamblerDynamicConfig.FEATURE_VOICE_ORB
@@ -1897,23 +1919,46 @@ public final class RamblerEnhancementsActivity extends Activity {
                     RamblerEnhancementsSettings.readFloatingToolbarOrientation(this);
             boolean shrunk =
                     RamblerEnhancementsSettings.readFloatingToolbarShrunk(this);
+            boolean voiceCmdsOn =
+                    RamblerEnhancementsSettings.readVoiceControlCommandsEnabled(this);
             String badge;
             if (!floatingOn) {
                 badge = "Off";
             } else if (shrunk) {
-                badge = "Orb";
+                badge = voiceCmdsOn ? "Orb · Voice Cmds" : "Orb";
             } else {
                 badge = RamblerEnhancementsSettings.FLOATING_ORIENTATION_HORIZONTAL.equals(orientation)
                         ? "Horizontal"
                         : "Vertical";
             }
             addRow(
-                    "Floating Voice Toolbar",
-                    "Movable Horizontal/Vertical toolbar, shrinkable Circular Orb, GTA 5 hold-wheel & perimeter waveform border",
+                    "Floating Voice Toolbar & Orb",
+                    "Movable pill, circular orb, radial wheel & live voice commands",
                     badge,
                     true,
                     () -> openSection(SECTION_VOICE_ORB));
         }
+
+        if (RamblerDynamicConfig.FEATURE_WAVEFORM) {
+            SharedPreferences prefs = RamblerWaveformSettings.preferencesOrNull(this);
+            RamblerWaveformSettings.SettingsSnapshot snap =
+                    RamblerWaveformSettings.snapshotFromPreferences(prefs);
+            boolean hexOn = !snap.isGboardDefault();
+            String badge = displayListening(snap.getListeningStyle());
+            String summary = hexOn
+                    ? (displayColor(snap.getListeningColorValue(), false)
+                            + " · Processing: " + displayProcessing(snap.getProcessingStyle()))
+                    : "Using Gboard stock light bar";
+            addRow("Waveform animation (Hex)", summary, badge, true,
+                    () -> openSection(SECTION_WAVEFORM));
+        }
+
+        addRow(
+                "Live Dictation Playground",
+                "Test Bangla modes live with stage trace & Fix & Learn",
+                "Test",
+                true,
+                () -> openSection(SECTION_PLAYGROUND));
 
         // Group 2: Dictation rules & automation
         boolean hasRulesGroup = RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
@@ -1937,13 +1982,10 @@ public final class RamblerEnhancementsActivity extends Activity {
             String badge = totalRules > 0
                     ? (totalRules + (totalRules == 1 ? " rule" : " rules"))
                     : (defInstr.isEmpty() ? "Empty" : "Default");
-            String summary = (defInstr.isEmpty() ? "Default empty" : "Default set")
+            String summary = (defInstr.isEmpty() ? "No default" : "Default set")
                     + " · " + rules.size() + (rules.size() == 1 ? " app" : " apps")
-                    + (localeRules.isEmpty()
-                            ? ""
-                            : (" · " + localeRules.size()
-                                    + (localeRules.size() == 1 ? " language" : " languages")))
-                    + (disabled.isEmpty() ? "" : (" · " + disabled.size() + " disabled"));
+                    + (localeRules.isEmpty() ? "" : (" · " + localeRules.size() + " lang"))
+                    + (disabled.isEmpty() ? "" : (" · " + disabled.size() + " off"));
             addRow("Instructions & app rules", summary, badge, true,
                     () -> openSection(SECTION_CUSTOM_INSTRUCTIONS));
         }
@@ -1955,23 +1997,21 @@ public final class RamblerEnhancementsActivity extends Activity {
                 || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS) {
             List<String> parts = new ArrayList<String>();
             if (RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
-                parts.add("Append-only "
-                        + (RamblerEnhancementsSettings.readAppendOnly(this) ? "ON" : "OFF"));
                 parts.add("Cursor "
                         + (RamblerEnhancementsSettings.readCursorEditingEnabled(this) ? "ON" : "OFF"));
-            }
-            if (RamblerDynamicConfig.FEATURE_APP_CONTEXT) {
-                parts.add("App context "
-                        + (RamblerEnhancementsSettings.readAppContextEnabled(this) ? "ON" : "OFF"));
+                if (RamblerEnhancementsSettings.readAppendOnly(this)) {
+                    parts.add("Append-only");
+                }
             }
             if (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
-                parts.add("Strip period "
-                        + (RamblerEnhancementsSettings.readStripTrailingPeriod(this) ? "ON" : "OFF"));
-                parts.add("Retry "
-                        + (RamblerEnhancementsSettings.readAutoParallelRetryEnabled(this) ? "ON" : "OFF"));
                 if (RamblerEnhancementsSettings.readDictationSoundsEnabled(this)) {
                     parts.add("Sounds " + RamblerDictationSounds.displayStyleName(
                             RamblerEnhancementsSettings.readDictationSoundsStyle(this)));
+                } else if (RamblerEnhancementsSettings.readDictationHapticsEnabled(this)) {
+                    parts.add("Haptics ON");
+                }
+                if (RamblerEnhancementsSettings.readAutoParallelRetryEnabled(this)) {
+                    parts.add("Retry ON");
                 }
             }
             int autoStopSec = RamblerEnhancementsSettings.readRamblerAutoStopSeconds(this);
@@ -1979,7 +2019,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                 parts.add("Auto-stop " + autoStopSec + "s");
             }
             String summary = parts.isEmpty()
-                    ? "Quick access & Rambler UI flags"
+                    ? "Haptics, sounds, auto-stop & triggers"
                     : joinMiddleDot(parts);
             int maxSec = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
                     ? RamblerEnhancementsSettings.readMaxSessionSeconds(this)
@@ -2016,13 +2056,10 @@ public final class RamblerEnhancementsActivity extends Activity {
             } else {
                 badge = "Off";
             }
-            String autoSearchPart = autoSearchOn
-                    ? ("Auto-search " + autoSearchAppCount + (autoSearchAppCount == 1 ? " app" : " apps"))
-                    : "Auto-search OFF";
-            String summary = autoSearchPart
-                    + " · Send " + (sendOn ? "ON" : "OFF")
-                    + " · " + snippetCount + (snippetCount == 1 ? " snippet" : " snippets")
-                    + " · " + replaceCount + " replace";
+            String summary = snippetCount + (snippetCount == 1 ? " snippet" : " snippets")
+                    + " · " + replaceCount + " replace"
+                    + (sendOn ? " · Send ON" : "")
+                    + (autoSearchActive ? (" · Auto-search (" + autoSearchAppCount + ")") : "");
             addRow("Voice actions, spoken snippets & replace", summary, badge, true,
                     () -> openSection(SECTION_PRODUCTIVITY));
         }
@@ -2043,7 +2080,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                 boolean useDict = RamblerEnhancementsSettings.readUseDictionaryWords(this);
                 parts.add("Dictionary " + (useDict ? "ON" : "OFF"));
                 if (!dictWordsLoaded) {
-                    parts.add("Loading words…");
+                    parts.add("Loading…");
                     badge = "…";
                 } else {
                     List<String> words = cachedDictWords;
@@ -2057,7 +2094,7 @@ public final class RamblerEnhancementsActivity extends Activity {
             }
             if (RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
                 int seeded = RamblerContactsRuntime.readSeededCount(this);
-                parts.add(seeded + " contacts synced");
+                parts.add(seeded + " contacts");
                 if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY) {
                     badge = seeded + " synced";
                 }
@@ -2070,13 +2107,31 @@ public final class RamblerEnhancementsActivity extends Activity {
             boolean histOn = RamblerEnhancementsSettings.readHistoryEnabled(this);
             int count = RamblerTextPipeline.readHistory(this).size();
             String summary = (histOn ? "History ON" : "History OFF")
-                    + " · On-device WPM, latency & time-saved stats plus your last "
-                    + RamblerTextPipeline.MAX_HISTORY_ENTRIES + " dictations.";
+                    + " · On-device WPM, time saved & recent dictations";
             addRow("Dictation stats & history", summary, count + " saved", true,
                     () -> openSection(SECTION_HISTORY));
         }
 
-        // In-app footer (Backup lives in Patches → System → Backup & Restore; App updates lives in Settings → About)
+        // Group 4: About & updates
+        addSectionHeader("About & updates");
+        addRow(
+                "App updates",
+                hasNewerUpdate
+                        ? ("Update " + pendingUpdate.tagName + " ready to install")
+                        : "Check GitHub Releases for verified updates",
+                hasNewerUpdate
+                        ? ("Update " + pendingUpdate.tagName)
+                        : ("v" + RamblerAutoUpdater.CURRENT_VERSION),
+                true,
+                () -> openSection(SECTION_UPDATES));
+        addRow(
+                "Help & feedback",
+                "Report an issue or request a feature on GitHub",
+                "GitHub",
+                true,
+                this::openGitHubIssues);
+
+        // In-app footer (Backup lives in Patches → System → Backup & Restore)
         RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
         TextView creditView = new TextView(this);
         creditView.setText("Rambler Bangla v" + RamblerAutoUpdater.CURRENT_VERSION
@@ -2087,6 +2142,14 @@ public final class RamblerEnhancementsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         creditParams.topMargin = dp(10);
         contentContainer.addView(creditView, creditParams);
+    }
+
+    private void openGitHubIssues() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_ISSUES_URL)));
+        } catch (Throwable err) {
+            showToast("Open " + GITHUB_ISSUES_URL);
+        }
     }
 
     private void buildUpdatesSection() {
@@ -2132,6 +2195,13 @@ public final class RamblerEnhancementsActivity extends Activity {
                         triggerManualUpdateCheck();
                     }
                 });
+
+        addRow(
+                "Help & feedback",
+                "Report an issue or request a feature on GitHub",
+                "GitHub",
+                true,
+                this::openGitHubIssues);
 
         RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
         TextView infoView = new TextView(this);
@@ -2544,9 +2614,11 @@ public final class RamblerEnhancementsActivity extends Activity {
         previewParams.bottomMargin = dp(12);
         contentContainer.addView(preview, previewParams);
 
+        addAiBrandThemeStudio(snapshot, false);
+
         addRow(
                 "Listening animation",
-                "Plays while you speak. Choose from 7 custom waveforms or Gboard Default.",
+                "14 Listening + 12 Processing styles · also animates the Floating Toolbar & Orb",
                 displayListening(snapshot.getListeningStyle()),
                 true,
                 () -> RamblerWaveformDialogs.showAnimationChoiceDialog(
@@ -2561,6 +2633,13 @@ public final class RamblerEnhancementsActivity extends Activity {
                         false,
                         selected -> {
                             RamblerWaveformSettings.writeListeningStyle(this, selected);
+                            String matchedBrand = RamblerWaveformSettings.brandColorForStyle(selected);
+                            String prevColor = snapshot.getListeningColorValue();
+                            if (matchedBrand != null
+                                    && (RamblerWaveformSettings.isHexDefault(prevColor)
+                                            || RamblerWaveformSettings.isBrandColor(prevColor))) {
+                                RamblerWaveformSettings.writeListeningColor(this, matchedBrand);
+                            }
                             refreshUi();
                         }));
 
@@ -2583,6 +2662,13 @@ public final class RamblerEnhancementsActivity extends Activity {
                         true,
                         selected -> {
                             RamblerWaveformSettings.writeProcessingStyle(this, selected);
+                            String matchedBrand = RamblerWaveformSettings.brandColorForStyle(selected);
+                            String prevColor = snapshot.getProcessingColorValue();
+                            if (matchedBrand != null
+                                    && (RamblerWaveformSettings.isHexDefault(prevColor)
+                                            || RamblerWaveformSettings.isBrandColor(prevColor))) {
+                                RamblerWaveformSettings.writeProcessingColor(this, matchedBrand);
+                            }
                             refreshUi();
                         }));
 
@@ -2620,6 +2706,15 @@ public final class RamblerEnhancementsActivity extends Activity {
                         snapshot,
                         true));
 
+        addToggleRow(
+                "Full-bar toolbar glow",
+                "Animates the entire Floating Toolbar pill surface with fluid waves, plasma clouds & glass shimmer (turn off for border-only).",
+                snapshot.isFullBarGlowEnabled(),
+                checked -> {
+                    RamblerWaveformSettings.writeFullBarGlowEnabled(this, checked);
+                    refreshUi();
+                });
+
         addRow(
                 "Hex tuning",
                 hexEnabled
@@ -2635,6 +2730,22 @@ public final class RamblerEnhancementsActivity extends Activity {
                                     this, glowLook, spacing, glow, response);
                             refreshUi();
                         }));
+
+        if (RamblerDynamicConfig.FEATURE_VOICE_ORB
+                || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
+            boolean orbFollows = RamblerWaveformSettings.readOrbBorderFollowsWaveform(this);
+            RamblerWaveformSettings.SettingsSnapshot orbSnap =
+                    RamblerWaveformSettings.orbCustomSnapshot(this);
+            addRow(
+                    "Floating Toolbar & Orb border",
+                    orbFollows
+                            ? "Matching keyboard waveform — tap to customize separately."
+                            : ("Custom: " + displayListening(orbSnap.getListeningStyle())
+                                    + " · " + displayProcessing(orbSnap.getProcessingStyle())),
+                    orbFollows ? "Matching" : "Custom",
+                    true,
+                    () -> openSection(SECTION_VOICE_ORB));
+        }
     }
 
     private void buildCustomInstructionsSection() {
@@ -2667,6 +2778,13 @@ public final class RamblerEnhancementsActivity extends Activity {
                                     : "Could not save custom instructions.");
                             refreshUi();
                         }));
+
+        addRow(
+                "Quick starter presets",
+                "Load a ready-made Rambler prompt (concise, professional email, casual chat, bullet notes, or code/tech terms).",
+                "Presets",
+                true,
+                () -> showCustomInstructionPresetsDialog(current));
 
         if (!current.isEmpty() && rules.isEmpty()) {
             addRow(
@@ -2829,12 +2947,187 @@ public final class RamblerEnhancementsActivity extends Activity {
     }
 
     private void buildVoiceOrbSection() {
-        addSectionHeader("Floating Voice Toolbar");
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
+        RamblerWaveformSettings.SettingsSnapshot activeOrbSnap =
+                RamblerWaveformSettings.orbBorderSnapshot(this);
+
+        // 1. Live interactive perimeter border preview (Listening / Processing toggle + Commit Sweep)
+        LinearLayout previewHeader = new LinearLayout(this);
+        previewHeader.setOrientation(LinearLayout.HORIZONTAL);
+        previewHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView previewLabel = new TextView(this);
+        previewLabel.setText("Live border preview");
+        previewLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        previewLabel.setTextColor(pal.secondary);
+        previewHeader.addView(previewLabel, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        final RamblerBorderWaveformPreviewView orbPreview =
+                new RamblerBorderWaveformPreviewView(this);
+        orbPreview.setPreviewState(activeOrbSnap, orbPreviewStage);
+        orbPreview.setClickable(true);
+        orbPreview.setFocusable(true);
+        orbPreview.setOnClickListener(v -> orbPreview.triggerCommitSweep());
+
+        TextView stageToggle = new TextView(this);
+        stageToggle.setText(orbPreviewStage == RamblerBorderWaveformRenderer.STAGE_LISTENING
+                ? "Listening"
+                : "Processing");
+        stageToggle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        stageToggle.setTypeface(Typeface.DEFAULT_BOLD);
+        stageToggle.setTextColor(pal.accent);
+        stageToggle.setPadding(dp(8), dp(2), dp(8), dp(2));
+        stageToggle.setClickable(true);
+        stageToggle.setFocusable(true);
+        stageToggle.setOnClickListener(v -> {
+            orbPreviewStage = orbPreviewStage == RamblerBorderWaveformRenderer.STAGE_LISTENING
+                    ? RamblerBorderWaveformRenderer.STAGE_PROCESSING
+                    : RamblerBorderWaveformRenderer.STAGE_LISTENING;
+            orbPreview.setPreviewState(activeOrbSnap, orbPreviewStage);
+            stageToggle.setText(orbPreviewStage == RamblerBorderWaveformRenderer.STAGE_LISTENING
+                    ? "Listening"
+                    : "Processing");
+        });
+        previewHeader.addView(stageToggle);
+
+        TextView sweepTrigger = new TextView(this);
+        sweepTrigger.setText("Commit sweep");
+        sweepTrigger.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sweepTrigger.setTypeface(Typeface.DEFAULT_BOLD);
+        sweepTrigger.setTextColor(pal.accent);
+        sweepTrigger.setPadding(dp(8), dp(2), dp(4), dp(2));
+        sweepTrigger.setClickable(true);
+        sweepTrigger.setFocusable(true);
+        sweepTrigger.setOnClickListener(v -> orbPreview.triggerCommitSweep());
+        previewHeader.addView(sweepTrigger);
+        contentContainer.addView(previewHeader);
+
+        LinearLayout.LayoutParams orbPreviewParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(96));
+        orbPreviewParams.topMargin = dp(6);
+        orbPreviewParams.bottomMargin = dp(12);
+        contentContainer.addView(orbPreview, orbPreviewParams);
+
+        // 2. Orb & Toolbar Border Animation controls
+        addSectionHeader("Orb & toolbar border animation");
+        boolean followsWaveform = RamblerWaveformSettings.readOrbBorderFollowsWaveform(this);
+        addAiBrandThemeStudio(activeOrbSnap, !followsWaveform);
+        addToggleRow(
+                "Full-bar toolbar glow",
+                "Animates the entire Floating Toolbar pill surface with fluid waves, plasma clouds & glass shimmer (turn off for border-only).",
+                activeOrbSnap.isFullBarGlowEnabled(),
+                checked -> {
+                    RamblerWaveformSettings.writeFullBarGlowEnabled(this, checked);
+                    refreshUi();
+                });
+
+        addToggleRow(
+                "Match keyboard waveform",
+                "Use the same listening/processing styles and colors as the keyboard waveform.",
+                followsWaveform,
+                checked -> {
+                    RamblerWaveformSettings.writeOrbBorderFollowsWaveform(this, checked);
+                    refreshUi();
+                });
+
+        if (!followsWaveform) {
+            SharedPreferences wPrefs = RamblerWaveformSettings.preferencesOrNull(this);
+            RamblerWaveformSettings.SettingsSnapshot orbCustom =
+                    RamblerWaveformSettings.orbCustomSnapshot(this);
+            addRow(
+                    "Orb listening animation",
+                    "Border & surface animation while speaking (all 14 styles).",
+                    displayListening(orbCustom.getListeningStyle()),
+                    true,
+                    () -> RamblerWaveformDialogs.showAnimationChoiceDialog(
+                            this,
+                            "Orb listening animation",
+                            "Shown around the Floating Toolbar & Orb while speaking.",
+                            LISTENING_LABELS,
+                            LISTENING_DESCS,
+                            LISTENING_VALUES,
+                            orbCustom.getListeningStyle(),
+                            orbCustom,
+                            false,
+                            selected -> {
+                                RamblerWaveformSettings.writeOrbListeningStyle(this, selected);
+                                String matchedBrand = RamblerWaveformSettings.brandColorForStyle(selected);
+                                String prevColor = orbCustom.getListeningColorValue();
+                                if (matchedBrand != null
+                                        && (RamblerWaveformSettings.isHexDefault(prevColor)
+                                                || RamblerWaveformSettings.isBrandColor(prevColor))) {
+                                    RamblerWaveformSettings.writeOrbListeningColor(this, matchedBrand);
+                                }
+                                refreshUi();
+                            }));
+
+            addRow(
+                    "Orb processing animation",
+                    "Border & surface animation while Rambler transcribes (all 12 styles).",
+                    displayProcessing(orbCustom.getProcessingStyle()),
+                    true,
+                    () -> RamblerWaveformDialogs.showAnimationChoiceDialog(
+                            this,
+                            "Orb processing animation",
+                            "Shown around the Floating Toolbar & Orb while transcribing.",
+                            PROCESSING_LABELS,
+                            PROCESSING_DESCS,
+                            PROCESSING_VALUES,
+                            orbCustom.getProcessingStyle(),
+                            orbCustom,
+                            true,
+                            selected -> {
+                                RamblerWaveformSettings.writeOrbProcessingStyle(this, selected);
+                                String matchedBrand = RamblerWaveformSettings.brandColorForStyle(selected);
+                                String prevColor = orbCustom.getProcessingColorValue();
+                                if (matchedBrand != null
+                                        && (RamblerWaveformSettings.isHexDefault(prevColor)
+                                                || RamblerWaveformSettings.isBrandColor(prevColor))) {
+                                    RamblerWaveformSettings.writeOrbProcessingColor(this, matchedBrand);
+                                }
+                                refreshUi();
+                            }));
+
+            String orbListenSelection =
+                    RamblerWaveformSettings.readOrbListeningColorSelection(wPrefs);
+            String orbListenCustom = RamblerWaveformSettings.readOrbListeningCustomColor(wPrefs);
+            addRow(
+                    "Orb listening color",
+                    "Border color while speaking.",
+                    displayColor(orbCustom.getListeningColorValue(), false),
+                    true,
+                    () -> openOrbColorDialog(
+                            "Orb listening color",
+                            orbCustom.getListeningColorValue(),
+                            orbListenSelection,
+                            orbListenCustom,
+                            orbCustom,
+                            false));
+
+            String orbProcSelection =
+                    RamblerWaveformSettings.readOrbProcessingColorSelection(wPrefs);
+            String orbProcCustom = RamblerWaveformSettings.readOrbProcessingCustomColor(wPrefs);
+            addRow(
+                    "Orb processing color",
+                    "Border color while transcribing.",
+                    displayColor(orbCustom.getProcessingColorValue(), true),
+                    true,
+                    () -> openOrbColorDialog(
+                            "Orb processing color",
+                            orbCustom.getProcessingColorValue(),
+                            orbProcSelection,
+                            orbProcCustom,
+                            orbCustom,
+                            true));
+        }
+
+        // 3. Orb & Wheel Controls
+        addSectionHeader("Orb & wheel controls");
         boolean buttonEnabled =
                 RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(this);
         addToggleRow(
-                "Show \"Voice Toolbar\" button in quick menu",
-                "Adds a single clean \"Voice Toolbar\" button inside Gboard's 4-square grid menu (pin it to the top strip for 1-tap toggle).",
+                "Show Voice Toolbar button",
+                "Adds a draggable Voice Toolbar entry in Gboard's 4-square quick menu.",
                 buttonEnabled,
                 checked -> {
                     RamblerEnhancementsSettings.writeFloatingVoiceToolbarEnabled(this, checked);
@@ -2842,6 +3135,85 @@ public final class RamblerEnhancementsActivity extends Activity {
                     if (!checked && RamblerVoiceOrbRuntime.isFloatingModeActive()) {
                         RamblerVoiceOrbRuntime.exitFloatingMode();
                     }
+                    refreshUi();
+                });
+
+        String settingsTarget = RamblerEnhancementsSettings.readOrbSettingsTarget(this);
+        addRow(
+                "Settings button opens",
+                describeOrbSettingsTarget(settingsTarget),
+                displayOrbSettingsTarget(settingsTarget),
+                true,
+                () -> showOrbSettingsTargetDialog(settingsTarget));
+
+        String chipMode = RamblerEnhancementsSettings.readOrbBackspaceChipMode(this);
+        addRow(
+                "Orb quick chips (⌫ & ↵)",
+                describeOrbBackspaceChipMode(chipMode),
+                displayOrbBackspaceChipMode(chipMode),
+                true,
+                () -> showOrbBackspaceChipDialog(chipMode));
+
+        if (!RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_OFF.equals(chipMode)) {
+            addToggleRow(
+                    "Show 1-tap Enter wing on right",
+                    "Places ⌫ on the left and a 1-tap ↵ Enter wing on the right (switches to Search in search bars) — auto-hiding cleanly when the box is empty or while speaking.",
+                    RamblerEnhancementsSettings.readOrbSendChipEnabled(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeOrbSendChipEnabled(this, checked);
+                        refreshUi();
+                    });
+        }
+
+        addToggleRow(
+                "Swipe to dock on screen edge",
+                "Push or flick the Orb or Floating Toolbar into the left or right screen edge to tuck it into a slim side handle (tap or swipe in to reopen).",
+                RamblerEnhancementsSettings.readOrbSideDockEnabled(this),
+                checked -> {
+                    RamblerEnhancementsSettings.writeOrbSideDockEnabled(this, checked);
+                    refreshUi();
+                });
+
+        boolean idleDimOn = RamblerEnhancementsSettings.readOrbIdleDimEnabled(this);
+        float idleDimAlpha = RamblerEnhancementsSettings.readOrbIdleDimAlpha(this);
+        int idleDimPct = Math.round(idleDimAlpha * 100f);
+        addToggleRow(
+                "Auto-dim idle Orb",
+                "Gently dims the shrunk Orb (" + idleDimPct + "%) and side wings after 5 seconds idle so chat text underneath stays easy to read (wakes instantly on tap or voice).",
+                idleDimOn,
+                checked -> {
+                    RamblerEnhancementsSettings.writeOrbIdleDimEnabled(this, checked);
+                    refreshUi();
+                });
+
+        if (idleDimOn) {
+            addOrbDimLevelSliderRow(idleDimPct);
+        }
+
+        addToggleRow(
+                "Magnetic edge snap",
+                "Snaps the shrunk Orb neatly to the nearest left or right screen edge when you finish dragging.",
+                RamblerEnhancementsSettings.readOrbEdgeSnapEnabled(this),
+                checked -> {
+                    RamblerEnhancementsSettings.writeOrbEdgeSnapEnabled(this, checked);
+                    refreshUi();
+                });
+
+        addToggleRow(
+                "Quick Undo & Enter in radial wheel",
+                "Adds ↩ Undo & ↵ Enter alongside Toolbar, Settings, Keyboard & Languages.",
+                RamblerEnhancementsSettings.readRadialWheelQuickActionsEnabled(this),
+                checked -> {
+                    RamblerEnhancementsSettings.writeRadialWheelQuickActionsEnabled(this, checked);
+                    refreshUi();
+                });
+
+        addToggleRow(
+                "Live voice commands (EN & Bangla)",
+                "Undo, scratch that, delete word/sentence, clear all, send, new line, switch language & expand/shrink by voice.",
+                RamblerEnhancementsSettings.readVoiceControlCommandsEnabled(this),
+                checked -> {
+                    RamblerEnhancementsSettings.writeVoiceControlCommandsEnabled(this, checked);
                     refreshUi();
                 });
 
@@ -2853,14 +3225,14 @@ public final class RamblerEnhancementsActivity extends Activity {
                 : "Vertical";
         addRow(
                 "Default orientation",
-                "Choose whether the full floating toolbar opens Vertical or Horizontal (you can flip live anytime).",
+                "Open toolbar Vertical or Horizontal (flip live anytime).",
                 orientationLabel,
                 true,
                 () -> showFloatingOrientationDialog(currentOrientation));
 
         addToggleRow(
-                "Auto-start Rambler+ when opening toolbar",
-                "Starts Rambler+ voice dictation automatically right after opening the Floating Voice Toolbar.",
+                "Auto-start dictation",
+                "Start Rambler+ automatically when opening the Floating Voice Toolbar.",
                 RamblerEnhancementsSettings.readFloatingToolbarAutoStart(this),
                 checked -> {
                     RamblerEnhancementsSettings.writeFloatingToolbarAutoStart(this, checked);
@@ -2868,41 +3240,464 @@ public final class RamblerEnhancementsActivity extends Activity {
                 });
 
         addRow(
-                "Reset saved Toolbar & Orb positions",
-                "Restores default on-screen coordinates for both the floating toolbar and the shrunk circular orb.",
+                "Reset positions",
+                "Restore default screen coordinates for Toolbar and Orb.",
                 "Reset",
-                false,
+                true,
                 () -> {
                     RamblerEnhancementsSettings.resetFloatingToolbarPositions(this);
                     showToast("Floating Toolbar & Orb positions reset.");
                     refreshUi();
                 });
 
-        addSectionHeader("How it works");
+        String currentOrder = RamblerEnhancementsSettings.readFloatingToolbarButtonOrder(this);
+        boolean isCustomOrder = !RamblerEnhancementsSettings.DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER
+                .equals(currentOrder);
         addRow(
-                "Drag anywhere without resizing apps",
-                "Grab the handle or drag from anywhere on the pill or circular orb to move it freely across your screen.",
-                null,
-                false,
-                null);
-        addRow(
-                "Flip orientation & shrink to Circular Orb",
-                "Tap the flip button to switch Vertical ↔ Horizontal in place, or tap shrink to collapse into the compact movable Rambler+ Orb.",
-                null,
-                false,
-                null);
-        addRow(
-                "GTA 5 hold-wheel for languages & expand",
-                "Hold the Circular Orb (or toolbar Language button) for 0.2s and slide to pick any enabled Gboard language, expand back to Toolbar (12 o'clock), or return to Full Keyboard (6 o'clock).",
-                null,
-                false,
-                null);
-        addRow(
-                "Animated perimeter waveform border",
-                "Your active Waveform style and colors animate live around the full pill or circular orb border while dictating, processing, and committing text.",
-                null,
-                false,
-                null);
+                "Reset toolbar button order",
+                "Long-press any toolbar button (Settings, Flip, Shrink, Enter, Keyboard, Mic, or handle) to drag & rearrange all 8 buttons live.",
+                isCustomOrder ? "Custom · Reset" : "Default",
+                true,
+                () -> {
+                    boolean resetOk = RamblerEnhancementsSettings.resetFloatingToolbarButtonOrder(this);
+                    if (resetOk) {
+                        RamblerVoiceOrbRuntime.refreshToolbarButtonOrderFromSettings(this);
+                        showToast("Floating Toolbar button order reset to default.");
+                    } else {
+                        showToast("Could not reset Floating Toolbar button order.");
+                    }
+                    refreshUi();
+                });
+
+        // 4. Optional Google Built-in Seamless Voice Typing
+        addSectionHeader("Google Seamless voice typing");
+        boolean nativeVoiceToolbarOn =
+                RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(this);
+        addToggleRow(
+                "Google Seamless voice typing",
+                "Optional: enable Google's built-in Seamless voice toolbar alongside Rambler's Floating Toolbar.",
+                nativeVoiceToolbarOn,
+                checked -> {
+                    RamblerEnhancementsSettings.migrateV4010DefaultsIfNeeded(this);
+                    RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(this, checked);
+                    RamblerHiddenFlagOverrideRuntime.applyVoiceToolbarOverrides(this);
+                    RamblerFlagRuntime.refreshLiveFlags();
+                    refreshUi();
+                });
+        if (nativeVoiceToolbarOn) {
+            addToggleRow(
+                    "Auto-collapse on first mic tap",
+                    "Collapse the full keyboard into Google's Seamless toolbar on first mic tap.",
+                    RamblerEnhancementsSettings.readAutoCollapseOnMic(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeAutoCollapseOnMic(this, checked);
+                        RamblerHiddenFlagOverrideRuntime.applyVoiceToolbarOverrides(this);
+                        RamblerFlagRuntime.refreshLiveFlags();
+                        refreshUi();
+                    });
+            addToggleRow(
+                    "Open directly into Seamless toolbar",
+                    "Open text fields directly into Google's collapsed Seamless toolbar.",
+                    RamblerEnhancementsSettings.readDirectToVoiceToolbar(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeDirectToVoiceToolbar(this, checked);
+                        RamblerHiddenFlagOverrideRuntime.applyVoiceToolbarOverrides(this);
+                        RamblerFlagRuntime.refreshLiveFlags();
+                        refreshUi();
+                    });
+        }
+
+        // Crisp 2-line tip
+        TextView tipView = new TextView(this);
+        tipView.setText("Tip: Hold the Orb (0.2s) for Toolbar, Settings, Keyboard & Languages. On the Toolbar, long-press a button to drag-rearrange all 8 buttons, or hold the Language chip for + Languages.");
+        tipView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tipView.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams tipParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tipParams.topMargin = dp(8);
+        contentContainer.addView(tipView, tipParams);
+    }
+
+    private void addOrbDimLevelSliderRow(int initialPct) {
+        final int minPct = Math.round(RamblerEnhancementsSettings.MIN_ORB_IDLE_DIM_ALPHA * 100f); // 20
+        final int maxPct = Math.round(RamblerEnhancementsSettings.MAX_ORB_IDLE_DIM_ALPHA * 100f); // 95
+        final int clampedInit = Math.max(minPct, Math.min(maxPct, initialPct));
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(13), dp(16), dp(13));
+        card.setBackground(RamblerWaveformDialogs.tileBackground(this, false));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView titleView = new TextView(this);
+        titleView.setText("Idle Orb dim level");
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setTextColor(pal.primary);
+        header.addView(titleView, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView valueBadge = new TextView(this);
+        valueBadge.setText(clampedInit + "%");
+        valueBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        valueBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        valueBadge.setTextColor(pal.accent);
+        header.addView(valueBadge, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView subView = new TextView(this);
+        subView.setText("Lower values make the idle Orb & side wings more see-through (20%–95%).");
+        subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        subView.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subLp.topMargin = dp(3);
+        card.addView(subView, subLp);
+
+        SeekBar seekBar = new SeekBar(this);
+        seekBar.setMax(maxPct - minPct);
+        seekBar.setProgress(clampedInit - minPct);
+        seekBar.setContentDescription("Idle Orb dim level slider");
+        final boolean[] trackingTouch = {false};
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                int pct = minPct + progress;
+                valueBadge.setText(pct + "%");
+                if (fromUser && !trackingTouch[0]) {
+                    RamblerEnhancementsSettings.writeOrbIdleDimAlpha(
+                            RamblerEnhancementsActivity.this, pct / 100f);
+                    RamblerVoiceOrbRuntime.refreshIdleDimFromSettings(RamblerEnhancementsActivity.this);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar bar) {
+                trackingTouch[0] = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar bar) {
+                trackingTouch[0] = false;
+                int pct = minPct + bar.getProgress();
+                RamblerEnhancementsSettings.writeOrbIdleDimAlpha(
+                        RamblerEnhancementsActivity.this, pct / 100f);
+                RamblerVoiceOrbRuntime.refreshIdleDimFromSettings(RamblerEnhancementsActivity.this);
+                refreshUi();
+            }
+        });
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sbLp.topMargin = dp(8);
+        card.addView(seekBar, sbLp);
+
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.bottomMargin = dp(10);
+        contentContainer.addView(card, cardLp);
+    }
+
+    private static String displayOrbBackspaceChipMode(String mode) {
+        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)) {
+            return "Auto-hide";
+        }
+        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART.equals(mode)) {
+            return "Smart";
+        }
+        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_ALWAYS.equals(mode)) {
+            return "Always visible";
+        }
+        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_OFF.equals(mode)) {
+            return "Off";
+        }
+        return "Auto-hide";
+    }
+
+    private static String displayOrbSettingsTarget(String target) {
+        if (RamblerEnhancementsSettings.ORB_SETTINGS_TARGET_ENHANCEMENTS.equals(target)) {
+            return "Rambler Hub";
+        }
+        if (RamblerEnhancementsSettings.ORB_SETTINGS_TARGET_ORB.equals(target)) {
+            return "Orb Settings";
+        }
+        return "Gboard Settings";
+    }
+
+    private static String describeOrbSettingsTarget(String target) {
+        if (RamblerEnhancementsSettings.ORB_SETTINGS_TARGET_ENHANCEMENTS.equals(target)) {
+            return "Tapping \u2699 on the Floating Toolbar or Orb radial wheel opens the main Rambler+ Enhancements hub.";
+        }
+        if (RamblerEnhancementsSettings.ORB_SETTINGS_TARGET_ORB.equals(target)) {
+            return "Tapping \u2699 on the Floating Toolbar or Orb radial wheel jumps straight to Floating Voice Toolbar & Orb settings.";
+        }
+        return "Tapping \u2699 on the Floating Toolbar or Orb radial wheel opens normal Gboard Settings (Languages, Theme, Preferences, Rambler+).";
+    }
+
+    private void showOrbSettingsTargetDialog(String currentTarget) {
+        final String[] values = {
+                RamblerEnhancementsSettings.ORB_SETTINGS_TARGET_GBOARD,
+                RamblerEnhancementsSettings.ORB_SETTINGS_TARGET_ENHANCEMENTS,
+                RamblerEnhancementsSettings.ORB_SETTINGS_TARGET_ORB
+        };
+        final String[] items = {
+                "Gboard Settings (Default)",
+                "Rambler+ Enhancements Hub",
+                "Voice Toolbar & Orb Settings"
+        };
+        int checkedIndex = 0;
+        if (RamblerEnhancementsSettings.ORB_SETTINGS_TARGET_ENHANCEMENTS.equals(currentTarget)) {
+            checkedIndex = 1;
+        } else if (RamblerEnhancementsSettings.ORB_SETTINGS_TARGET_ORB.equals(currentTarget)) {
+            checkedIndex = 2;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Settings button (\u2699) opens")
+                .setSingleChoiceItems(items, checkedIndex, (dialog, which) -> {
+                    if (which >= 0 && which < values.length) {
+                        RamblerEnhancementsSettings.writeOrbSettingsTarget(this, values[which]);
+                        refreshUi();
+                    }
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void addAiBrandThemeStudio(
+            RamblerWaveformSettings.SettingsSnapshot activeSnap, boolean orbOnly) {
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
+        String activePack = RamblerWaveformSettings.detectActiveThemePack(activeSnap);
+
+        LinearLayout wrapper = new LinearLayout(this);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+
+        TextView header = new TextView(this);
+        header.setText("1-Tap AI Brand Themes");
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        header.setTypeface(Typeface.DEFAULT_BOLD);
+        header.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hLp.bottomMargin = dp(6);
+        wrapper.addView(header, hLp);
+
+        String[][] packs = {
+                {
+                        RamblerWaveformSettings.THEME_PACK_PERPLEXITY,
+                        "\u25ce Perplexity",
+                        "Whole-bar fluid & 3D orb"
+                },
+                {
+                        RamblerWaveformSettings.THEME_PACK_GEMINI,
+                        "\u2726 Gemini",
+                        "Diffused plasma & sparkle"
+                },
+                {
+                        RamblerWaveformSettings.THEME_PACK_CLAUDE,
+                        "\u2733 Claude",
+                        "Mini Clawd & terracotta"
+                },
+                {
+                        RamblerWaveformSettings.THEME_PACK_SIRI,
+                        "\u25c8 Siri Aura",
+                        "Apple pastel nebula mesh"
+                },
+                {
+                        RamblerWaveformSettings.THEME_PACK_LIQUID_GLASS,
+                        "\u25c7 Liquid Glass",
+                        "Frosted caustic & studio EQ"
+                },
+                {
+                        RamblerWaveformSettings.THEME_PACK_HEX,
+                        "\u25cf Hex Classic",
+                        "Dot Scope, Flow & Pearl"
+                }
+        };
+        int[][] gradients = {
+                {
+                        RamblerAiBrandWaveformRenderer.PERPLEXITY_DEEP_ARGB,
+                        RamblerAiBrandWaveformRenderer.PERPLEXITY_CYAN_ARGB,
+                        RamblerAiBrandWaveformRenderer.PERPLEXITY_MINT_ARGB
+                },
+                {
+                        RamblerAiBrandWaveformRenderer.GEMINI_BLUE,
+                        RamblerAiBrandWaveformRenderer.GEMINI_INDIGO,
+                        RamblerAiBrandWaveformRenderer.GEMINI_VIOLET,
+                        RamblerAiBrandWaveformRenderer.GEMINI_CYAN
+                },
+                {
+                        RamblerAiBrandWaveformRenderer.CLAUDE_DEEP_ARGB,
+                        RamblerAiBrandWaveformRenderer.CLAUDE_TERRA_ARGB,
+                        RamblerAiBrandWaveformRenderer.CLAUDE_AMBER_ARGB
+                },
+                {
+                        RamblerAiBrandWaveformRenderer.SIRI_PERIWINKLE_ARGB,
+                        RamblerAiBrandWaveformRenderer.SIRI_AMETHYST_ARGB,
+                        RamblerAiBrandWaveformRenderer.SIRI_ROSE_ARGB,
+                        RamblerAiBrandWaveformRenderer.SIRI_APRICOT_ARGB
+                },
+                {
+                        0xFFE2E8F0,
+                        0xFF94A3B8,
+                        0xFFF8FAFC
+                },
+                {
+                        0xFFDBD4C4,
+                        0xFF7FA6E8
+                }
+        };
+        int[] accents = {
+                RamblerAiBrandWaveformRenderer.PERPLEXITY_CYAN_ARGB,
+                RamblerAiBrandWaveformRenderer.GEMINI_BLUE,
+                RamblerAiBrandWaveformRenderer.CLAUDE_TERRA_ARGB,
+                RamblerAiBrandWaveformRenderer.SIRI_AMETHYST_ARGB,
+                pal.accent,
+                pal.accent
+        };
+
+        for (int rowIdx = 0; rowIdx < 3; rowIdx++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int colIdx = 0; colIdx < 2; colIdx++) {
+                int idx = rowIdx * 2 + colIdx;
+                final String packId = packs[idx][0];
+                final String packTitle = packs[idx][1];
+                final String packSub = packs[idx][2];
+                boolean selected = packId.equals(activePack);
+
+                LinearLayout card = new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(12), dp(10), dp(12), dp(10));
+                card.setClickable(true);
+                card.setFocusable(true);
+                card.setSelected(selected);
+
+                GradientDrawable cardBg = new GradientDrawable();
+                cardBg.setColor(selected ? pal.selected : pal.surface);
+                cardBg.setCornerRadius(dp(14));
+                cardBg.setStroke(dp(selected ? 2 : 1), selected ? accents[idx] : pal.stroke);
+                card.setBackground(cardBg);
+
+                LinearLayout topRow = new LinearLayout(this);
+                topRow.setOrientation(LinearLayout.HORIZONTAL);
+                topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+                View swatch = new View(this);
+                GradientDrawable sw = new GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR, gradients[idx]);
+                sw.setShape(GradientDrawable.OVAL);
+                swatch.setBackground(sw);
+                LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(dp(14), dp(14));
+                swLp.rightMargin = dp(7);
+                topRow.addView(swatch, swLp);
+
+                TextView titleView = new TextView(this);
+                titleView.setText(packTitle);
+                titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                titleView.setTypeface(Typeface.DEFAULT_BOLD);
+                titleView.setTextColor(pal.primary);
+                topRow.addView(titleView, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                if (selected) {
+                    TextView checkView = new TextView(this);
+                    checkView.setText("\u2713");
+                    checkView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                    checkView.setTypeface(Typeface.DEFAULT_BOLD);
+                    checkView.setTextColor(accents[idx]);
+                    topRow.addView(checkView);
+                }
+                card.addView(topRow);
+
+                TextView subView = new TextView(this);
+                subView.setText(packSub);
+                subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f);
+                subView.setTextColor(pal.secondary);
+                LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                sLp.topMargin = dp(3);
+                card.addView(subView, sLp);
+
+                card.setOnClickListener(v -> {
+                    RamblerWaveformSettings.applyThemePack(this, packId, orbOnly);
+                    refreshUi();
+                });
+
+                LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (colIdx == 0) {
+                    cLp.rightMargin = dp(4);
+                } else {
+                    cLp.leftMargin = dp(4);
+                }
+                row.addView(card, cLp);
+            }
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rLp.bottomMargin = dp(8);
+            wrapper.addView(row, rLp);
+        }
+
+        LinearLayout.LayoutParams wrapLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wrapLp.bottomMargin = dp(6);
+        contentContainer.addView(wrapper, wrapLp);
+    }
+
+    private static String describeOrbBackspaceChipMode(String mode) {
+        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)) {
+            return "Auto-hide (Recommended) — ⌫ and ↵ glide out on text, cursor tap, or dictation, and auto-fold when empty, speaking, or after 7s idle.";
+        }
+        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART.equals(mode)) {
+            return "Smart (when box has text) — keeps ⌫ and ↵ out whenever text is in the box, hiding cleanly when empty or speaking.";
+        }
+        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_ALWAYS.equals(mode)) {
+            return "Always visible — keeps ⌫ on the left and ↵ on the right whenever the Orb is open.";
+        }
+        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_OFF.equals(mode)) {
+            return "Hide both Orb quick wings completely.";
+        }
+        return "Auto-hide (Recommended) — ⌫ and ↵ glide out on text, cursor tap, or dictation, and auto-fold when empty, speaking, or after 7s idle.";
+    }
+
+    private void showOrbBackspaceChipDialog(String currentMode) {
+        final String[] values = {
+                RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO,
+                RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART,
+                RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_ALWAYS,
+                RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_OFF
+        };
+        final String[] items = {
+                "Auto-hide when idle or empty (Recommended)",
+                "Smart — stay out when box has text",
+                "Always visible",
+                "Off"
+        };
+        int checkedIndex = 0;
+        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART.equals(currentMode)) {
+            checkedIndex = 1;
+        } else if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_ALWAYS.equals(currentMode)) {
+            checkedIndex = 2;
+        } else if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_OFF.equals(currentMode)) {
+            checkedIndex = 3;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Orb quick chips (⌫ & ↵)")
+                .setSingleChoiceItems(items, checkedIndex, (dialog, which) -> {
+                    if (which >= 0 && which < values.length) {
+                        RamblerEnhancementsSettings.writeOrbBackspaceChipMode(this, values[which]);
+                        refreshUi();
+                    }
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void showFloatingOrientationDialog(String currentOrientation) {
@@ -2959,6 +3754,28 @@ public final class RamblerEnhancementsActivity extends Activity {
                         RamblerEnhancementsSettings.writeReselectAfterEditEnabled(this, checked);
                         refreshUi();
                     });
+            addToggleRow(
+                    "Smart cursor after edit",
+                    "Place the cursor right after edited words following mid-text voice edits instead of jumping to the end (active on Gboard 18.8+ builds).",
+                    RamblerEnhancementsSettings.readSmartCursorAfterEditEnabled(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeSmartCursorAfterEditEnabled(this, checked);
+                        refreshUi();
+                    });
+        }
+        boolean showPreserveTranscriptToggle =
+                RamblerDynamicConfig.FEATURE_CURSOR_EDITING
+                        || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
+        if (showPreserveTranscriptToggle) {
+            addToggleRow(
+                    "Keep transcript on undo",
+                    "Let Undo toggle back and forth between \"Full transcript\" and \"Cleaned up\" instead of clearing after one revert.",
+                    RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(
+                                this, checked);
+                        refreshUi();
+                    });
         }
         if (RamblerDynamicConfig.FEATURE_APP_CONTEXT) {
             addToggleRow(
@@ -2999,7 +3816,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                     RamblerEnhancementsSettings.readDictationSoundsHeadphonesOnly(this);
             addToggleRow(
                     "Dictation sounds",
-                    "Play subtle, procedural Start & Commit cues and suppress Gboard's stock voice beep.",
+                    "Replace Gboard's stock mic beep with custom Start & Commit cues (turn off to keep Gboard's original sound; silent on stop or empty results).",
                     soundsOn,
                     checked -> {
                         RamblerEnhancementsSettings.writeDictationSoundsEnabled(this, checked);
@@ -3035,6 +3852,25 @@ public final class RamblerEnhancementsActivity extends Activity {
                             refreshUi();
                         });
             }
+        }
+
+        addSectionHeader("Bluetooth earbuds audio");
+        String btMode = RamblerEnhancementsSettings.readBluetoothAudioMode(this);
+        addRow(
+                "Bluetooth earbuds mic mode",
+                describeBluetoothAudioMode(btMode),
+                displayBluetoothAudioMode(btMode),
+                true,
+                () -> showBluetoothAudioModeDialog(btMode));
+        if (RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_EARBUDS_FAST.equals(btMode)) {
+            int keepWarmSec = RamblerEnhancementsSettings.readBluetoothScoKeepWarmSec(this);
+            addRow(
+                    "Keep earbuds mic warm",
+                    "Keeps Bluetooth SCO ready for " + keepWarmSec
+                            + "s between utterances so follow-up mic taps start in 0ms (auto-releases when keyboard closes).",
+                    keepWarmSec + "s",
+                    true,
+                    () -> showBluetoothKeepWarmDialog(keepWarmSec));
         }
 
         addSectionHeader("Session & reliability");
@@ -3115,17 +3951,49 @@ public final class RamblerEnhancementsActivity extends Activity {
                     true,
                     () -> showSpacebarModeDialog(currentMode));
         }
+        boolean spacebarSwipeLangOn =
+                RamblerEnhancementsSettings.readSpacebarSwipeLanguageEnabled(this);
+        addToggleRow(
+                "Swipe Spacebar to switch language (Ridmik style)",
+                "Swipe left or right across the Spacebar to switch keyboard languages (e.g. English ↔ বাংলা ↔ abc→বাং). Replaces Gboard's Spacebar cursor glide while enabled; tap and long-press stay unchanged.",
+                spacebarSwipeLangOn,
+                checked -> {
+                    RamblerEnhancementsSettings.writeSpacebarSwipeLanguageEnabled(this, checked);
+                    refreshUi();
+                });
+        if (spacebarSwipeLangOn) {
+            String dir = RamblerEnhancementsSettings.readSpacebarSwipeLanguageDirection(this);
+            addRow(
+                    "Spacebar swipe direction",
+                    describeSpacebarSwipeDirection(dir),
+                    displaySpacebarSwipeDirection(dir),
+                    true,
+                    () -> showSpacebarSwipeDirectionDialog(dir));
+        }
 
         if (RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS) {
             addSectionHeader("Rambler UI & live flags");
             for (RamblerHiddenFlagOverrideRuntime.Entry entry :
                     RamblerHiddenFlagOverrideRuntime.voiceEntries()) {
-                boolean on = RamblerHiddenFlagOverrideRuntime.isEnabled(
-                        this, entry.flagName, entry.defaultEnabled);
+                if (showPreserveTranscriptToggle
+                        && RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG.equals(entry.flagName)) {
+                    continue;
+                }
                 final String flagName = entry.flagName;
+                boolean isPreserveFlag =
+                        RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG.equals(flagName);
+                boolean on = isPreserveFlag
+                        ? RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(this)
+                        : RamblerHiddenFlagOverrideRuntime.isEnabled(
+                                this, flagName, entry.defaultEnabled);
                 addToggleRow(entry.title, entry.summary, on, checked -> {
-                    RamblerHiddenFlagOverrideRuntime.setEnabled(this, flagName, checked);
-                    RamblerFlagRuntime.refreshLiveFlags();
+                    if (isPreserveFlag) {
+                        RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(
+                                this, checked);
+                    } else {
+                        RamblerHiddenFlagOverrideRuntime.setEnabled(this, flagName, checked);
+                        RamblerFlagRuntime.refreshLiveFlags();
+                    }
                     refreshUi();
                 });
             }
@@ -4284,8 +5152,12 @@ public final class RamblerEnhancementsActivity extends Activity {
         String[] summaries = {
                 "Adaptive Hex palette",
                 "System accent",
-                COLOR_VALUES[2], COLOR_VALUES[3], COLOR_VALUES[4], COLOR_VALUES[5],
+                "Blue · Iris · Sky",
+                "Terracotta · Cream",
+                "Teal · Cyan · Ice",
+                "Periwinkle · Rose · Gold",
                 COLOR_VALUES[6], COLOR_VALUES[7], COLOR_VALUES[8], COLOR_VALUES[9],
+                COLOR_VALUES[10], COLOR_VALUES[11], COLOR_VALUES[12], COLOR_VALUES[13],
                 customColor == null ? "" : customColor
         };
         String[] labels = isProcessingSlot ? PROCESSING_COLOR_LABELS : LISTENING_COLOR_LABELS;
@@ -4335,6 +5207,76 @@ public final class RamblerEnhancementsActivity extends Activity {
                         RamblerWaveformSettings.writeProcessingCustomColor(this, selectedHex);
                     } else {
                         RamblerWaveformSettings.writeListeningCustomColor(this, selectedHex);
+                    }
+                    refreshUi();
+                });
+    }
+
+    private void openOrbColorDialog(
+            String title,
+            String currentColor,
+            String currentSelection,
+            String customColor,
+            RamblerWaveformSettings.SettingsSnapshot snapshot,
+            boolean isProcessingSlot) {
+        String[] summaries = {
+                "Adaptive Hex palette",
+                "System accent",
+                "Blue · Iris · Sky",
+                "Terracotta · Cream",
+                "Teal · Cyan · Ice",
+                "Periwinkle · Rose · Gold",
+                COLOR_VALUES[6], COLOR_VALUES[7], COLOR_VALUES[8], COLOR_VALUES[9],
+                COLOR_VALUES[10], COLOR_VALUES[11], COLOR_VALUES[12], COLOR_VALUES[13],
+                customColor == null ? "" : customColor
+        };
+        String[] labels = isProcessingSlot ? PROCESSING_COLOR_LABELS : LISTENING_COLOR_LABELS;
+        RamblerWaveformDialogs.showPaletteDialog(
+                this,
+                title,
+                labels,
+                summaries,
+                COLOR_VALUES,
+                currentSelection,
+                snapshot,
+                isProcessingSlot,
+                () -> openOrbCustomColorDialog(
+                        title, currentColor, customColor, snapshot, isProcessingSlot),
+                selected -> {
+                    if (isProcessingSlot) {
+                        RamblerWaveformSettings.writeOrbProcessingColor(this, selected);
+                    } else {
+                        RamblerWaveformSettings.writeOrbListeningColor(this, selected);
+                    }
+                    refreshUi();
+                });
+    }
+
+    private void openOrbCustomColorDialog(
+            String title,
+            String currentColor,
+            String customColor,
+            RamblerWaveformSettings.SettingsSnapshot snapshot,
+            boolean isProcessingSlot) {
+        String fallback = isProcessingSlot
+                ? RamblerWaveformSettings.DEFAULT_CUSTOM_PROCESSING_HEX
+                : RamblerWaveformSettings.DEFAULT_CUSTOM_LISTENING_HEX;
+        String initial = customColor != null
+                ? customColor
+                : (RamblerWaveformSettings.tryNormalizeColorHex(currentColor) != null
+                        ? currentColor
+                        : fallback);
+        RamblerWaveformDialogs.showColorPickerDialog(
+                this,
+                title,
+                initial,
+                snapshot,
+                isProcessingSlot,
+                selectedHex -> {
+                    if (isProcessingSlot) {
+                        RamblerWaveformSettings.writeOrbProcessingCustomColor(this, selectedHex);
+                    } else {
+                        RamblerWaveformSettings.writeOrbListeningCustomColor(this, selectedHex);
                     }
                     refreshUi();
                 });
@@ -4899,6 +5841,187 @@ public final class RamblerEnhancementsActivity extends Activity {
             return "Hands-free toggle: hold spacebar to start, lift your thumb and talk freely; stop via auto-stop, mic, or another long-press.";
         }
         return "Smart hybrid: quick release stays hands-free; keep holding while speaking (>0.6s) and release to stop & transcribe.";
+    }
+
+    private void showCustomInstructionPresetsDialog(String currentInstruction) {
+        final String[] values = {
+                "concise",
+                "email",
+                "casual",
+                "bullets",
+                "tech"
+        };
+        final String[] titles = {
+                "Concise & direct",
+                "Professional email",
+                "Casual chat (WhatsApp / Messenger)",
+                "Structured bullet notes",
+                "Technical & coding terms"
+        };
+        final String[] prompts = {
+                "Remove filler words (um, uh, like) and keep sentences crisp, natural, and direct without changing meaning.",
+                "Format dictated messages in clear, polite professional email prose with clean paragraph breaks and punctuation.",
+                "Keep tone warm, natural, and conversational for chat apps; skip stiff formality and avoid unnecessary trailing periods on short replies.",
+                "When I list multiple items or steps, format them cleanly as concise bullet points.",
+                "Preserve technical terms, library names, camelCase identifiers, CLI flags, and version numbers accurately in English."
+        };
+        showStyledChoiceDialog(
+                "Rambler custom instruction presets",
+                "Pick a starter prompt for Default instruction (you can customize it anytime).",
+                values,
+                titles,
+                prompts,
+                "",
+                true,
+                null,
+                null,
+                chosen -> {
+                    int idx = 0;
+                    for (int i = 0; i < values.length; i++) {
+                        if (values[i].equals(chosen)) {
+                            idx = i;
+                            break;
+                        }
+                    }
+                    String selectedPrompt = prompts[idx];
+                    boolean ok = RamblerMuseStatsBridge.writeCustomInstruction(this, selectedPrompt);
+                    showToast(ok
+                            ? ("Applied preset: " + titles[idx])
+                            : "Could not save custom instructions.");
+                    refreshUi();
+                });
+    }
+
+    private void showBluetoothAudioModeDialog(String currentMode) {
+        final String[] values = {
+                RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_PHONE_MIC,
+                RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_EARBUDS_FAST,
+                RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_STOCK
+        };
+        final String[] titles = {
+                "Instant phone mic (0ms delay · Recommended)",
+                "Fast earbuds mic (Keep SCO warm)",
+                "Stock Gboard default"
+        };
+        final String[] descriptions = {
+                "Uses the phone's built-in mic while wearing Bluetooth earbuds — zero 2–4s SCO lag, no cut-off first words, stereo music stays crisp (wired/USB headsets still used automatically).",
+                "Speaks into your Bluetooth earbuds mic with a tighter 800ms timeout and keeps SCO warm between sentences so back-to-back dictations start instantly.",
+                "Leaves Gboard's default Bluetooth audio routing untouched."
+        };
+        showStyledChoiceDialog(
+                "Bluetooth earbuds mic mode",
+                "Fix the 2–4 second delay when voice typing with Bluetooth earbuds.",
+                values,
+                titles,
+                descriptions,
+                currentMode,
+                true,
+                null,
+                null,
+                chosen -> {
+                    RamblerEnhancementsSettings.writeBluetoothAudioMode(this, chosen);
+                    showToast("Bluetooth audio: " + displayBluetoothAudioMode(chosen));
+                    refreshUi();
+                });
+    }
+
+    private void showBluetoothKeepWarmDialog(int currentSec) {
+        final String[] values = {"15", "30", "60", "120"};
+        final String[] titles = {
+                "15 seconds",
+                "30 seconds (Recommended)",
+                "60 seconds",
+                "120 seconds"
+        };
+        final String[] descriptions = {
+                "Quick battery-friendly warm window; stereo audio returns after 15s idle.",
+                "Balanced warm window for multi-sentence dictation; releases immediately when keyboard closes.",
+                "Great for long voice-chat replies with pauses between thoughts.",
+                "Extended hands-free warm window while typing continuously."
+        };
+        showStyledChoiceDialog(
+                "Keep earbuds mic warm",
+                "How long to keep Bluetooth SCO ready between consecutive dictations.",
+                values,
+                titles,
+                descriptions,
+                String.valueOf(currentSec),
+                true,
+                null,
+                null,
+                chosen -> {
+                    try {
+                        int sec = Integer.parseInt(chosen);
+                        RamblerEnhancementsSettings.writeBluetoothScoKeepWarmSec(this, sec);
+                        showToast("Keep-warm window: " + sec + "s");
+                        refreshUi();
+                    } catch (NumberFormatException ignored) {
+                    }
+                });
+    }
+
+    private static String displayBluetoothAudioMode(String mode) {
+        if (RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_EARBUDS_FAST.equals(mode)) {
+            return "Earbuds fast";
+        }
+        if (RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_STOCK.equals(mode)) {
+            return "Stock";
+        }
+        return "Phone mic (0ms)";
+    }
+
+    private static String describeBluetoothAudioMode(String mode) {
+        if (RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_EARBUDS_FAST.equals(mode)) {
+            return "Uses Bluetooth earbuds mic with 800ms fast timeout & keep-warm SCO so follow-up dictations start instantly.";
+        }
+        if (RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_STOCK.equals(mode)) {
+            return "Uses Gboard's stock Bluetooth audio behavior without overrides.";
+        }
+        return "Uses the phone's built-in mic while wearing Bluetooth earbuds for 0ms startup lag and uninterrupted stereo audio.";
+    }
+
+    private void showSpacebarSwipeDirectionDialog(String currentDir) {
+        final String[] values = {
+                RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_RIGHT_NEXT,
+                RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_LEFT_NEXT
+        };
+        final String[] titles = {
+                "Right = Next · Left = Previous (Ridmik default)",
+                "Left = Next · Right = Previous"
+        };
+        final String[] descriptions = {
+                "Swipe right across the Spacebar to advance to the next language; swipe left to go back.",
+                "Swipe left across the Spacebar to advance to the next language; swipe right to go back."
+        };
+        showStyledChoiceDialog(
+                "Spacebar swipe direction",
+                "Choose how horizontal swipes on the Spacebar cycle languages.",
+                values,
+                titles,
+                descriptions,
+                currentDir,
+                true,
+                null,
+                null,
+                chosen -> {
+                    RamblerEnhancementsSettings.writeSpacebarSwipeLanguageDirection(this, chosen);
+                    showToast("Spacebar swipe: " + displaySpacebarSwipeDirection(chosen));
+                    refreshUi();
+                });
+    }
+
+    private static String displaySpacebarSwipeDirection(String dir) {
+        if (RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_LEFT_NEXT.equals(dir)) {
+            return "Left → Next";
+        }
+        return "Right → Next";
+    }
+
+    private static String describeSpacebarSwipeDirection(String dir) {
+        if (RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_LEFT_NEXT.equals(dir)) {
+            return "Swipe left on Spacebar for next language; swipe right for previous.";
+        }
+        return "Swipe right on Spacebar for next language; swipe left for previous (Ridmik style).";
     }
 
     private void showConfirmDialog(String title, String message, Runnable onConfirm) {

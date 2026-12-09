@@ -4,7 +4,7 @@
 
 package app.zaxor.patches.soundcloud.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -16,11 +16,10 @@ import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.SC_ROOT
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.WHOLE_COVER_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudFeatureId
 import app.zaxor.patches.soundcloud.shared.exactMethod
-import app.zaxor.patches.soundcloud.shared.indexOfLastOrThrow
 import app.zaxor.patches.soundcloud.shared.insertGuard
-import app.zaxor.patches.soundcloud.shared.localRegisterCount
 import app.zaxor.patches.soundcloud.shared.markSoundCloudFeatureApplied
 import app.zaxor.patches.soundcloud.shared.methodRefOrNull
+import com.android.tools.smali.dexlib2.Opcode
 
 @Suppress("unused")
 val wholeCoverPlayerPatch = patch(
@@ -37,7 +36,6 @@ val wholeCoverPlayerPatch = patch(
 
         val controllerType = "${SC_ROOT}playback/ui/PlayerArtworkController;"
         val artworkViewType = "${SC_ROOT}artwork/PlayerTrackArtworkView;"
-        val widthListenerType = "${SC_ROOT}artwork/PlayerTrackArtworkView\$OnWidthChangedListener;"
 
         val controllerCls = mutableClassDefBy(controllerType)
         val widthChanged = controllerCls.methods.singleOrNull { m ->
@@ -55,28 +53,15 @@ val wholeCoverPlayerPatch = patch(
         )
 
         exactMethod(artworkViewType, name = "onSizeChanged").apply {
-            val locals = localRegisterCount()
-            val retIdx = indexOfLastOrThrow(what = "onSizeChanged return-void") {
-                it.opcode == com.android.tools.smali.dexlib2.Opcode.RETURN_VOID
-            }
-            if (locals >= 1) {
-                addInstructions(
-                    retIdx,
-                    """
-                        iget-object v0, p0, $artworkViewType->b:$widthListenerType
-                        invoke-static { p0, v0 }, $WHOLE_COVER_CLASS->onArtworkSized(Landroid/view/View;Ljava/lang/Object;)V
-                    """.trimIndent(),
-                )
-            } else {
-                // Zero local registers: invoke only right before return-void where primitive p1 is dead and never live across any handler.
-                addInstructions(
-                    retIdx,
-                    """
-                        iget-object p1, p0, $artworkViewType->b:$widthListenerType
-                        invoke-static { p0, p1 }, $WHOLE_COVER_CLASS->onArtworkSized(Landroid/view/View;Ljava/lang/Object;)V
-                    """.trimIndent(),
-                )
-            }
+            val insns = implementation?.instructions?.toList()
+                ?: throw PatchException("SoundCloud PlayerTrackArtworkView.onSizeChanged has no implementation")
+            // Hook immediately after invoke-super (index 1) while p0 is guaranteed live PlayerTrackArtworkView
+            // and before D8 reuses p0 for the width-listener field read (fixes dex2oat VerifyError & branch-skip).
+            val insertIdx = if (insns.firstOrNull()?.opcode == Opcode.INVOKE_SUPER) 1 else 0
+            addInstruction(
+                insertIdx,
+                "invoke-static { p0 }, $WHOLE_COVER_CLASS->onArtworkSized(Landroid/view/View;)V",
+            )
         }
     }
 }

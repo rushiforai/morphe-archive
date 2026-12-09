@@ -1013,7 +1013,8 @@ public final class FeatureDexFixture {
             // With no bytecode of its own, a manifest-only family installed and selected is complete,
             // and the same flag installed without the patch selected is the failure to catch. A whole
             // family with code of its own (Change package name's reCAPTCHA report, Custom font's
-            // loader) needs that code, so on these bare builds it's missing, like any other.
+            // loader, Custom splash logo's holiday check) needs that code, so on these bare builds
+            // it's missing, like any other.
             boolean manifestOnly = capabilities(family).isEmpty() && !MUTATED.contains(family);
             write(root, (manifestOnly ? "feature-installed-only-" : "feature-installed-missing-") + family,
                     new LinkedHashMap<>(settings), true, family);
@@ -1061,13 +1062,16 @@ public final class FeatureDexFixture {
             FLAGS.put("interstitialAds", false);
             // These synthetic targets have no Home request, so Hide pins you've already saved and seen stay out,
             // and no pin model, so the See more like this bubble and the AI label stay out too. Nor is
-            // there a pin page, so its shopping rows stay out.
+            // there a pin page, so its shopping rows stay out, and no block result or Blocked accounts
+            // list, so Hide pins from people you've blocked stays out.
             FLAGS.put("feedSavedPins", false);
             FLAGS.put("feedSavedSearch", false);
             FLAGS.put("feedSavedRelated", false);
             FLAGS.put("feedSeenPins", false);
             FLAGS.put("feedbackFlyout", false);
+            FLAGS.put("feedBlockedPeople", false);
             FLAGS.put("aiLabel", false);
+            FLAGS.put("aiLabelFirst", false);
             FLAGS.put("closeupShopping", false);
             Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
             feed(classes, variant);

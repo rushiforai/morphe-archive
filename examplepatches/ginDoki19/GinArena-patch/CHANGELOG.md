@@ -1,3 +1,48 @@
+## [2.19.0](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0...v2.19.0) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **ci:** skip the extension assertion for fctv33 ([d586be6](https://github.com/ginDoki19/GinArena-patch/commit/d586be60ebfb394da60ca9d7094a475be7b7d864))
+* correct AdGuard Mini signing certificate signature in patches-list.json ([e4238de](https://github.com/ginDoki19/GinArena-patch/commit/e4238dedbb1cd2c8502e353fdd4a3834b54b2101))
+* **playz:** close search on back and navigation ([da8d890](https://github.com/ginDoki19/GinArena-patch/commit/da8d8900476831125a0aec8ac3ec4ffaa33455d0))
+* **sktech:** correct ProApplication field ref in section 7b (I -> J) ([ec475cd](https://github.com/ginDoki19/GinArena-patch/commit/ec475cd6dc425c4613d768ea6fdf9a6e4d189cdb))
+
+### ✨ New Features
+
+* **fctv33:** disable the launch-time signature check ([48c3fe2](https://github.com/ginDoki19/GinArena-patch/commit/48c3fe2f8e32c94c6b10fe905c3a101613052f38))
+* **fctv33:** mark as TV form factor and add it to CI validation ([327ef29](https://github.com/ginDoki19/GinArena-patch/commit/327ef29b76060be9c4c3ccddf8b41609fb601db5))
+* **fctv33:** turn the player ad switch off ([973517f](https://github.com/ginDoki19/GinArena-patch/commit/973517fe113828d0f6233515bc31ac3938180a00))
+
+## [2.19.0-dev.4](https://github.com/ginDoki19/GinArena-patch/compare/v2.19.0-dev.3...v2.19.0-dev.4) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **playz:** close search on back and navigation ([da8d890](https://github.com/ginDoki19/GinArena-patch/commit/da8d8900476831125a0aec8ac3ec4ffaa33455d0))
+
+## [2.19.0-dev.3](https://github.com/ginDoki19/GinArena-patch/compare/v2.19.0-dev.2...v2.19.0-dev.3) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **sktech:** correct ProApplication field ref in section 7b (I -> J) ([ec475cd](https://github.com/ginDoki19/GinArena-patch/commit/ec475cd6dc425c4613d768ea6fdf9a6e4d189cdb))
+
+## [2.19.0-dev.2](https://github.com/ginDoki19/GinArena-patch/compare/v2.19.0-dev.1...v2.19.0-dev.2) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* correct AdGuard Mini signing certificate signature in patches-list.json ([e4238de](https://github.com/ginDoki19/GinArena-patch/commit/e4238dedbb1cd2c8502e353fdd4a3834b54b2101))
+
+## [2.19.0-dev.1](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0...v2.19.0-dev.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **ci:** skip the extension assertion for fctv33 ([d586be6](https://github.com/ginDoki19/GinArena-patch/commit/d586be60ebfb394da60ca9d7094a475be7b7d864))
+
+### ✨ New Features
+
+* **fctv33:** disable the launch-time signature check ([48c3fe2](https://github.com/ginDoki19/GinArena-patch/commit/48c3fe2f8e32c94c6b10fe905c3a101613052f38))
+* **fctv33:** mark as TV form factor and add it to CI validation ([327ef29](https://github.com/ginDoki19/GinArena-patch/commit/327ef29b76060be9c4c3ccddf8b41609fb601db5))
+* **fctv33:** turn the player ad switch off ([973517f](https://github.com/ginDoki19/GinArena-patch/commit/973517fe113828d0f6233515bc31ac3938180a00))
+
 ## [2.18.0](https://github.com/ginDoki19/GinArena-patch/compare/v2.17.0...v2.18.0) (2026-12-05)
 
 ### 🐛 Bug Fixes

@@ -7,6 +7,7 @@
 package app.hushpinterest.extension.pinterest.ads;
 
 import java.lang.reflect.Field;
+import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -14,7 +15,9 @@ import java.util.Map;
 /**
  * Finds whole words and phrases in what a pin says about itself: its title, grid title and description.
  *
- * <p>Text and phrase are compared lowercased with {@link Locale#ROOT}, with Turkish İ and ı read as a
+ * <p>Text and phrase are compared in Unicode's composed form (NFC), so an é typed as an e and an
+ * accent mark is the é a title carries as one letter, and the same goes for Korean typed as
+ * separate jamo. They're lowercased with {@link Locale#ROOT}, with Turkish İ and ı read as a
  * plain i and every run of spaces as one. A phrase only counts where it stands on its own: next
  * to an end of it that is a letter or digit there can't be another letter, digit or accent mark. So
  * "ai art" finds "AI Art | PixAI" but not "Thai artist", and since nothing here folds accents,
@@ -62,12 +65,18 @@ public final class PinWords {
     }
 
     /**
-     * [text] lowercased, Turkish İ and ı as i, a curly apostrophe as a straight one, and each run of
-     * spaces as one space, with none at either end. Folding ı lets a muted "kırmızı" find "KIRMIZI",
-     * which Locale.ROOT lowercases to "kirmizi".
+     * [text] in composed form (NFC), lowercased, Turkish İ and ı as i, a curly apostrophe as a
+     * straight one, and each run of spaces as one space, with none at either end. Folding ı lets a
+     * muted "kırmızı" find "KIRMIZI", which Locale.ROOT lowercases to "kirmizi". Composing keeps every
+     * accent, so "aí" stays apart from "ai"; it only makes two encodings of one letter the same key.
      */
     public static String normalize(String text) {
-        return squeeze(text.toLowerCase(Locale.ROOT), true);
+        return squeeze(composed(text).toLowerCase(Locale.ROOT), true);
+    }
+
+    /** [text] in Unicode's composed form (NFC), the key two encodings of the same letters share. */
+    public static String composed(String text) {
+        return Normalizer.isNormalized(text, Normalizer.Form.NFC) ? text : Normalizer.normalize(text, Normalizer.Form.NFC);
     }
 
     /** [text] as written, but with each run of spaces as one space and none at either end. */

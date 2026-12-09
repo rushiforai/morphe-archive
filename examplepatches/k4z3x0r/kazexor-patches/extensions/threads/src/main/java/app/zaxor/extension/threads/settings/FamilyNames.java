@@ -85,6 +85,13 @@ public final class FamilyNames {
     public static final String GRAYSCALE_READING_MODE = "Grayscale monochrome reading mode";
     public static final String LOCAL_NOTES_VAULT = "Local draft & thread notes vault";
 
+    // Threads X0R Wave V (5 patches)
+    public static final String THREADS_ANTI_DOOMSCROLL_TIMER = "Anti-doomscroll session budget & break reminder";
+    public static final String THREADS_OFFLINE_POST_VAULT = "Offline private post bookmark vault (JSON)";
+    public static final String THREADS_HIGH_CONTRAST_TIMESTAMPS = "High-contrast post timestamps & replies (WCAG AA)";
+    public static final String THREADS_METERED_MEDIA_GUARD = "Metered cellular auto-mute & video preload guard";
+    public static final String THREADS_PRE_UPLOAD_EXIF_STRIP = "Pre-upload photo EXIF & GPS metadata stripper";
+
     private FamilyNames() {
     }
 }

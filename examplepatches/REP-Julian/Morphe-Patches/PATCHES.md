@@ -8,7 +8,7 @@
 
 ## <img src=".github/icons/patches-icon.svg" width="28" align="absmiddle" alt=""/> Full Patch Catalog
 
-> [v1.5.2](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **36 patches** · [Back to README](README.md)
+> [v1.16.0](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **42 patches** · [Back to README](README.md)
 
 <br/>
 
@@ -123,6 +123,24 @@
 | **Remove Ads** | Blocks forced interstitial ads while keeping rewarded video callbacks safe. | `ON` |
 | **Overlay Mod Menu (Experimental)** | Experimental: injects the interactive Mini Militia overlay mod menu (combat, movement, speed presets, and drone zoom). | `OFF` |
 | **Fix Facebook Login & MicroG Support (Experimental)** | Experimental: forces CustomTab/WebView OAuth for Facebook login and bypasses Google Play Services signature checks for MicroG/GmsCore. | `OFF` |
+
+<br/>
+
+<img src=".github/divider.svg" width="100%" alt=""/>
+
+<a id="grow-castle"></a>
+
+### <img src=".github/icons/grow-castle.svg" width="32" align="absmiddle" alt=""/> Grow Castle
+
+> **Package:** `com.raongames.growcastle` · **Target:** `1.51.10` · **Type:** `APKS (ARM64)` · **5 patches** · [Download APKS](https://apkcube.com/grow-castle-tower-defense/com.raongames.growcastle/download)
+
+| Patch | Description | Default |
+| :--- | :--- | :---: |
+| **Overlay menu (Experimental)** | Experimental: adds the MORPHE floating overlay menu with 23 runtime toggles (Combat, Economy, Town, Utility) for Grow Castle. | `OFF` |
+| **Remove ads** | Disables in-game ads by forcing `CanShowAd()` (`0x22196D4`) to return `false`. | `ON` |
+| **Unlock 120 FPS** | Unlocks 120 FPS rendering (`vSyncCount=0`, `targetFrameRate=120`) without altering game simulation speed. | `ON` |
+| **Spoof install source** | Spoofs `PackageManager.getInstallerPackageName` to return `com.android.vending` (Google Play Store), leaving Pairip untouched. | `ON` |
+| **Spoof signature** | Spoofs `PackageManager.getPackageInfo` signatures to the original raongames Play Store certificate. | `ON` |
 
 <br/>
 

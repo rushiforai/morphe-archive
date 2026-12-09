@@ -64,7 +64,8 @@ final class MapsTouch {
 
     /** [dx], [dy]: how far the content moved since the last call, as GestureDetector.onScroll gives it. */
     void scroll(float dx, float dy) {
-        if (pinching) end();
+        // The host can report a scroll as the last finger lifts from a pinch.
+        if (pinching) return;
         main.removeCallbacks(idle);
         long now = SystemClock.uptimeMillis();
         if (!dragging) {
@@ -135,8 +136,8 @@ final class MapsTouch {
 
     private void endPinch(long now) {
         pinching = false;
-        sendPinch(MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), now);
-        sendPinch(MotionEvent.ACTION_UP, now);
+        // End both synthetic pointers together so the remaining pointer cannot start a fling.
+        sendPinch(MotionEvent.ACTION_CANCEL, now);
     }
 
     private static float clamp(float value, float min, float max) {
@@ -154,9 +155,8 @@ final class MapsTouch {
     }
 
     private void sendPinch(int action, long now) {
-        // Pointer 1 is not down yet at the first DOWN, nor after the POINTER_UP.
-        int actionMasked = action & MotionEvent.ACTION_MASK;
-        int count = actionMasked == MotionEvent.ACTION_DOWN || actionMasked == MotionEvent.ACTION_UP ? 1 : 2;
+        // Pointer 1 is not down yet at the first DOWN.
+        int count = action == MotionEvent.ACTION_DOWN ? 1 : 2;
         MotionEvent.PointerProperties[] properties = new MotionEvent.PointerProperties[count];
         MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[count];
         float centerX = clamp(focusX, span, width - 1 - span);

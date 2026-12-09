@@ -17,6 +17,9 @@ updates:
       # version 10.x and later may not generate release notes correctly
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
       - dependency-name: "conventional-changelog-conventionalcommits"
+      # gradle-semantic-release-plugin only accepts semantic-release 24 or 25; remove when 26 is supported
+      - dependency-name: "semantic-release"
+        versions: ["26.x"]
 
   - package-ecosystem: gradle
     labels: []

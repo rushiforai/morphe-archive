@@ -1,3 +1,28 @@
+## [0.1.19](https://github.com/fyfixCOM/fifix/compare/v0.1.17...v0.1.19) (2026-12-08)
+
+### ✨ New Features
+
+* **Discord - Disable media mosaic grid (`noMosaic`):** Added separate switches to stack multi-photo attachments and multi-image link previews at full width instead of cropping them into a collage
+* **Discord - Ghost read (`silentRead`):** Blocks automatic read receipts across servers or DMs, with a manual "Mark as read (bypass ghost)" action in channel hold menus and an option to mark read when you send
+* **Discord - Local channel notes (`channelNotes`):** Save private offline notes per channel, thread, or DM from the channel hold menu or settings
+* **Discord - Local reading anchor (`readingAnchor`):** Pin one offline resume-reading message per channel so you can jump back to your spot later
+* **Discord - Disable chat swipe gestures (`swipeGuards`):** Independent switches to stop accidental swipe-to-reply and swipe-for-member-list gestures without affecting Android back navigation
+* **Discord - Hide message reactions (`hideReactions`):** Hide all reactions or only Nitro Super Reactions locally in chat, with an option to keep reactions visible in DMs
+* **Discord - Unread & mentions inbox (`unreadDigest`):** Searchable list of unread channels, mentions, and DMs with filters, optional muted-channel view, one-tap jump, and mark-read
+* **Discord - Suspicious link shield (`linkSafety`):** Checks links locally before opening them and tags suspicious URLs (punycode, direct IPs, `@` redirects, lookalikes, `http://`, or your blocklist) in chat
+
+### 🐛 Bug Fixes
+
+* **Discord - Reveal masked links & Free Nitro:** Fixed `revealMaskedLinks` appending `(↗ cdn.discordapp.com)` after masked Nitro emojis/stickers or when Discord hides a standalone embedded link, and renamed *Short links* to *Mask links with name* ([#13](https://github.com/fyfixCOM/fifix/issues/13))
+* **Discord - Word mute & Stealth mode:** Fixed `wordMute` ignoring custom line limits when character limits were set, kept collapsed rows from holding onto stickers or losing their reveal action, and made *Enable Stealth Mode* switch typing hide scope back to all chats
+* **Discord - Channel jumps & startup guards:** Fixed Channel Notes and Reading Anchors jumping reliably to the target channel, fixed legacy custom RPC timer migration, and guarded duplicate file init and fetch timeout rejections
+
+### 🔧 Improvements
+
+* **Discord - Combined 0.1.18 + 0.1.19:** Skipped publishing a separate `0.1.18` release and rolled all `0.1.18` changes straight into `0.1.19`
+* **Discord - Cosmetics, typing & animations:** Added Display name styles and flat Enhanced role colors switches to `hideCosmetics`, server/DM scope and allowlists to `noTyping`, height presets and auto-expand to `expandBar`, and sticker, GIF thumbnail, and profile effect toggles to `reduceAnimations`
+* **Discord - Backup, upsells & translations:** Added clipboard JSON import/export across nicknames, channel notes, and reading anchors, included notes and anchors in full backups, expanded `hideUpsells`, exposed the custom typing preview switch, and updated all 29 locales (`195` → `203` patches)
+
 ## [0.1.17](https://github.com/fyfixCOM/fifix/compare/v0.1.16...v0.1.17) (2026-12-08)
 
 ### 🐛 Bug Fixes

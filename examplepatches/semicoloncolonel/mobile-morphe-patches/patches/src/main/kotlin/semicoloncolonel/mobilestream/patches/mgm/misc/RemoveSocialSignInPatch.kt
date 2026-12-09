@@ -21,8 +21,9 @@ internal object GoogleSignInButtonFingerprint : Fingerprint(
     returnType = "V",
 )
 
+// 243 merges the button's file class into an unrelated class, so the
+// fingerprint matches the composable by name alone, like the Google one.
 internal object AppleSignInButtonFingerprint : Fingerprint(
-    definingClass = "Lcom/epix/presentation/login/signInWithApple/SignInWithAppleButtonKt;",
     custom = { method, _ -> method.name.startsWith("SignInWithAppleButton") },
     returnType = "V",
 )

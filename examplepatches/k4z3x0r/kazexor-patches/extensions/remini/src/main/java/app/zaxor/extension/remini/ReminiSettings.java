@@ -1,0 +1,189 @@
+// extensions/remini/src/main/java/app/zaxor/extension/remini/ReminiSettings.java
+package app.zaxor.extension.remini;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONObject;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import app.zaxor.aurora.AuroraI18n;
+
+@SuppressWarnings("unused")
+public final class ReminiSettings {
+    public static final String PREFS_NAME = "zaxor_remini_patches";
+    public static final String KEY_LANGUAGE = "remini_language";
+    public static final String KEY_MASTER_PAUSE = "remini_master_pause";
+    public static final String KEY_DIMMER_LEVEL = "remini_dimmer_level";
+    public static final String KEY_DIMMER_WARM = "remini_dimmer_warm";
+    public static final String KEY_KEEP_AWAKE = "remini_keep_awake";
+    public static final String KEY_MAX_REFRESH = "remini_max_refresh";
+    public static final String KEY_PILL_X = "remini_pill_x";
+    public static final String KEY_PILL_Y = "remini_pill_y";
+
+    private static final Set<String> APPLIED = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private static volatile SharedPreferences prefs;
+
+    private ReminiSettings() {}
+
+    public static void markApplied(String id) {
+        if (id != null && !id.isEmpty()) APPLIED.add(id);
+    }
+
+    public static void init(Context ctx) {
+        if (ctx == null) return;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 28 && android.os.Process.isIsolated()) return;
+        } catch (Throwable ignored) { return; }
+        Context app = ctx.getApplicationContext();
+        Context target = app != null ? app : ctx;
+        if (prefs == null) {
+            synchronized (ReminiSettings.class) {
+                if (prefs == null) {
+                    try { prefs = target.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE); }
+                    catch (Throwable ignored) {}
+                }
+            }
+        }
+    }
+
+    static void initForTests(SharedPreferences p) { prefs = p; }
+    static void clearForTests() { APPLIED.clear(); prefs = null; }
+
+    public static boolean isApplied(ReminiPatchFeature f) { return f != null && APPLIED.contains(f.featureId); }
+    public static int getAppliedCount() { return APPLIED.size(); }
+
+    public static boolean isMasterPaused() {
+        SharedPreferences p = prefs;
+        return p != null && p.getBoolean(KEY_MASTER_PAUSE, false);
+    }
+    public static void setMasterPaused(boolean v) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_MASTER_PAUSE, v).commit();
+    }
+
+    public static String getLanguage() {
+        SharedPreferences p = prefs;
+        return p == null ? "auto" : p.getString(KEY_LANGUAGE, "auto");
+    }
+    public static void setLanguage(String lang) {
+        String clean = AuroraI18n.normalizeMode(lang);
+        AuroraI18n.syncActiveLanguageMode(clean);
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putString(KEY_LANGUAGE, clean).commit();
+    }
+
+    public static boolean isFeatureToggledOn(ReminiPatchFeature f) {
+        if (f == null) return false;
+        SharedPreferences p = prefs;
+        if (p == null) return f.defaultEnabled;
+        return p.contains(f.prefKey) ? p.getBoolean(f.prefKey, f.defaultEnabled) : f.defaultEnabled;
+    }
+
+    public static boolean isFeatureActive(ReminiPatchFeature f) {
+        if (f == null || !isApplied(f)) return false;
+        if (ReminiLogger.isSafeModeActive() || isMasterPaused()) return false;
+        return isFeatureToggledOn(f);
+    }
+
+    public static void setFeatureEnabled(ReminiPatchFeature f, boolean on) {
+        SharedPreferences p = prefs;
+        if (p != null && f != null) p.edit().putBoolean(f.prefKey, on).commit();
+    }
+
+    public static int getActiveFeatureCount() {
+        int c = 0;
+        for (ReminiPatchFeature f : ReminiPatchFeature.values()) if (isFeatureActive(f)) c++;
+        return c;
+    }
+
+    public static int getDimmerLevel() {
+        SharedPreferences p = prefs;
+        return p == null ? 0 : Math.max(0, Math.min(65, p.getInt(KEY_DIMMER_LEVEL, 0)));
+    }
+    public static void setDimmerLevel(int v) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putInt(KEY_DIMMER_LEVEL, Math.max(0, Math.min(65, v))).commit();
+    }
+    public static boolean isDimmerWarm() {
+        SharedPreferences p = prefs;
+        return p == null || p.getBoolean(KEY_DIMMER_WARM, false);
+    }
+    public static void setDimmerWarm(boolean v) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_DIMMER_WARM, v).commit();
+    }
+    public static boolean isKeepAwakeEnabled() {
+        SharedPreferences p = prefs;
+        return p != null && p.getBoolean(KEY_KEEP_AWAKE, true);
+    }
+    public static void setKeepAwakeEnabled(boolean v) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_KEEP_AWAKE, v).commit();
+    }
+    public static boolean isMaxRefreshEnabled() {
+        SharedPreferences p = prefs;
+        return p == null || p.getBoolean(KEY_MAX_REFRESH, true);
+    }
+    public static void setMaxRefreshEnabled(boolean v) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_MAX_REFRESH, v).commit();
+    }
+    public static float getPillX() { SharedPreferences p = prefs; return p == null ? -1f : p.getFloat(KEY_PILL_X, -1f); }
+    public static float getPillY() { SharedPreferences p = prefs; return p == null ? -1f : p.getFloat(KEY_PILL_Y, -1f); }
+    public static void setPillPosition(float x, float y) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putFloat(KEY_PILL_X, x).putFloat(KEY_PILL_Y, y).commit();
+    }
+
+    public static String exportJson() {
+        try {
+            JSONObject root = new JSONObject();
+            root.put("schema", "zaxor-remini-v1");
+            root.put("language", getLanguage());
+            root.put("masterPause", isMasterPaused());
+            root.put("dimmerLevel", getDimmerLevel());
+            root.put("dimmerWarm", isDimmerWarm());
+            root.put("keepAwake", isKeepAwakeEnabled());
+            root.put("maxRefresh", isMaxRefreshEnabled());
+            JSONObject feats = new JSONObject();
+            for (ReminiPatchFeature f : ReminiPatchFeature.values()) feats.put(f.featureId, isFeatureToggledOn(f));
+            root.put("features", feats);
+            return root.toString(2);
+        } catch (Throwable ignored) { return "{}"; }
+    }
+
+    public static boolean importJson(String raw) {
+        SharedPreferences p = prefs;
+        if (p == null || raw == null || raw.isEmpty() || raw.length() > 65536) return false;
+        try {
+            JSONObject root = new JSONObject(raw);
+            if (!"zaxor-remini-v1".equals(root.optString("schema", ""))) return false;
+            Map<String, ReminiPatchFeature> byId = new HashMap<>();
+            for (ReminiPatchFeature f : ReminiPatchFeature.values()) byId.put(f.featureId, f);
+            SharedPreferences.Editor ed = p.edit();
+            if (root.has("language")) ed.putString(KEY_LANGUAGE, AuroraI18n.normalizeMode(root.optString("language", "auto")));
+            if (root.has("masterPause")) ed.putBoolean(KEY_MASTER_PAUSE, root.optBoolean("masterPause", false));
+            if (root.has("dimmerLevel")) ed.putInt(KEY_DIMMER_LEVEL, Math.max(0, Math.min(65, root.optInt("dimmerLevel", 0))));
+            if (root.has("dimmerWarm")) ed.putBoolean(KEY_DIMMER_WARM, root.optBoolean("dimmerWarm", false));
+            if (root.has("keepAwake")) ed.putBoolean(KEY_KEEP_AWAKE, root.optBoolean("keepAwake", true));
+            if (root.has("maxRefresh")) ed.putBoolean(KEY_MAX_REFRESH, root.optBoolean("maxRefresh", true));
+            JSONObject feats = root.optJSONObject("features");
+            if (feats != null) {
+                Iterator<String> it = feats.keys();
+                while (it.hasNext()) {
+                    String id = it.next();
+                    ReminiPatchFeature f = byId.get(id);
+                    if (f != null) ed.putBoolean(f.prefKey, feats.optBoolean(id, f.defaultEnabled));
+                }
+            }
+            return ed.commit();
+        } catch (Throwable ignored) { return false; }
+    }
+}

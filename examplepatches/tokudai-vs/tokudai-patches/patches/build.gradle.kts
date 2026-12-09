@@ -8,7 +8,7 @@ group = "com.github.tokudai-vs"
 patches {
     about {
         name = "Tokudai's Patches"
-        description = "Custom patches for MyGate and other applications, featuring ad-free experience, UI decluttering, and MicroG-RE push notifications."
+        description = "Custom patches for MyGate and Airtel, featuring ad-free experience, UI decluttering, RASP/signature bypasses, and MicroG-RE push notifications."
         source = "https://github.com/tokudai-vs/tokudai-patches"
         author = "tokudai-vs"
         contact = "na"

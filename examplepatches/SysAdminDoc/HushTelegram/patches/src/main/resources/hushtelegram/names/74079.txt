@@ -20995,6 +20995,8 @@ m Lorg/telegram/messenger/LocaleController; getString (Ljava/lang/String;I)Ljava
 c Lorg/telegram/messenger/SecretChatHelper; Lnt9; Lorg/telegram/messenger/BaseController; Lxc0;
 m Lorg/telegram/messenger/SecretChatHelper; getInstance (I)Lorg/telegram/messenger/SecretChatHelper; Lnt9; i (I)Lnt9;
 m Lorg/telegram/messenger/SecretChatHelper; processUpdateEncryption (Lorg/telegram/tgnet/tl/TL_update$TL_updateEncryption;Lj$/util/concurrent/ConcurrentHashMap;)V Lnt9; n (Lorg/telegram/tgnet/tl/TL_update$TL_updateEncryption;Lj$/util/concurrent/ConcurrentHashMap;)V
+m Lorg/telegram/messenger/SecretChatHelper; processPendingEncMessages ()V Lnt9; m ()V
+f Lorg/telegram/messenger/SecretChatHelper; pendingEncMessagesToDelete Ljava/util/ArrayList; Lnt9; h Ljava/util/ArrayList;
 # added by hand: locked voice
 f Lorg/telegram/messenger/MediaController; isPaused Z Lorg/telegram/messenger/MediaController; h0 Z
 m Lorg/telegram/messenger/MediaController; resumeAudio (Lorg/telegram/messenger/MessageObject;)Z Lorg/telegram/messenger/MediaController; e (Le07;)V

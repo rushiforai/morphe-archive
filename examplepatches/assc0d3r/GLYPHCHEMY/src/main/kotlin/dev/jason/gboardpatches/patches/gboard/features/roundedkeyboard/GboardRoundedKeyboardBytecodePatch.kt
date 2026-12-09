@@ -1,11 +1,11 @@
 package dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import dev.jason.gboardpatches.patches.gboard.shared.addHelperMethodIfMissing
+import dev.jason.gboardpatches.patches.gboard.shared.addInstructionsBeforeReturnOnAllPaths
 import dev.jason.gboardpatches.patches.gboard.shared.findMutableMethodOrThrow
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardVersionBindings
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
@@ -106,17 +106,17 @@ internal fun MutableMethod.injectRoundedKeyboardAdmission() {
         ?: error("No instructions in $definingClass->$name")
     val existing = instructions.count { it.isMethodReference(abi.reference) }
     if (existing > 0) {
-        check(existing == 2) { "Duplicate rounded keyboard admission delegates" }
+        check(existing == 1) { "Duplicate rounded keyboard admission delegates" }
         return
     }
     val returns = returnInstructionIndices().filter { instructions[it].isOpcode("RETURN") }
-    // 18.6.3 compiles this admission with one return path.
     check(returns.size == 1) {
-        "Expected one rounded keyboard admission return, found ${returns.size}"
+        "Expected the single rounded keyboard admission return, found ${returns.size}"
     }
+    // branches the cached true result straight to the merged return; keep it on the delegate.
     returns.sortedDescending().forEach { index ->
         val register = (instructions[index] as OneRegisterInstruction).registerA
-        addInstructions(
+        addInstructionsBeforeReturnOnAllPaths(
             index,
             """
                 ${RuntimeCallEmitter.invoke(
@@ -138,17 +138,17 @@ internal fun MutableMethod.injectRoundedKeyboardStyle() {
         ?: error("No instructions in $definingClass->$name")
     val existing = instructions.count { it.isMethodReference(runtimeAbi.reference) }
     if (existing > 0) {
-        check(existing == 2) { "Duplicate rounded keyboard style delegates" }
+        check(existing == 1) { "Duplicate rounded keyboard style delegates" }
         return
     }
     val returns = returnInstructionIndices().filter { instructions[it].isOpcode("RETURN_OBJECT") }
-    // 18.6.3 compiles this style resolver with one return path.
     check(returns.size == 1) {
-        "Expected one rounded keyboard style return, found ${returns.size}"
+        "Expected the single rounded keyboard style return, found ${returns.size}"
     }
+    // The cache-hit path branches straight to this return; keep it on the delegate path too.
     returns.sortedDescending().forEach { index ->
         val resultRegister = (instructions[index] as OneRegisterInstruction).registerA
-        addInstructions(
+        addInstructionsBeforeReturnOnAllPaths(
             index,
             """
                 ${RuntimeCallEmitter.invoke(

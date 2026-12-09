@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-07T21:18:16",
-  "description": "Rambler Bangla v40.1.0 — Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb on the 68-Patch Morphe 2.6.0 Flagship Suite: free-drag Horizontal & Vertical Floating Voice Toolbar movable anywhere on screen, shrinkable into a movable Circular Rambler+ Orb with zero-lag single-tap dictation, GTA 5-style hold-and-slide radial selection wheel (all enabled languages + 12 o'clock Expand Toolbar + 6 o'clock Full Keyboard with edge-aware auto-shift), live zero-alloc animated perimeter waveform border across all 16 styles (9 Listening + 7 Processing + 280 ms Commit Sweep), complete suppression of Gboard's bottom dictation popup overlay while floating, and removal of Seamless voice typing replaced by a single clean Voice Toolbar button in the 4-square grid menu (plus all v40.0.0 GboardWu v4.7.0, abotmaker v2.0, PixelBoard v1.4.0, QuickJS v0.18.0 & RBLM v5/RBLR v2 features).",
-  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.1.0/patches-40.1.0.mpp",
+  "created_at": "2026-12-09T10:00:00",
+  "description": "Rambler Bangla v40.10.0 \u2014 Customizable Settings (\u2699) Button Target (Default: Normal Gboard Settings + Rambler Hub / Orb Settings options), Whole-Bar Perplexity Liquid Wave Shader & 3D Rotating Particle Orb, Editorial Diffused Google Gemini Plasma Mesh & Quarter-Turn Sparkle, Apple Intelligence Siri Aura, Liquid Glass, and Full-Bar Toolbar Glow across 26 Zero-Alloc Animations on the 68-Patch Morphe 2.6.0 Suite.",
+  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.10.0/patches-40.10.0.mpp",
   "signature_download_url": "",
-  "version": "40.1.0"
+  "version": "40.10.0"
 }

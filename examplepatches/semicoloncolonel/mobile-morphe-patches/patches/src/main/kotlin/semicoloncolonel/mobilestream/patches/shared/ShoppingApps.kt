@@ -2,6 +2,7 @@ package semicoloncolonel.mobilestream.patches.shared
 
 import semicoloncolonel.mobilestream.patches.amazon.shared.Constants as Amazon
 import semicoloncolonel.mobilestream.patches.bestbuy.shared.Constants as BestBuy
+import semicoloncolonel.mobilestream.patches.bjs.shared.Constants as Bjs
 import semicoloncolonel.mobilestream.patches.checkout51.shared.Constants as Checkout51
 import semicoloncolonel.mobilestream.patches.cvs.shared.Constants as Cvs
 import semicoloncolonel.mobilestream.patches.dealnews.shared.Constants as DealNews
@@ -12,6 +13,7 @@ import semicoloncolonel.mobilestream.patches.homedepot.shared.Constants as HomeD
 import semicoloncolonel.mobilestream.patches.kouponai.shared.Constants as Koupon
 import semicoloncolonel.mobilestream.patches.lowes.shared.Constants as Lowes
 import semicoloncolonel.mobilestream.patches.retailmenot.shared.Constants as RetailMeNot
+import semicoloncolonel.mobilestream.patches.samsclub.shared.Constants as SamsClub
 import semicoloncolonel.mobilestream.patches.slickdeals.shared.Constants as Slickdeals
 import semicoloncolonel.mobilestream.patches.target.shared.Constants as Target
 import semicoloncolonel.mobilestream.patches.walgreens.shared.Constants as Walgreens
@@ -36,4 +38,6 @@ internal val SHOPPING_APPS = arrayOf(
     Lowes.COMPATIBILITY,
     Walgreens.COMPATIBILITY,
     Koupon.COMPATIBILITY,
+    SamsClub.COMPATIBILITY,
+    Bjs.COMPATIBILITY,
 )

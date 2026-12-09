@@ -13,8 +13,12 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 
@@ -94,9 +98,42 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
     }
 
     /**
+     * Returns the visual horizontal center of a key view in its own local coordinates,
+     * accounting for off-center outer-edge letter keys ('a', 'l') so keyboard-layer effects
+     * spawn directly behind the visual keycap rather than the outer touch margin.
+     */
+    static float resolveVisualCenterX(View keyView) {
+        if (keyView == null) {
+            return 0f;
+        }
+        float w = keyView.getWidth();
+        float h = keyView.getHeight();
+        if (w <= 0f || h <= 0f || w >= h * 2.2f) {
+            return w * 0.5f;
+        }
+        float density = keyView.getResources().getDisplayMetrics().density;
+        TextView primary = findPrimaryLetterLabel(keyView);
+        if (primary == null || primary.getWidth() <= 0) {
+            return w * 0.5f;
+        }
+        float labelCx = primary.getWidth() * 0.5f;
+        View cur = primary;
+        while (cur != null && cur != keyView) {
+            labelCx += cur.getLeft();
+            ViewParent p = cur.getParent();
+            cur = (p instanceof View pv) ? pv : null;
+        }
+        if (cur == keyView && Math.abs(labelCx - w * 0.5f) > 5f * density) {
+            return labelCx;
+        }
+        return w * 0.5f;
+    }
+
+    /**
      * Resolves the live visual keycap rectangle and corner radius directly from Gboard's underlying
-     * keycap drawable (supporting InsetDrawable, GradientDrawable, StateListDrawable, square keys,
-     * rounded keys, pill/circle action keys, and dynamically resized keyboards).
+     * keycap drawable. For keys whose SoftKeyView has no background drawable (such as 'a' and 'l'),
+     * reads the exact vertical bounds and corner radius from a sibling key in the same row and
+     * aligns the horizontal bounds around the primary letter label.
      */
     static float resolveKeycapGeometry(
             Drawable delegate,
@@ -107,71 +144,265 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
             Outline outline,
             Rect outlineRect,
             RectF outRect) {
+        float resolvedRadius = -1f;
+        boolean hasInsetRect = false;
+
         if (delegate != null && outerBounds != null && !outerBounds.isEmpty()) {
-            try {
-                outline.setEmpty();
-                delegate.getOutline(outline);
-                outlineRect.setEmpty();
-                if (outline.getRect(outlineRect) && !outlineRect.isEmpty()) {
-                    outRect.set(outlineRect);
-                    float maxR = Math.min(outRect.width(), outRect.height()) * 0.5f;
-                    float r = outline.getRadius();
-                    if (Float.isFinite(r) && r >= 0f) {
-                        return Math.min(r, maxR);
-                    }
-                    return Math.min(outRect.height() * 0.24f, 8.5f * density);
+            long outerArea = (long) outerBounds.width() * outerBounds.height();
+            Rect bestRect = null;
+            float bestRadius = -1f;
+
+            Drawable[] queue = new Drawable[32];
+            int head = 0;
+            int tail = 0;
+            queue[tail++] = delegate;
+
+            while (head < tail) {
+                Drawable current = queue[head++];
+                if (current == null) {
+                    continue;
                 }
-            } catch (Throwable ignored) {
-                // Fall back to direct drawable unwrapping.
+
+                Rect candidate = null;
+                float candidateRadius = -1f;
+                try {
+                    outline.setEmpty();
+                    current.getOutline(outline);
+                    outlineRect.setEmpty();
+                    if (outline.getRect(outlineRect) && !outlineRect.isEmpty()) {
+                        float r = outline.getRadius();
+                        if (Float.isFinite(r) && r >= 0f) {
+                            candidateRadius = r;
+                            if (resolvedRadius < 0f) {
+                                resolvedRadius = r;
+                            }
+                        }
+                        if (!outlineRect.equals(outerBounds) && outerBounds.contains(outlineRect)) {
+                            candidate = new Rect(outlineRect);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+
+                if (candidate == null) {
+                    Rect b = current.getBounds();
+                    if (b != null && !b.isEmpty() && !b.equals(outerBounds) && outerBounds.contains(b)) {
+                        candidate = b;
+                    }
+                }
+
+                if (candidate != null && outerArea > 0L) {
+                    long area = (long) candidate.width() * candidate.height();
+                    if (area * 4L >= outerArea) {
+                        if (bestRect == null) {
+                            bestRect = new Rect(candidate);
+                            if (candidateRadius >= 0f) bestRadius = candidateRadius;
+                        } else {
+                            boolean similarSize = Math.abs(candidate.width() - bestRect.width()) <= 4f * density
+                                    && Math.abs(candidate.height() - bestRect.height()) <= 4f * density;
+                            if ((similarSize && candidate.top < bestRect.top)
+                                    || (!similarSize && area < (long) bestRect.width() * bestRect.height())) {
+                                bestRect.set(candidate);
+                                if (candidateRadius >= 0f) bestRadius = candidateRadius;
+                            }
+                        }
+                    }
+                }
+
+                if (current instanceof GradientDrawable gd) {
+                    float[] radii = gd.getCornerRadii();
+                    if (radii != null && radii.length >= 2 && Float.isFinite(radii[0]) && radii[0] >= 0f) {
+                        if (resolvedRadius < 0f) resolvedRadius = radii[0];
+                    } else {
+                        float r = gd.getCornerRadius();
+                        if (Float.isFinite(r) && r >= 0f && resolvedRadius < 0f) {
+                            resolvedRadius = r;
+                        }
+                    }
+                }
+
+                if (current instanceof DrawableWrapper wrapper) {
+                    Drawable inner = wrapper.getDrawable();
+                    if (inner != null && inner != current && tail < queue.length) {
+                        queue[tail++] = inner;
+                    }
+                } else if (current instanceof LayerDrawable layer) {
+                    int count = layer.getNumberOfLayers();
+                    for (int i = count - 1; i >= 0 && tail < queue.length; i--) {
+                        if (current instanceof RippleDrawable && layer.getId(i) == android.R.id.mask) {
+                            continue;
+                        }
+                        Drawable child = layer.getDrawable(i);
+                        if (child != null && child != current) {
+                            queue[tail++] = child;
+                        }
+                    }
+                } else {
+                    Drawable active = current.getCurrent();
+                    if (active != null && active != current && tail < queue.length) {
+                        queue[tail++] = active;
+                    }
+                }
             }
 
-            Drawable unwrapped = unwrapKeycapDrawable(delegate);
-            if (unwrapped instanceof GradientDrawable gd) {
-                Rect inner = gd.getBounds();
-                if (inner != null && !inner.isEmpty()) {
-                    outRect.set(inner);
-                } else {
-                    computeKeycapRect(outerBounds, view, density, hasInnerBackground, outRect);
+            if (bestRect != null) {
+                outRect.set(bestRect);
+                hasInsetRect = true;
+                if (bestRadius >= 0f) {
+                    resolvedRadius = bestRadius;
                 }
-                float maxR = Math.min(outRect.width(), outRect.height()) * 0.5f;
-                float[] radii = gd.getCornerRadii();
-                if (radii != null && radii.length >= 2 && Float.isFinite(radii[0]) && radii[0] >= 0f) {
-                    return Math.min(radii[0], maxR);
-                }
-                float r = gd.getCornerRadius();
-                if (Float.isFinite(r) && r >= 0f) {
-                    return Math.min(r, maxR);
-                }
-                return Math.min(outRect.height() * 0.24f, 8.5f * density);
             }
         }
-        computeKeycapRect(outerBounds, view, density, hasInnerBackground, outRect);
-        return Math.min(outRect.height() * 0.24f, 8.5f * density);
+
+        if (hasInsetRect) {
+            if (view != null && outerBounds != null && !outerBounds.isEmpty()) {
+                int padL = view.getPaddingLeft();
+                int padR = view.getPaddingRight();
+                if (Math.abs(padL - padR) > 2f * density) {
+                    float paddedL = outerBounds.left + padL;
+                    float paddedR = outerBounds.right - padR;
+                    if (paddedR > paddedL + 4f * density) {
+                        outRect.left = Math.max(outRect.left, paddedL);
+                        outRect.right = Math.min(outRect.right, paddedR);
+                    }
+                }
+            }
+        } else {
+            computeKeycapRect(outerBounds, view, density, hasInnerBackground, outRect);
+            float siblingRadius = applySiblingRowMetrics(view, outRect, outline, outlineRect);
+            if (resolvedRadius < 0f && siblingRadius >= 0f) {
+                resolvedRadius = siblingRadius;
+            }
+        }
+
+        alignOuterKeycapToPrimaryLabel(view, outRect, density);
+
+        float maxR = Math.min(outRect.width(), outRect.height()) * 0.5f;
+        if (resolvedRadius >= 0f) {
+            return Math.min(resolvedRadius, maxR);
+        }
+        return Math.min(outRect.height() * 0.14f, 7.0f * density);
     }
 
-    private static Drawable unwrapKeycapDrawable(Drawable drawable) {
-        Drawable current = drawable;
-        for (int depth = 0; depth < 16 && current != null; depth++) {
-            if (current instanceof DrawableWrapper wrapper) {
-                Drawable inner = wrapper.getDrawable();
-                if (inner == null || inner == current) break;
-                current = inner;
-                continue;
-            }
-            if (current instanceof LayerDrawable layer && layer.getNumberOfLayers() > 0) {
-                Drawable first = layer.getDrawable(0);
-                if (first == null || first == current) break;
-                current = first;
-                continue;
-            }
-            Drawable active = current.getCurrent();
-            if (active != null && active != current) {
-                current = active;
-                continue;
-            }
-            break;
+    /**
+     * When a key (such as 'a' or 'l') has no background Drawable on its SoftKeyView,
+     * borrows the exact vertical top/bottom bounds and corner radius from a sibling key
+     * in the same LinearLayout row.
+     */
+    private static float applySiblingRowMetrics(
+            View view, RectF outRect, Outline outline, Rect outlineRect) {
+        if (view == null || !(view.getParent() instanceof ViewGroup parent)) {
+            return -1f;
         }
-        return current;
+        int vh = view.getHeight();
+        if (vh <= 0) {
+            return -1f;
+        }
+        int count = parent.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View sibling = parent.getChildAt(i);
+            if (sibling == null || sibling == view || sibling.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            if (sibling.getHeight() != vh || sibling.getWidth() <= 0) {
+                continue;
+            }
+            Drawable bg = sibling.getBackground();
+            if (bg instanceof GboardKeyCapEffectDrawable cap) {
+                bg = cap.getDelegate();
+            }
+            if (bg == null) {
+                continue;
+            }
+            try {
+                outline.setEmpty();
+                bg.getOutline(outline);
+                outlineRect.setEmpty();
+                if (outline.getRect(outlineRect) && !outlineRect.isEmpty()
+                        && (outlineRect.top > 0 || outlineRect.bottom < vh)) {
+                    outRect.top = outlineRect.top;
+                    outRect.bottom = outlineRect.bottom;
+                    float r = outline.getRadius();
+                    return (Float.isFinite(r) && r >= 0f) ? r : -1f;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return -1f;
+    }
+
+    /**
+     * On QWERTY outer-edge letter keys ('a', 'l'), Gboard widens the touch container on the
+     * screen-edge side while keeping the visual keycap (and its centered letter label) narrow.
+     * When the primary letter label is significantly off-center inside outRect, mirror the
+     * inner-side half-width around the label center so the effect hugs the visual keycap.
+     */
+    private static void alignOuterKeycapToPrimaryLabel(View view, RectF outRect, float density) {
+        if (view == null || outRect.width() <= 0f || outRect.height() <= 0f) {
+            return;
+        }
+        if (outRect.width() >= outRect.height() * 2.2f) {
+            return;
+        }
+        TextView primary = findPrimaryLetterLabel(view);
+        if (primary == null || primary.getWidth() <= 0) {
+            return;
+        }
+        float labelCx = primary.getWidth() * 0.5f;
+        View cur = primary;
+        while (cur != null && cur != view) {
+            labelCx += cur.getLeft();
+            ViewParent p = cur.getParent();
+            cur = (p instanceof View pv) ? pv : null;
+        }
+        if (cur != view) {
+            return;
+        }
+        float rectCx = outRect.centerX();
+        float delta = labelCx - rectCx;
+        float threshold = 5f * density;
+        if (delta > threshold) {
+            // Right-aligned visual keycap (e.g. 'a' on the left edge)
+            float halfW = outRect.right - labelCx;
+            if (halfW > 8f * density && halfW * 2f < outRect.width() - threshold) {
+                outRect.left = Math.max(outRect.left, labelCx - halfW);
+            }
+        } else if (delta < -threshold) {
+            // Left-aligned visual keycap (e.g. 'l' on the right edge)
+            float halfW = labelCx - outRect.left;
+            if (halfW > 8f * density && halfW * 2f < outRect.width() - threshold) {
+                outRect.right = Math.min(outRect.right, labelCx + halfW);
+            }
+        }
+    }
+
+    private static TextView findPrimaryLetterLabel(View root) {
+        TextView best = null;
+        float bestSize = -1f;
+        View[] stack = new View[24];
+        int sp = 0;
+        stack[sp++] = root;
+        while (sp > 0) {
+            View v = stack[--sp];
+            if (v == null || v.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            if (v instanceof TextView tv) {
+                CharSequence text = tv.getText();
+                if (text != null && text.length() >= 1 && text.length() <= 3 && tv.getWidth() > 0) {
+                    float size = tv.getTextSize();
+                    if (size > bestSize) {
+                        bestSize = size;
+                        best = tv;
+                    }
+                }
+            } else if (v instanceof ViewGroup group) {
+                for (int i = group.getChildCount() - 1; i >= 0 && sp < stack.length; i--) {
+                    stack[sp++] = group.getChildAt(i);
+                }
+            }
+        }
+        return best;
     }
 
     private static void computeKeycapRect(
@@ -180,24 +411,25 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
         float t = b.top;
         float r = b.right;
         float bt = b.bottom;
-        if (!hasInnerBackground && view != null) {
-            // Strip SoftKeyView outer touch padding so keycap color fits strictly inside the visual keycap
+        if (view != null) {
             l += view.getPaddingLeft();
             t += view.getPaddingTop();
             r -= view.getPaddingRight();
             bt -= view.getPaddingBottom();
-            float w = r - l;
-            float h = bt - t;
-            float insetX = Math.min(w * 0.08f, 2.5f * density);
-            float insetY = Math.min(h * 0.12f, 5.0f * density);
-            if (w > h * 2.2f) {
-                insetY = Math.min(h * 0.16f, 6.5f * density);
-            }
-            if (w > insetX * 2f && h > insetY * 2f) {
-                l += insetX;
-                t += insetY;
-                r -= insetX;
-                bt -= insetY;
+            if (!hasInnerBackground) {
+                float w = r - l;
+                float h = bt - t;
+                float insetX = Math.min(w * 0.08f, 2.5f * density);
+                float insetY = Math.min(h * 0.12f, 5.0f * density);
+                if (w > h * 2.2f) {
+                    insetY = Math.min(h * 0.16f, 6.5f * density);
+                }
+                if (w > insetX * 2f && h > insetY * 2f) {
+                    l += insetX;
+                    t += insetY;
+                    r -= insetX;
+                    bt -= insetY;
+                }
             }
         }
         out.set(l, t, r, bt);
@@ -318,20 +550,20 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
                 break;
             }
             case GboardKeyEffectsSettings.KEY_COLOR_BORDER: {
-                // 6. Glowing Neon Border hugging the keycap perimeter
+                // 6. Glowing Neon Border flush with the keycap perimeter
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(withAlpha(c1, clampAlpha(45 * fade * alphaScale)));
                 canvas.drawRoundRect(rect, radius, radius, paint);
 
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(Math.max(2f, 4.5f * density));
+                paint.setStrokeWidth(Math.max(2f, 4.2f * density));
                 paint.setColor(withAlpha(c1, clampAlpha(110 * fade * alphaScale)));
                 canvas.drawRoundRect(rect, radius, radius, paint);
 
-                float inset = Math.max(1f, 1.3f * density);
+                float inset = Math.max(0.75f, 0.9f * density);
                 RectF inner = new RectF(rect.left + inset, rect.top + inset,
                         rect.right - inset, rect.bottom - inset);
-                paint.setStrokeWidth(Math.max(1.5f, 2.2f * density));
+                paint.setStrokeWidth(Math.max(1.5f, 1.8f * density));
                 paint.setColor(withAlpha(c1, clampAlpha(245 * fade * alphaScale)));
                 float innerRadius = radius <= 0.5f ? 0f : Math.max(0f, radius - inset);
                 canvas.drawRoundRect(inner, innerRadius, innerRadius, paint);

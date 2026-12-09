@@ -896,6 +896,9 @@ val feedFilterPatch = bytecodePatch(
             """,
         )
 
+        // Hide the share prompt after a like: on the feed's prompt and the detail pager's copy.
+        hideSharePrompts()
+
         // PineDrama may remove this surface in a future build. If the marker still exists, its
         // insertion hook is mandatory; if the surface itself is absent, there is no card here
         // to suppress.

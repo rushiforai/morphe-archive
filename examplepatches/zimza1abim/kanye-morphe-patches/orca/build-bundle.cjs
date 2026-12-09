@@ -37,6 +37,11 @@ function propertyValue(entries, key) {
 
 const original = execFileSync('unzip', ['-p', apk, 'assets/index.android.bundle'], { maxBuffer: 128 * 1024 * 1024 })
 const originalSha256 = sha256(original)
+// A new version starts from its identity alone; this script fills in every checksum below.
+if (!fs.existsSync(propertiesFile))
+  throw Error(`Register the ${version} identity in ${path.basename(propertiesFile)} first:\n` +
+    [`version=${version}`, `sourceTag=android-v${version}`, 'source=<the release asset URL>',
+      `originalSha256=${originalSha256}`, ''].join('\n'))
 const properties = readProperties(propertiesFile)
 if (propertyValue(properties, 'originalSha256') !== originalSha256)
   throw Error(`APK bundle differs from the ${version} bundle registered in ${path.basename(propertiesFile)}`)
@@ -106,8 +111,18 @@ if (fs.readdirSync(overlay).length > 0) {
 }
 const deltaSha256 = adapter.writeDelta(original, patched, path.join(adapters, version))
 
-// Keep the registered identity keys; only the adapter's own checksums are ours to write.
-const updates = { patchedSha256: sha256(patched), deltaSha256, assetsSha256: sha256(fs.readFileSync(assetsZip)) }
+// Keep the registered identity keys; only the adapter's own checksums and the bundled
+// faces' are ours to write. The faces are the same for every version, so a new version's
+// identity file needs only version, sourceTag, source and originalSha256.
+const fonts = path.resolve(__dirname, '..', 'patches', 'src', 'main', 'resources', 'orca', 'fonts')
+const updates = {
+  regularSha256: sha256(fs.readFileSync(path.join(fonts, 'Pretendard-Regular.ttf'))),
+  boldSha256: sha256(fs.readFileSync(path.join(fonts, 'Pretendard-Bold.ttf'))),
+  licenseSha256: sha256(fs.readFileSync(path.join(fonts, 'OFL.txt'))),
+  patchedSha256: sha256(patched),
+  deltaSha256,
+  assetsSha256: sha256(fs.readFileSync(assetsZip)),
+}
 const lines = []
 const seen = new Set()
 for (const [name, value] of properties) {

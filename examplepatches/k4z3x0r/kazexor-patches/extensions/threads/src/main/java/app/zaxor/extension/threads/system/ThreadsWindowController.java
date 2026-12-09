@@ -116,6 +116,7 @@ public final class ThreadsWindowController {
         applyAll(activity);
         if (SettingsStatus.appLock()) ThreadsAppLock.onActivityResumed(activity);
         if (SettingsStatus.consciousUsageGate()) ConsciousUsageGate.onActivityResumed(activity);
+        ThreadsWaveVController.onActivityResumed(activity);
     }
 
     public static void onActivityPaused(Activity activity) {
@@ -125,6 +126,7 @@ public final class ThreadsWindowController {
             resumedActivity = null;
         }
         if (SettingsStatus.consciousUsageGate()) ConsciousUsageGate.onActivityPaused(activity);
+        ThreadsWaveVController.onActivityPaused();
     }
 
     public static void onActivityStopped(Activity activity) {
@@ -152,6 +154,7 @@ public final class ThreadsWindowController {
         ConfirmPostActions.onActivityDestroyed(activity);
         if (SettingsStatus.consciousUsageGate()) ConsciousUsageGate.onActivityDestroyed(activity);
         if (SettingsStatus.appLock()) ThreadsAppLock.onActivityDestroyed(activity);
+        ThreadsWaveVController.onActivityDestroyed();
     }
 
     /** Re-applies all active window features immediately (called when a user toggles a switch). */
@@ -165,6 +168,7 @@ public final class ThreadsWindowController {
         applyNightDimmer(activity.getWindow(), activity);
         applyGrayscaleMode(activity.getWindow());
         applyLandscapeOrientation(activity);
+        ThreadsWaveVController.applyHighContrastTimestamps(activity);
         DoubleBackExit.syncBackInvokedCallback(activity);
     }
 

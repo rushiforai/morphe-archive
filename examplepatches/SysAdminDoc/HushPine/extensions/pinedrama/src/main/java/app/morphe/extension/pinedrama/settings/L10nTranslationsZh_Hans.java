@@ -15,7 +15,7 @@ final class L10nTranslationsZh_Hans {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(3730);
+        Map<String, String> table = new HashMap<>(3852);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -48,6 +48,7 @@ final class L10nTranslationsZh_Hans {
         fill29(table);
         fill30(table);
         fill31(table);
+        fill32(table);
         return table;
     }
 
@@ -164,17 +165,19 @@ final class L10nTranslationsZh_Hans {
                 "%1$s 较旧的观看视频已被删除，以保留最新的 %2$s.");
         table.put("%1$s picked",
                 "%1$s 已选中");
+        table.put("%1$s s",
+                "%1$s s");
         table.put("%1$s second",
                 "%1$s 第二");
         table.put("%1$s seconds",
                 "%1$s 秒");
         table.put("%1$s starts and ends at the same time. Give it a different end time.",
                 "%1$s 的开始和结束时间相同。请换一个结束时间.");
-        table.put("%1$s time",
-                "%1$s 时间");
     }
 
     private static void fill1(Map<String, String> table) {
+        table.put("%1$s time",
+                "%1$s 时间");
         table.put("%1$s times",
                 "%1$s次");
         table.put("%1$s to %2$s",
@@ -263,6 +266,8 @@ final class L10nTranslationsZh_Hans {
                 "%1$s：%3$s 文件之一可能尚未完成");
         table.put("%2$s rules, but the limit is %1$s. Nothing changed.",
                 "将有 %2$s 条规则，上限为 %1$s。未做任何更改.");
+        table.put("(unsent)",
+                "(已撤回)");
         table.put("1 comment or reply loaded",
                 "已加载 1 条评论或回复");
         table.put("1 field overridden",
@@ -291,13 +296,13 @@ final class L10nTranslationsZh_Hans {
                 "双击消息不再为其添加爱心。单击并长按即可像以前一样工作.");
         table.put("A file named hushpine-safe-mode in PineDrama's folder under Android/data paused HushPine. Your settings stay as they are.",
                 "Android/data 下 PineDrama 的文件夹中名为 hushpine-safe-mode 的文件已暂停 HushPine。你的设置保持原样.");
+    }
+
+    private static void fill2(Map<String, String> table) {
         table.put("A forced value applies to this copy of PineDrama whichever account is signed in. It can't get past a check the server makes.",
                 "无论登录哪个账号，强制值都会应用于 PineDrama 的此副本。它无法通过服务器进行的检查.");
         table.put("A good place to stop, if you want one.",
                 "如果你想要的话，这是一个停下来的好地方.");
-    }
-
-    private static void fill2(Map<String, String> table) {
         table.put("A green square in the top corner while PineDrama has the camera open, and an orange diamond while it records sound. They go when the access ends.",
                 "当 PineDrama 打开相机时，顶部角落会出现一个绿色方块，而在录制声音时，会出现一个橙色菱形。当访问结束时他们就会离开.");
         table.put("A message is already on its way",
@@ -362,6 +367,8 @@ final class L10nTranslationsZh_Hans {
                 "添加了 1 个看过的视频");
         table.put("Added 1 seen video.",
                 "添加了 1 个看过的视频.");
+        table.put("Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.",
+                "在保留的消息文字后面加上（已撤回），方便你把它和其他消息区分开.");
         table.put("Adds PineDrama's translate button next to the comment count. One tap translates every comment, and another shows the originals again.",
                 "在评论计数旁边添加 PineDrama 的翻译按钮。只需轻按一下即可翻译每条评论，再轻按一下即可再次显示原文.");
         table.put("Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on.",
@@ -412,15 +419,15 @@ final class L10nTranslationsZh_Hans {
                 "当信息流无法加载足够的新项目时，还可以将这些过滤器应用于 PineDrama 使用的下载视频.");
         table.put("Also change the region PineDrama reports internally and set PineDrama to the country's time zone. Keeps your interface language. Your IP address and your account's own rules still apply.",
                 "还会更改 PineDrama 在内部报告的地区，并将 PineDrama 设为该国家/地区的时区。保留你的界面语言。你的 IP 地址和你账号自身的规则仍然适用.");
+    }
+
+    private static void fill3(Map<String, String> table) {
         table.put("Also hide videos whose text stickers match a blocked caption word. Text stickers are the words a creator types over the video in PineDrama's editor. Text that's part of the picture itself can't be read.",
                 "还隐藏文本贴纸与被阻止的字幕词匹配的视频。文本贴纸是创作者在 PineDrama 的编辑器中在视频上输入的文字。无法读取属于图片本身的文本.");
         table.put("Also on a block list, so still hidden: %1$s",
                 "也在阻止列表中，因此仍然隐藏：%1$s");
         table.put("Also replaces the saved region and country code PineDrama sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.",
                 "还会替换 PineDrama 随每个请求发送的已保存地区和国家/地区代码。登录时仍会发送你的真实地区。你的 IP 地址和你账号自身的规则仍然适用.");
-    }
-
-    private static void fill3(Map<String, String> table) {
         table.put("Also turns on PineDrama's own Auto scroll for videos opened from search. Restart PineDrama to apply this.",
                 "还为从搜索中打开的视频打开 PineDrama 自己的自动滚动功能。重新启动 PineDrama 以应用此操作.");
         table.put("Always open on Home",
@@ -535,15 +542,15 @@ final class L10nTranslationsZh_Hans {
                 "块运动传感器");
         table.put("Block new bottom tabs",
                 "阻止新的底部标签");
+    }
+
+    private static void fill4(Map<String, String> table) {
         table.put("Block new feed tabs",
                 "阻止新的信息流标签页");
         table.put("Block suggested video notifications",
                 "阻止建议的视频通知");
         table.put("Block the advertising ID",
                 "屏蔽广告ID");
-    }
-
-    private static void fill4(Map<String, String> table) {
         table.put("Block this commenter",
                 "屏蔽该评论者");
         table.put("Block this creator",
@@ -570,6 +577,10 @@ final class L10nTranslationsZh_Hans {
                 "受阻的声音");
         table.put("Blocking",
                 "阻塞");
+        table.put("Bottom left double tap",
+                "左下角双击");
+        table.put("Bottom right double tap",
+                "右下角双击");
         table.put("Bottom tabs to keep",
                 "要保留的底部选项卡");
         table.put("Bring back PineDrama's translation",
@@ -652,6 +663,11 @@ final class L10nTranslationsZh_Hans {
                 "该视频无法使用清除显示");
         table.put("Clear display you turn on stays on as you swipe to the next video. Off, each new video starts with its controls showing.",
                 "你开启的显示清晰在滑到下一个视频时保持开启。关闭时，每个新视频开始时都会显示控件.");
+        table.put("Clear kept messages",
+                "清除保留的消息");
+    }
+
+    private static void fill5(Map<String, String> table) {
         table.put("Clear preset",
                 "清除预设");
         table.put("Clear search",
@@ -664,9 +680,6 @@ final class L10nTranslationsZh_Hans {
                 "清除搜索");
         table.put("Cleared. Tap to undo before PineDrama closes.",
                 "清除。在 PineDrama 关闭之前点击以撤消.");
-    }
-
-    private static void fill5(Map<String, String> table) {
         table.put("Clearing",
                 "清算");
         table.put("Clearing seen videos",
@@ -709,6 +722,12 @@ final class L10nTranslationsZh_Hans {
                 "配置");
         table.put("Config (Settings Manager)",
                 "配置（设置管理器）");
+        table.put("Confirm before following",
+                "关注前确认");
+        table.put("Confirm before liking",
+                "点赞前先确认");
+        table.put("Confirm before liking a comment",
+                "点赞评论前先确认");
         table.put("Content",
                 "内容");
         table.put("Continue supported videos from where you stopped when you scroll back to them.",
@@ -731,6 +750,10 @@ final class L10nTranslationsZh_Hans {
                 "复印报告");
         table.put("Copy the full link for short links",
                 "复制短链接的完整链接");
+        table.put("Copy the sound link",
+                "复制声音链接");
+        table.put("Copy the video link",
+                "复制视频链接");
         table.put("Couldn't add the caption. Saving without it.",
                 "无法添加说明文字，将不带说明保存.");
         table.put("Couldn't change the Lab settings. Try again.",
@@ -765,6 +788,9 @@ final class L10nTranslationsZh_Hans {
                 "无法恢复诊断数据。再试一次.");
         table.put("Couldn't put the saved videos back. Try again.",
                 "无法恢复保存的视频。再试一次.");
+    }
+
+    private static void fill6(Map<String, String> table) {
         table.put("Couldn't read %1$s. Write days and hours like Mon-Fri 21:00-07:00.",
                 "无法读取 %1$s。请像 Mon-Fri 21:00-07:00 这样填写日期和时间.");
         table.put("Couldn't read PineDrama's current values (%1$s). Refresh values from the menu to try again.",
@@ -787,9 +813,6 @@ final class L10nTranslationsZh_Hans {
                 "无法重置设置。再试一次.");
         table.put("Couldn't reset this override. Try again.",
                 "无法重置此覆盖。再试一次.");
-    }
-
-    private static void fill6(Map<String, String> table) {
         table.put("Couldn't restart PineDrama. Close it and open it again.",
                 "无法重新启动 PineDrama。关闭它并再次打开它.");
         table.put("Couldn't restore seen history. Your saved history is unchanged.",
@@ -888,6 +911,9 @@ final class L10nTranslationsZh_Hans {
                 "深色收藏夹弹出窗口");
         table.put("Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.",
                 "天。零保留着每个年龄。没有可用时间戳的帖子（包括未来的帖子）保持可见.");
+    }
+
+    private static void fill7(Map<String, String> table) {
         table.put("Default",
                 "默认");
         table.put("Default playback speed",
@@ -910,9 +936,6 @@ final class L10nTranslationsZh_Hans {
                 "详细信息：%1$s");
         table.put("Device access",
                 "设备接入");
-    }
-
-    private static void fill7(Map<String, String> table) {
         table.put("Diagnostic data cleared. Tap again to put it back.",
                 "诊断数据已清除。再次点击即可将其放回去.");
         table.put("Diagnostic data put back",
@@ -935,6 +958,8 @@ final class L10nTranslationsZh_Hans {
                 "已驳回 %1$s 建议账号");
         table.put("Dismissed one suggested account",
                 "已关闭 1 个建议账号");
+        table.put("Do nothing",
+                "什么也不做");
         table.put("Don't auto translate these languages",
                 "不要自动翻译这些语言");
         table.put("Don't auto translate videos",
@@ -949,6 +974,10 @@ final class L10nTranslationsZh_Hans {
                 "不要开始第一个视频");
         table.put("Done",
                 "完成");
+        table.put("Double tap",
+                "双击");
+        table.put("Double tap by corner",
+                "按角落双击");
         table.put("Download lists the qualities this video comes in, with the size PineDrama gives for each, and saves the one you pick. The quality above stays as it is for the next save.",
                 "下载列出了该视频的质量，以及每个视频的大小 PineDrama 给出的大小，并保存你选择的一个。上述质量在下次保存时保持不变.");
         table.put("Download original photos",
@@ -1005,6 +1034,9 @@ final class L10nTranslationsZh_Hans {
                 "输入真或假");
         table.put("Enter up to %1$d comma-separated speeds from %2$s to %3$s",
                 "输入从 %2$s 到 %3$s 的最多 %1$d 逗号分隔速度");
+    }
+
+    private static void fill8(Map<String, String> table) {
         table.put("Enter who to message below to start.",
                 "在下方输入要向谁发送消息即可开始.");
         table.put("Entry %1$d has a field with the wrong data type.",
@@ -1033,9 +1065,6 @@ final class L10nTranslationsZh_Hans {
                 "导出可能不完整，录制文件仍保留.");
         table.put("Export recording files",
                 "导出录制文件");
-    }
-
-    private static void fill8(Map<String, String> table) {
         table.put("Export settings",
                 "导出设置");
         table.put("Exported %1$d comments and %2$d replies",
@@ -1100,6 +1129,8 @@ final class L10nTranslationsZh_Hans {
                 "过滤器：%1$s");
         table.put("Filters, translation and copy options",
                 "过滤器、翻译和复制选项");
+        table.put("Find the sound on YouTube Music",
+                "在 YouTube Music 上查找声音");
         table.put("First caller",
                 "第一个来电者");
         table.put("First rejection:",
@@ -1126,6 +1157,9 @@ final class L10nTranslationsZh_Hans {
                 "强制原始音频");
         table.put("Force original subtitle",
                 "强制原始字幕");
+    }
+
+    private static void fill9(Map<String, String> table) {
         table.put("Force subtitle",
                 "强制字幕");
         table.put("Forced %1$d gates",
@@ -1156,9 +1190,6 @@ final class L10nTranslationsZh_Hans {
                 "忘记保存的视频");
         table.put("Forgotten. Tap to put them back.",
                 "被遗忘了。点击将它们放回去.");
-    }
-
-    private static void fill9(Map<String, String> table) {
         table.put("Found %1$s in your chats.",
                 "在你的聊天中发现%1$s.");
         table.put("Frame saved to %1$s",
@@ -1197,6 +1228,8 @@ final class L10nTranslationsZh_Hans {
                 "幽灵模式诊断");
         table.put("Give each commenter's name a color of its own, the same one every time you see that account, so a long thread is easier to follow.",
                 "为每个评论者的名字赋予自己的颜色，每次你看到该账号时都使用相同的颜色，这样很长的线索就更容易理解.");
+        table.put("Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.",
+                "为视频的四个角落区域分别设置双击操作。关闭时使用上方的“双击”一行.");
         table.put("Go to the screen. Recording in %1$d seconds.",
                 "请前往该屏幕，%1$d 秒后开始记录.");
         table.put("Got it",
@@ -1209,6 +1242,8 @@ final class L10nTranslationsZh_Hans {
                 "交接");
         table.put("Handle or id",
                 "句柄或 ID");
+        table.put("Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.",
+                "已隐藏 CAPTCHA，卡住请关闭“隐藏验证码弹出窗口”.");
         table.put("Hidden %1$s on this phone",
                 "此手机上隐藏了 %1$s");
         table.put("Hidden LIVE categories",
@@ -1219,6 +1254,10 @@ final class L10nTranslationsZh_Hans {
                 "隐藏 AI 生成的视频");
         table.put("Hide Bulletin board",
                 "隐藏公告板");
+        table.put("Hide CAPTCHA popups",
+                "隐藏验证码弹出窗口");
+        table.put("Hide CAPTCHA popups in HushPine skips these",
+                "HushPine 的“隐藏验证码弹出窗口”可跳过此类验证");
         table.put("Hide Check your sources warnings",
                 "隐藏检查来源警告");
         table.put("Hide LIVE replays",
@@ -1241,6 +1280,9 @@ final class L10nTranslationsZh_Hans {
                 "隐藏 PineDrama 的短剧剧集和宣传它们的卡片.");
         table.put("Hide Series",
                 "隐藏系列");
+    }
+
+    private static void fill10(Map<String, String> table) {
         table.put("Hide Thoughts on profiles",
                 "隐藏对个人资料的想法");
         table.put("Hide TikTok Shop",
@@ -1279,9 +1321,6 @@ final class L10nTranslationsZh_Hans {
                 "隐藏浮动促销");
         table.put("Hide gaming LIVEs",
                 "隐藏游戏直播");
-    }
-
-    private static void fill10(Map<String, String> table) {
         table.put("Hide inserted cards",
                 "隐藏插入的卡片");
         table.put("Hide message requests",
@@ -1364,6 +1403,9 @@ final class L10nTranslationsZh_Hans {
                 "隐藏 Tako 聊天记录");
         table.put("Hide the Thoughts bubble PineDrama shows above a profile picture, and the prompt to share one on your own profile. Restart PineDrama to apply this.",
                 "隐藏个人资料图片上方显示的想法气泡 PineDrama，以及在你自己的个人资料上分享一张的提示。重新启动 PineDrama 以应用此操作.");
+    }
+
+    private static void fill11(Map<String, String> table) {
         table.put("Hide the add people icon",
                 "隐藏添加人员图标");
         table.put("Hide the event badge",
@@ -1402,9 +1444,6 @@ final class L10nTranslationsZh_Hans {
                 "隐藏个人资料中的奖励按钮（如果 PineDrama 显示）.");
         table.put("Hide the rewards shortcut",
                 "隐藏奖励快捷方式");
-    }
-
-    private static void fill11(Map<String, String> table) {
         table.put("Hide the save button in the right column.",
                 "隐藏右栏中的保存按钮.");
         table.put("Hide the save button on the feed",
@@ -1413,6 +1452,8 @@ final class L10nTranslationsZh_Hans {
                 "隐藏视频下方的搜索栏");
         table.put("Hide the search button on the feed",
                 "隐藏信息流上的搜索按钮");
+        table.put("Hide the share prompt after a like",
+                "点赞后隐藏分享提示");
         table.put("Hide the streak button in a chat and the reminder message that goes with it.",
                 "隐藏聊天中的连击按钮以及随之而来的提醒消息.");
         table.put("Hide the suggested-search strip above the bottom tabs and let video details and side controls use its space. The top search button and comments stay unchanged.",
@@ -1477,12 +1518,17 @@ final class L10nTranslationsZh_Hans {
                 "首页");
         table.put("Hook status",
                 "挂钩状态");
+        table.put("How far each edge press moves the video.",
+                "每次边缘按压会使视频移动多远.");
         table.put("How long each photo stays on screen in a video made from a photo post.",
                 "由照片帖子制作的视频中每张照片在屏幕上停留的时间.");
         table.put("How many saves run at the same time. The others wait in line and start as each one ends.",
                 "同时进行的保存数量。其余的排队等候，每完成一个就开始下一个.");
         table.put("HushPine",
                 "HushPine");
+    }
+
+    private static void fill12(Map<String, String> table) {
         table.put("HushPine blocked PineDrama's reports here. It hasn't confirmed that you stay off viewer lists.",
                 "HushPine 在此屏蔽了 PineDrama 的报告。它尚未确认你是否不在观看者列表中.");
         table.put("HushPine can't read the creator pattern %1$s",
@@ -1525,9 +1571,6 @@ final class L10nTranslationsZh_Hans {
                 "进口：%1$s。选择另一个文件来替换它.");
         table.put("Importing new history ended Undo for the earlier clear. You can clear the imported history.",
                 "导入新历史记录结束 撤消之前的清除。你可以清除导入的历史记录.");
-    }
-
-    private static void fill12(Map<String, String> table) {
         table.put("Importing watch history",
                 "导入观看历史记录");
         table.put("In a chat",
@@ -1584,6 +1627,8 @@ final class L10nTranslationsZh_Hans {
                 "将此字符串保留为 %1$s 个字符或更少");
         table.put("Keep this structured value to %1$s KB or less",
                 "将此结构化值保持在 %1$s KB 或更小");
+        table.put("Keep unsent messages",
+                "保留已撤回的消息");
         table.put("Keep videos out of Watch history",
                 "将视频排除在观看历史记录之外");
         table.put("Keep what you search for out of the search history PineDrama saves on this phone. Searches already there stay until you delete them, and PineDrama's servers may still keep their own record.",
@@ -1594,6 +1639,8 @@ final class L10nTranslationsZh_Hans {
                 "持续记录直到你将其关闭，即使在重新启动后也是如此。 PineDrama 在开启时会感觉变慢.");
         table.put("Kept an interrupted change. Restart PineDrama to apply.",
                 "已保留中断的更改。重启 PineDrama 以生效.");
+        table.put("Kept so far: %1$d",
+                "目前已保留：%1$d");
         table.put("Kept to %1$s, the nearest value this row allows",
                 "保留为 %1$s，该行允许的最接近的值");
         table.put("Kinds of post",
@@ -1602,6 +1649,9 @@ final class L10nTranslationsZh_Hans {
                 "LIVE");
         table.put("LIVE chat auto-translate",
                 "LIVE 聊天自动翻译");
+    }
+
+    private static void fill13(Map<String, String> table) {
         table.put("LIVE ended or dropped. Recording saved to %1$s",
                 "LIVE 已结束或中断，录制已保存到 %1$s");
         table.put("LIVE feed",
@@ -1648,9 +1698,6 @@ final class L10nTranslationsZh_Hans {
                 "未记录布局，请从“诊断”重试.");
         table.put("Layout recorded. Export the report to send it.",
                 "已记录布局，导出报告即可发送.");
-    }
-
-    private static void fill13(Map<String, String> table) {
         table.put("Least liked first",
                 "点赞最少的在前");
         table.put("Least viewed first",
@@ -1677,6 +1724,10 @@ final class L10nTranslationsZh_Hans {
                 "让最后一个视频结束吧");
         table.put("Licenses",
                 "许可证");
+        table.put("Like or unlike the video",
+                "喜欢或取消喜欢视频");
+        table.put("Like the video",
+                "喜欢视频");
         table.put("Likes aren't available for this video",
                 "此视频无法点赞");
         table.put("Likes range",
@@ -1721,6 +1772,9 @@ final class L10nTranslationsZh_Hans {
                 "日志诊断");
         table.put("Log diagnostics for 15 minutes",
                 "记录诊断 15 分钟");
+    }
+
+    private static void fill14(Map<String, String> table) {
         table.put("Logging diagnostics until %1$s",
                 "记录诊断直到 %1$s");
         table.put("Logging until %1$s. Tap to stop now.",
@@ -1755,6 +1809,8 @@ final class L10nTranslationsZh_Hans {
                 "正在制作贴纸");
         table.put("Manager",
                 "经理");
+        table.put("Mark kept messages",
+                "标记保留的消息");
         table.put("Mark saved videos",
                 "标记已保存的视频");
         table.put("Marked as not interested",
@@ -1771,9 +1827,6 @@ final class L10nTranslationsZh_Hans {
                 "最大");
         table.put("Maximum post age",
                 "最高任职年龄");
-    }
-
-    private static void fill14(Map<String, String> table) {
         table.put("Maximum video length",
                 "最大视频长度");
         table.put("Maximum views per comment",
@@ -1842,6 +1895,9 @@ final class L10nTranslationsZh_Hans {
                 "下次锁定开始于 %1$s");
         table.put("Next message: today at %1$s.",
                 "下一条消息：今天在 %1$s.");
+    }
+
+    private static void fill15(Map<String, String> table) {
         table.put("Next message: tomorrow at %1$s.",
                 "下一条消息：明天，地址：%1$s.");
         table.put("No",
@@ -1894,9 +1950,6 @@ final class L10nTranslationsZh_Hans {
                 "没有隐藏的创作者与此搜索匹配。清除搜索即可查看全部内容.");
         table.put("No limit",
                 "无限制");
-    }
-
-    private static void fill15(Map<String, String> table) {
         table.put("No link to send, so PineDrama saves it instead",
                 "没有可发送的链接，改由 PineDrama 保存");
         table.put("No matching comments. Try a different word, or clear the search with the X in the box.",
@@ -1963,6 +2016,11 @@ final class L10nTranslationsZh_Hans {
                 "还没见过");
         table.put("Nothing has been checked yet, so there's nothing to report.",
                 "尚未检查任何内容，因此没有任何可报告的内容.");
+        table.put("Nothing has been kept",
+                "没有保留任何消息");
+    }
+
+    private static void fill16(Map<String, String> table) {
         table.put("Nothing has been looked up yet. Use the app for a moment, then come back.",
                 "还没有查到什么。使用该应用程序一会儿，然后再回来.");
         table.put("Nothing in this list matches",
@@ -2017,9 +2075,6 @@ final class L10nTranslationsZh_Hans {
                 "检查了一个区域，所需的一切都在这里.");
         table.put("One at a time",
                 "一次一个");
-    }
-
-    private static void fill16(Map<String, String> table) {
         table.put("One language code, like en or es. Comments and captions PineDrama translates come out in this language instead of the app's. Leave it empty to keep PineDrama's choice.",
                 "一种语言代码，例如 en 或 es。评论和标题 PineDrama 翻译为这种语言而不是应用程序的语言。将其留空以保留 PineDrama 的选择.");
         table.put("One minute left",
@@ -2042,6 +2097,8 @@ final class L10nTranslationsZh_Hans {
                 "仅显示实验室可以安全检查和复制的字段.");
         table.put("Only from these countries",
                 "仅来自这些国家");
+        table.put("Only on the sides of the video",
+                "仅在视频两侧");
         table.put("Only tabs PineDrama has loaded on this device are shown here. This doesn't force unavailable tabs to appear.",
                 "此处仅显示已加载到该设备上的选项卡 PineDrama。这不会强制显示不可用的选项卡.");
         table.put("Only the first %1$s characters of the sample were checked.",
@@ -2056,6 +2113,8 @@ final class L10nTranslationsZh_Hans {
                 "打开 PineDrama 于");
         table.put("Open and close PineDrama's screens without their slide. Swipes inside a screen still follow your finger.",
                 "打开和关闭 PineDrama 的屏幕，无需滑动。在屏幕内滑动仍会跟随你的手指.");
+        table.put("Open comments",
+                "打开评论");
         table.put("Open external links directly",
                 "直接打开外部链接");
         table.put("Open messages",
@@ -2080,6 +2139,11 @@ final class L10nTranslationsZh_Hans {
                 "打开一次信息流，以便 HushPine 可以看到 PineDrama 加载了哪些选项卡.");
         table.put("Open the profile again and try once more",
                 "再次打开配置文件并再试一次");
+        table.put("Open the search page",
+                "打开搜索页面");
+    }
+
+    private static void fill17(Map<String, String> table) {
         table.put("Open the story again and try once more",
                 "再次打开故事并再试一次");
         table.put("Open your profile once, then return here to choose its shortcuts.",
@@ -2140,9 +2204,6 @@ final class L10nTranslationsZh_Hans {
                 "覆盖已启用。重启 PineDrama 以生效.");
         table.put("Page reset to defaults",
                 "页面已恢复默认设置");
-    }
-
-    private static void fill17(Map<String, String> table) {
         table.put("Paid partnerships",
                 "付费合作伙伴");
         table.put("Pass PineDrama's install checks",
@@ -2203,8 +2264,13 @@ final class L10nTranslationsZh_Hans {
                 "PineDrama 已关闭。录制的内容保存到 %1$s");
         table.put("PineDrama closes at %1$s",
                 "PineDrama 收盘于 %1$s");
+    }
+
+    private static void fill18(Map<String, String> table) {
         table.put("PineDrama default",
                 "PineDrama 默认值");
+        table.put("PineDrama default (open the creator's profile)",
+                "PineDrama 默认（打开创建者的个人资料）");
         table.put("PineDrama didn't accept the feedback. Try again later.",
                 "PineDrama 未接受反馈。稍后再试.");
         table.put("PineDrama gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.",
@@ -2213,6 +2279,8 @@ final class L10nTranslationsZh_Hans {
                 "PineDrama 无法从你的手机获取位置信息。“地区”设置会更改你的国家/地区和时区。这个开关会阻止获取精确位置.");
         table.put("PineDrama hasn't loaded this setting yet. Open the part of the app that uses it, then come back.",
                 "PineDrama 尚未加载此设置。打开使用它的应用程序部分，然后返回.");
+        table.put("PineDrama isn't ready. Open your Inbox first.",
+                "PineDrama 尚未准备好。请先打开收件箱.");
         table.put("PineDrama may have taken this message. Delivery isn't confirmed, so it won't be retried today.",
                 "PineDrama 可能已收到此消息。交货尚未确认，因此今天不会重试.");
         table.put("PineDrama opens a Share to sheet a few seconds after it saves a video. This stops it. The share button and the saved notice stay as they are.",
@@ -2263,9 +2331,6 @@ final class L10nTranslationsZh_Hans {
                 "Play 商店");
         table.put("Play sounds PineDrama pulled",
                 "播放声音 PineDrama 拉动");
-    }
-
-    private static void fill18(Map<String, String> table) {
         table.put("Play the Following feed newest post first. A newer post that loads later moves up to right after the video you're watching, and nothing you've already scrolled past moves. Ads and LIVEs keep their place.",
                 "“正在关注”按发布时间从新到旧播放。稍后加载的较新内容会排到你正在看的视频之后，你已经划过的内容不会变动。广告和直播保持原位.");
         table.put("Play the audio on videos PineDrama silenced because their sound was pulled for copyright or in your region. PineDrama may still say the sound isn't available.",
@@ -2304,6 +2369,8 @@ final class L10nTranslationsZh_Hans {
                 "预设已保存。打开覆盖即可使用.");
         table.put("Press and hold a profile picture to save the full size original to your photo destination.",
                 "按住个人资料图片可将全尺寸原件保存到你的照片目的地.");
+        table.put("Press and hold the left or right third of the screen to jump back or forward. The middle third keeps the Long press action.",
+                "按住屏幕的左侧或右侧三分之一可向后或向前跳。中间三分之一保持长按动作.");
         table.put("Preview shortened. Save report keeps the full report.",
                 "预览缩短。保存报告保留完整报告.");
         table.put("Preview with a made-up post:",
@@ -2320,6 +2387,9 @@ final class L10nTranslationsZh_Hans {
                 "简介背景");
         table.put("Profile banner",
                 "简介横幅");
+    }
+
+    private static void fill19(Map<String, String> table) {
         table.put("Profile banner and new profile layout",
                 "个人资料横幅和新的个人资料布局");
         table.put("Profile picture",
@@ -2386,9 +2456,6 @@ final class L10nTranslationsZh_Hans {
                 "读取腕表历史");
         table.put("Recent searches",
                 "最近搜索");
-    }
-
-    private static void fill19(Map<String, String> table) {
         table.put("Recently used",
                 "最近使用");
         table.put("Record",
@@ -2441,6 +2508,15 @@ final class L10nTranslationsZh_Hans {
                 "去除水印");
         table.put("Removed %1$s",
                 "已删除 %1$s");
+        table.put("Removed: %1$d",
+                "已删除：%1$d");
+    }
+
+    private static void fill20(Map<String, String> table) {
+        table.put("Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.",
+                "删除所有保留的消息。每个聊天都会显示 PineDrama 惯常的“消息已撤回”提示.");
+        table.put("Removing the kept messages",
+                "正在删除保留的消息");
         table.put("Reopen HushPine settings, then choose the file",
                 "重新打开 HushPine 设置，然后选择文件");
         table.put("Replace values when PineDrama asks for them",
@@ -2509,9 +2585,6 @@ final class L10nTranslationsZh_Hans {
                 "滚动后恢复视频");
         table.put("Retry",
                 "重试");
-    }
-
-    private static void fill20(Map<String, String> table) {
         table.put("Return a copy with the fields below changed",
                 "返回以下字段已更改的副本");
         table.put("Return after using a PineDrama feature to see every gate read during the recording.",
@@ -2560,6 +2633,9 @@ final class L10nTranslationsZh_Hans {
                 "将评论保存到收藏夹");
         table.put("Save cover",
                 "保存封面");
+    }
+
+    private static void fill21(Map<String, String> table) {
         table.put("Save cover button in the share sheet",
                 "在共享表中保存封面按钮");
         table.put("Save details as JSON",
@@ -2594,8 +2670,14 @@ final class L10nTranslationsZh_Hans {
                 "封面也保存下来");
         table.put("Save the feed capture",
                 "保存信息流捕获");
+        table.put("Save the frame on screen as a photo",
+                "将屏幕上的帧保存为照片");
+        table.put("Save the original sound",
+                "保存原始声音");
         table.put("Save the sound as well",
                 "也保存声音");
+        table.put("Save the video's cover",
+                "保存视频的封面");
         table.put("Save the video's cover picture at the largest size PineDrama has, each time you tap Download. It goes to your photo folder, named after the video.",
                 "每次点击“下载”时，以 PineDrama 具有的最大尺寸保存视频的封面图片。它会转到你的照片文件夹，以视频命名.");
         table.put("Save the videos @%1$s has seen, and when, to a JSON file. Anyone who opens the file can see that viewing history.",
@@ -2632,9 +2714,6 @@ final class L10nTranslationsZh_Hans {
                 "已将 %1$s 看过的视频保存到文件中");
         table.put("Saved %1$s videos",
                 "已保存 %1$s 视频");
-    }
-
-    private static void fill21(Map<String, String> table) {
         table.put("Saved 1 seen video to the file",
                 "已将 1 个看过的视频保存到文件中");
         table.put("Saved in %1$s with %2$s of %3$s subtitles",
@@ -2677,6 +2756,9 @@ final class L10nTranslationsZh_Hans {
                 "将 HushPine 设置和功能门实验室规则保存到文件中.");
         table.put("Saving",
                 "节省");
+    }
+
+    private static void fill22(Map<String, String> table) {
         table.put("Saving %1$s of %2$s",
                 "节省 %2$s 的 %1$s");
         table.put("Saving %1$s of %2$s: %3$s",
@@ -2753,11 +2835,12 @@ final class L10nTranslationsZh_Hans {
                 "声音试听进度条");
         table.put("Seek bar on video stories",
                 "在视频故事中搜索栏");
+        table.put("Seek by",
+                "寻找依据");
+        table.put("Seek from the edges",
+                "从边缘拖动");
         table.put("Seen",
                 "见过");
-    }
-
-    private static void fill22(Map<String, String> table) {
         table.put("Seen this session",
                 "看过这个会话");
         table.put("Seen videos",
@@ -2796,6 +2879,9 @@ final class L10nTranslationsZh_Hans {
                 "发送到 %1$d/%2$d 聊天。剩下的还需要留言.");
         table.put("Sent to %1$d/%2$d chats. They won't get another message today.",
                 "发送到 %1$d/%2$d 聊天。今天他们不会再收到任何消息了.");
+    }
+
+    private static void fill23(Map<String, String> table) {
         table.put("Separate account handles or user IDs with commas. Videos from these accounts are always hidden. An entry between slashes, like /^news_/, is a search pattern checked against the handle and display name.",
                 "用逗号分隔账号句柄或用户 ID。来自这些账号的视频始终处于隐藏状态。斜杠之间的条目（如 /^news_/）是根据句柄和显示名称检查的搜索模式.");
         table.put("Separate country codes with commas, like GB, IE. Videos posted from anywhere else are hidden. Leave empty for all countries.",
@@ -2818,6 +2904,8 @@ final class L10nTranslationsZh_Hans {
                 "用逗号分隔单词（如萨克斯管），以与声音名称匹配。大写字母并不重要.");
         table.put("Series posts",
                 "系列帖子");
+        table.put("Set a sleep timer that closes PineDrama",
+                "设置关闭 PineDrama 的睡眠定时器");
         table.put("Settings",
                 "设置");
         table.put("Settings are back to their defaults. Restart PineDrama to apply all changes.",
@@ -2878,9 +2966,6 @@ final class L10nTranslationsZh_Hans {
                 "显示每个评论者的@用户名，而不是他们选择的显示名称。一旦加载了自己的评论，对回复的回复就会以相同的方式命名回复者.");
         table.put("Show failures on screen",
                 "在屏幕上显示失败");
-    }
-
-    private static void fill23(Map<String, String> table) {
         table.put("Show gates",
                 "显示大门");
         table.put("Show how long each video runs under its view count on profile grids. Photo posts and videos PineDrama sent no length for show none.",
@@ -2917,6 +3002,9 @@ final class L10nTranslationsZh_Hans {
                 "显示进度条缩略图");
         table.put("Show the search entry inside PineDrama's LIVE drawer, where available. This doesn't add a search box to video comments.",
                 "显示 PineDrama 的 LIVE 抽屉内的搜索条目（如果有）。这不会向视频评论添加搜索框.");
+    }
+
+    private static void fill24(Map<String, String> table) {
         table.put("Show the switch",
                 "显示开关");
         table.put("Show the time beside the progress bar",
@@ -2973,6 +3061,8 @@ final class L10nTranslationsZh_Hans {
                 "跳过内容警告");
         table.put("Skip the Share to sheet after a save",
                 "保存后跳过分享面板");
+        table.put("Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.",
+                "在浏览时跳过 PineDrama 显示的谜题。在你点赞、关注或评论后，谜题仍然会显示，登录、SMS 和两步检查也是如此。如果某些东西停止工作，请将其关闭.");
         table.put("Skip the splash ad",
                 "跳过醒目广告");
         table.put("Skip update checks",
@@ -2989,6 +3079,8 @@ final class L10nTranslationsZh_Hans {
                 "睡眠定时器关闭");
         table.put("Slide to change the hold speed",
                 "滑动更改按住时的速度");
+        table.put("Some are still there. Open your Inbox, then try again.",
+                "有些仍在。请打开收件箱，然后重试.");
         table.put("Some of these notes are in English.",
                 "其中一些注释是英文的.");
         table.put("Some recording files remain. Try deleting them again.",
@@ -3001,9 +3093,6 @@ final class L10nTranslationsZh_Hans {
                 "对个人资料网格中已加载的视频排序");
         table.put("Sort this grid",
                 "排序此网格");
-    }
-
-    private static void fill24(Map<String, String> table) {
         table.put("Sorts a profile or Liked grid with pinned videos first. While an order is on, the grid keeps loading by itself up to 300 videos, so the order covers more than the first screen. A button in the grid's top corner changes the order right there.",
                 "对个人资料或喜欢网格排序，置顶视频仍排在最前。选择排序后，网格会自动继续加载，最多 300 个视频，让排序覆盖的不只是第一屏。网格顶部角落的按钮可直接更改排序.");
         table.put("Sound",
@@ -3028,12 +3117,17 @@ final class L10nTranslationsZh_Hans {
                 "速度");
         table.put("Speed menu choices",
                 "速度菜单选项");
+        table.put("Speed up this video, double tap again to undo",
+                "加快该视频的速度，再次双击即可撤消");
         table.put("Speed while you hold the video",
                 "按住视频时速度");
         table.put("Start each new video at your default. A manual choice lasts until the video changes.",
                 "以默认值开始每个新视频。手动选择将持续到视频发生变化为止.");
         table.put("Start feature gate recording",
                 "开始功能门记录");
+    }
+
+    private static void fill25(Map<String, String> table) {
         table.put("Start recording",
                 "开始录音");
         table.put("Start the day at",
@@ -3092,6 +3186,8 @@ final class L10nTranslationsZh_Hans {
                 "停止长按“赞”以打开 PineDrama 的转发操作.");
         table.put("Stop a long press on Share from opening PineDrama's quick share action.",
                 "停止长按“分享”以打开 PineDrama 的快速分享操作.");
+        table.put("Stop analytics and tracking",
+                "停止分析和跟踪");
         table.put("Stop and save the feed capture",
                 "停止并保存信息流捕获");
         table.put("Stop feature gate recording",
@@ -3104,6 +3200,8 @@ final class L10nTranslationsZh_Hans {
                 "停止搜索结果自行播放");
         table.put("Stop the brand animation that plays over the comments when what someone typed matches an advertiser's trigger.",
                 "当某人输入的内容与广告商的触发器匹配时，停止在评论上播放的品牌动画.");
+        table.put("Stop the bubble that asks you to share a video with friends after you like it.",
+                "停止要求你在喜欢视频后与朋友分享的气泡.");
         table.put("Stop the full-screen ad PineDrama can show while it starts up.",
                 "停止启动时显示的全屏广告 PineDrama.");
         table.put("Stop the notifications PineDrama sends about popular videos it picked for you. Messages, comments, likes, follows and videos from accounts you follow still come through.",
@@ -3112,6 +3210,10 @@ final class L10nTranslationsZh_Hans {
                 "停止 PineDrama 通过其自己的点击和手势播放的短暂振动。你的键盘和手机本身的触觉保持原样.");
         table.put("Stop the two background tasks PineDrama uses to check for updates, one of them when your phone starts. Some in-app update prompts may stop. Play Store updates still work.",
                 "停止 PineDrama 用于检查更新的两个后台任务，其中之一是在手机启动时停止。某些应用内更新提示可能会停止。 Play 商店更新仍然有效.");
+        table.put("Stop video looping",
+                "停止视频循环");
+        table.put("Stop videos at the end instead of replaying them.",
+                "最后停止视频而不是重播它们.");
         table.put("Stop waiting",
                 "停止等待");
         table.put("Stopped after dismissing %1$s suggested accounts",
@@ -3124,9 +3226,6 @@ final class L10nTranslationsZh_Hans {
                 "停止等待文件应用程序。目前还没有说明备份是否已保存.");
         table.put("Stopped waiting for the file app. It hasn't said yet whether the export was saved.",
                 "停止等待文件应用程序。目前尚未透露导出是否已保存.");
-    }
-
-    private static void fill25(Map<String, String> table) {
         table.put("Stopped waiting for the file app. Nothing was changed.",
                 "停止等待文件应用程序。一切都没有改变.");
         table.put("Stopped waiting for the file app. Nothing was exported.",
@@ -3139,6 +3238,8 @@ final class L10nTranslationsZh_Hans {
                 "阻止 PineDrama 读取手机的运动和指南针传感器。应用程序可以使用它们来识别你的手机.");
         table.put("Stops PineDrama from reporting the videos you watch, so they don't get added to Watch history in Activity center. Your views won't count and your feed learns less. Likes, follows and searches are still seen.",
                 "阻止 PineDrama 报告你观看的视频，这样它们就不会添加到活动中心的观看历史记录中。你的观看不会计入，你的信息流了解到的也会更少。点赞、关注和搜索仍然可见.");
+        table.put("Stops PineDrama from sending usage and crash reports to TikTok and the ad trackers it uses. Its own diagnostic tools go quiet too. The settings it downloads to check its own requests still come through.",
+                "阻止 PineDrama 向 TikTok 及其使用的广告跟踪服务发送使用报告和崩溃报告。它自己的诊断工具也会安静下来。它为检查自身请求而下载的设置仍会照常送达.");
         table.put("Stops PineDrama from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.",
                 "阻止 PineDrama 减慢屏幕速度以匹配每个视频的帧速率。在 90 或 120 Hz 手机上，该请求会使整个应用程序（包括滚动）运行速度变慢.");
         table.put("Stops these lists jumping back to the top when you switch tabs or come back from a video. A list you haven't scrolled still updates.",
@@ -3147,6 +3248,9 @@ final class L10nTranslationsZh_Hans {
                 "阻止你从 PineDrama 内部打开的网站返回应用程序。 PineDrama自己的页面，如活动中心、观看历史、商店结账和验证码继续运行.");
         table.put("Storage almost full. Recording saved to %1$s",
                 "存储空间快满了，录制已保存到 %1$s");
+    }
+
+    private static void fill26(Map<String, String> table) {
         table.put("Store PineDrama thinks it came from",
                 "PineDrama 认为自己来自哪个商店");
         table.put("Stores the caption, creator, post date and link inside the video file, where media players can read them. Applies to saves made by HushPine.",
@@ -3173,6 +3277,8 @@ final class L10nTranslationsZh_Hans {
                 "支持");
         table.put("Swap the website in shared links",
                 "交换共享链接中的网站");
+        table.put("Swipe left",
+                "向左滑动");
         table.put("Swipe up for the next episode and down for the previous one without leaving full screen. The next episode starts when one ends, instead of the same one looping.",
                 "无需退出全屏,上滑看下一集,下滑看上一集。一集结束后自动播放下一集,不再循环同一集.");
         table.put("Swiping a message sideways no longer starts a reply to it. Taps and long presses work as before.",
@@ -3189,12 +3295,18 @@ final class L10nTranslationsZh_Hans {
                 "从视频面板中移除 PineDrama 自己的自动滚动操作，并移除平板和展开的折叠屏上视频旁的自动滚动开关。关闭自动前进时也有效.");
         table.put("Tap Stop or leave the room to save it.",
                 "点按停止或离开直播间即可保存.");
+        table.put("Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.",
+                "在 %1$d 秒内点击评论的心两次。双击评论还需要第二次。立即删除点赞.");
         table.put("Tap again to follow",
                 "再次点击即可关注");
         table.put("Tap again to like",
                 "再次点按即可喜欢");
         table.put("Tap again to repost",
                 "再次点击即可重新发布");
+        table.put("Tap the feed Follow button twice within %1$d seconds.",
+                "在 %1$d 秒内点击信息流 Follow 按钮两次.");
+        table.put("Tap the like heart twice within %1$d seconds. Removing a like stays immediate.",
+                "在 %1$d 秒内点击相似的心两次。立即删除点赞.");
         table.put("Tap the tab you're on to go back to the top",
                 "点按当前标签返回顶部");
         table.put("Tap to apply changes",
@@ -3247,9 +3359,6 @@ final class L10nTranslationsZh_Hans {
                 "该文件夹名称包含 Android 不允许的字符。使用字母、数字、空格或破折号.");
         table.put("That is %1$d minutes today",
                 "今天是 %1$d 分钟");
-    }
-
-    private static void fill26(Map<String, String> table) {
         table.put("That is %1$d videos today",
                 "这是今天的 %1$d 视频");
         table.put("That is one minute today",
@@ -3262,6 +3371,9 @@ final class L10nTranslationsZh_Hans {
                 "这不是 HushPine 保存的可见历史文件。对于 PineDrama 自己的数据导出，请使用导入观察历史记录.");
         table.put("That isn't an app name. Try something like com.example.downloader, or leave the box empty to keep saving in PineDrama.",
                 "这不是应用程序名称。尝试类似 com.example.downloader 的内容，或者将框留空以继续保存在 PineDrama 中.");
+    }
+
+    private static void fill27(Map<String, String> table) {
         table.put("That list has too many entries. Keep it to %1$s or fewer.",
                 "该列表的条目太多。将其保持在 %1$s 或更少.");
         table.put("That list is too large. Keep it to %1$s KB or less.",
@@ -3370,9 +3482,6 @@ final class L10nTranslationsZh_Hans {
                 "最新报告仍在保存中");
         table.put("The message didn't go through. It tries again at %1$s.",
                 "消息没有传出去。它在 %1$s 再次尝试.");
-    }
-
-    private static void fill27(Map<String, String> table) {
         table.put("The network proxy from that file is off. Check its address before you turn it on",
                 "该文件的网络代理已关闭。打开之前检查其地址");
         table.put("The override changes no fields. Edit the field values, or reset the override.",
@@ -3385,6 +3494,9 @@ final class L10nTranslationsZh_Hans {
                 "无法删除部分文件。从你选择的文件夹中将其删除.");
         table.put("The port the proxy listens on, like 8080 or 1080.",
                 "代理侦听的端口，例如 8080 或 1080.");
+    }
+
+    private static void fill28(Map<String, String> table) {
         table.put("The presets couldn't load. Open the Lab again.",
                 "无法加载预设。再次打开实验室.");
         table.put("The profile picture couldn't be saved. Try again.",
@@ -3493,9 +3605,6 @@ final class L10nTranslationsZh_Hans {
                 "该值是必需的");
         table.put("This video has no cover to save",
                 "该视频没有可保存的封面");
-    }
-
-    private static void fill28(Map<String, String> table) {
         table.put("This video has no link to copy",
                 "该视频没有可复制的链接");
         table.put("This video has no original sound to save",
@@ -3508,12 +3617,17 @@ final class L10nTranslationsZh_Hans {
                 "该视频的声音没有可查找的标题");
         table.put("Three at once",
                 "同时三个");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("TikTok can see this.",
                 "TikTok 能看到这一点.");
+        table.put("TikTok can see this. Using it might get your account banned.",
+                "TikTok 能看到这一点。使用它可能会让你的账号被封禁.");
         table.put("TikTok's help page for banned accounts",
                 "TikTok 关于被封禁账号的帮助页面");
-        table.put("TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.",
-                "PineDrama 背后的公司 TikTok 不允许使用像这样修改过的应用版本。到目前为止，我们还没有看到任何 PineDrama 账号因使用 HushPine 而被封禁的报告。标有红色 ! 的开关会改变应用告诉 TikTok 的内容，因此 TikTok 能看出这些开关已打开。如果你想稳妥一些，请保持关闭.");
+        table.put("TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on, and the ones that say so might get your account banned. Leave those off if you'd rather play it safe.",
+                "PineDrama 背后的公司 TikTok 不允许使用像这样修改过的应用版本。到目前为止，我们还没有看到任何 PineDrama 账号因使用 HushPine 而被封禁的报告。标有红色 ! 的开关会改变应用告诉 TikTok 的内容，因此 TikTok 能看出这些开关已打开，注明了这一点的开关可能会让你的账号被封禁。如果你想稳妥一些，请保持关闭.");
         table.put("Timed logging stopped",
                 "定时记录已停止");
         table.put("Times you can open the feed anyway",
@@ -3546,6 +3660,10 @@ final class L10nTranslationsZh_Hans {
                 "为时已晚，无法恢复已保存的视频");
         table.put("Too many saves running. Try again soon.",
                 "同时保存过多，请稍后再试.");
+        table.put("Top left double tap",
+                "左上角双击");
+        table.put("Top right double tap",
+                "右上角双击");
         table.put("Tracking",
                 "追踪");
         table.put("Tracking, device access and links",
@@ -3560,6 +3678,8 @@ final class L10nTranslationsZh_Hans {
                 "尝试使用不同的单词或清除搜索。未列出你未在 Morphe Manager 中勾选的补丁的切换.");
         table.put("Try again, or go back to PineDrama.",
                 "再试一次，或返回 PineDrama.");
+        table.put("Turn Clear display on or off",
+                "开启或关闭清除显示");
         table.put("Turn HushPine back on",
                 "重新打开 HushPine");
         table.put("Turn off double tap to react",
@@ -3616,13 +3736,13 @@ final class L10nTranslationsZh_Hans {
                 "解锁");
         table.put("Unblock this commenter",
                 "解除对该评论者的屏蔽");
-    }
-
-    private static void fill29(Map<String, String> table) {
         table.put("Unblocked %1$s",
                 "已解锁%1$s");
         table.put("Undid an interrupted change. Restart PineDrama to apply.",
                 "已撤销中断的更改。重启 PineDrama 以生效.");
+    }
+
+    private static void fill30(Map<String, String> table) {
         table.put("Undo",
                 "撤消");
         table.put("Undo clearing seen videos",
@@ -3643,6 +3763,8 @@ final class L10nTranslationsZh_Hans {
                 "未知分辨率");
         table.put("Unpersonalized feed videos",
                 "非个性化的信息流视频");
+        table.put("Unsent messages",
+                "已撤回的消息");
         table.put("Up to %1$d speeds from %2$s to %3$s, separated by commas. Example: 0.5, 1, 1.5, 2, 2.5, 3. Leave empty for PineDrama's list. Restart PineDrama to apply this.",
                 "从 %2$s 到 %3$s 最多 %1$d 速度，以逗号分隔。示例：0.5、1、1.5、2、2.5、3。PineDrama 的列表留空。重新启动 PineDrama 以应用此操作.");
         table.put("Use PineDrama's own hold, pull down and release gesture to keep playing at the hold speed, 2x unless Playback sets another.",
@@ -3739,11 +3861,11 @@ final class L10nTranslationsZh_Hans {
                 "等待文件应用程序释放最后一个文件。如果没有，请重新启动 PineDrama.");
         table.put("Waiting to record. Go to the screen you want recorded.",
                 "等待录制。转到你要录制的屏幕.");
-    }
-
-    private static void fill30(Map<String, String> table) {
         table.put("Waiting to save %1$s files",
                 "等待保存 %1$s 文件");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("Waiting to save one file",
                 "等待保存一个文件");
         table.put("Waiting to save video",
@@ -3772,6 +3894,8 @@ final class L10nTranslationsZh_Hans {
                 "当视频以全屏方式结束时，请继续观看该视频，而不是转到下一个视频。滑动仍然继续.");
         table.put("When a video ends while PineDrama plays in the background, it starts over instead of waiting for you to press Play in the notification. A call or another app's sound still pauses it.",
                 "当视频结束而 PineDrama 在后台播放时，视频会重新开始，而不是等待你按通知中的“播放”。通话或其他应用程序的声音仍然会暂停它.");
+        table.put("When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.",
+                "有人撤回消息时，该消息会保留在你的聊天中，而不是消失。你自己撤回的消息仍会被删除.");
         table.put("When the budget runs out, the video on screen plays to its end before the hold starts, and you can't swipe to another video meanwhile. If the fade already dimmed the feed, the hold starts right away. Needs a hold. It waits %1$d minutes at most.",
                 "当预算用完时，屏幕上的视频会在暂停开始之前播放到最后，并且你无法同时滑动到另一个视频。如果淡入淡出已经使信息流变暗，则立即开始保持。需要抓住。它最多等待 %1$d 分钟.");
         table.put("When the video without the watermark can't be fetched, save PineDrama's own watermarked copy instead and say so. It's the size PineDrama's own save uses, so it may be smaller than the quality you picked.",
@@ -3824,6 +3948,8 @@ final class L10nTranslationsZh_Hans {
                 "YouTube Music 未打开。请自行打开后搜索.");
         table.put("YouTube Music isn't installed",
                 "未安装 YouTube 音乐");
+        table.put("Your Long press choice runs only on the left and right thirds of the video. A press in the middle still does what PineDrama does. It needs a Long press choice other than PineDrama default.",
+                "长按所选的操作只在视频的左侧和右侧三分之一生效。在中间长按仍按 PineDrama 自己的方式处理。需要把长按设为 PineDrama 默认以外的选项.");
         table.put("Your PineDrama account changed. Choose the file again for this account.",
                 "你的 PineDrama 账号已更改。再次为此账号选择文件.");
         table.put("Your downloader app isn't installed. Check Downloads.",
@@ -3860,11 +3986,11 @@ final class L10nTranslationsZh_Hans {
                 "自动播放");
         table.put("collapsed",
                 "崩溃了");
-        table.put("debug debugging logs logging",
-                "调试调试日志记录");
     }
 
-    private static void fill31(Map<String, String> table) {
+    private static void fill32(Map<String, String> table) {
+        table.put("debug debugging logs logging",
+                "调试调试日志记录");
         table.put("expanded",
                 "扩大");
         table.put("picture in picture PiP",

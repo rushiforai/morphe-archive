@@ -3,6 +3,7 @@
 
 package io.github.ryuuseiakira.locket.patches.locket.history
 
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
@@ -16,7 +17,7 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 @Suppress("unused")
 val fixHistoryReactionsPatch = patch(
     name = "Fix reactions in History",
-    description = "Includes from_memory: true in History reaction requests so reactions register on the server. [Patch-time only]",
+    description = "Includes from_memory: true in History reaction requests so reactions register on the server, and keeps emoji rain reaction animations visible even when Android system animations are disabled. [Patch-time only]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -24,12 +25,26 @@ val fixHistoryReactionsPatch = patch(
 
     dependsOn(spoofSignaturePatch, locketSettingsMenuPatch)
 
+    val keepReactionAnimations by booleanOption(
+        key = "keepReactionAnimations",
+        default = true,
+        title = "Keep reaction animations",
+        description = "Keeps emoji rain visible even when Android system animations are disabled.",
+        required = false,
+    ) { value -> value == null || value == true || value == false }
+
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.FIX_HISTORY_REACTIONS)
 
+        val mutations = mutableListOf<HermesMutation>(
+            HermesMutation.FixHistoryReactionPayload(),
+        )
+        if (keepReactionAnimations ?: true) {
+            mutations.add(HermesMutation.KeepReactionAnimations)
+        }
         queueBundleMutations(
             "Fix reactions in History",
-            HermesMutation.FixHistoryReactionPayload(),
+            *mutations.toTypedArray(),
         )
     }
 }

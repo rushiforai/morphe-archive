@@ -48,6 +48,7 @@ public final class LocketAutoSaveSent {
     public static final String SCOPE_VIDEOS = "videos";
 
     private static final int MAX_DEDUP_KEYS = 64;
+    private static final long MAX_SNAPSHOT_BYTES = 256L * 1024L * 1024L;
     private static final long VIDEO_THUMB_SUPPRESS_WINDOW_MS = 4_000L;
     private static final Object DEDUP_LOCK = new Object();
     private static final LinkedHashSet<String> SAVED_KEYS = new LinkedHashSet<>();
@@ -115,27 +116,33 @@ public final class LocketAutoSaveSent {
             IN_FLIGHT_KEYS.add(dedupKey);
         }
 
-        InputStream preOpened = null;
+        File snapshotFile = null;
         if (localFile != null) {
             try {
-                preOpened = new FileInputStream(localFile);
+                snapshotFile = snapshotToTempFile(context, localFile, null);
             } catch (IOException ex) {
                 synchronized (DEDUP_LOCK) {
                     IN_FLIGHT_KEYS.remove(dedupKey);
                 }
-                LocketPatchesLogger.warn("AutoSave", "Failed opening sent moment file: " + ex.getMessage());
+                LocketPatchesLogger.warn("AutoSave", "Failed snapshotting sent moment file: " + ex.getMessage());
                 return;
+            }
+        } else if (trimmedPath.startsWith("content://")) {
+            try {
+                snapshotFile = snapshotToTempFile(context, null, trimmedPath);
+            } catch (IOException ex) {
+                LocketPatchesLogger.debug("AutoSave", "Content URI sync snapshot skipped: " + ex.getMessage());
             }
         }
 
         final String targetUrl = storageUrl;
-        final InputStream openedStream = preOpened;
+        final File tempSnapshot = snapshotFile;
         try {
             IO_EXECUTOR.execute(() -> saveToGallery(
-                    context, targetUrl, trimmedPath, localFile, openedStream, dedupKey, video
+                    context, targetUrl, trimmedPath, localFile, tempSnapshot, dedupKey, video
             ));
         } catch (RuntimeException ex) {
-            closeQuietly(openedStream);
+            deleteQuietly(tempSnapshot);
             synchronized (DEDUP_LOCK) {
                 IN_FLIGHT_KEYS.remove(dedupKey);
             }
@@ -233,7 +240,7 @@ public final class LocketAutoSaveSent {
             String storageUrl,
             String localPath,
             File localFile,
-            InputStream preOpenedStream,
+            File snapshotFile,
             String dedupKey,
             boolean video
     ) {
@@ -244,8 +251,8 @@ public final class LocketAutoSaveSent {
             String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
             String displayName = "Locket_Sent_" + stamp + "." + ext;
 
-            try (InputStream in = preOpenedStream != null
-                    ? preOpenedStream
+            try (InputStream in = snapshotFile != null && snapshotFile.isFile()
+                    ? new FileInputStream(snapshotFile)
                     : openSourceStream(context, localFile, localPath)) {
                 if (in == null) {
                     return;
@@ -270,7 +277,7 @@ public final class LocketAutoSaveSent {
         } catch (Exception ex) {
             LocketPatchesLogger.warn("AutoSave", "Failed saving sent moment: " + ex.getMessage());
         } finally {
-            closeQuietly(preOpenedStream);
+            deleteQuietly(snapshotFile);
             synchronized (DEDUP_LOCK) {
                 IN_FLIGHT_KEYS.remove(dedupKey);
             }
@@ -315,9 +322,11 @@ public final class LocketAutoSaveSent {
                 }
                 byte[] buf = new byte[16384];
                 int read;
-                while ((read = in.read(buf)) > 0) {
-                    out.write(buf, 0, read);
-                    total += read;
+                while ((read = in.read(buf)) != -1) {
+                    if (read > 0) {
+                        out.write(buf, 0, read);
+                        total += read;
+                    }
                 }
                 out.flush();
             }
@@ -367,9 +376,11 @@ public final class LocketAutoSaveSent {
             try (FileOutputStream fos = new FileOutputStream(partFile, false)) {
                 byte[] buf = new byte[16384];
                 int read;
-                while ((read = in.read(buf)) > 0) {
-                    fos.write(buf, 0, read);
-                    total += read;
+                while ((read = in.read(buf)) != -1) {
+                    if (read > 0) {
+                        fos.write(buf, 0, read);
+                        total += read;
+                    }
                 }
                 fos.flush();
                 fos.getFD().sync();
@@ -406,6 +417,52 @@ public final class LocketAutoSaveSent {
             return SystemClock.uptimeMillis();
         } catch (Throwable ignored) {
             return System.currentTimeMillis();
+        }
+    }
+
+    private static File snapshotToTempFile(Context context, File localFile, String contentUri) throws IOException {
+        File cacheDir = context.getCacheDir();
+        if (cacheDir == null) {
+            throw new IOException("Cache directory unavailable");
+        }
+        File temp = File.createTempFile("locket_autosave_", ".tmp", cacheDir);
+        boolean ok = false;
+        try (InputStream in = localFile != null
+                ? new FileInputStream(localFile)
+                : context.getContentResolver().openInputStream(Uri.parse(contentUri));
+             FileOutputStream out = new FileOutputStream(temp, false)) {
+            if (in == null) {
+                throw new IOException("Unable to open source stream");
+            }
+            byte[] buf = new byte[32768];
+            int read;
+            long total = 0L;
+            while ((read = in.read(buf)) != -1) {
+                if (read > 0) {
+                    total += read;
+                    if (total > MAX_SNAPSHOT_BYTES) {
+                        throw new IOException("Sent moment exceeded 256 MiB safety cap");
+                    }
+                    out.write(buf, 0, read);
+                }
+            }
+            out.flush();
+            if (total <= 0L) {
+                throw new IOException("Empty source file");
+            }
+            ok = true;
+            return temp;
+        } finally {
+            if (!ok) {
+                deleteQuietly(temp);
+            }
+        }
+    }
+
+    private static void deleteQuietly(File file) {
+        if (file != null && file.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
         }
     }
 

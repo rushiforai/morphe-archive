@@ -38,7 +38,7 @@ public class GboardEditingAccessPointLabelsTest {
     @Test public void labelsFollowThePatchesLanguage() {
         useLanguage("zh-Hant");
         String[] expected = {"全選", "複製", "剪下", "貼上", "向前刪除", "純文字貼上", "行首", "行尾",
-                "Tab", "向左", "向右", "向上", "向下"};
+                "Tab", "向左", "向右", "向上", "向下", "自動修正"};
         EditorAction[] actions = EditorAction.values();
         assertEquals(expected.length, actions.length);
         for (int i = 0; i < actions.length; i++) {

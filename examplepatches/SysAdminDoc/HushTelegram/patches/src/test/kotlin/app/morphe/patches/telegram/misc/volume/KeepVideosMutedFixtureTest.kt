@@ -26,10 +26,13 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -68,9 +71,16 @@ class KeepVideosMutedFixtureTest {
             assertEquals("$name", null, tracks.missing)
             val external = context.resolveExternalVideo()
             assertEquals("$name", null, external.missing)
+            val seek = context.resolveVideoSeek()
+            assertEquals("$name", null, seek.missing)
+            assertEquals("$name: the viewer's check, skip and floor, then the floating player's step, floor and hint",
+                listOf(SEEK_MILLIS_HOOK, SEEK_MILLIS_HOOK, SEEK_FLOOR_HOOK, SEEK_STEP_HOOK, SEEK_FLOOR_HOOK, SEEK_MILLIS_HOOK),
+                seek.edits.map { it.hook })
+            assertEquals("$name: three methods", 3, seek.edits.map { it.signature }.distinct().size)
+            val seekStock = seek.edits.map { it.signature }.distinct().associateWith { ImmutableMethod.of(seekMethod(context, seek, it)) }
             val beside = (upright.edits + sound.edits).filter { it.signature == turnMethod.toString() }.map { it.index }.toSet()
             val edited = setOf(key(site.dispatch), key(turnMethod)) + upright.edits.map { it.signature } + sound.edits.map { it.signature } +
-                tracks.edits.map { it.signature } + external.edits.map { key(it.method) }
+                tracks.edits.map { it.signature } + external.edits.map { key(it.method) } + seek.edits.map { it.signature }
             val untouched = hostState(build, context, edited)
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { keepVideosMutedPatch.execute(context) })
 
@@ -123,6 +133,34 @@ class KeepVideosMutedFixtureTest {
             assertEquals(1L, status(context, "externalPlayer"))
             for ((edit, hook) in external.edits.zip(listOf(EXTERNAL_OPEN, EXTERNAL_PRESSED))) {
                 assertEquals("$name: $hook goes in once", 1, edit.method.controlBody().count { it.controlRef() == hook })
+            }
+            assertEquals(1L, status(context, "videoSeek"))
+            for ((signature, stock) in seekStock) {
+                assertSeekHooked("$name $signature", stock, seekMethod(context, seek, signature), seek.edits.filter { it.signature == signature })
+            }
+        }
+    }
+
+    @Test fun `a floating player whose skip changed keeps the rest of the patch and goes on without the skip length`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val c = context(build)
+            val seek = c.resolveVideoSeek()
+            val step = seek.edits.single { it.hook == SEEK_STEP_HOOK }
+            val player = seekMethod(c, seek, step.signature)
+            // Five seconds back where Telegram had ten isn't the shape the hook knows.
+            val back = player.controlBody().indexOfFirst { it.opcode == Opcode.CONST_16 && (it as WideLiteralInstruction).wideLiteral == -10_000L }
+            player.replaceInstruction(back, "const/16 v${step.register}, -5000")
+            val warnings = PatchLogCapture.warnings { keepVideosMutedPatch.execute(c) }
+            assertEquals("${build.name}: $warnings", 1, warnings.size)
+            assertTrue(warnings.single(), "floating player no longer picks 10 seconds either way" in warnings.single() &&
+                "goes on without the double tap skip length" in warnings.single())
+            assertEquals(0L, status(c, "videoSeek"))
+            assertEquals(1L, status(c, "keepVideosMuted"))
+            assertEquals(1L, status(c, "videoTracks"))
+            assertEquals(1L, status(c, "externalPlayer"))
+            for (signature in seek.edits.map { it.signature }.distinct()) {
+                assertTrue("${build.name}: $signature stays Telegram's",
+                    seekMethod(c, seek, signature).controlBody().none { it.controlRef() in seekHooks })
             }
         }
     }
@@ -456,6 +494,9 @@ class KeepVideosMutedFixtureTest {
                 "private external player hook" to { c, _ -> val h = c.tgMutableClassDefBy(EXTERNAL_VIDEO).methods.single { it.origName == "open" }
                     h.accessFlags = h.accessFlags and AccessFlags.PUBLIC.value.inv() or AccessFlags.PRIVATE.value },
                 "missing external player stub" to { c, _ -> c.tgMutableClassDefBy(EXTERNAL_VIDEO).methods.removeAll { it.origName == "streamRead" } },
+                "missing video seek flag" to { c, _ -> c.tgMutableClassDefBy(SETTINGS_STATUS).methods.removeAll { it.origName == "videoSeek" } },
+                "private video seek hook" to { c, _ -> val h = c.tgMutableClassDefBy(VIDEO_SEEK).methods.single { it.origName == "seekStep" }
+                    h.accessFlags = h.accessFlags and AccessFlags.PUBLIC.value.inv() or AccessFlags.PRIVATE.value },
             )
             for ((case, change) in mutations) {
                 val c = context(build)
@@ -470,7 +511,7 @@ class KeepVideosMutedFixtureTest {
     private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + hosts(build))
     private fun status(c: BytecodePatchContext, name: String) =
         (c.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == name }.controlBody().first() as WideLiteralInstruction).wideLiteral
-    private fun completeState(build: File, c: BytecodePatchContext) = (hosts(build).map { it.type } + listOf(VOLUME_KEYS, VIDEO_TURN, VIDEO_UPRIGHT, VIDEO_SOUND, VIDEO_TRACKS, EXTERNAL_VIDEO, SETTINGS_STATUS))
+    private fun completeState(build: File, c: BytecodePatchContext) = (hosts(build).map { it.type } + listOf(VOLUME_KEYS, VIDEO_TURN, VIDEO_UPRIGHT, VIDEO_SOUND, VIDEO_TRACKS, EXTERNAL_VIDEO, VIDEO_SEEK, SETTINGS_STATUS))
         .filter { c.tgClassDefByOrNull(it) != null }.associateWith { type -> c.tgMutableClassDefBy(type).let { cls ->
             listOf(cls.accessFlags, cls.methods.map { key(it) to it.state() }) } }
     private fun hostState(build: File, c: BytecodePatchContext, except: Set<String>) = hosts(build)
@@ -501,7 +542,10 @@ class KeepVideosMutedFixtureTest {
                     refs.any { it.startsWith("$PHOTO_VIEWER->") && it.endsWith(":Z") } && refs.any { it.endsWith("(Z)V") || it.endsWith("(F)V") } ||
                     // The action bar's click handler, which tells Loop video's id 22 apart from the rest.
                     m.returnType == "V" && m.parameterTypes.map(CharSequence::toString) == listOf("I") &&
-                    m.instructions().any { (it as? WideLiteralInstruction)?.wideLiteral == 22L })
+                    m.instructions().any { (it as? WideLiteralInstruction)?.wideLiteral == 22L }) ||
+                // Both players' double tap skips: the hint's "Seconds" and the 9 seconds below zero a skip back stops at.
+                m.instructions().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Seconds" } &&
+                m.instructions().any { (it as? WideLiteralInstruction)?.wideLiteral == -9_000L }
         }
         // The viewer's player, whose mute and volume calls the extension makes.
         val players = turns.flatMap { cls -> cls.methods.flatMap { it.instructions() } }
@@ -560,7 +604,11 @@ class KeepVideosMutedFixtureTest {
     /** The paths between the instructions [drop] leaves, numbered among those, a path into a dropped one going on to the next. */
     private fun Method.pathsWithout(drop: (Instruction) -> Boolean): Pair<List<List<Int>>, List<List<Int>>> {
         val body = controlBody()
-        val gone = body.indices.filter { drop(body[it]) }.toSet()
+        return pathsWithoutAt(body.indices.filter { drop(body[it]) }.toSet())
+    }
+
+    /** As [pathsWithout], for the instructions at [gone]. */
+    private fun Method.pathsWithoutAt(gone: Set<Int>): Pair<List<List<Int>>, List<List<Int>>> {
         val flow = ControlFlow.of(this)
         fun kept(i: Int): Int {
             var at = i
@@ -569,6 +617,55 @@ class KeepVideosMutedFixtureTest {
         }
         fun Array<List<Int>>.cut() = indices.filter { it !in gone }.map { i -> this[i].map(::kept) }
         return flow.normal.cut() to flow.exceptional.cut()
+    }
+
+    private val seekHooks = setOf(SEEK_MILLIS_HOOK, SEEK_STEP_HOOK, SEEK_FLOOR_HOOK)
+
+    private fun seekMethod(c: BytecodePatchContext, seek: VideoSeekHooks, signature: String) =
+        c.tgMutableClassDefBy(seek.edits.first { it.signature == signature }.type).methods.single { it.toString() == signature }
+
+    /**
+     * [patched] is [stock] with each of [sites]' two instructions in: the hook on the number's own
+     * register, where it was loaded or, for the floating player's step, where both sides meet, so
+     * the jump past the other side lands on the hook. Everything else is Telegram's, paths included.
+     */
+    private fun assertSeekHooked(name: String, stock: Method, patched: Method, sites: List<VideoSeekHooks.Edit>) {
+        val before = stock.controlBody()
+        val after = patched.controlBody()
+        assertEquals("$name: two instructions a hook", before.size + 2 * sites.size, after.size)
+        val flow = ControlFlow.of(patched)
+        val gone = mutableSetOf<Int>()
+        for (site in sites) {
+            val at = site.at + 2 * sites.count { it.at < site.at }
+            val call = after[at] as RegisterRangeInstruction
+            assertEquals("$name: ${site.hook}", Opcode.INVOKE_STATIC_RANGE, after[at].opcode)
+            assertEquals("$name", site.hook, after[at].controlRef())
+            assertEquals("$name: the number's own register", site.register, call.startRegister)
+            assertEquals("$name: the whole number", if (site.wide) 2 else 1, call.registerCount)
+            assertEquals("$name", if (site.wide) Opcode.MOVE_RESULT_WIDE else Opcode.MOVE_RESULT, after[at + 1].opcode)
+            assertEquals("$name: the answer goes back where it came from", site.register, (after[at + 1] as OneRegisterInstruction).registerA)
+            if (site.wide) {
+                val load = before[site.at - 1]
+                assertTrue("$name: right after its load", load.opcode in setOf(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE))
+                assertEquals("$name: the load's register", site.register, (load as OneRegisterInstruction).registerA)
+                assertTrue("$name: 10 or 9 seconds", (load as WideLiteralInstruction).wideLiteral in setOf(10_000L, -9_000L))
+                assertEquals("$name: reached only from its load", listOf(at - 1), flow.normal.indices.filter { at in flow.normal[it] })
+                assertTrue("$name: no handler starts there", flow.exceptional.none { at in it })
+            } else {
+                assertEquals("$name: before the widening", Opcode.INT_TO_LONG, before[site.at].opcode)
+                assertEquals("$name: ten seconds either way", setOf(10_000L, -10_000L),
+                    setOf(site.at - 1, site.at - 3).map { (before[it] as WideLiteralInstruction).wideLiteral }.toSet())
+                assertEquals("$name: the jump past the other side lands on the hook", listOf(at), flow.normal[at - 2])
+                assertEquals("$name: the other side runs into it", listOf(at), flow.normal[at - 1])
+            }
+            gone += at
+            gone += at + 1
+        }
+        assertEquals("$name: Telegram's instructions", before.map { it.operand() }, after.filterIndexed { i, _ -> i !in gone }.map { it.operand() })
+        val stockFlow = ControlFlow.of(stock)
+        val (normal, exceptional) = patched.pathsWithoutAt(gone)
+        assertEquals("$name: Telegram's paths", stockFlow.normal.toList(), normal)
+        assertEquals("$name: Telegram's handlers", stockFlow.exceptional.toList(), exceptional)
     }
 
     private fun Method.state(): List<Any?> {

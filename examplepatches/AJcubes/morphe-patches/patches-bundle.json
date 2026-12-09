@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-06T08:41:46",
-  "description": "## [1.24.0](https://github.com/AJcubes/morphe-patches/compare/v1.23.0...v1.24.0) (2026-12-06)\n\n### ✨ New Features\n\n* Color Clash patch (.apk testing) ([d93c9c7](https://github.com/AJcubes/morphe-patches/commit/d93c9c7b0df13659ccfbe1e592479542995cd11d))",
-  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.24.0/patches-1.24.0.mpp",
+  "created_at": "2026-12-09T00:10:55",
+  "description": "## [1.26.0](https://github.com/AJcubes/morphe-patches/compare/v1.25.0...v1.26.0) (2026-12-09)\n\n### ✨ New Features\n\n* move all to .aj.cubes. and update to hoodles morphe-patches' microg re patch with new lockmeout integration ([26a0596](https://github.com/AJcubes/morphe-patches/commit/26a05963174bccfb751dce415e8c126230303c8e))",
+  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.26.0/patches-1.26.0.mpp",
   "signature_download_url": "",
-  "version": "1.24.0"
+  "version": "1.26.0"
 }

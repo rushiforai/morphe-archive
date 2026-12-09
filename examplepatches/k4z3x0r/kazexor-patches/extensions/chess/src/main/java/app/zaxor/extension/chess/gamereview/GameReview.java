@@ -488,18 +488,25 @@ public final class GameReview {
     }
 
     public static boolean isLiveMatch(String activityClassName) {
-        if (activityClassName == null || activityClassName.isEmpty()) return true;
+        if (activityClassName == null || activityClassName.trim().isEmpty()) return true;
+        if (isActiveLiveMatchActivity(activityClassName)) return true;
+        return !Analysis.isFairPlayAllowedScreen(activityClassName);
+    }
+
+    /**
+     * Returns true specifically when the given class name is an active live/daily/puzzle/waiting
+     * gameplay screen (as opposed to home/settings chrome). Used for back-stack fair-play checks.
+     */
+    public static boolean isActiveLiveMatchActivity(String activityClassName) {
+        if (activityClassName == null || activityClassName.trim().isEmpty()) return false;
         if (ONLINE_GAME_ACTIVITIES.contains(activityClassName)) return true;
-        if (activityClassName.startsWith("com.chess.realchess.")
+        return activityClassName.startsWith("com.chess.realchess.")
             || activityClassName.startsWith("com.chess.features.gameplayv6.")
             || activityClassName.startsWith("com.chess.features.daily.")
             || activityClassName.startsWith("com.chess.features.puzzles.")
             || activityClassName.startsWith("com.chess.features.analysis.selfengineless.")
             || activityClassName.startsWith("com.chess.waitgame.")
             || activityClassName.startsWith("com.chess.chesstv.")
-            || activityClassName.startsWith("com.chess.features.connectedboards.")) {
-            return true;
-        }
-        return !Analysis.isFairPlayAllowedScreen(activityClassName);
+            || activityClassName.startsWith("com.chess.features.connectedboards.");
     }
 }

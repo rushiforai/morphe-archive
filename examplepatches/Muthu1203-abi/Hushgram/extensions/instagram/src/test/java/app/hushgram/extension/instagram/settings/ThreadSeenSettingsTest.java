@@ -42,7 +42,7 @@ public class ThreadSeenSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -56,7 +56,7 @@ public class ThreadSeenSettingsTest {
         Settings.SEEN_PER_CHAT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -91,7 +91,7 @@ public class ThreadSeenSettingsTest {
         assertEquals("Messages", messages.getTitle().toString());
         String[] keys = new String[messages.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = messages.getPreference(i).getKey();
-        assertEquals(Arrays.asList(Settings.HIDE_NOTES_ROW.key, Settings.HIDE_NOTES_MAP.key, Settings.HIDE_INSTANTS.key,
+        assertEquals(Arrays.asList(Settings.HIDE_NOTES_ROW.key, Settings.HIDE_NOTES_MAP.key, Settings.SKIP_MAP_INTRO.key, Settings.HIDE_INSTANTS.key,
                 Settings.READ_WITHOUT_SEEN_RECEIPT.key, Settings.KEEP_CHATS_UNREAD.key, Settings.MARK_SEEN_ON_REPLY.key,
                 Settings.MARK_SEEN_ON_REACTION.key),
                 Arrays.asList(keys));

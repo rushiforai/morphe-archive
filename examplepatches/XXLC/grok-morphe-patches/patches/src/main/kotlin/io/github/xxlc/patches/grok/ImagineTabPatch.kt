@@ -24,8 +24,8 @@ val showImagineTabPatch = bytecodePatch(
     execute {
         if (enabled != true) return@execute
         ImagineTabHiddenFingerprint.method.apply {
-            // .locals 13, p0 = v13 (this), p1 = v14 (continuation); only use p0 as scratch register.
-            requireRegisterCount(15)
+            // .locals 14, p0 = v14 (this), p1 = v15 (continuation); only use p0 as scratch register.
+            requireRegisterCount(16)
             // Result Boolean.TRUE means hide tab; return FALSE immediately without suspending coroutine,
             // avoiding config flag reads, DataStore access, or network calls when computing state.
             addInstructions(

@@ -20,21 +20,22 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 
+import app.morphe.extension.shared.Logger;
+
 /**
- * Glass navigation bar blur radius & clean-edge shadow controller for YouTube.
- * Delegates persistence, RenderEffect override, and Morphe GlassCapsuleDrawable reflection
- * away from {@link YouTubeFullscreenFilter}.
+ * Glass navigation bar blur radius and clean-edge shadow controller for YouTube.
+ * Backed by exportable Morphe settings in {@link YouTubeAddonSettings} so toggling
+ * the master switch OFF cleanly restores YouTube's native glass blur and capsule shadow.
  */
 final class YouTubeGlassBlurHelper {
 
-    private static final String KEY_GLASS_BLUR_DP = "glass_nav_blur_dp";
-    private static final String KEY_HIDE_GLASS_SHADOW = "glass_nav_hide_shadow";
+    private static final String LEGACY_KEY_GLASS_BLUR_DP = "glass_nav_blur_dp";
+    private static final String LEGACY_KEY_HIDE_GLASS_SHADOW = "glass_nav_hide_shadow";
+    private static final String LEGACY_KEY_MIGRATED = "glass_nav_migrated_v2";
     private static final String GLASS_CAPSULE_CLASS_SUFFIX = "GlassCapsuleDrawable";
 
     private static volatile Shader transparentShader = null;
-    private static volatile int savedGlassBlurDp = -1; // -1 = App default, 0 = Off, 1..60 = custom dp
-    private static volatile boolean savedHideGlassShadow = true;
-    private static volatile boolean glassBlurPrefLoaded = false;
+    private static volatile boolean legacyMigrated = false;
     private static volatile int glassBlurRevision = 0;
     private static volatile float detectedDefaultBlurPx = -1f;
 
@@ -52,14 +53,19 @@ final class YouTubeGlassBlurHelper {
     private YouTubeGlassBlurHelper() {
     }
 
+    private static boolean isActive() {
+        return YouTubeFullscreenFilter.glassBlurEnabled
+                && YouTubeAddonSettings.GLASS_BLUR_ENABLED.get();
+    }
+
     static int getGlassBlurDp(Context context) {
         ensureGlassBlurPrefLoaded(context);
-        return savedGlassBlurDp;
+        return YouTubeAddonSettings.GLASS_BLUR_DP.get();
     }
 
     static boolean isHideGlassShadow(Context context) {
         ensureGlassBlurPrefLoaded(context);
-        return savedHideGlassShadow;
+        return YouTubeAddonSettings.GLASS_HIDE_SHADOW.get();
     }
 
     static int getDetectedDefaultBlurDp(Context context) {
@@ -75,36 +81,33 @@ final class YouTubeGlassBlurHelper {
     }
 
     static void setGlassBlurDp(Context context, int blurDp) {
-        setGlassAppearance(context, blurDp, savedHideGlassShadow);
+        setGlassAppearance(context, blurDp, YouTubeAddonSettings.GLASS_HIDE_SHADOW.get());
     }
 
     static void setGlassAppearance(Context context, int blurDp, boolean hideShadow) {
         int normalized = blurDp < 0 ? -1 : Math.max(0, Math.min(60, blurDp));
-        savedGlassBlurDp = normalized;
-        savedHideGlassShadow = hideShadow;
-        glassBlurPrefLoaded = true;
-        glassBlurRevision++;
-        if (context != null) {
-            try {
-                if (context.getResources() != null) {
-                    YouTubeFullscreenFilter.appDensity = context.getResources().getDisplayMetrics().density;
-                }
-                SharedPreferences prefs = context.getApplicationContext()
-                        .getSharedPreferences(YouTubeFullscreenFilter.PREFS_NAME, Context.MODE_PRIVATE);
-                prefs.edit()
-                        .putInt(KEY_GLASS_BLUR_DP, normalized)
-                        .putBoolean(KEY_HIDE_GLASS_SHADOW, hideShadow)
-                        .apply();
-            } catch (Throwable ignored) {
-            }
+        YouTubeAddonSettings.GLASS_BLUR_DP.save(normalized);
+        YouTubeAddonSettings.GLASS_HIDE_SHADOW.save(hideShadow);
+        if (context != null && context.getResources() != null) {
+            YouTubeFullscreenFilter.appDensity = context.getResources().getDisplayMetrics().density;
         }
-        // Apply immediately live on the main thread without requiring an app restart.
-        YouTubeFullscreenFilter.MAIN_HANDLER.post(new Runnable() {
-            @Override
-            public void run() {
+        refreshFromSettings();
+    }
+
+    static void refreshFromSettings() {
+        glassBlurRevision++;
+        YouTubeFullscreenFilter.MAIN_HANDLER.post(() -> {
+            try {
                 Drawable glass = lastGlassCapsuleRef.get();
                 if (glass != null) {
                     syncGlassCapsuleAppearance(glass, null);
+                }
+                Object frosted = lastFrostedDrawableRef.get();
+                if (frosted != null) {
+                    applyRenderNodeBlurNow(frosted);
+                    if (frosted instanceof Drawable) {
+                        ((Drawable) frosted).invalidateSelf();
+                    }
                 }
                 Activity act = YouTubeFullscreenFilter.currentActivityRef.get();
                 if (act != null && !act.isFinishing() && !act.isDestroyed()) {
@@ -115,24 +118,35 @@ final class YouTubeGlassBlurHelper {
                         syncGlassCapsuleFromDecor(decor, st);
                     }
                 }
+            } catch (Exception ex) {
+                Logger.printException(() -> "YouTubeGlassBlurHelper.refreshFromSettings failure", ex);
             }
         });
     }
 
     static void ensureGlassBlurPrefLoaded(Context context) {
-        if (glassBlurPrefLoaded || context == null) {
+        if (legacyMigrated || context == null) {
             return;
         }
+        legacyMigrated = true;
         try {
             if (context.getResources() != null) {
                 YouTubeFullscreenFilter.appDensity = context.getResources().getDisplayMetrics().density;
             }
             SharedPreferences prefs = context.getApplicationContext()
                     .getSharedPreferences(YouTubeFullscreenFilter.PREFS_NAME, Context.MODE_PRIVATE);
-            savedGlassBlurDp = prefs.getInt(KEY_GLASS_BLUR_DP, -1);
-            savedHideGlassShadow = prefs.getBoolean(KEY_HIDE_GLASS_SHADOW, true);
-            glassBlurPrefLoaded = true;
-        } catch (Throwable ignored) {
+            if (!prefs.getBoolean(LEGACY_KEY_MIGRATED, false)) {
+                if (prefs.contains(LEGACY_KEY_GLASS_BLUR_DP)) {
+                    int oldDp = prefs.getInt(LEGACY_KEY_GLASS_BLUR_DP, -1);
+                    YouTubeAddonSettings.GLASS_BLUR_DP.save(oldDp < 0 ? -1 : Math.max(0, Math.min(60, oldDp)));
+                }
+                if (prefs.contains(LEGACY_KEY_HIDE_GLASS_SHADOW)) {
+                    YouTubeAddonSettings.GLASS_HIDE_SHADOW.save(prefs.getBoolean(LEGACY_KEY_HIDE_GLASS_SHADOW, true));
+                }
+                prefs.edit().putBoolean(LEGACY_KEY_MIGRATED, true).apply();
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "Legacy glass blur pref migration skipped: " + ex.getMessage());
         }
     }
 
@@ -144,10 +158,10 @@ final class YouTubeGlassBlurHelper {
             detectedDefaultBlurPx = origX;
         }
         Shader.TileMode safeMode = tileMode != null ? tileMode : Shader.TileMode.CLAMP;
-        if (!YouTubeFullscreenFilter.glassBlurEnabled) {
+        if (!isActive()) {
             return RenderEffect.createBlurEffect(origX, origY, safeMode);
         }
-        int blurDp = savedGlassBlurDp;
+        int blurDp = YouTubeAddonSettings.GLASS_BLUR_DP.get();
         if (blurDp < 0) {
             return RenderEffect.createBlurEffect(origX, origY, safeMode);
         }
@@ -170,22 +184,25 @@ final class YouTubeGlassBlurHelper {
         lastFrostedDrawableRef = new WeakReference<>(drawable);
         lastFrostedDrawableRevision = rev;
 
-        final int blurDp = savedGlassBlurDp;
+        if (!isActive()) {
+            // If toggled off after an earlier modification, restore native blur and capsule shadow.
+            if (rev > 0) {
+                applyRenderNodeBlurNow(drawable);
+            }
+            return;
+        }
+
+        int blurDp = YouTubeAddonSettings.GLASS_BLUR_DP.get();
 
         // Discover parent GlassCapsuleDrawable from Drawable.getCallback() (zero view traversal).
         if (drawable instanceof Drawable) {
-            final Drawable appBgDrawable = (Drawable) drawable;
+            Drawable appBgDrawable = (Drawable) drawable;
             savedGlassAppBgRef = new WeakReference<>(appBgDrawable);
-            final Drawable glassCapsule = resolveParentGlassCapsule(appBgDrawable);
+            Drawable glassCapsule = resolveParentGlassCapsule(appBgDrawable);
             if (glassCapsule != null) {
                 lastGlassCapsuleRef = new WeakReference<>(glassCapsule);
                 // Post outside draw() so we never mutate appBackground or invalidate synchronously mid-draw.
-                YouTubeFullscreenFilter.MAIN_HANDLER.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        syncGlassCapsuleAppearance(glassCapsule, appBgDrawable);
-                    }
-                });
+                YouTubeFullscreenFilter.MAIN_HANDLER.post(() -> syncGlassCapsuleAppearance(glassCapsule, appBgDrawable));
             }
         }
 
@@ -194,6 +211,13 @@ final class YouTubeGlassBlurHelper {
             return;
         }
 
+        applyRenderNodeBlurNow(drawable);
+    }
+
+    private static void applyRenderNodeBlurNow(Object drawable) {
+        if (drawable == null || Build.VERSION.SDK_INT < 31) {
+            return;
+        }
         Field nodeField = getCachedRenderNodeField(drawable.getClass());
         if (nodeField == null) {
             return;
@@ -204,6 +228,7 @@ final class YouTubeGlassBlurHelper {
                 return;
             }
             RenderNode node = (RenderNode) rawNode;
+            int blurDp = isActive() ? YouTubeAddonSettings.GLASS_BLUR_DP.get() : -1;
             if (blurDp == 0) {
                 node.setRenderEffect(null);
             } else {
@@ -217,7 +242,8 @@ final class YouTubeGlassBlurHelper {
                 }
                 node.setRenderEffect(RenderEffect.createBlurEffect(px, px, Shader.TileMode.CLAMP));
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "applyRenderNodeBlurNow failed: " + ex.getMessage());
         }
     }
 
@@ -255,7 +281,8 @@ final class YouTubeGlassBlurHelper {
                     return (Drawable) outer;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "resolveParentGlassCapsule failed: " + ex.getMessage());
         }
         return null;
     }
@@ -278,7 +305,8 @@ final class YouTubeGlassBlurHelper {
                     break;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "getCachedCallbackOuterField failed: " + ex.getMessage());
         }
         synchronized (CALLBACK_OUTER_FIELD_CACHE) {
             CALLBACK_OUTER_FIELD_CACHE.put(
@@ -297,12 +325,16 @@ final class YouTubeGlassBlurHelper {
         if (fields == null) {
             return;
         }
+        boolean active = isActive();
+        boolean hideShadow = active && YouTubeAddonSettings.GLASS_HIDE_SHADOW.get();
+        int blurDp = active ? YouTubeAddonSettings.GLASS_BLUR_DP.get() : -1;
+
         boolean changed = false;
         try {
-            Shader clearShader = savedHideGlassShadow ? getTransparentShader() : null;
+            Shader clearShader = hideShadow ? getTransparentShader() : null;
 
-            // 1. Silence or restore the 3 unblurred stacked black shadow roundRects on left/right/bottom
-            //    via a transparent Shader (leaves shadowAlpha intact so toggling off restores immediately).
+            // 1. Silence or restore the stacked dark shadow roundRects via a transparent Shader
+            //    (leaves shadowAlpha intact so toggling off restores immediately).
             if (fields.shadowPaintField != null) {
                 Object rawShadow = fields.shadowPaintField.get(glassCapsule);
                 if (rawShadow instanceof Paint) {
@@ -320,7 +352,7 @@ final class YouTubeGlassBlurHelper {
                 Object rawBevel = fields.bevelPaintField.get(glassCapsule);
                 if (rawBevel instanceof Paint) {
                     Paint bevelPaint = (Paint) rawBevel;
-                    Shader targetBevel = (savedHideGlassShadow && rimScale <= 0f) ? clearShader : null;
+                    Shader targetBevel = (hideShadow && rimScale <= 0f) ? clearShader : null;
                     if (bevelPaint.getShader() != targetBevel) {
                         bevelPaint.setShader(targetBevel);
                         changed = true;
@@ -328,9 +360,8 @@ final class YouTubeGlassBlurHelper {
                 }
             }
 
-            // 3. When blur == 0 dp, detach appBackground so GlassCapsuleDrawable skips
-            //    canvas.clipPath(capsulePath) + drawRenderNode (which creates a 1px curved hairline seam)
-            //    and renders via pure anti-aliased drawRoundRect; reattach seamlessly when blur != 0 dp.
+            // 3. When blur == 0 dp, detach appBackground so GlassCapsuleDrawable renders via pure
+            //    anti-aliased drawRoundRect; reattach seamlessly when blur != 0 dp or feature is OFF.
             if (fields.appBackgroundField != null && fields.setAppBackgroundMethod != null) {
                 Drawable currentAppBg = (Drawable) fields.appBackgroundField.get(glassCapsule);
                 if (currentAppBg != null) {
@@ -339,7 +370,7 @@ final class YouTubeGlassBlurHelper {
                     savedGlassAppBgRef = new WeakReference<>(knownAppBg);
                 }
 
-                if (savedGlassBlurDp == 0) {
+                if (blurDp == 0) {
                     if (currentAppBg != null) {
                         fields.setAppBackgroundMethod.invoke(glassCapsule, new Object[]{null});
                         changed = true;
@@ -356,7 +387,8 @@ final class YouTubeGlassBlurHelper {
             if (changed) {
                 glassCapsule.invalidateSelf();
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "syncGlassCapsuleAppearance failed: " + ex.getMessage());
         }
     }
 
@@ -382,9 +414,11 @@ final class YouTubeGlassBlurHelper {
             try {
                 setAppBackgroundMethod = cls.getMethod("setAppBackground", Drawable.class);
                 setAppBackgroundMethod.setAccessible(true);
-            } catch (Throwable ignored) {
+            } catch (NoSuchMethodException ex) {
+                Logger.printDebug(() -> "setAppBackground not present on " + cls.getSimpleName());
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "getCachedGlassCapsuleFields failed: " + ex.getMessage());
         }
         GlassCapsuleFields resolved = (shadowPaintField != null || appBackgroundField != null)
                 ? new GlassCapsuleFields(
@@ -417,9 +451,10 @@ final class YouTubeGlassBlurHelper {
                 Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
                 return f;
-            } catch (NoSuchFieldException ignored) {
+            } catch (NoSuchFieldException ex) {
                 c = c.getSuperclass();
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "findDeclaredField(" + name + ") failed: " + ex.getMessage());
                 return null;
             }
         }
@@ -445,7 +480,8 @@ final class YouTubeGlassBlurHelper {
                             f.setAccessible(true);
                             resolved = f;
                             break;
-                        } catch (Throwable ignored) {
+                        } catch (Exception ex) {
+                            Logger.printDebug(() -> "RenderNode field inaccessible: " + ex.getMessage());
                         }
                     }
                 }

@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
@@ -42,6 +43,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Exports Group Chats (directly from local {@code files/SQLite/groups.db} in read-only mode) and
@@ -233,6 +236,11 @@ public final class LocketChatExporter {
 
     private static volatile boolean fileProviderResolved;
     private static Method cachedGetUriForFileMethod;
+    private static final ExecutorService SHARE_IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "LocketChatExportIO");
+        t.setDaemon(true);
+        return t;
+    });
 
     private LocketChatExporter() {
     }
@@ -273,12 +281,18 @@ public final class LocketChatExporter {
         }
 
         boolean emitted = LocketJsChannel.emit("conversations", "", 0.0d);
-        if (!emitted && mainHandler == null && onReady != null) {
+        if (!emitted) {
+            Runnable immediateCb = null;
             synchronized (DM_LOCK) {
-                dmReadyDelivered = true;
-                pendingReadyCallback = null;
+                if (gen == dmRequestGen && !dmReadyDelivered) {
+                    dmReadyDelivered = true;
+                    immediateCb = pendingReadyCallback;
+                    pendingReadyCallback = null;
+                }
             }
-            onReady.run();
+            if (immediateCb != null) {
+                postToMainOrRun(immediateCb);
+            }
         }
     }
 
@@ -319,8 +333,11 @@ public final class LocketChatExporter {
             if (!uid.isEmpty()) {
                 cachedAuthUid = uid;
             }
-            if (index == 0 && STAGING_DMS.isEmpty() && total == 0) {
-                CACHED_DMS.clear();
+            if (index == 0) {
+                STAGING_DMS.clear();
+                if (total == 0) {
+                    CACHED_DMS.clear();
+                }
             }
             for (JsDmConversation conv : parsedBatch) {
                 STAGING_DMS.put(conv.convUid, conv);
@@ -347,12 +364,121 @@ public final class LocketChatExporter {
 
     /** Loads all available Group Chat and 1-on-1 DM thread summaries ordered newest-first. */
     public static List<ThreadSummary> loadAvailableThreads(Context context) {
-        List<ExportThread> allThreads = loadAllExportThreads(context, null);
-        List<ThreadSummary> summaries = new ArrayList<>(allThreads.size());
-        for (ExportThread t : allThreads) {
+        if (context != null) {
+            LocketFriendMuteStore.init(context);
+            LocketUnsentStore.init(context);
+        }
+        List<ThreadSummary> summaries = new ArrayList<>();
+        summaries.addAll(loadGroupThreadSummariesFromSqlite(context));
+        List<ExportThread> dmThreads = loadDmThreadsMerged(context, null);
+        for (ExportThread t : dmThreads) {
             summaries.add(t.toSummary());
         }
+        Collections.sort(summaries, new Comparator<ThreadSummary>() {
+            @Override
+            public int compare(ThreadSummary a, ThreadSummary b) {
+                int c = Long.compare(b.lastTimestampMs, a.lastTimestampMs);
+                if (c != 0) {
+                    return c;
+                }
+                return a.title.compareToIgnoreCase(b.title);
+            }
+        });
         return summaries;
+    }
+
+    private static List<ThreadSummary> loadGroupThreadSummariesFromSqlite(Context context) {
+        if (context == null || context.getFilesDir() == null) {
+            return Collections.emptyList();
+        }
+        File dbFile = new File(new File(context.getFilesDir(), SQLITE_SUBDIR), GROUPS_DB_NAME);
+        if (!dbFile.isFile() || dbFile.length() <= 0L) {
+            return Collections.emptyList();
+        }
+        String myUid;
+        synchronized (DM_LOCK) {
+            myUid = cachedAuthUid;
+        }
+        SQLiteDatabase db = null;
+        try {
+            db = SQLiteDatabase.openDatabase(
+                    dbFile.getAbsolutePath(),
+                    null,
+                    SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS
+            );
+            Set<String> tables = readSqliteTableNames(db);
+            if (!tables.contains("messages")) {
+                return Collections.emptyList();
+            }
+            Map<String, String> groupTitles = new LinkedHashMap<>();
+            Map<String, String> memberDisplayNames = new HashMap<>();
+            if (tables.contains("groups")) {
+                readGroupsMetadata(db, readTableColumns(db, "groups"), context, myUid, groupTitles, memberDisplayNames);
+            }
+            if (tables.contains("group_members")) {
+                enrichGroupTitlesFromMembers(db, readTableColumns(db, "group_members"), context, myUid, groupTitles, memberDisplayNames);
+            }
+            Set<String> msgCols = readTableColumns(db, "messages");
+            String colGroupId = pickColumn(msgCols, "group_id", "groupId");
+            if (colGroupId == null) {
+                return Collections.emptyList();
+            }
+            String colSentAt = pickColumn(msgCols, "sent_at", "sentAt", "created_at", "createdAt", "activity_at");
+            String colDeletedAt = pickColumn(msgCols, "deleted_at", "deletedAt");
+            String colTombstone = pickColumn(msgCols, "synthetic_tombstone", "syntheticTombstone");
+
+            StringBuilder unsentCond = new StringBuilder();
+            if (colDeletedAt != null) {
+                unsentCond.append("(").append(quoteIdent(colDeletedAt)).append(" IS NOT NULL AND ")
+                        .append("TRIM(CAST(").append(quoteIdent(colDeletedAt)).append(" AS TEXT)) != '' AND ")
+                        .append("TRIM(CAST(").append(quoteIdent(colDeletedAt)).append(" AS TEXT)) != '0')");
+            }
+            if (colTombstone != null) {
+                if (unsentCond.length() > 0) {
+                    unsentCond.append(" OR ");
+                }
+                unsentCond.append("(COALESCE(").append(quoteIdent(colTombstone)).append(", 0) != 0)");
+            }
+            String unsentExpr = unsentCond.length() > 0
+                    ? ("SUM(CASE WHEN " + unsentCond + " THEN 1 ELSE 0 END)")
+                    : "0";
+            String maxSentExpr = colSentAt != null ? ("MAX(" + quoteIdent(colSentAt) + ")") : "0";
+            String sql = "SELECT " + quoteIdent(colGroupId)
+                    + ", COUNT(*), " + unsentExpr + ", " + maxSentExpr
+                    + " FROM messages GROUP BY " + quoteIdent(colGroupId);
+
+            List<ThreadSummary> result = new ArrayList<>();
+            try (Cursor c = db.rawQuery(sql, null)) {
+                while (c.moveToNext()) {
+                    String rawGroupId = safeCursorString(c, 0);
+                    if (rawGroupId.isEmpty()) {
+                        continue;
+                    }
+                    int count = Math.min(c.getInt(1), MAX_MESSAGES_PER_THREAD);
+                    if (count <= 0) {
+                        continue;
+                    }
+                    int unsent = Math.max(0, c.getInt(2));
+                    long lastTs = parseFlexibleTimestampMs(safeCursorString(c, 3));
+                    String title = groupTitles.get(rawGroupId);
+                    if (title == null || title.trim().isEmpty()) {
+                        title = "Group Chat (" + shortenUid(rawGroupId) + ")";
+                    }
+                    result.add(new ThreadSummary(PREFIX_GROUP + rawGroupId, true, title, count, unsent, lastTs));
+                }
+            }
+            return result;
+        } catch (RuntimeException ex) {
+            LocketPatchesLogger.warn("ChatExport", "Could not summarize groups.db: " + ex.getMessage());
+            return Collections.emptyList();
+        } finally {
+            if (db != null) {
+                try {
+                    db.close();
+                } catch (RuntimeException ignored) {
+                }
+            }
+        }
     }
 
     /**
@@ -423,12 +549,26 @@ public final class LocketChatExporter {
             share.putExtra(Intent.EXTRA_STREAM, contentUri);
             share.setClipData(ClipData.newRawUri(file.getName(), contentUri));
             share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } else {
-            String fallbackText = readUtf8Bounded(file, MAX_FALLBACK_SHARE_TEXT_BYTES);
-            if (fallbackText != null) {
-                share.putExtra(Intent.EXTRA_TEXT, fallbackText);
-            }
+            launchShareChooserOnUi(activity, share);
+            return;
         }
+        final WeakReference<Activity> hostRef = new WeakReference<>(activity);
+        SHARE_IO_EXECUTOR.execute(() -> {
+            String fallbackText = readUtf8Bounded(file, MAX_FALLBACK_SHARE_TEXT_BYTES);
+            postToMainOrRun(() -> {
+                Activity live = hostRef.get();
+                if (live == null || live.isFinishing() || live.isDestroyed()) {
+                    return;
+                }
+                if (fallbackText != null) {
+                    share.putExtra(Intent.EXTRA_TEXT, fallbackText);
+                }
+                launchShareChooserOnUi(live, share);
+            });
+        });
+    }
+
+    private static void launchShareChooserOnUi(Activity activity, Intent share) {
         try {
             activity.startActivity(Intent.createChooser(share, "Export Locket conversations"));
         } catch (RuntimeException ex) {
@@ -567,18 +707,21 @@ public final class LocketChatExporter {
             List<ExportMessage> primary,
             List<ExportMessage> secondary
     ) {
-        List<ExportMessage> combined = new ArrayList<>();
+        int estSize = (primary != null ? primary.size() : 0) + (secondary != null ? secondary.size() : 0);
+        List<ExportMessage> combined = new ArrayList<>(Math.max(16, estSize));
+        Map<String, Integer> idIndex = new HashMap<>(Math.max(16, estSize * 2));
+        Map<Long, List<Integer>> bucketIndex = new HashMap<>(Math.max(16, estSize));
         if (primary != null) {
             for (ExportMessage m : primary) {
                 if (m != null) {
-                    upsertMergedMessage(combined, m);
+                    upsertMergedMessage(combined, idIndex, bucketIndex, m);
                 }
             }
         }
         if (secondary != null) {
             for (ExportMessage m : secondary) {
                 if (m != null) {
-                    upsertMergedMessage(combined, m);
+                    upsertMergedMessage(combined, idIndex, bucketIndex, m);
                 }
             }
         }
@@ -595,44 +738,95 @@ public final class LocketChatExporter {
         return combined;
     }
 
-    private static void upsertMergedMessage(List<ExportMessage> list, ExportMessage candidate) {
+    private static void upsertMergedMessage(
+            List<ExportMessage> list,
+            Map<String, Integer> idIndex,
+            Map<Long, List<Integer>> bucketIndex,
+            ExportMessage candidate
+    ) {
         boolean candSynthetic = isSyntheticMessageUid(candidate.id);
-        for (int i = 0; i < list.size(); i++) {
-            ExportMessage existing = list.get(i);
-            boolean sameId = !candidate.id.isEmpty() && candidate.id.equals(existing.id);
-            boolean existSynthetic = isSyntheticMessageUid(existing.id);
-            boolean syntheticMatch = !sameId
-                    && (candSynthetic || existSynthetic)
-                    && candidate.timestampMs > 0L
-                    && existing.timestampMs > 0L
-                    && Math.abs(candidate.timestampMs - existing.timestampMs) < 2000L
-                    && candidate.senderUid.equals(existing.senderUid)
-                    && candidate.body.equals(existing.body);
-            if (sameId || syntheticMatch) {
-                String bestId = (!candSynthetic && existSynthetic && !candidate.id.isEmpty())
-                        ? candidate.id
-                        : (!existing.id.isEmpty() ? existing.id : candidate.id);
-                String bestSenderUid = !existing.senderUid.isEmpty() ? existing.senderUid : candidate.senderUid;
-                String bestSenderName = pickBetterName(existing.senderName, candidate.senderName, bestSenderUid);
-                String bestBody = !existing.body.isEmpty() ? existing.body : candidate.body;
-                long bestTs = existing.timestampMs > 0L ? existing.timestampMs : candidate.timestampMs;
-                boolean mergedUnsent = existing.unsent || candidate.unsent;
-                String bestAttach = !existing.attachmentUrl.isEmpty() ? existing.attachmentUrl : candidate.attachmentUrl;
-                String bestReact = !existing.reactionsSummary.isEmpty() ? existing.reactionsSummary : candidate.reactionsSummary;
-                list.set(i, new ExportMessage(
-                        bestId,
-                        bestSenderUid,
-                        bestSenderName,
-                        bestBody,
-                        bestTs,
-                        mergedUnsent,
-                        bestAttach,
-                        bestReact
-                ));
-                return;
+        int matchIdx = -1;
+        if (!candidate.id.isEmpty()) {
+            Integer exact = idIndex.get(candidate.id);
+            if (exact != null) {
+                matchIdx = exact.intValue();
             }
         }
+        if (matchIdx < 0 && candidate.timestampMs > 0L) {
+            long baseBucket = candidate.timestampMs / 2000L;
+            for (long b = baseBucket - 1L; b <= baseBucket + 1L && matchIdx < 0; b++) {
+                List<Integer> bucketEntries = bucketIndex.get(Long.valueOf(b));
+                if (bucketEntries == null) {
+                    continue;
+                }
+                for (int j = 0; j < bucketEntries.size(); j++) {
+                    int idx = bucketEntries.get(j).intValue();
+                    ExportMessage existing = list.get(idx);
+                    boolean existSynthetic = isSyntheticMessageUid(existing.id);
+                    if ((candSynthetic || existSynthetic)
+                            && existing.timestampMs > 0L
+                            && Math.abs(candidate.timestampMs - existing.timestampMs) < 2000L
+                            && candidate.senderUid.equals(existing.senderUid)
+                            && candidate.body.equals(existing.body)) {
+                        matchIdx = idx;
+                        break;
+                    }
+                }
+            }
+        }
+        if (matchIdx >= 0) {
+            ExportMessage existing = list.get(matchIdx);
+            boolean existSynthetic = isSyntheticMessageUid(existing.id);
+            String bestId = (!candSynthetic && existSynthetic && !candidate.id.isEmpty())
+                    ? candidate.id
+                    : (!existing.id.isEmpty() ? existing.id : candidate.id);
+            String bestSenderUid = !existing.senderUid.isEmpty() ? existing.senderUid : candidate.senderUid;
+            String bestSenderName = pickBetterName(existing.senderName, candidate.senderName, bestSenderUid);
+            String bestBody = !existing.body.isEmpty() ? existing.body : candidate.body;
+            long bestTs = existing.timestampMs > 0L ? existing.timestampMs : candidate.timestampMs;
+            boolean mergedUnsent = existing.unsent || candidate.unsent;
+            String bestAttach = !existing.attachmentUrl.isEmpty() ? existing.attachmentUrl : candidate.attachmentUrl;
+            String bestReact = !existing.reactionsSummary.isEmpty() ? existing.reactionsSummary : candidate.reactionsSummary;
+            ExportMessage merged = new ExportMessage(
+                    bestId,
+                    bestSenderUid,
+                    bestSenderName,
+                    bestBody,
+                    bestTs,
+                    mergedUnsent,
+                    bestAttach,
+                    bestReact
+            );
+            list.set(matchIdx, merged);
+            if (!bestId.isEmpty()) {
+                idIndex.put(bestId, Integer.valueOf(matchIdx));
+            }
+            if (!candidate.id.isEmpty()) {
+                idIndex.put(candidate.id, Integer.valueOf(matchIdx));
+            }
+            if (existing.timestampMs <= 0L && bestTs > 0L) {
+                addToTimestampBucket(bucketIndex, bestTs, matchIdx);
+            }
+            return;
+        }
+        int newIdx = list.size();
         list.add(candidate);
+        if (!candidate.id.isEmpty()) {
+            idIndex.put(candidate.id, Integer.valueOf(newIdx));
+        }
+        if (candidate.timestampMs > 0L) {
+            addToTimestampBucket(bucketIndex, candidate.timestampMs, newIdx);
+        }
+    }
+
+    private static void addToTimestampBucket(Map<Long, List<Integer>> bucketIndex, long tsMs, int idx) {
+        Long key = Long.valueOf(tsMs / 2000L);
+        List<Integer> bucket = bucketIndex.get(key);
+        if (bucket == null) {
+            bucket = new ArrayList<>(4);
+            bucketIndex.put(key, bucket);
+        }
+        bucket.add(Integer.valueOf(idx));
     }
 
     private static boolean isSyntheticMessageUid(String id) {
@@ -1840,11 +2034,19 @@ public final class LocketChatExporter {
         return "";
     }
 
+    private static volatile Handler cachedMainHandler;
+
     private static Handler resolveMainHandler() {
+        Handler cached = cachedMainHandler;
+        if (cached != null) {
+            return cached;
+        }
         try {
             Looper main = Looper.getMainLooper();
             if (main != null) {
-                return new Handler(main);
+                Handler h = new Handler(main);
+                cachedMainHandler = h;
+                return h;
             }
         } catch (RuntimeException ignored) {
             // Pure JVM unit test environment without Android Looper.

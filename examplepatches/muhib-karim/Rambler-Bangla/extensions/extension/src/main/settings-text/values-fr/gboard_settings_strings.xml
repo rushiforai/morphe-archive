@@ -127,6 +127,7 @@
     <string name="gboard_patches_top_row_ap_label">Extraits et scripts</string>
     <string name="gboard_patches_top_row_panel_pin_cd">Garder le panneau ouvert</string>
     <string name="gboard_patches_top_row_panel_settings_cd">Ouvrir les paramètres</string>
+    <string name="gboard_patches_top_row_panel_undo_cd">Annuler le dernier script</string>
     <string name="gboard_patches_top_row_panel_columns_title">Colonnes du panneau</string>
     <string name="gboard_patches_top_row_panel_columns_summary">Choisissez le nombre de boutons d\'action affichés par ligne dans le panneau flottant.</string>
     <string name="gboard_patches_top_row_panel_columns_option">%1$d par ligne</string>
@@ -221,6 +222,12 @@
     <string name="gboard_patches_top_row_editor_use_javascript">Utiliser JavaScript</string>
     <string name="gboard_patches_top_row_editor_auto_use_all_input">Utiliser tout le texte sans sélection</string>
     <string name="gboard_patches_top_row_editor_auto_use_all_input_summary">Utilise d\'abord le texte sélectionné ; sans sélection, lit tout le champ de saisie et le remplace par le résultat.</string>
+    <string name="gboard_patches_top_row_toolbar_badge">Barre d\'outils</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_label">Afficher directement dans la barre d\'outils</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_summary">Enregistre cette action comme bouton de la barre d\'outils (également disponible dans la seconde barre) pour une exécution en un geste. Redémarrez Gboard après l\'ajout ou la suppression de boutons.</string>
+    <string name="gboard_patches_top_row_editor_toolbar_icon_label">Icône de la barre d\'outils</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_label">Texte court du badge (facultatif)</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_hint">Généré automatiquement si vide. Appuyez sur Entrée ou saisissez %1$s pour aller à la ligne (ex. : AI, Pr).</string>
     <string name="gboard_patches_top_row_editor_script_label">JavaScript</string>
     <string name="gboard_patches_top_row_editor_script_hint">JavaScript</string>
     <string name="gboard_patches_top_row_editor_timeout_label">Délai d\'expiration (ms)</string>
@@ -505,13 +512,18 @@
     <string name="gboard_patches_web_clipboard_pairing_code_title">Code d\'association</string>
     <string name="gboard_patches_web_clipboard_urls_title">URL actuelles</string>
     <string name="gboard_patches_web_clipboard_clients_title">Clients connectés</string>
-    <string name="gboard_patches_web_clipboard_pairing_error">Saisissez un code à 4 chiffres.</string>
-    <string name="gboard_patches_web_clipboard_pairing_summary">Activé par défaut. Les navigateurs sur ordinateur doivent saisir un simple code à 4 chiffres pour se synchroniser, sauf si vous désactivez cette option.</string>
-    <string name="gboard_patches_web_clipboard_pairing_code_summary_on">Les utilisateurs sur ordinateur saisissent ce code à 4 chiffres ou ouvrent une URL contenant ?code=%1$s.</string>
+    <string name="gboard_patches_web_clipboard_pairing_error">Saisissez entre 4 et 20 lettres ou chiffres.</string>
+    <string name="gboard_patches_web_clipboard_pairing_summary">Activé par défaut. Les navigateurs sur ordinateur doivent saisir le code pour se synchroniser, sauf si vous désactivez cette option.</string>
+    <string name="gboard_patches_web_clipboard_pairing_code_summary_on">Les utilisateurs sur ordinateur saisissent ce code ou ouvrent une URL contenant ?code=%1$s. Vous pouvez définir votre propre code de 4 à 20 lettres ou chiffres.</string>
     <string name="gboard_patches_web_clipboard_pairing_code_summary_off">L\'association est désactivée ; ce code ne sera utilisé qu\'après réactivation du commutateur.</string>
     <string name="gboard_patches_web_clipboard_port_summary">Choisissez le port utilisé par l\'interface Web hébergée sur le téléphone.</string>
     <string name="gboard_patches_web_clipboard_regenerate_code_title">Régénérer le code d\'association</string>
     <string name="gboard_patches_web_clipboard_regenerate_code_summary">Crée un nouveau code à 4 chiffres et redémarre le portail s\'il est en cours d\'exécution.</string>
+    <string name="gboard_patches_web_clipboard_pairing_lockout_title">Limite de codes incorrects</string>
+    <string name="gboard_patches_web_clipboard_pairing_lockout_summary">Après 5 codes incorrects, l\'adresse IP concernée est bloquée pendant 1 minute. Désactiver puis réactiver Web Clipboard supprime tous les blocages.</string>
+    <string name="gboard_patches_web_clipboard_pairing_blocked_title">Adresses IP bloquées (dernières 24 heures)</string>
+    <string name="gboard_patches_web_clipboard_pairing_blocked_none">Aucune adresse IP n\'a été bloquée au cours des dernières 24 heures.</string>
+    <string name="gboard_patches_web_clipboard_pairing_blocked_active">bloquée, encore %1$d s</string>
     <string name="gboard_patches_web_clipboard_no_clients">Aucun client navigateur n\'est connecté.</string>
     <string name="gboard_patches_web_clipboard_clients_summary">Appuyez pour afficher et déconnecter les clients navigateur.</string>
     <string name="gboard_patches_web_clipboard_connected_summary">Clients navigateur actuellement connectés au portail Web Clipboard.</string>
@@ -1229,9 +1241,13 @@
     <string name="gboard_patches_second_toolbar_layout_section">Disposition</string>
     <string name="gboard_patches_second_toolbar_alignment_title">Alignement des boutons</string>
     <string name="gboard_patches_second_toolbar_alignment_summary">Choisissez l\'alignement horizontal lorsqu\'il y a moins de boutons que toute la largeur.</string>
-    <string name="gboard_patches_second_toolbar_alignment_left">Aligner à gauche (barre principale)</string>
+    <string name="gboard_patches_second_toolbar_alignment_left">Aligner à gauche</string>
     <string name="gboard_patches_second_toolbar_alignment_center">Centrer</string>
     <string name="gboard_patches_second_toolbar_alignment_even">Répartir uniformément</string>
+    <string name="gboard_patches_second_toolbar_visible_count_title">Icônes par ligne</string>
+    <string name="gboard_patches_second_toolbar_visible_count_summary">Définissez le nombre d\'icônes par ligne ou glissez tout à gauche pour synchroniser avec la barre principale.</string>
+    <string name="gboard_patches_second_toolbar_visible_count_sync">Synchro</string>
+    <string name="gboard_patches_second_toolbar_visible_count_default">Par défaut (%1$d)</string>
     <string name="gboard_patches_second_toolbar_icon_size_title">Taille des icônes</string>
     <string name="gboard_patches_second_toolbar_icon_size_summary">Ajustez la taille des icônes par rapport à la barre principale de Gboard.</string>
     <string name="gboard_patches_second_toolbar_row_height_title">Hauteur de la ligne</string>

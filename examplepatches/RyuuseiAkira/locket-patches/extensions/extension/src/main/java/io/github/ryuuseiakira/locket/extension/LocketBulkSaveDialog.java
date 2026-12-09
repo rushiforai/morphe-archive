@@ -5,17 +5,23 @@ package io.github.ryuuseiakira.locket.extension;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.animation.DecelerateInterpolator;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -55,6 +61,18 @@ public final class LocketBulkSaveDialog extends Dialog {
     private TextView progressStatusView;
     private TextView primaryActionBtn;
 
+    private TextView tabDownloadBtn;
+    private TextView tabSearchBtn;
+    private LinearLayout downloadModeContainer;
+    private LinearLayout searchModeContainer;
+    private EditText searchInput;
+    private LinearLayout mediaFilterContainer;
+    private TextView searchSummaryView;
+    private LinearLayout searchResultsContainer;
+    private boolean searchModeActive;
+    private LocketBulkSaveManager.MediaFilter selectedMediaFilter = LocketBulkSaveManager.MediaFilter.ALL;
+    private String currentSearchQuery = "";
+
     private LocketBulkSaveManager.Scope selectedScope = LocketBulkSaveManager.Scope.ALL;
     private String selectedFriendUid = "";
     private boolean skipAlreadySaved = true;
@@ -63,6 +81,7 @@ public final class LocketBulkSaveDialog extends Dialog {
     private int myMomentsCount;
     private int friendsMomentsCount;
     private List<String> availableAuthorUids = new ArrayList<>();
+    private LocketBulkSaveManager.ProgressListener progressListener;
 
     public static void show(Activity hostActivity) {
         if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
@@ -84,12 +103,18 @@ public final class LocketBulkSaveDialog extends Dialog {
         if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
             return;
         }
-        super.show();
-        LocketLifecycle.registerDialog(this);
+        try {
+            super.show();
+            LocketLifecycle.registerDialog(this);
+        } catch (RuntimeException t) {
+            LocketLifecycle.unregisterDialog(this);
+            LocketPatchesLogger.warn("Dialog", "LocketBulkSaveDialog show failed: " + t.getClass().getSimpleName());
+        }
     }
 
     @Override
     public void dismiss() {
+        LocketBulkSaveManager.clearProgressListenerIfMatches(progressListener);
         LocketLifecycle.unregisterDialog(this);
         try {
             if (isShowing()) {
@@ -161,6 +186,14 @@ public final class LocketBulkSaveDialog extends Dialog {
         indexCard.addView(hintView);
         ui.addSection(content, "LOADED HISTORY INDEX", indexCard);
 
+        // Mode switcher: Bulk Download vs Offline Search History
+        content.addView(buildModeSwitcherBar());
+
+        downloadModeContainer = new LinearLayout(hostActivity);
+        downloadModeContainer.setOrientation(LinearLayout.VERTICAL);
+        downloadModeContainer.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         // 2. Scope & Deduplication Options Card
         LinearLayout scopeCard = ui.buildCard();
         scopeCard.setLayoutParams(new LinearLayout.LayoutParams(
@@ -207,7 +240,7 @@ public final class LocketBulkSaveDialog extends Dialog {
         scopeCard.addView(skipDivider);
 
         scopeCard.addView(buildSkipSavedRow());
-        ui.addSection(content, "FILTER & DEDUPLICATION", scopeCard);
+        ui.addSection(downloadModeContainer, "FILTER & DEDUPLICATION", scopeCard);
 
         // 3. Progress & Action Card
         LinearLayout jobCard = ui.buildCard();
@@ -220,6 +253,7 @@ public final class LocketBulkSaveDialog extends Dialog {
         progressStatusView.setTextColor(LocketTheme.COLOR_WHITE_60);
         progressStatusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         progressStatusView.setTypeface(theme.fontMedium);
+        progressStatusView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         jobCard.addView(progressStatusView);
 
         progressBar = new ProgressBar(hostActivity, null, android.R.attr.progressBarStyleHorizontal);
@@ -236,6 +270,7 @@ public final class LocketBulkSaveDialog extends Dialog {
 
         primaryActionBtn = new TextView(hostActivity);
         primaryActionBtn.setGravity(Gravity.CENTER);
+        primaryActionBtn.setMinimumHeight(theme.dp(48));
         primaryActionBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         primaryActionBtn.setTypeface(theme.fontBold);
         primaryActionBtn.setPadding(theme.dp(16), theme.dp(13), theme.dp(16), theme.dp(13));
@@ -244,7 +279,12 @@ public final class LocketBulkSaveDialog extends Dialog {
         primaryActionBtn.setOnClickListener(v -> onPrimaryActionClicked());
         jobCard.addView(primaryActionBtn);
 
-        ui.addSection(content, "BATCH DOWNLOAD", jobCard);
+        ui.addSection(downloadModeContainer, "BATCH DOWNLOAD", jobCard);
+        content.addView(downloadModeContainer);
+
+        searchModeContainer = buildSearchHistoryContainer();
+        searchModeContainer.setVisibility(View.GONE);
+        content.addView(searchModeContainer);
 
         scroll.addView(content);
         sheet.addView(scroll);
@@ -252,25 +292,18 @@ public final class LocketBulkSaveDialog extends Dialog {
         setContentView(backdrop);
 
         renderScopeChips();
+        renderMediaFilterChips();
+        updateModeTabStyles();
         refreshActionAndCountsUi();
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow());
+        LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
         LocketSheetComponents.applyBottomSheetWindowInsets(
-                backdropView, sheetContainer, theme.dp(32), 0);
-        if (sheetContainer != null) {
-            sheetContainer.setTranslationY(theme.dp(48));
-            sheetContainer.setAlpha(0f);
-            sheetContainer.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(200L)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
-        }
+                backdropView, sheetContainer, theme.dp(32), 0, true);
+        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 200L);
         LocketBulkSaveManager.getCurrentIndexSummary((total, mine, friends, authors) -> {
             applyIndexResult(total, mine, friends, authors, false);
         });
@@ -285,9 +318,7 @@ public final class LocketBulkSaveDialog extends Dialog {
     @Override
     protected void onStop() {
         super.onStop();
-        if (LocketBulkSaveManager.isJobRunning()) {
-            LocketBulkSaveManager.setActiveProgressListener(null);
-        }
+        LocketBulkSaveManager.clearProgressListenerIfMatches(progressListener);
     }
 
     private View buildHeader() {
@@ -302,7 +333,7 @@ public final class LocketBulkSaveDialog extends Dialog {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView title = new TextView(hostActivity);
-        title.setText("Bulk save moments");
+        title.setText("Bulk save & search history");
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         title.setTypeface(theme.fontBold);
@@ -319,10 +350,13 @@ public final class LocketBulkSaveDialog extends Dialog {
 
         TextView refreshBtn = new TextView(hostActivity);
         refreshBtn.setText("Sync");
+        refreshBtn.setContentDescription("Sync loaded moments from History");
+        refreshBtn.setGravity(Gravity.CENTER);
+        refreshBtn.setMinimumHeight(theme.dp(44));
         refreshBtn.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
         refreshBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         refreshBtn.setTypeface(theme.fontBold);
-        refreshBtn.setPadding(theme.dp(11), theme.dp(6), theme.dp(11), theme.dp(6));
+        refreshBtn.setPadding(theme.dp(12), theme.dp(8), theme.dp(12), theme.dp(8));
         GradientDrawable refreshBg = new GradientDrawable();
         refreshBg.setColor(LocketTheme.COLOR_GOLD_TINT);
         refreshBg.setCornerRadius(theme.dp(10));
@@ -330,7 +364,7 @@ public final class LocketBulkSaveDialog extends Dialog {
         refreshBtn.setBackground(refreshBg);
         LinearLayout.LayoutParams refreshLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        refreshLp.rightMargin = theme.dp(8);
+        refreshLp.rightMargin = theme.dp(4);
         refreshBtn.setLayoutParams(refreshLp);
         refreshBtn.setOnClickListener(v -> {
             if (!LocketBulkSaveManager.isJobRunning()) {
@@ -339,9 +373,7 @@ public final class LocketBulkSaveDialog extends Dialog {
         });
         header.addView(refreshBtn);
 
-        View closeBtn = ui.buildIconBadge(
-                "ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(32), theme.dp(14));
-        closeBtn.setOnClickListener(v -> dismiss());
+        View closeBtn = ui.buildCloseButton("Close bulk save and search history", this::dismiss);
         header.addView(closeBtn);
         return header;
     }
@@ -364,6 +396,7 @@ public final class LocketBulkSaveDialog extends Dialog {
         LinearLayout row = new LinearLayout(hostActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(theme.dp(48));
         row.setPadding(theme.dp(14), theme.dp(11), theme.dp(14), theme.dp(11));
         row.setBackground(theme.buildRowRipple());
         row.setOnClickListener(v -> openFriendPickerDialog());
@@ -398,6 +431,7 @@ public final class LocketBulkSaveDialog extends Dialog {
         LinearLayout row = new LinearLayout(hostActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(theme.dp(48));
         row.setPadding(theme.dp(14), theme.dp(12), theme.dp(14), theme.dp(12));
 
         LinearLayout textCol = new LinearLayout(hostActivity);
@@ -435,6 +469,7 @@ public final class LocketBulkSaveDialog extends Dialog {
             return true;
         });
         row.addView(toggle);
+        LocketSheetComponents.bindSwitchAccessibility(row, toggle, null);
         return row;
     }
 
@@ -558,6 +593,337 @@ public final class LocketBulkSaveDialog extends Dialog {
         friendTargetRowLabel.setText(formatFriendDisplayLabel(selectedFriendUid));
     }
 
+    private View buildModeSwitcherBar() {
+        LinearLayout bar = new LinearLayout(hostActivity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        barLp.topMargin = theme.dp(12);
+        barLp.bottomMargin = theme.dp(4);
+        bar.setLayoutParams(barLp);
+
+        tabDownloadBtn = buildModeTabButton("Bulk Download", () -> {
+            searchModeActive = false;
+            updateModeTabStyles();
+        });
+        tabSearchBtn = buildModeTabButton("Search History", () -> {
+            searchModeActive = true;
+            updateModeTabStyles();
+            refreshSearchResultsUi();
+        });
+
+        LinearLayout.LayoutParams lpLeft = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lpLeft.rightMargin = theme.dp(8);
+        bar.addView(tabDownloadBtn, lpLeft);
+        bar.addView(tabSearchBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return bar;
+    }
+
+    private TextView buildModeTabButton(String label, Runnable onClick) {
+        TextView tv = new TextView(hostActivity);
+        tv.setText(label);
+        tv.setGravity(Gravity.CENTER);
+        tv.setMinimumHeight(theme.dp(44));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        tv.setTypeface(theme.fontSemibold);
+        tv.setPadding(theme.dp(12), theme.dp(10), theme.dp(12), theme.dp(10));
+        tv.setOnClickListener(v -> onClick.run());
+        return tv;
+    }
+
+    private void updateModeTabStyles() {
+        if (tabDownloadBtn != null) {
+            styleModeTab(tabDownloadBtn, !searchModeActive);
+        }
+        if (tabSearchBtn != null) {
+            styleModeTab(tabSearchBtn, searchModeActive);
+        }
+        if (downloadModeContainer != null) {
+            downloadModeContainer.setVisibility(searchModeActive ? View.GONE : View.VISIBLE);
+        }
+        if (searchModeContainer != null) {
+            searchModeContainer.setVisibility(searchModeActive ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void styleModeTab(TextView btn, boolean selected) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(theme.dp(11));
+        if (selected) {
+            bg.setColor(LocketTheme.COLOR_GOLD);
+            btn.setTextColor(0xFF101010);
+        } else {
+            bg.setColor(LocketTheme.COLOR_CARD_BG);
+            bg.setStroke(theme.dp(1), LocketTheme.COLOR_WHITE_08);
+            btn.setTextColor(LocketTheme.COLOR_WHITE_60);
+        }
+        btn.setBackground(bg);
+    }
+
+    private LinearLayout buildSearchHistoryContainer() {
+        LinearLayout container = new LinearLayout(hostActivity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout searchCard = ui.buildCard();
+        searchCard.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        searchCard.setPadding(theme.dp(14), theme.dp(12), theme.dp(14), theme.dp(12));
+
+        searchInput = new EditText(hostActivity);
+        searchInput.setHint("Search captions, friends, or yyyy-MM-dd...");
+        searchInput.setContentDescription("Search loaded history captions, friends, or dates");
+        searchInput.setMinimumHeight(theme.dp(44));
+        searchInput.setSingleLine(true);
+        searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        searchInput.setTextColor(LocketTheme.COLOR_WHITE);
+        searchInput.setHintTextColor(LocketTheme.COLOR_WHITE_50);
+        searchInput.setTypeface(theme.fontMedium);
+        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        searchInput.setPadding(theme.dp(12), theme.dp(10), theme.dp(12), theme.dp(10));
+        GradientDrawable inputBg = new GradientDrawable();
+        inputBg.setColor(LocketTheme.COLOR_SUBCARD_BG);
+        inputBg.setCornerRadius(theme.dp(10));
+        inputBg.setStroke(theme.dp(1), LocketTheme.COLOR_WHITE_08);
+        searchInput.setBackground(inputBg);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                currentSearchQuery = s != null ? s.toString() : "";
+                refreshSearchResultsUi();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+        searchCard.addView(searchInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        mediaFilterContainer = new LinearLayout(hostActivity);
+        mediaFilterContainer.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams filterLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        filterLp.topMargin = theme.dp(10);
+        searchCard.addView(mediaFilterContainer, filterLp);
+
+        searchSummaryView = new TextView(hostActivity);
+        searchSummaryView.setText("Type to filter loaded History moments offline");
+        searchSummaryView.setTextColor(LocketTheme.COLOR_WHITE_60);
+        searchSummaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        searchSummaryView.setTypeface(theme.fontMedium);
+        searchSummaryView.setPadding(0, theme.dp(8), 0, 0);
+        searchSummaryView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        searchCard.addView(searchSummaryView);
+
+        ui.addSection(container, "OFFLINE HISTORY SEARCH", searchCard);
+
+        searchResultsContainer = new LinearLayout(hostActivity);
+        searchResultsContainer.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams resLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        resLp.topMargin = theme.dp(8);
+        container.addView(searchResultsContainer, resLp);
+        return container;
+    }
+
+    private void renderMediaFilterChips() {
+        if (mediaFilterContainer == null) {
+            return;
+        }
+        mediaFilterContainer.removeAllViews();
+        LocketBulkSaveManager.MediaFilter[] filters = {
+                LocketBulkSaveManager.MediaFilter.ALL,
+                LocketBulkSaveManager.MediaFilter.PHOTO_ONLY,
+                LocketBulkSaveManager.MediaFilter.VIDEO_ONLY,
+        };
+        String[] labels = {"All", "Photos", "Videos"};
+        for (int i = 0; i < filters.length; i++) {
+            final LocketBulkSaveManager.MediaFilter f = filters[i];
+            boolean selected = (f == selectedMediaFilter);
+            TextView chip = new TextView(hostActivity);
+            chip.setText(labels[i]);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            chip.setTypeface(theme.fontSemibold);
+            chip.setPadding(theme.dp(12), theme.dp(6), theme.dp(12), theme.dp(6));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(theme.dp(16));
+            if (selected) {
+                bg.setColor(LocketTheme.COLOR_GOLD_TINT);
+                bg.setStroke(theme.dp(1), LocketTheme.COLOR_GOLD_STROKE);
+                chip.setTextColor(LocketTheme.COLOR_GOLD);
+            } else {
+                bg.setColor(LocketTheme.COLOR_SUBCARD_BG);
+                bg.setStroke(theme.dp(1), LocketTheme.COLOR_WHITE_08);
+                chip.setTextColor(LocketTheme.COLOR_WHITE_60);
+            }
+            chip.setBackground(bg);
+            chip.setOnClickListener(v -> {
+                selectedMediaFilter = f;
+                renderMediaFilterChips();
+                refreshSearchResultsUi();
+            });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.rightMargin = theme.dp(8);
+            mediaFilterContainer.addView(chip, clp);
+        }
+    }
+
+    private void refreshSearchResultsUi() {
+        if (searchResultsContainer == null || searchSummaryView == null) {
+            return;
+        }
+        searchResultsContainer.removeAllViews();
+        List<LocketBulkSaveManager.MomentItem> results = LocketBulkSaveManager.searchMoments(
+                hostActivity,
+                currentSearchQuery,
+                selectedMediaFilter,
+                60
+        );
+        if (totalLoadedCount <= 0) {
+            searchSummaryView.setText("0 loaded moments — scroll History first, then tap Sync");
+            return;
+        }
+        searchSummaryView.setText(results.size() + " matching moment" + (results.size() == 1 ? "" : "s")
+                + (results.size() >= 60 ? " (showing newest 60)" : ""));
+        if (results.isEmpty()) {
+            TextView empty = new TextView(hostActivity);
+            empty.setText("No moments match your query.");
+            empty.setTextColor(LocketTheme.COLOR_WHITE_50);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            empty.setTypeface(theme.fontMedium);
+            empty.setPadding(theme.dp(6), theme.dp(12), theme.dp(6), theme.dp(12));
+            searchResultsContainer.addView(empty);
+            return;
+        }
+        for (final LocketBulkSaveManager.MomentItem item : results) {
+            searchResultsContainer.addView(buildSearchResultRow(item));
+        }
+    }
+
+    private View buildSearchResultRow(final LocketBulkSaveManager.MomentItem item) {
+        LinearLayout card = ui.buildCard();
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.bottomMargin = theme.dp(8);
+        card.setLayoutParams(clp);
+        card.setPadding(theme.dp(13), theme.dp(11), theme.dp(13), theme.dp(11));
+
+        LinearLayout metaRow = new LinearLayout(hostActivity);
+        metaRow.setOrientation(LinearLayout.HORIZONTAL);
+        metaRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView authorTv = new TextView(hostActivity);
+        authorTv.setText(formatFriendDisplayLabel(item.authorUid));
+        authorTv.setTextColor(LocketTheme.COLOR_WHITE);
+        authorTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        authorTv.setTypeface(theme.fontSemibold);
+        authorTv.setSingleLine(true);
+        authorTv.setEllipsize(TextUtils.TruncateAt.END);
+        metaRow.addView(authorTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView badge = new TextView(hostActivity);
+        badge.setText(item.isVideo() ? "VIDEO" : "PHOTO");
+        badge.setTextColor(item.isVideo() ? LocketTheme.COLOR_GOLD : LocketTheme.COLOR_LIVE_TEXT);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        badge.setTypeface(theme.fontBold);
+        badge.setPadding(theme.dp(7), theme.dp(2), theme.dp(7), theme.dp(2));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(item.isVideo() ? LocketTheme.COLOR_GOLD_TINT : LocketTheme.COLOR_LIVE_BG);
+        badgeBg.setCornerRadius(theme.dp(6));
+        badge.setBackground(badgeBg);
+        metaRow.addView(badge);
+        card.addView(metaRow);
+
+        String dateStr = LocketBulkSaveManager.formatMomentDate(item.timestampMs);
+        if (!dateStr.isEmpty()) {
+            TextView dateTv = new TextView(hostActivity);
+            dateTv.setText(dateStr);
+            dateTv.setTextColor(LocketTheme.COLOR_WHITE_50);
+            dateTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            dateTv.setTypeface(theme.fontMedium);
+            dateTv.setPadding(0, theme.dp(2), 0, 0);
+            card.addView(dateTv);
+        }
+
+        if (!item.caption.isEmpty()) {
+            TextView capTv = new TextView(hostActivity);
+            capTv.setText(item.caption);
+            capTv.setTextColor(LocketTheme.COLOR_WHITE_60);
+            capTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            capTv.setTypeface(theme.fontMedium);
+            capTv.setMaxLines(3);
+            capTv.setEllipsize(TextUtils.TruncateAt.END);
+            capTv.setPadding(0, theme.dp(5), 0, 0);
+            card.addView(capTv);
+        }
+
+        LinearLayout actionRow = new LinearLayout(hostActivity);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setPadding(0, theme.dp(8), 0, 0);
+
+        final TextView saveBtn = buildInlineRowAction("Save to DCIM/Locket", LocketTheme.COLOR_GOLD, 0xFF101010);
+        saveBtn.setOnClickListener(v -> {
+            saveBtn.setEnabled(false);
+            saveBtn.setText("Saving...");
+            LocketBulkSaveManager.saveSingleMomentAsync(hostActivity, item, saved -> runOnUiSafe(() -> {
+                saveBtn.setEnabled(true);
+                saveBtn.setText(saved ? "Saved" : "Save failed");
+                Toast.makeText(
+                        hostActivity,
+                        saved ? "Saved to DCIM/Locket" : "Could not save moment",
+                        Toast.LENGTH_SHORT
+                ).show();
+                refreshActionAndCountsUi();
+            }));
+        });
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        saveLp.rightMargin = theme.dp(8);
+        actionRow.addView(saveBtn, saveLp);
+
+        if (!item.caption.isEmpty()) {
+            TextView copyBtn = buildInlineRowAction("Copy caption", LocketTheme.COLOR_SUBCARD_BG, LocketTheme.COLOR_WHITE);
+            copyBtn.setOnClickListener(v -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) hostActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("Locket Caption", item.caption));
+                        Toast.makeText(hostActivity, "Caption copied", Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Throwable ignored) {
+                }
+            });
+            actionRow.addView(copyBtn, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        card.addView(actionRow);
+        return card;
+    }
+
+    private TextView buildInlineRowAction(String label, int bgColor, int fgColor) {
+        TextView btn = new TextView(hostActivity);
+        btn.setText(label);
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinimumHeight(theme.dp(44));
+        btn.setTextColor(fgColor);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        btn.setTypeface(theme.fontSemibold);
+        btn.setPadding(theme.dp(12), theme.dp(8), theme.dp(12), theme.dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(bgColor);
+        bg.setCornerRadius(theme.dp(8));
+        btn.setBackground(bg);
+        return btn;
+    }
+
     private String formatFriendDisplayLabel(String uid) {
         if (uid == null || uid.isEmpty()) {
             return "Unknown friend";
@@ -602,6 +968,9 @@ public final class LocketBulkSaveDialog extends Dialog {
         }
         updateFriendTargetChipText();
         refreshActionAndCountsUi();
+        if (searchModeActive) {
+            refreshSearchResultsUi();
+        }
         if (updateReadyLabel && !LocketBulkSaveManager.isJobRunning() && progressStatusView != null) {
             int candidateCount = LocketBulkSaveManager.countMatchingMoments(
                     selectedScope, selectedFriendUid, skipAlreadySaved, hostActivity);
@@ -680,7 +1049,11 @@ public final class LocketBulkSaveDialog extends Dialog {
     }
 
     private LocketBulkSaveManager.ProgressListener createUiProgressListener() {
-        return new LocketBulkSaveManager.ProgressListener() {
+        LocketBulkSaveManager.ProgressListener previous = progressListener;
+        if (previous != null) {
+            LocketBulkSaveManager.clearProgressListenerIfMatches(previous);
+        }
+        LocketBulkSaveManager.ProgressListener listener = new LocketBulkSaveManager.ProgressListener() {
             @Override
             public void onProgress(int processed, int total, int downloaded, int skipped, int failed) {
                 runOnUiSafe(() -> {
@@ -718,6 +1091,8 @@ public final class LocketBulkSaveDialog extends Dialog {
                 });
             }
         };
+        progressListener = listener;
+        return listener;
     }
 
     private void runOnUiSafe(Runnable action) {
@@ -725,7 +1100,7 @@ public final class LocketBulkSaveDialog extends Dialog {
             return;
         }
         hostActivity.runOnUiThread(() -> {
-            if (!hostActivity.isFinishing() && !hostActivity.isDestroyed()) {
+            if (!hostActivity.isFinishing() && !hostActivity.isDestroyed() && isShowing()) {
                 action.run();
             }
         });
@@ -757,17 +1132,9 @@ public final class LocketBulkSaveDialog extends Dialog {
                     isDraggingSheet = false;
                     float dragged = sheetContainer.getTranslationY();
                     if (dragged >= dismissThreshold) {
-                        sheetContainer.animate()
-                                .translationY(sheetContainer.getHeight())
-                                .setDuration(160L)
-                                .withEndAction(this::dismiss)
-                                .start();
+                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
                     } else {
-                        sheetContainer.animate()
-                                .translationY(0f)
-                                .setDuration(180L)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .start();
+                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
                     }
                     return true;
                 default:

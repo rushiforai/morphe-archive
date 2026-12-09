@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * compiled extension `.mpe` DEX bytecode.
  *
  * Prevents runtime `NoSuchMethodError` / `NoSuchFieldError` / `IllegalAccessError` /
- * `NoClassDefFoundError` regressions across all 14 apps (15 extension modules).
+ * `NoClassDefFoundError` regressions across all 36 apps (37 extension modules).
  */
 class ExtensionBridgeVerificationTest {
 
@@ -79,14 +79,14 @@ class ExtensionBridgeVerificationTest {
             ?.listFiles { f -> f.isFile && f.extension == "mpe" }
             ?.sortedBy { it.name }
             .orEmpty()
-        if (fromResources.size >= 15) return fromResources
+        if (fromResources.size >= 37) return fromResources
 
         val fromExtensions = File(root, "extensions")
             .walkTopDown()
             .filter { it.isFile && it.extension == "mpe" && it.parentFile.name == "morphe" }
             .sortedBy { it.name }
             .toList()
-        if (fromExtensions.size >= 15) return fromExtensions
+        if (fromExtensions.size >= 37) return fromExtensions
 
         return File(root, "patches/build")
             .takeIf { it.isDirectory }
@@ -237,8 +237,8 @@ class ExtensionBridgeVerificationTest {
         val root = locateRepoRoot()
         val mpeFiles = findBuiltMpeFiles(root)
         assertTrue(
-            mpeFiles.size >= 15,
-            "Expected >= 15 compiled extension .mpe files across all 14 apps (15 modules) before running :patches:test, found ${mpeFiles.size}: ${mpeFiles.map { it.name }}",
+            mpeFiles.size >= 37,
+            "Expected >= 37 compiled extension .mpe files across all 36 apps (37 modules) before running :patches:test, found ${mpeFiles.size}: ${mpeFiles.map { it.name }}",
         )
         val modules = loadMpeModules(mpeFiles)
         val totalClasses = modules.values.sumOf { it.classes.size }
@@ -257,7 +257,14 @@ class ExtensionBridgeVerificationTest {
         val sharedConstStems = setOf(
             "Constants", "ExtensionClasses", "MessengerConstants", "SpotifyConstants",
             "ThreadsConstants", "SoundCloudConstants", "NetflixConstants", "InstagramConstants",
-            "LocketConstants", "TinderConstants", "PhotosConstants", "DiscordConstants", "FacebookConstants",
+            "LocketConstants", "TinderConstants", "PhotosConstants", "DiscordConstants",
+            "FacebookConstants", "CapCutConstants",
+            "GboardConstants", "WhatsAppConstants", "YouTubeTvConstants", "YouTubeKidsConstants",
+            "YouTubeUnpluggedConstants", "YouTubeTvUnpluggedConstants", "YouTubeVrConstants",
+            "TelegramConstants", "CandyCrushConstants", "SubwaySurfersConstants",
+            "TikTokConstants", "TwitterConstants", "TwitchConstants", "LineConstants",
+            "TruecallerConstants", "FacebookLiteConstants", "DuolingoConstants",
+            "CamScannerConstants", "NetflixTvConstants", "PicsArtConstants", "Cloudflare1111Constants",
         )
         val dollarSentinel = "\u0001"
 
@@ -412,10 +419,10 @@ class ExtensionBridgeVerificationTest {
 
         assertTrue(
             checkedInvokes >= 1000,
-            "Expected >= 1000 verified extension DEX bridge invocations across all 11 apps, only checked $checkedInvokes",
+            "Expected >= 1000 verified extension DEX bridge invocations across all 36 apps (37 extension modules), only checked $checkedInvokes",
         )
         assertTrue(
-            dynamicSkipped <= 40,
+            dynamicSkipped <= 120,
             "Unexpectedly high dynamic/unresolved bridge references ($dynamicSkipped) — check template resolution",
         )
         assertTrue(

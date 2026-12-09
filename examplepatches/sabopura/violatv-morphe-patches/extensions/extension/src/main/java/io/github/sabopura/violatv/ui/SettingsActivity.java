@@ -20,6 +20,8 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -47,6 +49,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
+import io.github.sabopura.violatv.chat.ChatSample;
+import io.github.sabopura.violatv.chat.Translate;
 import io.github.sabopura.violatv.core.Backup;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
@@ -407,8 +411,8 @@ public final class SettingsActivity extends Activity {
         page.addView(divider());
         page.addView(sectionHeader(text("設定の管理", "Your settings")));
         page.addView(pauseRow());
-        page.addView(actionRow(text("設定を書き出す", "Export settings"), text("ファイルに保存して、入れ直したときや別の端末に持っていけます。プロキシに入れたアドレスは含みません。",
-                "Saves them to a file, for a reinstall or another phone. An address typed for the proxy is left out."),
+        page.addView(actionRow(text("設定を書き出す", "Export settings"), text("ファイルに保存して、入れ直したときや別の端末に持っていけます。プロキシに入れたアドレスと DeepL の鍵は含みません。",
+                "Saves them to a file, for a reinstall or another phone. An address typed for the proxy and the DeepL key are left out."),
                 v -> startActivityForResult(document(Intent.ACTION_CREATE_DOCUMENT, "application/json", "violatv-settings.json"), EXPORT)));
         page.addView(actionRow(text("設定を読み込む", "Import settings"), text("書き出したファイルから設定を戻します。", "Restores the settings from an exported file."),
                 v -> startActivityForResult(document(Intent.ACTION_OPEN_DOCUMENT, "*/*", "violatv-settings.json"), IMPORT)));
@@ -953,6 +957,7 @@ public final class SettingsActivity extends Activity {
             int by = Features.CHOICE_SHOWN_BY[choice];
             String when = Features.CHOICE_SHOWN_WHEN[choice];
             if (by >= 0) shows.add(() -> picker.setVisibility(when.equals(Settings.choice(by)) ? View.VISIBLE : View.GONE));
+            if (choice == Features.CHOICE_CHAT_TRANSLATE_STYLE) choices.addView(translateSample(shows));
         }
         for (int check = 0; check < Features.CHECK_COUNT; check++) {
             if (Features.CHECK_FEATURE[check] == feature && available) choices.addView(checkRow(check));
@@ -964,6 +969,13 @@ public final class SettingsActivity extends Activity {
             int by = Features.LIST_SHOWN_BY[list];
             String when = Features.LIST_SHOWN_WHEN[list];
             if (by >= 0) shows.add(() -> field.setVisibility(when.equals(Settings.choice(by)) ? View.VISIBLE : View.GONE));
+        }
+        if (feature == Features.CHAT_TRANSLATE && available) {
+            // Whether this phone translates by itself, and why not, read again after each change of its settings.
+            TextView status = label("", TwitchStyle.BODY, palette.secondary);
+            status.setPadding(dp(18), 0, dp(18), dp(12));
+            choices.addView(status);
+            shows.add(() -> Translate.status(this, japanese, status));
         }
         showLists.run();
         if (choices.getChildCount() > 0) {
@@ -1042,6 +1054,49 @@ public final class SettingsActivity extends Activity {
         });
         block.addView(box);
         return block;
+    }
+
+    /** A compact chat-styled live sample of the chosen chat.translate display format, updated as the picker changes. */
+    private View translateSample(List<Runnable> shows) {
+        LinearLayout block = vertical();
+        block.setPadding(dp(18), 0, dp(18), dp(12));
+        block.addView(label(text("見本", "Preview"), TwitchStyle.BODY, palette.secondary));
+        int chatBg = Settings.working(Features.INTERFACE_AMOLED) && palette.dark ? 0xFF000000 : palette.dark ? 0xFF18181B : 0xFFFFFFFF;
+        int chatText = palette.dark ? 0xFFEFEFF1 : 0xFF0E0E10;
+        GradientDrawable back = new GradientDrawable();
+        back.setColor(chatBg);
+        back.setCornerRadius(dp(6));
+        back.setStroke(dp(1), palette.line);
+        TextView sample = label("", 14, chatText);
+        sample.setLineSpacing(dp(2), 1f);
+        sample.setPadding(dp(12), dp(10), dp(12), dp(10));
+        sample.setBackground(back);
+        LinearLayout.LayoutParams boxPlace = matchWidth();
+        boxPlace.setMargins(0, dp(6), 0, 0);
+        block.addView(sample, boxPlace);
+        TextView note = label(text("長押しメニューから原文に切り替えられます。", "Long-press a translated message to show the original."),
+                TwitchStyle.BODY, palette.secondary);
+        LinearLayout.LayoutParams notePlace = matchWidth();
+        notePlace.setMargins(0, dp(6), 0, 0);
+        block.addView(note, notePlace);
+        shows.add(() -> {
+            sample.setText(sampleSpan(ChatSample.translated(japanese, chatText)));
+            note.setVisibility(Translate.replaces(Translate.style()) ? View.VISIBLE : View.GONE);
+        });
+        return block;
+    }
+
+    /** Formats a text-only [ChatSample.Line] into a SpannableStringBuilder matching ChatPreview's styling. */
+    private static CharSequence sampleSpan(ChatSample.Line line) {
+        SpannableStringBuilder out = new SpannableStringBuilder();
+        for (ChatSample.Part part : line.parts) {
+            int start = out.length();
+            out.append(part.text);
+            out.setSpan(new ForegroundColorSpan(part.color), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (part.kind == ChatSample.NAME) out.setSpan(new StyleSpan(Typeface.BOLD), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (part.kind == ChatSample.TRANSLATION) out.setSpan(new RelativeSizeSpan(ChatSample.TRANSLATION_SIZE), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return out;
     }
 
     /**

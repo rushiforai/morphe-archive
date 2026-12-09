@@ -8,17 +8,23 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.preference.Preference;
 import android.preference.PreferenceScreen;
 import android.preference.TwoStatePreference;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -46,6 +52,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAlertDialog;
 
 /**
  * The settings screen in the look every Hush package shares (HushGram's SettingsDialog, by way of
@@ -63,6 +70,7 @@ public class SettingsRedesignTest {
     private static final String RISK_NOTICE = "hushpine_risk_notice";
     private static final String RISK_AGAIN = "hushpine_risk_notice_again";
     private static final String RISK_LINE = "TikTok can see this.";
+    private static final String BAN_LINE = "TikTok can see this. Using it might get your account banned.";
     private static final String RISK_TITLE = "About your PineDrama account";
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
 
@@ -222,6 +230,154 @@ public class SettingsRedesignTest {
             assertFalse("Hide a VPN connection got the line TikTok-visible switches carry",
                     plainSummary != null && String.valueOf(plainSummary.getText()).contains(RISK_LINE));
         }
+    }
+
+    /**
+     * The switches that might get the account banned (the owner's call, 2026-12-08) wear the red
+     * "!" with a line that says so: on their page, in the list view and in search. A screen reader
+     * hears the line after the row's own description, and a "?" opens the description with the
+     * line under it. A switch TikTok only sees keeps its plain line.
+     */
+    @Test public void whatMightGetTheAccountBannedIsMarkedRedAndSaysSo() throws Exception {
+        String[][] rows = {
+                {"PRIVACY", Settings.DISABLE_ANALYTICS.key, "Stop analytics and tracking"},
+                {"INTERFACE", Settings.HIDE_CAPTCHA_POPUPS.key, "Hide CAPTCHA popups"},
+                {"INBOX", Settings.KEEP_UNSENT_MESSAGES.key, "Keep unsent messages"},
+        };
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            int sheets = 0;
+            for (String[] row : rows) {
+                PineDramaPreferenceFragment page = attach(activity, row[0]);
+                ListView list = list(page);
+                Preference preference = page.findPreference(row[1]);
+                assertNotNull(row[2] + " isn't on its page", preference);
+                assertEquals(row[2], String.valueOf(preference.getTitle()));
+                View shown = rendered(list, positionOf(list, row[1]));
+                assertBanned(row[2] + " on its page", shown);
+
+                TextView title = shown.findViewById(android.R.id.title);
+                if (!badged(title)) continue;
+                assertTrue(row[2] + "'s ? takes the tap", press(title, title.getWidth() - 2));
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                android.app.AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+                assertNotNull(row[2] + "'s ? opened nothing", sheet);
+                String said = String.valueOf(Shadows.shadowOf(sheet).getMessage());
+                assertTrue(row[2] + "'s help sheet: " + said,
+                        said.startsWith(String.valueOf(preference.getSummary())) && said.endsWith("\n" + BAN_LINE));
+                sheet.dismiss();
+                ShadowAlertDialog.reset();
+                sheets++;
+            }
+            assertTrue("no ban-marked row had a ? to open", sheets > 0);
+
+            // A screen reader: the description stays in the row, and the line comes after it.
+            AccessibilityManager accessibility =
+                    (AccessibilityManager) activity.getSystemService(Context.ACCESSIBILITY_SERVICE);
+            Shadows.shadowOf(accessibility).setTouchExplorationEnabled(true);
+            try {
+                PineDramaPreferenceFragment page = attach(activity, "PRIVACY");
+                ListView list = list(page);
+                Preference preference = page.findPreference(Settings.DISABLE_ANALYTICS.key);
+                TextView summary = rendered(list, positionOf(list, Settings.DISABLE_ANALYTICS.key))
+                        .findViewById(android.R.id.summary);
+                String heard = String.valueOf(summary.getText());
+                assertEquals("what a screen reader hears", preference.getSummary() + "\n" + BAN_LINE, heard);
+            } finally {
+                Shadows.shadowOf(accessibility).setTouchExplorationEnabled(false);
+            }
+
+            // The list view shows every page open, rows and marks as on their pages.
+            Settings.SETTINGS_AS_LIST.save(true);
+            try {
+                ListView all = list(attach(activity, null));
+                for (String[] row : rows) {
+                    assertBanned(row[2] + " in the list view", rendered(all, positionOf(all, row[1])));
+                }
+            } finally {
+                Settings.SETTINGS_AS_LIST.resetToDefault();
+            }
+
+            // Search: each one found by its name carries the line in its result.
+            for (String[] row : rows) {
+                PineDramaPreferenceFragment search = search(activity, row[2]);
+                ListView results = list(search);
+                int found = -1;
+                for (int position = 0; position < results.getAdapter().getCount(); position++) {
+                    Object item = results.getAdapter().getItem(position);
+                    if (item instanceof Preference && row[2].equals(String.valueOf(((Preference) item).getTitle()))) {
+                        found = position;
+                    }
+                }
+                assertTrue(row[2] + " isn't in its own search", found >= 0);
+                assertBanned(row[2] + " in search", rendered(results, found));
+            }
+
+            // A switch TikTok only sees doesn't claim more than that.
+            PineDramaPreferenceFragment privacy = attach(activity, "PRIVACY");
+            ListView list = list(privacy);
+            TextView watch = rendered(list, positionOf(list, Settings.STOP_WATCH_HISTORY.key))
+                    .findViewById(android.R.id.summary);
+            assertTrue(String.valueOf(watch.getText()).contains(RISK_LINE));
+            assertFalse("Keep videos out of Watch history says it might get the account banned",
+                    String.valueOf(watch.getText()).contains("banned"));
+        }
+    }
+
+    /** A row that wears the red "!" and the ban line, in red. */
+    private static void assertBanned(String where, View row) {
+        TextView summary = row.findViewById(android.R.id.summary);
+        assertNotNull(where + ": no summary", summary);
+        assertEquals(where + ": the line is hidden", View.VISIBLE, summary.getVisibility());
+        CharSequence text = summary.getText();
+        assertTrue(where + " doesn't say it might get the account banned: " + text,
+                String.valueOf(text).endsWith(BAN_LINE));
+        assertTrue(where + ": the line isn't red", text instanceof Spanned
+                && ((Spanned) text).getSpans(text.length() - BAN_LINE.length(), text.length(),
+                        ForegroundColorSpan.class).length > 0);
+        ImageView icon = row.findViewById(android.R.id.icon);
+        assertNotNull(where + ": no red !", icon == null ? null : icon.getDrawable());
+        assertEquals(where + ": the red ! is hidden", View.VISIBLE, icon.getVisibility());
+    }
+
+    private static boolean badged(TextView title) {
+        if (title == null) return false;
+        Drawable end = title.getCompoundDrawablesRelative()[2];
+        return end != null && end.getClass().getSimpleName().matches("Mark|Beside");
+    }
+
+    private static boolean press(TextView title, float x) {
+        long now = SystemClock.uptimeMillis();
+        float y = title.getHeight() / 2f;
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, y, 0);
+        boolean taken = title.dispatchTouchEvent(down);
+        title.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
+        return taken;
+    }
+
+    /** The search screen with [query] typed, the way SettingsSearchSummaryTest types one. */
+    private static PineDramaPreferenceFragment search(Activity activity, String query) throws Exception {
+        PineDramaPreferenceFragment fragment = new PineDramaPreferenceFragment();
+        Bundle arguments = new Bundle();
+        arguments.putBoolean("morphe_settings_search", true);
+        fragment.setArguments(arguments);
+        activity.getFragmentManager().beginTransaction().replace(android.R.id.content, fragment).commit();
+        activity.getFragmentManager().executePendingTransactions();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Field input = PineDramaPreferenceFragment.class.getDeclaredField("searchInput");
+        input.setAccessible(true);
+        Object box = input.get(fragment);
+        box.getClass().getMethod("setQuery", String.class).invoke(box, query);
+        java.lang.reflect.Method update =
+                PineDramaPreferenceFragment.class.getDeclaredMethod("updateSearchResults", String.class);
+        update.setAccessible(true);
+        update.invoke(fragment, query);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        return fragment;
     }
 
     @Test public void aCategoryOpensAsAPageWithChipsAndBackReturnsToTheMainPage() throws Exception {

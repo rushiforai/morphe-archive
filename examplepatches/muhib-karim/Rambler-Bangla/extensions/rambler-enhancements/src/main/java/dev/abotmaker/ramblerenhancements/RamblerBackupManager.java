@@ -112,6 +112,27 @@ public final class RamblerBackupManager {
             wfObj.put("dotSpacingDp", (double) wf.getDotSpacingDp());
             wfObj.put("glowIntensity", (double) wf.getGlowIntensity());
             wfObj.put("voiceResponse", (double) wf.getVoiceResponse());
+            wfObj.put("fullBarGlow", wf.isFullBarGlowEnabled());
+            wfObj.put("orbBorderFollowsWaveform",
+                    RamblerWaveformSettings.readOrbBorderFollowsWaveform(context));
+            RamblerWaveformSettings.SettingsSnapshot orbWf =
+                    RamblerWaveformSettings.orbCustomSnapshot(context);
+            wfObj.put("orbListeningStyle", orbWf.getListeningStyle());
+            wfObj.put("orbProcessingStyle", orbWf.getProcessingStyle());
+            wfObj.put("orbListeningColor", orbWf.getListeningColorValue());
+            wfObj.put("orbListeningColorSelection",
+                    RamblerWaveformSettings.readOrbListeningColorSelection(wPrefs));
+            String orbListenCustom = RamblerWaveformSettings.readOrbListeningCustomColor(wPrefs);
+            if (orbListenCustom != null) {
+                wfObj.put("orbListeningCustomColor", orbListenCustom);
+            }
+            wfObj.put("orbProcessingColor", orbWf.getProcessingColorValue());
+            wfObj.put("orbProcessingColorSelection",
+                    RamblerWaveformSettings.readOrbProcessingColorSelection(wPrefs));
+            String orbProcCustom = RamblerWaveformSettings.readOrbProcessingCustomColor(wPrefs);
+            if (orbProcCustom != null) {
+                wfObj.put("orbProcessingCustomColor", orbProcCustom);
+            }
             root.put("waveform", wfObj);
 
             // 2. Dictation behavior, reliability & session duration
@@ -123,6 +144,18 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readCursorEditingEnabled(context));
             behavior.put("reselectAfterEdit",
                     RamblerEnhancementsSettings.readReselectAfterEditEnabled(context));
+            behavior.put("smartCursorAfterEdit",
+                    RamblerEnhancementsSettings.readSmartCursorAfterEditEnabled(context));
+            behavior.put("preserveTranscriptOnUndo",
+                    RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(context));
+            behavior.put("perAppAutocorrectEnabled",
+                    RamblerEnhancementsSettings.readPerAppAutocorrectEnabled(context));
+            behavior.put("perAppAutocorrectMode",
+                    RamblerEnhancementsSettings.readPerAppAutocorrectMode(context));
+            behavior.put("perAppAutocorrectPackages",
+                    RamblerEnhancementsSettings.readPerAppAutocorrectPackages(context));
+            behavior.put("perAppAutocorrectIntentsEnabled",
+                    RamblerEnhancementsSettings.readPerAppAutocorrectIntentsEnabled(context));
             behavior.put("appContextEnabled",
                     RamblerEnhancementsSettings.readAppContextEnabled(context));
             behavior.put("autoParallelRetry",
@@ -145,6 +178,14 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readSpacebarLongPressRamblerEnabled(context));
             behavior.put("spacebarLongPressMode",
                     RamblerEnhancementsSettings.readSpacebarLongPressMode(context));
+            behavior.put("spacebarSwipeLanguageEnabled",
+                    RamblerEnhancementsSettings.readSpacebarSwipeLanguageEnabled(context));
+            behavior.put("spacebarSwipeLanguageDirection",
+                    RamblerEnhancementsSettings.readSpacebarSwipeLanguageDirection(context));
+            behavior.put("bluetoothAudioMode",
+                    RamblerEnhancementsSettings.readBluetoothAudioMode(context));
+            behavior.put("bluetoothScoKeepWarmSec",
+                    RamblerEnhancementsSettings.readBluetoothScoKeepWarmSec(context));
             behavior.put("dictationHapticsEnabled",
                     RamblerEnhancementsSettings.readDictationHapticsEnabled(context));
             behavior.put("dictationSoundsEnabled",
@@ -193,6 +234,24 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readFloatingToolbarShrunk(context));
             behavior.put("floatingToolbarAutoStart",
                     RamblerEnhancementsSettings.readFloatingToolbarAutoStart(context));
+            behavior.put("orbBackspaceChipMode",
+                    RamblerEnhancementsSettings.readOrbBackspaceChipMode(context));
+            behavior.put("orbSendChipEnabled",
+                    RamblerEnhancementsSettings.readOrbSendChipEnabled(context));
+            behavior.put("orbIdleDimEnabled",
+                    RamblerEnhancementsSettings.readOrbIdleDimEnabled(context));
+            behavior.put("orbIdleDimAlpha",
+                    (double) RamblerEnhancementsSettings.readOrbIdleDimAlpha(context));
+            behavior.put("orbEdgeSnapEnabled",
+                    RamblerEnhancementsSettings.readOrbEdgeSnapEnabled(context));
+            behavior.put("orbSideDockEnabled",
+                    RamblerEnhancementsSettings.readOrbSideDockEnabled(context));
+            behavior.put("floatingToolbarButtonOrder",
+                    RamblerEnhancementsSettings.readFloatingToolbarButtonOrder(context));
+            behavior.put("orbSettingsTarget",
+                    RamblerEnhancementsSettings.readOrbSettingsTarget(context));
+            behavior.put("radialWheelQuickActionsEnabled",
+                    RamblerEnhancementsSettings.readRadialWheelQuickActionsEnabled(context));
             behavior.put("rowSwipeUndoEnabled",
                     RamblerEnhancementsSettings.readRowSwipeUndoEnabled(context));
             behavior.put("rowSwipeUndoMode",
@@ -219,6 +278,8 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readSpokenEditCommandsEnabled(context));
             voiceActions.put("spokenEditBanglaAliases",
                     RamblerEnhancementsSettings.readSpokenEditBanglaAliases(context));
+            voiceActions.put("voiceControlCommandsEnabled",
+                    RamblerEnhancementsSettings.readVoiceControlCommandsEnabled(context));
             JSONArray autoSearchAppsArr = new JSONArray();
             for (String pkg : RamblerEnhancementsSettings.readAutoSearchApps(context)) {
                 autoSearchAppsArr.put(pkg);
@@ -362,10 +423,15 @@ public final class RamblerBackupManager {
             JSONObject hiddenFlagsObj = new JSONObject();
             for (RamblerHiddenFlagOverrideRuntime.Entry entry :
                     RamblerHiddenFlagOverrideRuntime.entries()) {
-                boolean flagValue = RamblerFlagRuntime.AUTO_PARALLEL_RETRY_FLAG.equals(entry.flagName)
-                        ? RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context)
-                        : RamblerHiddenFlagOverrideRuntime.isEnabled(
-                                context, entry.flagName, entry.defaultEnabled);
+                boolean flagValue;
+                if (RamblerFlagRuntime.AUTO_PARALLEL_RETRY_FLAG.equals(entry.flagName)) {
+                    flagValue = RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context);
+                } else if (RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG.equals(entry.flagName)) {
+                    flagValue = RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(context);
+                } else {
+                    flagValue = RamblerHiddenFlagOverrideRuntime.isEnabled(
+                            context, entry.flagName, entry.defaultEnabled);
+                }
                 hiddenFlagsObj.put(entry.flagName, flagValue);
             }
             root.put("hiddenFlags", hiddenFlagsObj);
@@ -455,6 +521,53 @@ public final class RamblerBackupManager {
                                 RamblerWaveformSettings.DEFAULT_GLOW_INTENSITY),
                         (float) wf.optDouble("voiceResponse",
                                 RamblerWaveformSettings.DEFAULT_VOICE_RESPONSE));
+                if (wf.has("fullBarGlow")) {
+                    RamblerWaveformSettings.writeFullBarGlowEnabled(
+                            context,
+                            wf.optBoolean("fullBarGlow",
+                                    RamblerWaveformSettings.DEFAULT_FULL_BAR_GLOW));
+                }
+                if (wf.has("orbBorderFollowsWaveform")) {
+                    RamblerWaveformSettings.writeOrbBorderFollowsWaveform(
+                            context,
+                            wf.optBoolean(
+                                    "orbBorderFollowsWaveform",
+                                    RamblerWaveformSettings.DEFAULT_ORB_FOLLOWS_WAVEFORM));
+                }
+                if (wf.has("orbListeningStyle")) {
+                    RamblerWaveformSettings.writeOrbListeningStyle(
+                            context, wf.optString("orbListeningStyle"));
+                }
+                if (wf.has("orbProcessingStyle")) {
+                    RamblerWaveformSettings.writeOrbProcessingStyle(
+                            context, wf.optString("orbProcessingStyle"));
+                }
+                if (wf.has("orbListeningCustomColor")) {
+                    RamblerWaveformSettings.writeOrbListeningCustomColor(
+                            context, wf.optString("orbListeningCustomColor"));
+                }
+                if (wf.has("orbListeningColor")) {
+                    String sel = wf.optString("orbListeningColorSelection", "");
+                    String val = wf.optString("orbListeningColor");
+                    if (RamblerWaveformSettings.COLOR_SELECTION_CUSTOM.equals(sel)) {
+                        RamblerWaveformSettings.writeOrbListeningCustomColor(context, val);
+                    } else {
+                        RamblerWaveformSettings.writeOrbListeningColor(context, val);
+                    }
+                }
+                if (wf.has("orbProcessingCustomColor")) {
+                    RamblerWaveformSettings.writeOrbProcessingCustomColor(
+                            context, wf.optString("orbProcessingCustomColor"));
+                }
+                if (wf.has("orbProcessingColor")) {
+                    String sel = wf.optString("orbProcessingColorSelection", "");
+                    String val = wf.optString("orbProcessingColor");
+                    if (RamblerWaveformSettings.COLOR_SELECTION_CUSTOM.equals(sel)) {
+                        RamblerWaveformSettings.writeOrbProcessingCustomColor(context, val);
+                    } else {
+                        RamblerWaveformSettings.writeOrbProcessingColor(context, val);
+                    }
+                }
                 restoredSections++;
             }
 
@@ -480,6 +593,35 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.writeReselectAfterEditEnabled(
                             context, behavior.optBoolean("reselectAfterEdit",
                                     RamblerEnhancementsSettings.DEFAULT_RESELECT_AFTER_EDIT));
+                }
+                if (behavior.has("smartCursorAfterEdit")) {
+                    RamblerEnhancementsSettings.writeSmartCursorAfterEditEnabled(
+                            context, behavior.optBoolean("smartCursorAfterEdit",
+                                    RamblerEnhancementsSettings.DEFAULT_SMART_CURSOR_AFTER_EDIT));
+                }
+                if (behavior.has("preserveTranscriptOnUndo")) {
+                    RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(
+                            context, behavior.optBoolean("preserveTranscriptOnUndo",
+                                    RamblerEnhancementsSettings.DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO));
+                }
+                if (behavior.has("perAppAutocorrectEnabled")) {
+                    RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(
+                            context, behavior.optBoolean("perAppAutocorrectEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_PER_APP_AUTOCORRECT_ENABLED));
+                }
+                if (behavior.has("perAppAutocorrectMode")) {
+                    RamblerEnhancementsSettings.writePerAppAutocorrectMode(
+                            context, behavior.optString("perAppAutocorrectMode",
+                                    RamblerEnhancementsSettings.DEFAULT_PER_APP_AUTOCORRECT_MODE));
+                }
+                if (behavior.has("perAppAutocorrectPackages")) {
+                    RamblerEnhancementsSettings.writePerAppAutocorrectPackages(
+                            context, behavior.optString("perAppAutocorrectPackages", ""));
+                }
+                if (behavior.has("perAppAutocorrectIntentsEnabled")) {
+                    RamblerEnhancementsSettings.writePerAppAutocorrectIntentsEnabled(
+                            context, behavior.optBoolean("perAppAutocorrectIntentsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_PER_APP_AUTOCORRECT_INTENTS_ENABLED));
                 }
                 if (behavior.has("appContextEnabled")) {
                     RamblerEnhancementsSettings.writeAppContextEnabled(
@@ -540,6 +682,34 @@ public final class RamblerBackupManager {
                                     "spacebarLongPressMode",
                                     RamblerEnhancementsSettings.DEFAULT_SPACEBAR_LONG_PRESS_MODE));
                 }
+                if (behavior.has("spacebarSwipeLanguageEnabled")) {
+                    RamblerEnhancementsSettings.writeSpacebarSwipeLanguageEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "spacebarSwipeLanguageEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_SPACEBAR_SWIPE_LANGUAGE));
+                }
+                if (behavior.has("spacebarSwipeLanguageDirection")) {
+                    RamblerEnhancementsSettings.writeSpacebarSwipeLanguageDirection(
+                            context,
+                            behavior.optString(
+                                    "spacebarSwipeLanguageDirection",
+                                    RamblerEnhancementsSettings.DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION));
+                }
+                if (behavior.has("bluetoothAudioMode")) {
+                    RamblerEnhancementsSettings.writeBluetoothAudioMode(
+                            context,
+                            behavior.optString(
+                                    "bluetoothAudioMode",
+                                    RamblerEnhancementsSettings.DEFAULT_BLUETOOTH_AUDIO_MODE));
+                }
+                if (behavior.has("bluetoothScoKeepWarmSec")) {
+                    RamblerEnhancementsSettings.writeBluetoothScoKeepWarmSec(
+                            context,
+                            behavior.optInt(
+                                    "bluetoothScoKeepWarmSec",
+                                    RamblerEnhancementsSettings.DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC));
+                }
                 if (behavior.has("dictationHapticsEnabled")) {
                     RamblerEnhancementsSettings.writeDictationHapticsEnabled(
                             context,
@@ -568,15 +738,30 @@ public final class RamblerBackupManager {
                                     "autoCheckUpdates",
                                     RamblerEnhancementsSettings.DEFAULT_AUTO_CHECK_UPDATES));
                 }
-                // Legacy Google "Seamless voice typing" (Native Voice Toolbar) was retired in
-                // v40.1.0 in favor of Rambler's Floating Voice Toolbar. Never let an older v40.0.0
-                // backup resurrect those removed Seamless flags with no Settings toggle to turn off.
-                if (behavior.has("nativeVoiceToolbarEnabled")
-                        || behavior.has("autoCollapseOnMic")
-                        || behavior.has("directToVoiceToolbar")) {
-                    RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(context, false);
-                    RamblerEnhancementsSettings.writeAutoCollapseOnMic(context, false);
-                    RamblerEnhancementsSettings.writeDirectToVoiceToolbar(context, false);
+                // Optional Google "Seamless voice typing" (Native Voice Toolbar) coexists with
+                // Rambler's Floating Voice Toolbar in v40.2.0 — preserve user's backed-up choice.
+                if (behavior.has("nativeVoiceToolbarEnabled")) {
+                    RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "nativeVoiceToolbarEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_NATIVE_VOICE_TOOLBAR));
+                    restoredVoiceToolbarFlags = true;
+                }
+                if (behavior.has("autoCollapseOnMic")) {
+                    RamblerEnhancementsSettings.writeAutoCollapseOnMic(
+                            context,
+                            behavior.optBoolean(
+                                    "autoCollapseOnMic",
+                                    RamblerEnhancementsSettings.DEFAULT_AUTO_COLLAPSE_ON_MIC));
+                    restoredVoiceToolbarFlags = true;
+                }
+                if (behavior.has("directToVoiceToolbar")) {
+                    RamblerEnhancementsSettings.writeDirectToVoiceToolbar(
+                            context,
+                            behavior.optBoolean(
+                                    "directToVoiceToolbar",
+                                    RamblerEnhancementsSettings.DEFAULT_DIRECT_TO_VOICE_TOOLBAR));
                     restoredVoiceToolbarFlags = true;
                 }
                 if (behavior.has("floatingVoiceToolbarEnabled")) {
@@ -607,6 +792,69 @@ public final class RamblerBackupManager {
                             behavior.optBoolean(
                                     "floatingToolbarAutoStart",
                                     RamblerEnhancementsSettings.DEFAULT_FLOATING_TOOLBAR_AUTO_START));
+                }
+                if (behavior.has("orbBackspaceChipMode")) {
+                    RamblerEnhancementsSettings.writeOrbBackspaceChipMode(
+                            context,
+                            behavior.optString(
+                                    "orbBackspaceChipMode",
+                                    RamblerEnhancementsSettings.DEFAULT_ORB_BACKSPACE_CHIP_MODE));
+                }
+                if (behavior.has("orbSendChipEnabled")) {
+                    RamblerEnhancementsSettings.writeOrbSendChipEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "orbSendChipEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_ORB_SEND_CHIP_ENABLED));
+                }
+                if (behavior.has("orbIdleDimEnabled")) {
+                    RamblerEnhancementsSettings.writeOrbIdleDimEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "orbIdleDimEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_ORB_IDLE_DIM_ENABLED));
+                }
+                if (behavior.has("orbIdleDimAlpha")) {
+                    RamblerEnhancementsSettings.writeOrbIdleDimAlpha(
+                            context,
+                            (float) behavior.optDouble(
+                                    "orbIdleDimAlpha",
+                                    RamblerEnhancementsSettings.DEFAULT_ORB_IDLE_DIM_ALPHA));
+                }
+                if (behavior.has("orbEdgeSnapEnabled")) {
+                    RamblerEnhancementsSettings.writeOrbEdgeSnapEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "orbEdgeSnapEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_ORB_EDGE_SNAP_ENABLED));
+                }
+                if (behavior.has("orbSideDockEnabled")) {
+                    RamblerEnhancementsSettings.writeOrbSideDockEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "orbSideDockEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_ORB_SIDE_DOCK_ENABLED));
+                }
+                if (behavior.has("floatingToolbarButtonOrder")) {
+                    RamblerEnhancementsSettings.writeFloatingToolbarButtonOrder(
+                            context,
+                            behavior.optString(
+                                    "floatingToolbarButtonOrder",
+                                    RamblerEnhancementsSettings.DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER));
+                }
+                if (behavior.has("orbSettingsTarget")) {
+                    RamblerEnhancementsSettings.writeOrbSettingsTarget(
+                            context,
+                            behavior.optString(
+                                    "orbSettingsTarget",
+                                    RamblerEnhancementsSettings.DEFAULT_ORB_SETTINGS_TARGET));
+                }
+                if (behavior.has("radialWheelQuickActionsEnabled")) {
+                    RamblerEnhancementsSettings.writeRadialWheelQuickActionsEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "radialWheelQuickActionsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_RADIAL_WHEEL_QUICK_ACTIONS));
                 }
                 boolean rowSwipeOk = true;
                 if (behavior.has("rowSwipeUndoEnabled")) {
@@ -680,12 +928,6 @@ public final class RamblerBackupManager {
                             behavior.optBoolean(
                                     "dualStreamArbitration",
                                     RamblerEnhancementsSettings.DEFAULT_DUAL_STREAM_ARBITRATION));
-                }
-                if (behavior.has("preserveTranscriptOnUndo") && !root.has("hiddenFlags")) {
-                    RamblerHiddenFlagOverrideRuntime.setEnabled(
-                            context,
-                            RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG,
-                            behavior.optBoolean("preserveTranscriptOnUndo", true));
                 }
                 if (behavior.has("unlimitedUndoEnabled")) {
                     RamblerEnhancementsSettings.writeUnlimitedUndoEnabled(
@@ -787,6 +1029,13 @@ public final class RamblerBackupManager {
                             voiceActions.optBoolean(
                                     "spokenEditBanglaAliases",
                                     RamblerEnhancementsSettings.DEFAULT_SPOKEN_EDIT_BANGLA_ALIASES));
+                }
+                if (voiceActions.has("voiceControlCommandsEnabled")) {
+                    RamblerEnhancementsSettings.writeVoiceControlCommandsEnabled(
+                            context,
+                            voiceActions.optBoolean(
+                                    "voiceControlCommandsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_VOICE_CONTROL_COMMANDS));
                 }
                 JSONArray autoSearchAppsArr = voiceActions.optJSONArray("autoSearchApps");
                 if (autoSearchAppsArr != null) {
@@ -1142,6 +1391,8 @@ public final class RamblerBackupManager {
             if (hiddenFlagsObj != null) {
                 boolean hasBehaviorAutoParallelRetry =
                         behavior != null && behavior.has("autoParallelRetry");
+                boolean hasBehaviorPreserveTranscriptOnUndo =
+                        behavior != null && behavior.has("preserveTranscriptOnUndo");
                 for (RamblerHiddenFlagOverrideRuntime.Entry entry :
                         RamblerHiddenFlagOverrideRuntime.entries()) {
                     if (hiddenFlagsObj.has(entry.flagName)) {
@@ -1149,10 +1400,16 @@ public final class RamblerBackupManager {
                                 && hasBehaviorAutoParallelRetry) {
                             continue;
                         }
+                        if (RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG.equals(entry.flagName)
+                                && hasBehaviorPreserveTranscriptOnUndo) {
+                            continue;
+                        }
                         boolean val = hiddenFlagsObj.optBoolean(entry.flagName, entry.defaultEnabled);
                         RamblerHiddenFlagOverrideRuntime.setEnabled(context, entry.flagName, val);
                         if (RamblerFlagRuntime.AUTO_PARALLEL_RETRY_FLAG.equals(entry.flagName)) {
                             RamblerEnhancementsSettings.writeAutoParallelRetryEnabled(context, val);
+                        } else if (RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG.equals(entry.flagName)) {
+                            RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(context, val);
                         }
                     }
                 }

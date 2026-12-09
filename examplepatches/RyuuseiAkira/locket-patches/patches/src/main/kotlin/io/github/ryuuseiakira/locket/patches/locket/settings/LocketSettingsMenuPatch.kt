@@ -4,7 +4,6 @@
 package io.github.ryuuseiakira.locket.patches.locket.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -20,19 +19,23 @@ import io.github.ryuuseiakira.locket.patches.shared.LOCKET_PATCHES_ENTRY_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_PATCHES_RUNTIME_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_PATCHES_SETTINGS_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_RESULT_ACTIVITY_NAME
+import io.github.ryuuseiakira.locket.patches.shared.LOCKET_SHORTCUTS_MANAGER_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.LocketBundleSession
 import io.github.ryuuseiakira.locket.patches.shared.MAIN_ACTIVITY_CLASS
+import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.VOLUME_BUTTON_MODULE_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.ensureActivity
 import io.github.ryuuseiakira.locket.patches.shared.ensureMainActivityTouchHooked
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
+import io.github.ryuuseiakira.locket.patches.shared.hookBeforeAllReturns
 import io.github.ryuuseiakira.locket.patches.shared.indexAfterSuperCall
 import io.github.ryuuseiakira.locket.patches.shared.localRegisterCount
 import io.github.ryuuseiakira.locket.patches.shared.mainActivityOnCreateFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.mainActivityOnNewIntentFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.mainActivityOnResumeFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.mainApplicationOnCreateFingerprint
+import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 import io.github.ryuuseiakira.locket.patches.shared.rnfbConfigGetConstantsFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.smaliRegisterName
@@ -97,6 +100,10 @@ val locketSettingsMenuPatch = patch(
             """.trimIndent(),
         )
 
+        // Built-in LocketLifecycle window privacy & awake toggles (bundled in extension.mpe).
+        markFeatureAppliedInMainApplication(PatchFeatureId.KEEP_SCREEN_AWAKE)
+        markFeatureAppliedInMainApplication(PatchFeatureId.RECENTS_PRIVACY_SHIELD)
+
         val onCreateActivityMethod = mainActivityOnCreateFingerprint.method
         onCreateActivityMethod.addInstructions(
             onCreateActivityMethod.indexAfterSuperCall("onCreate"),
@@ -111,23 +118,19 @@ val locketSettingsMenuPatch = patch(
 
         mainActivityOnNewIntentFingerprint.method.addInstructions(
             0,
-            "invoke-static/range {p0 .. p1}, $LOCKET_PATCHES_ENTRY_CLASS->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V",
+            """
+                invoke-static/range {p0 .. p1}, $LOCKET_PATCHES_ENTRY_CLASS->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V
+                invoke-static/range {p0 .. p1}, $LOCKET_SHORTCUTS_MANAGER_CLASS->handleLaunchIntent(Landroid/app/Activity;Landroid/content/Intent;)V
+            """.trimIndent(),
         )
 
         val getConstantsMethod = rnfbConfigGetConstantsFingerprint.method
-        val returnIndex = getConstantsMethod.instructions.indexOfLast {
-            it.opcode == Opcode.RETURN_OBJECT
+        getConstantsMethod.hookBeforeAllReturns(Opcode.RETURN_OBJECT) { _, retInsn ->
+            val returnReg = (retInsn as? OneRegisterInstruction)?.registerA
+                ?: throw PatchException("Unable to inspect return register in ReactNativeFirebaseConfigModule.getConstants().")
+            val regName = getConstantsMethod.smaliRegisterName(returnReg)
+            "invoke-static/range {$regName .. $regName}, $LOCKET_PATCHES_RUNTIME_CLASS->addConfigConstants(Ljava/util/Map;)V"
         }
-        if (returnIndex < 0) {
-            throw PatchException("Expected return-object in ReactNativeFirebaseConfigModule.getConstants().")
-        }
-        val returnReg = (getConstantsMethod.instructions[returnIndex] as? OneRegisterInstruction)?.registerA
-            ?: throw PatchException("Unable to inspect return register in ReactNativeFirebaseConfigModule.getConstants().")
-        val regName = getConstantsMethod.smaliRegisterName(returnReg)
-        getConstantsMethod.addInstructions(
-            returnIndex,
-            "invoke-static/range {$regName .. $regName}, $LOCKET_PATCHES_RUNTIME_CLASS->addConfigConstants(Ljava/util/Map;)V",
-        )
 
         // Tagged JS->Native bridge over VolumeButtonModule (0 local registers required on both methods).
         val volumeModuleClass = mutableClassDefBy(VOLUME_BUTTON_MODULE_CLASS)
@@ -192,6 +195,10 @@ val locketSettingsMenuPatch = patch(
     }
 
     finalize {
-        LocketBundleSession.flush()
+        try {
+            LocketBundleSession.flush()
+        } finally {
+            LocketBundleSession.reset()
+        }
     }
 }

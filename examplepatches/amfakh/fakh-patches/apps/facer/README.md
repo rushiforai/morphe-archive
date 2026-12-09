@@ -15,6 +15,7 @@ Every patch is on by default. Morphe Manager groups them by category. `Premium u
 | Feature | Stop video autoplay | Phone | Pauses Looks feed and legacy promo videos at the 1-second frame while keeping Looks Detail playback active. |
 | Home | Hide category header emoji | Phone | Removes emoji and icons from Home category headers. |
 | Home | Hide hero carousel | Phone | Removes the hero banner carousel at the top of Home. |
+| Home | Hide promo popups | Phone | Removes the full-screen promotion popups, such as seasonal watch face collections. |
 | Home | Hide storefront pill icons | Phone | Removes icons from Home storefront filter pills. |
 | Home | Hide welcome card | Phone | Removes the "Welcome to Facer" promo card on Home. |
 | Layout | Hide Looks like tip | Phone | Removes the "See a Look you like?" onboarding banner from the Looks tab. |
@@ -39,7 +40,7 @@ Facer checks `isUserPremium` / `isUserPlus` on its local user state (`DomainUser
 
 ## How Google sign-in works with Wear OS
 
-**GmsCore support** redirects Google Sign-In to microG RE (`app.revanced.android.gms`) with Facer's original signing certificate SHA-1, then restores the Wearable SDK (`com.google.android.gms.wearable.*`, `UidVerifier`, and `GoogleSignatureVerifier`) back to real Google Play services (`com.google.android.gms`). Sign in with Google works through microG RE without breaking watchface syncing to Wear OS.
+**GmsCore support** redirects Google Sign-In to microG RE (`app.revanced.android.gms`) with Facer's original signing certificate SHA-1, then restores the Wearable SDK (`com.google.android.gms.wearable.*`, `GoogleApiAvailabilityLight`, `UidVerifier`, and `GoogleSignatureVerifier`) back to real Google Play services (`com.google.android.gms`). Sign in with Google works through microG RE without breaking watchface syncing to Wear OS.
 
 ## Build
 

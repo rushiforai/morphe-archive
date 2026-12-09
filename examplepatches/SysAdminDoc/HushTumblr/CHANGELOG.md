@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+* Posting more than 20 images with **More images per post** on failed with "Something broke. Try again." Tumblr takes only 20 new images in one save, so a bigger post goes up in two now. The first 20 are saved as a draft, then the rest follow and the post goes out the way you set it.
+* Hide community posts and Hide posts from communities you haven't joined now clear community posts out of Explore, tag pages and search results too, not just your dashboard. A community's own page and the Communities tab still show everything.
+* New **Full screen stays on the blog** switch on the Interface page, off by default. When you open a photo or video post full screen from a blog, swiping used to carry on into related posts from all over Tumblr. With the switch on, it keeps going through that blog's own posts, newest to oldest, from the one you opened.
+* Fix **Dark background color** refusing most colors when Morphe Manager patches on a 32-bit phone.
+* Settings have a new look. They're grouped into Privacy, Content, Look and App, with a search box and a **?** beside each switch that explains it. Switches that change how Tumblr looks show small Off and On pictures there. Quick setups are gone, and a green **Tap to apply changes** button replaces the Restart row.
+* Long-press the Home tab in the bottom bar to open HushTumblr's settings. A tap on Home works the same as before.
+* New **Hide blog header images** switch on the Interface page, off by default. It leaves the picture off the top of blog pages, yours and other people's, so the avatar and name move up and the page color shows instead (black with Dark background color on).
+* Hide suggested tags now also takes out the "Have a look around" row of tags between posts in Following. The row of tags and searches you follow stays.
+* Disable analytics, Hide advertising ID, Reveal allowed mature content, Sharper images, Show mutual markers, More images per post and Full screen stays on the blog now end with "Tumblr can see this one." in Morphe Manager, to match their red **!** in settings.
+* Settings with a keyboard or D-pad: if an update notice shows up and the phone turns, the notice now sits whole at the top. It used to land above the screen, and only pressing up brought it in.
+* A screen reader always reads the note under a switch that waits on a restart now. The settings list sometimes redrew that row right after, and the note went unread.
+* Settings read in Russian when your phone is set to Russian.
+* **Tooling:** The source census reads Awesome Morphe's new data files and records gitlab.com's switched-off code search as a skip.
+* **Tooling:** Gradle wrapper moved to 9.9.3.
+* **Tooling:** Morphe gradle plugin moved to 2.2.0, which brings Android Gradle plugin 9.5.3 and Kotlin 2.4.21.
+* **Tooling:** The final dex check reads the gallery caption cleanup the way that plugin's D8 compiles it now. Each null check is one branch, and the lock's handler jumps back to a shared unlock and rethrow.
+* **Tooling:** Library pins moved to Bouncy Castle 1.87, Commons Lang 3.22.0, androidx.annotation 1.11.0 and Robolectric 4.18.1.
+
 ## 0.0.12 (2026-12-05)
 
 * New **Unfold long text** switch on the Posts page, off by default. Long posts show whole in your timelines and on blogs, with no Keep reading or View post to tap. A blog's description under its avatar, Tumblr TV captions and the reply previews under a post show all their text too. If Collapse long posts is also on, a post gets cut only once, at the length you picked there.

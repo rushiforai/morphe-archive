@@ -82,10 +82,18 @@ private val FILE_POINTER = listOf("id:J", "access_hash:J", "file_reference:[B")
 /**
  * What the extension reaches by reflection to send protected media by reference (#84), on tgnet's
  * classes, which keep their names: the message's photo or document, the request that names it again
- * and the connection that sends it.
+ * and the connection that sends it. A stale file reference is fetched again with channels.getMessages
+ * or messages.getMessages, as Telegram's FileRefController does, so those and the message's chat go too.
  */
 private val REFERENCE_MEMBERS = mapOf(
-    TL_MESSAGE to listOf("message:$STRING", "entities:$LIST", "media:$MESSAGE_MEDIA", "grouped_id:J"),
+    TL_MESSAGE to listOf("id:I", "peer_id:${TLRPC}Peer;", "message:$STRING", "entities:$LIST", "media:$MESSAGE_MEDIA", "grouped_id:J"),
+    "${TLRPC}Peer;" to listOf("user_id:J", "chat_id:J", "channel_id:J"),
+    INPUT_PEER to listOf("channel_id:J", "access_hash:J"),
+    "${TLRPC}InputChannel;" to listOf("channel_id:J", "access_hash:J"),
+    "${TLRPC}TL_inputChannel;" to listOf(INIT),
+    "${TLRPC}TL_channels_getMessages;" to listOf(INIT, "channel:${TLRPC}InputChannel;", "id:$LIST"),
+    "${TLRPC}TL_messages_getMessages;" to listOf(INIT, "id:$LIST"),
+    "${TLRPC}messages_Messages;" to listOf("messages:$LIST"),
     MESSAGE_MEDIA to listOf("photo:$PHOTO", "document:$DOCUMENT", "spoiler:Z"),
     PHOTO to FILE_POINTER,
     DOCUMENT to FILE_POINTER,

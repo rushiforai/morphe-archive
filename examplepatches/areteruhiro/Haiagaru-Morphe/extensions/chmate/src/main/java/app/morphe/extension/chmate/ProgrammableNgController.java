@@ -68,7 +68,6 @@ public final class ProgrammableNgController {
         SharedNg.initialize(context);
         try {
             reload();
-            F9NgUpdates.maybeUpdate(context);
         } catch (Exception error) {
             report("初期化", error);
         }

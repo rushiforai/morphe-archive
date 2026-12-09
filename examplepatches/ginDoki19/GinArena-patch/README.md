@@ -38,7 +38,7 @@
 The bundle summary below is refreshed automatically by the release workflow.
 
 <!-- PATCHES_START -->
-> **[v2.18.0](https://github.com/ginDoki19/GinArena-patch/releases/tag/v2.18.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-2.18.0.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v2.18.0/patches-2.18.0.mpp)**
+> **[v2.19.0](https://github.com/ginDoki19/GinArena-patch/releases/tag/v2.19.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;51 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-2.19.0.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v2.19.0/patches-2.19.0.mpp)**
 <details>
 <summary>📦 1DM&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -60,6 +60,23 @@ The bundle summary below is refreshed automatically by the release workflow.
 </details>
 
 <details>
+<summary>📺 fctv33 (Android TV)&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.0.324 |
+| :---: |
+| Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324 |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Allow patched install](#allow-patched-install) | Lets the app open after it has been re-signed. Without this it closes itself on the splash screen. |  |
+| [Remove stream ads](#remove-stream-ads) | Stops the full-screen ad that appears when you tap a stream. Playback is not affected, videos start straight away. |  |
+
+</details>
+
+<details>
 <summary>📦 MX Player&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
@@ -75,6 +92,26 @@ The bundle summary below is refreshed automatically by the release workflow.
 | [Custom codec](#custom-codec) | Bundles an MX Player custom codec; official v3.1.0_r1 codecs are verified. | • Custom codec file<br>• Allow unverified codecs |
 | [Remove ads & bloat](#remove-ads--bloat) | Removes ads and online extras like Live TV, Tube, Shorts, and Games for a clean local player. |  |
 | [Remove bottom navigation bar](#remove-bottom-navigation-bar) | Removes the bottom navigation bar and moves Me to the top-right corner. |  |
+
+</details>
+
+<details>
+<summary>📺 PlayZ TV (Android TV)&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.5 |
+| :---: |
+| Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 9 |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Clear search on navigation](#clear-search-on-navigation) | Closes search before navigating back and clears it when changing screens. |  |
+| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open-playz-tv-android-tv) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
+| [Improve Android TV playback controls](#improve-android-tv-playback-controls-playz-tv-android-tv) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
+| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top-playz-tv-android-tv) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
+| [Remove ads & restrictions](#remove-ads--restrictions-playz-tv-android-tv) | Removes ads, promo popups and push notifications, and keeps channels working after patching. |  |
 
 </details>
 
@@ -209,25 +246,6 @@ The bundle summary below is refreshed automatically by the release workflow.
 </details>
 
 <details>
-<summary>📺 PlayZ TV (Android TV)&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 2.5 |
-| :---: |
-| Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 9 |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open-playz-tv-android-tv) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
-| [Improve Android TV playback controls](#improve-android-tv-playback-controls-playz-tv-android-tv) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
-| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top-playz-tv-android-tv) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
-| [Remove ads & restrictions](#remove-ads--restrictions-playz-tv-android-tv) | Removes ads, promo popups and push notifications, and keeps channels working after patching. |  |
-
-</details>
-
-<details>
 <summary>📺 SK Tech TV (Android TV)&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
@@ -315,7 +333,7 @@ The bundle summary below is refreshed automatically by the release workflow.
 <!-- PATCHES_END -->
 
 <details>
-<summary><b>🗺️ Supported Apps at a Glance</b> — 15 apps, exact target builds &amp; input formats</summary>
+<summary><b>🗺️ Supported Apps at a Glance</b> — 16 apps, exact target builds &amp; input formats</summary>
 <br>
 
 | App | Package | Target Version (Build) | Input Format |
@@ -335,6 +353,7 @@ The bundle summary below is refreshed automatically by the release workflow.
 | **PlayZ TV** | `com.playz.tv` | `2.5` (`9`) | Universal APK |
 | **SK Tech TV** | `com.live.sktechtv` | `2.7` (`17`) | Universal APK |
 | **Playfy TV** | `com.playfy.tv` | `1.7` (`8`) | Universal APK |
+| **fctv33** | `com.fctv77.app` | `3.0.324` (`324`) | Universal APK |
 
 </details>
 
@@ -567,8 +586,13 @@ Uses **Remove ads, telemetry & restrictions** *(on by default)* to strip banners
 </details>
 
 <details>
-<summary><b>📺 PlayZ TV</b> (<code>2.5</code>, build <code>9</code>) — Ad/popup removal &amp; stock APK</summary>
+<summary><b>📺 PlayZ TV</b> (<code>2.5</code>, build <code>9</code>) — Ad/popup removal, search navigation &amp; stock APK</summary>
 <br>
+
+<a id="clear-search-on-navigation"></a>
+#### Clear search on navigation
+
+*On by default.* Closes the expanded search bar before navigating back or switching screens, so a previous query does not remain on screen. Back dismisses the keyboard without clearing the query when the keyboard handles it; the next Back closes search and stays on the current list. The search cross remains available to clear text.
 
 #### Remove ads & restrictions
 
@@ -619,6 +643,29 @@ Uses **Remove ads, telemetry & restrictions** *(on by default)* to remove pre-ro
 | Signing Cert SHA-256 | `38cde288f060fa8f476ab6811ff215767c35117bf6248fd8ad157cd4566898cc` |
 
 </details>
+
+<details>
+<summary><b>📺 fctv33</b> (<code>3.0.324</code>, build <code>324</code>) — Ad removal, signer fix &amp; stock APK</summary>
+<br>
+
+Two patches, both on by default. **Allow patched install** is required: fctv33 compares its own
+signing certificate at launch and closes itself on the splash screen when it does not match, and
+re-signing a patched APK always changes that certificate. **Remove stream ads** turns off the switch
+behind the full-screen ad shown when you tap a stream; its preload and the DirectLink ad sit behind
+the same switch, so all three go at once. Playback is unaffected, and home-screen banners are out of
+scope.
+
+| Field | Value |
+|---|---|
+| Package & Version | `com.fctv77.app` — **3.0.324** (build `324`, universal APK). Only `3.0.324` is supported. |
+| Stock Download | [fctv app download page](https://app96.ycutt15mm.cfd/apk-download-fctv-app) |
+| APK SHA-256 | `cebb247150046ec83809a55c49a365264fb51c6fb3115afa5480ef13381504a4` |
+| Signing Cert SHA-256 | `9dc7d4202e31b81fcef60937d02cfeac67e260559c299b47d82cc0c521f9117e` |
+
+</details>
+
+<a id="allow-patched-install"></a>
+<a id="remove-stream-ads"></a>
 
 <details>
 <summary><b>📦 Daylio</b> (<code>1.72.0</code>, build <code>291</code>) — Local premium, MicroG Drive backup &amp; stock APKM</summary>

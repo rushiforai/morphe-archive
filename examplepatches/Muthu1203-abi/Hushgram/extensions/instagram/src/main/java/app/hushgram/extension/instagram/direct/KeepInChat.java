@@ -54,6 +54,8 @@ public final class KeepInChat {
     static final String SENDER = "sent by you";
     /** The step a failed cache write is reported under. */
     static final String SAVE = "cache write";
+    /** The step a failed read for a chat's long-press menu is reported under. */
+    static final String KEPT = "kept media check";
 
     /** Counted for each photo or video you sent that got its own view mode back. */
     static final String GAVE_BACK = "gave a photo or video you sent its own bubble";
@@ -64,6 +66,12 @@ public final class KeepInChat {
     static final String NO_VIEWER = "couldn't tell who's signed in";
     /** Counted each time a kept photo or video went to the cache with the view mode it came with. */
     static final String SAVED = "saved a kept photo or video with its own view mode";
+    /** Counted for each kept photo or video given its own view mode back because its picture can't load any more. */
+    static final String GONE = "gave a kept photo or video whose picture ran out Instagram's own bubble";
+    /** Counted for each photo or video in a reply's quote given the view mode it came with back. */
+    static final String QUOTED = "gave a reply's quote of a view once photo or video Instagram's own look";
+    /** The step a failed read of a reply's quote is reported under. */
+    static final String QUOTE = "reply quote";
 
     static final String ONCE = "once";
     static final String REPLAYABLE = "replayable";
@@ -140,13 +148,54 @@ public final class KeepInChat {
             if (!isRewritten(visual) && !isRewritten(item)) {
                 return;
             }
+            giveBackIfGone(visual, stubs);
+            giveBackIfGone(item, stubs);
+            if (!isRewritten(visual) && !isRewritten(item)) {
+                return;
+            }
             if (!isYours(message, reader, stubs)) {
                 return;
             }
-            restore(visual, stubs);
-            restore(item, stubs);
+            restore(visual, stubs, GAVE_BACK);
+            restore(item, stubs, GAVE_BACK);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.KEEP_IN_CHAT, SENDER, t);
+        }
+    }
+
+    /**
+     * A kept [media] whose picture can't load any more gets its own view mode back: its link has run
+     * out (Instagram's own check of url_expire_at_secs), or it came with no picture at all. Kept in the
+     * chat, Instagram drew such a photo as an empty box that never filled in, after a restart most of
+     * all (#1041). Instagram renews the link only when its own view once viewer opens the photo, so
+     * keeping the picture would take a request the bubble never makes. Its own bubble says what it is.
+     */
+    private static void giveBackIfGone(Object media, Message stubs) {
+        if (isRewritten(media) && (stubs.linkExpired(media) || stubs.picture(media) == null)) {
+            restore(media, stubs, GONE);
+        }
+    }
+
+    /**
+     * Called with each reply's quote of a message as Instagram reads it. The photo or video it quotes
+     * gets the view mode it came with back: kept in the chat, a reply quoting a view once photo showed
+     * an empty box that never loaded, since the quote doesn't carry the photo itself (#1041). Instagram's
+     * own quote shows it as a view once photo. Answers [quote] itself. Never throws.
+     */
+    public static Object quoteRead(Object quote) {
+        readQuote(quote, MESSAGE_STUBS);
+        return quote;
+    }
+
+    static void readQuote(Object quote, Message stubs) {
+        try {
+            if (quote == null || rewritten.isEmpty()) {
+                return;
+            }
+            restore(stubs.quotedMedia(quote, 0), stubs, QUOTED);
+            restore(stubs.quotedMedia(quote, 1), stubs, QUOTED);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.KEEP_IN_CHAT, QUOTE, t);
         }
     }
 
@@ -216,18 +265,48 @@ public final class KeepInChat {
         }
     }
 
+    /**
+     * Whether [message] holds a photo or video this class turned from view once or replayable to
+     * "permanent" in memory, through either of its media. Instagram's own Save goes by
+     * "permanent", so a chat's long-press menu asks this before it offers Save, and Save stays off
+     * such a message. Never throws: a read that fails answers yes, so Save stays off then too.
+     */
+    public static boolean keptInChat(Object message) {
+        return keptInChat(message, MESSAGE_STUBS);
+    }
+
+    static boolean keptInChat(Object message, Message stubs) {
+        if (message == null || rewritten.isEmpty()) {
+            return false;
+        }
+        try {
+            return keptMedia(stubs.visualMedia(message)) || keptMedia(stubs.itemMedia(message));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.KEEP_IN_CHAT, KEPT, t);
+            return true;
+        }
+    }
+
+    /**
+     * Whether [media], a photo or video message's media, is one this class turned to "permanent"
+     * and hasn't given its own view mode back. Never throws.
+     */
+    public static boolean keptMedia(Object media) {
+        return isRewritten(media);
+    }
+
     private static boolean isRewritten(Object media) {
         return media != null && rewritten.containsKey(media);
     }
 
-    private static void restore(Object media, Message stubs) {
+    private static void restore(Object media, Message stubs, String counted) {
         if (media == null) {
             return;
         }
         String mode = rewritten.remove(media);
         if (mode != null) {
             stubs.setViewMode(media, mode);
-            HookStatus.counted(FamilyNames.KEEP_IN_CHAT, GAVE_BACK);
+            HookStatus.counted(FamilyNames.KEEP_IN_CHAT, counted);
         }
     }
 
@@ -272,6 +351,21 @@ public final class KeepInChat {
     public static void setViewMode(Object media, String mode) {
     }
 
+    /** Filled in by the patch: whether the link to [media]'s picture has run out, by Instagram's own check. */
+    public static boolean linkExpired(Object media) {
+        return false;
+    }
+
+    /** Filled in by the patch: the picture [media], a photo or video media, holds, or null. */
+    public static Object picture(Object media) {
+        return media;
+    }
+
+    /** Filled in by the patch: the first (0) or second (1) photo or video media of [quote], a reply's quote, or null. */
+    public static Object quotedMedia(Object quote, int which) {
+        return null;
+    }
+
     /** What this class reads from and writes to a message. {@link #MESSAGE_STUBS} is the patch's; tests stand in. */
     interface Message {
         boolean sentByYou(Object message);
@@ -285,6 +379,21 @@ public final class KeepInChat {
         Object itemMedia(Object message);
 
         void setViewMode(Object media, String mode);
+
+        /** Whether [media]'s link has run out. A stand-in without pictures has none that do. */
+        default boolean linkExpired(Object media) {
+            return false;
+        }
+
+        /** [media]'s picture, or null. A stand-in without pictures answers the media itself. */
+        default Object picture(Object media) {
+            return media;
+        }
+
+        /** A reply's quote's photo or video media, the first (0) or second (1). */
+        default Object quotedMedia(Object quote, int which) {
+            return null;
+        }
     }
 
     private static final Message MESSAGE_STUBS = new Message() {
@@ -316,6 +425,21 @@ public final class KeepInChat {
         @Override
         public void setViewMode(Object media, String mode) {
             KeepInChat.setViewMode(media, mode);
+        }
+
+        @Override
+        public boolean linkExpired(Object media) {
+            return KeepInChat.linkExpired(media);
+        }
+
+        @Override
+        public Object picture(Object media) {
+            return KeepInChat.picture(media);
+        }
+
+        @Override
+        public Object quotedMedia(Object quote, int which) {
+            return KeepInChat.quotedMedia(quote, which);
         }
     };
 }

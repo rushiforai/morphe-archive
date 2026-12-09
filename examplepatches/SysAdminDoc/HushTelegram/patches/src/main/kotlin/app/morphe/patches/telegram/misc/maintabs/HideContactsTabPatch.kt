@@ -131,6 +131,7 @@ val hideContactsTabPatch = bytecodePatch(
         requireStatusMethod("barOutline")
         requireStatusMethod("hideDownloadsButton")
         requireStatusMethod("alwaysShowDownloadsButton")
+        requireStatusMethod("keepSearchField")
         val compact = resolveCompactBar(plan)
         val side = resolveSideMenu(plan)
         val newMessage = resolveNewMessageButton()
@@ -138,6 +139,7 @@ val hideContactsTabPatch = bytecodePatch(
         val downloads = resolveDownloadsButton()
         val shown = resolveDownloadsShown(downloads)
         val icon = resolveDownloadsIcon()
+        val pin = resolveSearchFieldPin()
         // Assembled on copies first, so a refusal leaves the app untouched.
         plan.insert { target, apply -> apply(MutableMethod(ImmutableMethod.of(target))) }
         compact.rehearse()
@@ -146,8 +148,10 @@ val hideContactsTabPatch = bytecodePatch(
         outline.rehearse()
         downloads.rehearse()
         shown.rehearse()
+        pin.rehearse()
         downloads.redrawStub()?.let { writeStub(MAIN_TABS, "redrawDownloads", 1, it, install = false) }
         icon.stub()?.let { writeStub(MAIN_TABS, "settleDownloadsIcon", 2, it, install = false) }
+        pin.againStub()?.let { writeStub(PINNED_SEARCH, "scrollAgain", 2, it, install = false) }
         writeMainTabsStubs(plan)
         plan.insert { target, apply -> apply(target) }
         // Each extra switch's own targets: a build where one changed keeps the Contacts switch.
@@ -201,6 +205,19 @@ val hideContactsTabPatch = bytecodePatch(
             }
         } else {
             patchLog.warning("$PATCH: ${shown.missing}. The patch goes on without Always show Downloads button.")
+        }
+        if (pin.missing == null) {
+            pin.apply()
+            // The chat lists under the settings move their bars again as they close, so the switch takes hold both ways.
+            val again = pin.againStub()
+            if (again != null) {
+                writeStub(PINNED_SEARCH, "scrollAgain", 2, again)
+            } else {
+                patchLog.warning("$PATCH: ${pin.againMissing}. Keep the search field showing goes on from the chat list's next scroll.")
+            }
+            enableCapability("keepSearchField")
+        } else {
+            patchLog.warning("$PATCH: ${pin.missing}. The patch goes on without Keep the search field showing.")
         }
         enableStatus("hideContactsTab")
     }

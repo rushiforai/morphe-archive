@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/banner.svg" alt="REP-Julian Morphe Patches" width="100%"/>
+<img src=".github/banner.svg?v=1.18.9" alt="REP-Julian Morphe Patches" width="100%"/>
 
 <br/><br/>
 
@@ -16,7 +16,7 @@
 
 ## <img src=".github/icons/patches-icon.svg" width="28" align="absmiddle" alt=""/> Patches list
 
-> [v1.5.2](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **36 patches** · [Full details](PATCHES.md)
+> [v1.18.9](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **42 patches** · [Full details](PATCHES.md)
 
 ### Featured apps
 
@@ -44,7 +44,7 @@
       <br/>
       <sub><code>v1.3.8</code> · APK</sub>
       <br/>
-      <sub>3 patches</sub>
+      <sub>4 patches</sub>
     </td>
     <td align="center" width="180">
       <a href="PATCHES.md#xp-hero">
@@ -64,7 +64,7 @@
       <br/>
       <a href="PATCHES.md#undead-slayer"><b>Undead Slayer</b></a>
       <br/>
-      <sub><code>v2.0.0</code> · APK (ARM64)</sub>
+      <sub><code>v2.0.0</code> · APK </sub>
       <br/>
       <sub>5 patches</sub>
     </td>
@@ -91,6 +91,17 @@
       <sub><code>v5.6.0</code> · APKS</sub>
       <br/>
       <sub>4 patches</sub>
+    </td>
+    <td align="center" width="180">
+      <a href="PATCHES.md#grow-castle">
+        <img src=".github/icons/grow-castle.svg" width="76" height="76" alt="Grow Castle"/>
+      </a>
+      <br/>
+      <a href="PATCHES.md#grow-castle"><b>Grow Castle</b></a>
+      <br/>
+      <sub><code>v1.51.10</code> · APKS</sub>
+      <br/>
+      <sub>5 patches</sub>
     </td>
   </tr>
 </table>

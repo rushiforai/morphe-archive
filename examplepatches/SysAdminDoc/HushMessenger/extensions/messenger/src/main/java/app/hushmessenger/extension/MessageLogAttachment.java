@@ -139,6 +139,24 @@ final class MessageLogAttachment {
     }, delayMs);
     /** Why the last read from inside the app found nothing, on the thread that read it, for the log's line. */
     private static final ThreadLocal<String> IN_APP_MISS = new ThreadLocal<>();
+    /**
+     * Whether the last read from inside the app got only the preview: the file itself didn't answer and the address as it
+     * came did, which Messenger's server answers with the preview first (#307).
+     */
+    private static final ThreadLocal<Boolean> IN_APP_PREVIEW = new ThreadLocal<>();
+    /** How many names {@link #FULL} remembers. One message's two copies arrive seconds apart, so a few are plenty. */
+    static final int MAX_FULL = 64;
+    /**
+     * #307: the names a file was sealed under at the size it was sent, read or downloaded here. A copy of the same message
+     * finds its file already kept by this. A picture under that name that came from anywhere else is the notification's
+     * preview or an encrypted chat's, and the file itself still replaces it.
+     */
+    private static final java.util.Set<String> FULL = Collections.synchronizedSet(Collections.newSetFromMap(
+        new LinkedHashMap<String, Boolean>() {
+            @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                return size() > MAX_FULL;
+            }
+        }));
 
     /**
      * What to fetch for one message and what the file will be. A video arrives with its own address and its thumbnail's,
@@ -165,9 +183,25 @@ final class MessageLogAttachment {
         }
 
         Found(String[] addresses, String kind, boolean lookedUp) {
+            this(addresses, kind, lookedUp, null);
+        }
+
+        private Found(String[] addresses, String kind, boolean lookedUp, String standIn) {
             this.addresses = addresses;
             this.kind = kind;
             this.lookedUp = lookedUp;
+            this.standIn = standIn;
+        }
+
+        /**
+         * #307: the name of the preview kept for this message while the file itself wasn't on the phone yet, which the
+         * file replaces once it's read. Null when nothing stands in for it.
+         */
+        final String standIn;
+
+        /** The same media asked for at the file itself alone, with [standIn] kept for it in the meantime. */
+        Found itselfOnly(String standIn) {
+            return new Found(new String[] {addresses[0]}, null, lookedUp, standIn);
         }
 
         /** The one address, for a kind that only ever has one. */
@@ -715,6 +749,28 @@ final class MessageLogAttachment {
                 }
             }
             if (found == null) {
+                Looked near = null;
+                long nearest = NO_GAP;
+                long second = NO_GAP;
+                for (Looked held : VOICES) {
+                    long distance = gap(TIMES.get(id), held.times);
+                    if (distance <= nearest) {
+                        second = nearest;
+                        nearest = distance;
+                        near = held;
+                    } else if (distance < second) {
+                        second = distance;
+                    }
+                }
+                // The same rule voiceBubble pairs by: the one bubble in reach, or one sent at the very same moment.
+                if (near != null && nearest <= PAIR_WITHIN_MS && (nearest == 0 || second > PAIR_WITHIN_MS)) {
+                    VOICES.remove(near);
+                    PAIRED.add(near.words);
+                    found = near.found;
+                    apart = nearest;
+                }
+            }
+            if (found == null) {
                 WAITING.remove(id);
                 WAITING.put(id, thread);
             } else {
@@ -727,18 +783,276 @@ final class MessageLogAttachment {
         keep(thread, id, found);
     }
 
-    /** Takes the newest held lookup whose row names [id], or null when none does. */
+    /** Takes the newest held lookup or voice clip whose row or message names [id], or null when none does. */
     static Found takeLookedUp(String id) {
         synchronized (LOOKED) {
-            for (java.util.Iterator<Looked> newest = LOOKED.descendingIterator(); newest.hasNext(); ) {
-                Looked held = newest.next();
-                if (!held.words.contains(id)) continue;
-                newest.remove();
-                PAIRED.add(held.words);
-                return held.found;
+            for (java.util.ArrayDeque<Looked> held : java.util.Arrays.asList(LOOKED, VOICES)) {
+                for (java.util.Iterator<Looked> newest = held.descendingIterator(); newest.hasNext(); ) {
+                    Looked each = newest.next();
+                    if (!each.words.contains(id)) continue;
+                    newest.remove();
+                    PAIRED.add(each.words);
+                    return each.found;
+                }
             }
             return null;
         }
+    }
+
+    /**
+     * Voice clips whose message isn't logged yet, oldest first, at most {@link #MAX_HELD}. Kept apart from
+     * {@link #LOOKED}, since opening a chat builds every voice bubble it shows and those would push out the lookups.
+     * Guarded by LOOKED.
+     */
+    private static final java.util.ArrayDeque<Looked> VOICES = new java.util.ArrayDeque<>();
+    /** Voice bubbles already looked for in the saved log, so a chat shown again doesn't read the log again. */
+    private static final java.util.Set<java.util.Set<String>> SEARCHED = Collections.newSetFromMap(
+        new LinkedHashMap<java.util.Set<String>, Boolean>() {
+            @Override protected boolean removeEldestEntry(Map.Entry<java.util.Set<String>, Boolean> eldest) {
+                return size() > 4 * MAX_HELD;
+            }
+        });
+    /** Voice bubbles waiting for the one read of the saved log that looks for all of them. Guarded by LOOKED. */
+    private static final List<Looked> TO_SEARCH = new ArrayList<>();
+    /** The kinds of address a voice bubble held that the log doesn't read, each said once. */
+    private static final java.util.Set<String> UNREAD_SCHEMES = Collections.synchronizedSet(new java.util.HashSet<>());
+    private static final Map<Class<?>, Field> CLIP_FIELDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Class<?>, java.lang.reflect.Method> ID_GETTERS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Field NO_FIELD;
+    private static final java.lang.reflect.Method NO_GETTER;
+    static {
+        try {
+            NO_FIELD = Looked.class.getDeclaredField("found");
+            NO_GETTER = Object.class.getMethod("hashCode");
+        } catch (ReflectiveOperationException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    /**
+     * #239: an encrypted chat's voice message comes through the notification as words alone ("Sent a voice message"),
+     * and nothing Messenger does with it after that hands over its clip. The chat's voice [bubble] does: each time the
+     * chat shows the message, Messenger builds the bubble's model from the message's id, the time it was sent and the
+     * clip's in-app address. The clip goes with the logged message that has that id, or failing that the one waiting
+     * message sent within {@link #PAIR_WITHIN_MS} of it, now or once it's logged. A bubble whose message was logged
+     * before Messenger last started is looked for in the saved log, by its id alone.
+     */
+    static void voiceBubble(Object bubble) {
+        if (bubble == null || !kept(AUDIO)) return;
+        Object clip = clipOf(bubble);
+        if (clip == null) return;
+        String at = clip.toString();
+        Found found;
+        if (at.startsWith("https://")) {
+            found = new Found(new String[] {at}, AUDIO, true);
+        } else if (inApp(at)) {
+            // Read from inside the app, where the file itself says it's a clip.
+            found = new Found(inAppAddresses(at), null, true);
+        } else {
+            // Only its kind, since the address itself can hold the keys to the file, and once, since every bubble shown
+            // with one would say it again.
+            String scheme = String.valueOf(Uri.parse(at).getScheme());
+            if (UNREAD_SCHEMES.add(scheme)) {
+                android.util.Log.i("HushMessenger", "message_log: a voice bubble's clip is at a " + scheme
+                    + " address the log doesn't read");
+            }
+            return;
+        }
+        java.util.Set<String> words = bubbleWords(bubble);
+        if (words.isEmpty()) return;
+        long[] times = timesOf(bubble);
+        String thread = null;
+        String id = null;
+        long apart = NO_GAP;
+        long nearest = NO_GAP;
+        boolean first;
+        boolean search;
+        synchronized (LOOKED) {
+            // Messenger builds a bubble again each time its chat is shown, and the first time already paired it.
+            if (PAIRED.contains(words)) return;
+            for (String word : words) {
+                thread = WAITING.remove(word);
+                if (thread != null) {
+                    id = word;
+                    break;
+                }
+            }
+            if (id == null) {
+                long second = NO_GAP;
+                for (Map.Entry<String, String> waiting : WAITING.entrySet()) {
+                    long distance = gap(TIMES.get(waiting.getKey()), times);
+                    if (distance < nearest) {
+                        second = nearest;
+                        nearest = distance;
+                        id = waiting.getKey();
+                    } else if (distance < second) {
+                        second = distance;
+                    }
+                }
+                // A bubble pairs by time only with the one waiting message in reach, or one sent at the very same moment:
+                // a voice message and a text sent a second apart are both within reach of either's bubble.
+                if (nearest <= PAIR_WITHIN_MS && (nearest == 0 || second > PAIR_WITHIN_MS)) {
+                    thread = WAITING.remove(id);
+                    apart = nearest;
+                } else {
+                    id = null;
+                }
+            }
+            if (id == null) {
+                VOICES.removeIf(held -> held.words.equals(words));
+                if (VOICES.size() >= MAX_HELD) VOICES.removeFirst();
+                Looked held = new Looked(words, times, found);
+                VOICES.addLast(held);
+                first = SEARCHED.add(words);
+                if (first) TO_SEARCH.add(held);
+                search = first && TO_SEARCH.size() == 1;
+            } else {
+                first = false;
+                search = false;
+                TIMES.remove(id);
+                PAIRED.add(words);
+            }
+        }
+        if (id == null) {
+            if (first) {
+                StringBuilder shapes = new StringBuilder();
+                for (String word : words) {
+                    if (shapes.length() > 0) shapes.append(", ");
+                    shapes.append(wordShape(word));
+                }
+                // Only the shapes of its texts and how far apart the times are, never a value.
+                android.util.Log.i("HushMessenger", "message_log: a voice bubble has no logged message waiting for it, "
+                    + "held (it names " + shapes + "; " + (nearest == NO_GAP ? "no waiting message has a time to compare"
+                    : "the nearest waiting message is " + nearest + " ms off") + ")");
+            }
+            if (search) searchLogSoon();
+            return;
+        }
+        android.util.Log.i("HushMessenger", "message_log: a voice bubble's clip goes with its logged message"
+            + (apart == NO_GAP ? " (by its id)" : " (paired by its time, " + apart + " ms apart)"));
+        keep(thread, id, found);
+    }
+
+    /**
+     * One read of the saved log, off the thread that builds the chat, for every voice bubble held since the last one. A
+     * bubble whose id names a saved message with nothing kept for it yet is kept with it; the rest stay held.
+     */
+    private static void searchLogSoon() {
+        try {
+            fetchOn.execute(MessageLogAttachment::searchLog);
+        } catch (RuntimeException rejected) {
+            synchronized (LOOKED) {
+                for (Looked held : TO_SEARCH) SEARCHED.remove(held.words);
+                TO_SEARCH.clear();
+            }
+            Settings.hookFailedPrivately(MessageLog.KEY, "Can't look a voice message up in the log", rejected);
+        }
+    }
+
+    private static void searchLog() {
+        List<Looked> wanted;
+        synchronized (LOOKED) {
+            wanted = new ArrayList<>(TO_SEARCH);
+            TO_SEARCH.clear();
+        }
+        if (wanted.isEmpty()) return;
+        List<MessageLog.Entry> saved = MessageLog.entries();
+        int found = 0;
+        for (Looked held : wanted) {
+            MessageLog.Entry match = null;
+            // Newest first, the way the log lists them.
+            for (MessageLog.Entry entry : saved) {
+                if (entry.id != null && !entry.id.isEmpty() && held.words.contains(entry.id)) {
+                    match = entry;
+                    break;
+                }
+            }
+            if (match == null || (match.media != null && !match.media.isEmpty())) continue;
+            synchronized (LOOKED) {
+                // Opening a chat builds its bubbles more than once, and each build is held in place of the one before,
+                // so the bubble held now is the one with these words, not always the one this read was set up for.
+                if (PAIRED.contains(held.words) || !VOICES.removeIf(each -> each.words.equals(held.words))) continue;
+                PAIRED.add(held.words);
+            }
+            found++;
+            keepNow(match.thread, match.id, held.found);
+        }
+        android.util.Log.i("HushMessenger", "message_log: " + wanted.size() + " voice bubble"
+            + (wanted.size() == 1 ? "" : "s") + " looked for in the saved log, " + found + " kept with " + (found == 1 ? "its" : "their")
+            + " message" + (found == 1 ? "" : "s"));
+    }
+
+    /** The clip's address on [bubble]: the one Uri field of the nearest class in its chain that has exactly one. */
+    private static Object clipOf(Object bubble) {
+        Class<?> type = bubble.getClass();
+        Field field = CLIP_FIELDS.get(type);
+        if (field == null) {
+            field = NO_FIELD;
+            for (Class<?> each = type; each != null && each != Object.class && field == NO_FIELD; each = each.getSuperclass()) {
+                Field only = null;
+                int count = 0;
+                for (Field candidate : each.getDeclaredFields()) {
+                    if (!URI.equals(candidate.getType().getName()) || java.lang.reflect.Modifier.isStatic(candidate.getModifiers())) continue;
+                    only = candidate;
+                    count++;
+                }
+                if (count > 1) break;
+                if (count == 1) {
+                    try {
+                        only.setAccessible(true);
+                        field = only;
+                    } catch (RuntimeException sealed) {
+                        break;
+                    }
+                }
+            }
+            CLIP_FIELDS.put(type, field);
+        }
+        if (field == NO_FIELD) return null;
+        try {
+            return field.get(bubble);
+        } catch (IllegalAccessException sealed) {
+            return null;
+        }
+    }
+
+    /** What names [bubble]'s message: its getId() and every other text on it, its superclasses' included. */
+    private static java.util.Set<String> bubbleWords(Object bubble) {
+        java.util.Set<String> words = new java.util.LinkedHashSet<>();
+        Class<?> type = bubble.getClass();
+        java.lang.reflect.Method getter = ID_GETTERS.get(type);
+        if (getter == null) {
+            getter = NO_GETTER;
+            try {
+                java.lang.reflect.Method named = type.getMethod("getId");
+                if (named.getReturnType() == String.class) {
+                    named.setAccessible(true);
+                    getter = named;
+                }
+            } catch (NoSuchMethodException | RuntimeException none) {
+                // Its other texts still name it.
+            }
+            ID_GETTERS.put(type, getter);
+        }
+        if (getter != NO_GETTER) {
+            try {
+                Object id = getter.invoke(bubble);
+                if (id instanceof String && !((String) id).isEmpty()) words.add((String) id);
+            } catch (ReflectiveOperationException | RuntimeException unread) {
+                // Its other texts still name it.
+            }
+        }
+        try {
+            for (Class<?> each = type; each != null && each != Object.class; each = each.getSuperclass()) {
+                for (Field field : textFields(each)) {
+                    Object value = field.get(bubble);
+                    if (value instanceof String && !((String) value).isEmpty()) words.add((String) value);
+                }
+            }
+        } catch (IllegalAccessException sealed) {
+            // What getId() said is still its id.
+        }
+        return words;
     }
 
     /** Every text [row] holds. Only its fields' values are read, in the order its class declares them. */
@@ -759,10 +1073,16 @@ final class MessageLogAttachment {
     static void forgetHeld() {
         HELD.clear();
         CLIP.remove();
+        UNREAD_SCHEMES.clear();
         TRYING_AGAIN.clear();
         IN_APP_MISS.remove();
+        IN_APP_PREVIEW.remove();
+        FULL.clear();
         synchronized (LOOKED) {
             LOOKED.clear();
+            VOICES.clear();
+            TO_SEARCH.clear();
+            SEARCHED.clear();
             WAITING.clear();
             TIMES.clear();
             PAIRED.clear();
@@ -900,32 +1220,34 @@ final class MessageLogAttachment {
         if (context == null || found == null || (found.kind != null && !kept(found.kind))) return "";
         try {
             // Messenger builds one message's notification twice, from the push and again from the sync, and the second
-            // reaches here with the same name. One fetch is enough. Media read from inside the app can only be named
-            // once it's read, so that check waits until then.
+            // reaches here with the same name. One fetch is enough, so a file this already kept at full size is the
+            // file. The notification's own preview under that name isn't, and is replaced (#307). Media read from inside
+            // the app can only be named once it's read, so that check waits until then.
             if (found.kind != null) {
                 String name = name(thread, id, found.kind);
-                File kept = MessageLogMedia.file(context, name);
-                if (kept != null && kept.isFile()) return name;
+                if (keptFull(context, name)) return name;
             }
             // A looked-up message logged twice is handed its address twice, and a file kept the first time is its file.
-            if (found.lookedUp) {
-                for (String kind : new String[] {PHOTO, VIDEO}) {
+            if (found.lookedUp && found.standIn == null) {
+                for (String kind : new String[] {PHOTO, VIDEO, AUDIO}) {
                     if (!kept(kind)) continue;
                     String name = name(thread, id, kind);
-                    File kept = MessageLogMedia.file(context, name);
-                    if (kept == null || !kept.isFile()) continue;
+                    if (!keptFull(context, name)) continue;
                     MessageLog.attachLookedUp(thread, id, name, kind);
                     return name;
                 }
             }
             IN_APP_MISS.remove();
+            IN_APP_PREVIEW.remove();
             byte[] media = fetch(found);
             if (media == null || media.length == 0) {
                 if (found.kind == null) again[0] = tryAgain(thread, id, found, attempt);
                 return "";
             }
+            boolean preview = found.kind == null && Boolean.TRUE.equals(IN_APP_PREVIEW.get());
             if (attempt > 0) {
-                android.util.Log.i("HushMessenger", "message_log: an encrypted chat's media was there on try " + (attempt + 1));
+                android.util.Log.i("HushMessenger", "message_log: an encrypted chat's media was there on try " + (attempt + 1)
+                    + (found.standIn == null ? "" : ", at full size in place of its preview"));
             }
             String kind = found.kind != null ? found.kind : kindOf(media);
             if (kind == null) {
@@ -934,19 +1256,33 @@ final class MessageLogAttachment {
                     + "voice clip (it opens with " + opening(media) + ")");
                 return "";
             }
-            if (!kept(kind) || media.length > max(kind)) return "";
+            if (!kept(kind) || media.length > max(kind)) {
+                // A video's preview with photos off: the video itself may still come, and that's kept on its own switch.
+                if (preview) again[0] = tryAgain(thread, id, found.itselfOnly(null), attempt);
+                return "";
+            }
             String name = name(thread, id, kind);
-            File kept = MessageLogMedia.file(context, name);
-            if (found.kind == null && kept != null && kept.isFile()) {
+            if (found.kind == null && keptFull(context, name)) {
                 if (found.lookedUp) MessageLog.attachLookedUp(thread, id, name, kind);
                 return name;
             }
-            File dir = new File(context.getFilesDir(), MessageLogMedia.DIR);
-            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("can't make " + MessageLogMedia.DIR);
-            MessageLog.sealInto(dir, name, media);
-            // An entry that already has its media keeps it, and the file just sealed is dropped by the next tidy.
-            if (found.lookedUp) MessageLog.attachLookedUp(thread, id, name, kind);
-            else MessageLog.attachNow(thread, id, name, kind);
+            File kept = MessageLogMedia.file(context, name);
+            // A preview read again is no better than the picture already there, so only the file itself is sealed over one.
+            if (!preview || kept == null || !kept.isFile()) {
+                File dir = new File(context.getFilesDir(), MessageLogMedia.DIR);
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("can't make " + MessageLogMedia.DIR);
+                MessageLog.sealInto(dir, name, media);
+                if (!preview) FULL.add(name);
+            }
+            // The picture kept so far gives way to a video or a file read at full size; any other media an entry already
+            // has stays, and the file just sealed is dropped by the next tidy.
+            String standIn = found.standIn != null ? found.standIn : VIDEO.equals(kind) ? name(thread, id, PHOTO) : null;
+            MessageLog.attachInstead(thread, id, standIn, name, kind, found.lookedUp);
+            if (preview) {
+                android.util.Log.i("HushMessenger", "message_log: an encrypted chat's media is kept as its preview for now, "
+                    + "the file itself isn't on the phone yet");
+                again[0] = tryAgain(thread, id, found.itselfOnly(name), attempt);
+            }
             return name;
         } catch (Throwable failure) {
             Settings.hookFailedPrivately(MessageLog.KEY, "Can't keep a message's media in the log", failure);
@@ -964,7 +1300,8 @@ final class MessageLogAttachment {
         String key = tryKey(thread, id);
         if (attempt >= TRY_AGAIN_MS.length) {
             android.util.Log.i("HushMessenger", "message_log: an encrypted chat's media still couldn't be read after "
-                + (attempt + 1) + " tries (" + reason + "), so its entry keeps the words alone");
+                + (attempt + 1) + " tries (" + reason + "), so its entry keeps "
+                + (found.standIn == null ? "the words alone" : "its preview"));
             return null;
         }
         if (attempt == 0) {
@@ -973,8 +1310,10 @@ final class MessageLogAttachment {
                 if (TRYING_AGAIN.contains(key) || TRYING_AGAIN.size() >= MAX_WAITING) return null;
                 TRYING_AGAIN.add(key);
             }
-            android.util.Log.i("HushMessenger", "message_log: an encrypted chat's media can't be read yet (" + reason
-                + "), asking again shortly");
+            if (found.standIn == null) {
+                android.util.Log.i("HushMessenger", "message_log: an encrypted chat's media can't be read yet (" + reason
+                    + "), asking again shortly");
+            }
         }
         int next = attempt + 1;
         tryAgainAfter.accept(() -> keepOnTry(thread, id, found, next), TRY_AGAIN_MS[attempt]);
@@ -997,6 +1336,13 @@ final class MessageLogAttachment {
         return MessageLog.digest(kind.isEmpty() ? of : of + '\u0000' + kind);
     }
 
+    /** Whether the file under [name] is one this kept at the size it was sent and is still there. */
+    private static boolean keptFull(Context context, String name) {
+        if (!FULL.contains(name)) return false;
+        File kept = MessageLogMedia.file(context, name);
+        return kept != null && kept.isFile();
+    }
+
     /** The largest a [kind] of media can be and still be kept. */
     static int max(String kind) {
         return AUDIO.equals(kind) ? MAX_AUDIO_BYTES : VIDEO.equals(kind) ? MAX_VIDEO_BYTES : MAX_PHOTO_BYTES;
@@ -1005,13 +1351,16 @@ final class MessageLogAttachment {
     /**
      * The media for [found]. Where the server wouldn't say how big either of a video's addresses is, both are fetched and
      * the bigger one wins, since that's the only thing left that tells a video from its own thumbnail. Media from inside
-     * the app is read from the first of its addresses that answers, since they're in order, best first.
+     * the app is read from the first of its addresses that answers, since they're in order, best first, and one past the
+     * first is the preview.
      */
     static byte[] fetch(Found found) {
         if (found.kind == null) {
-            for (String each : found.addresses) {
-                byte[] media = openInApp.apply(each);
-                if (media != null && media.length > 0) return media;
+            for (int i = 0; i < found.addresses.length; i++) {
+                byte[] media = openInApp.apply(found.addresses[i]);
+                if (media == null || media.length == 0) continue;
+                if (i > 0) IN_APP_PREVIEW.set(true);
+                return media;
             }
             return null;
         }

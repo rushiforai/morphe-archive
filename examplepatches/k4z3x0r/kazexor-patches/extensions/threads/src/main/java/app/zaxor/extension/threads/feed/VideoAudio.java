@@ -39,6 +39,12 @@ public final class VideoAudio {
     /** Pure mode evaluation suitable for unit tests and runtime player hooks. */
     public static float resolveVolume(Object player, float requested) {
         try {
+            if (app.zaxor.extension.threads.settings.SettingsStatus.threadsMeteredMediaGuard()
+                    && app.zaxor.extension.threads.system.ThreadsWaveVController.isCurrentNetworkMetered()) {
+                float guarded = app.zaxor.extension.threads.system.ThreadsWaveVController
+                        .resolveMeteredVideoVolume(requested, true);
+                if (guarded <= 0.0f && requested > 0.0f) return 0.0f;
+            }
             HookStatus.invoked(FamilyNames.DEFAULT_VIDEO_AUDIO);
             if (!Utils.settingsReady() || !Settings.DEFAULT_VIDEO_AUDIO.get()) return requested;
             String mode = AUDIO_MODE.get();

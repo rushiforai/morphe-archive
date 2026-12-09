@@ -11,6 +11,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -58,6 +59,23 @@ public final class AutoReply {
     /** The waits the settings row offers, in minutes. */
     static final String[] WAITS = {"0", "1", "5", "15", "60"};
     static final String DEFAULT_WAIT = "5";
+    /** How a reply is picked when several match (#295): FIRST, the one highest on the list, or TURNS. */
+    static final String PICK = "auto_reply_pick";
+    static final String FIRST = "first";
+    /** Each chat gets the next matching reply after the last one it got, around again from the top. */
+    static final String TURNS = "turns";
+    static final String[] PICKS = {FIRST, TURNS};
+    /**
+     * #332: a chat's switch on the list of chats Auto reply may answer. With none on it answers every chat, and with any
+     * on only those.
+     */
+    static final String CHAT_PREFIX = "auto_reply_chat_";
+    /** The chats that wrote lately, "key TAB name" a line, newest first, so one can be picked. */
+    static final String RECENT = "auto_reply_recent";
+    /** Chats listed that aren't picked; a picked chat stays on the list past it. */
+    static final int RECENT_LIMIT = 12;
+    /** The most chats the list keeps, picked ones included. */
+    private static final int MAX_LISTED = 40;
     /**
      * A message that comes this close to the last thing sent into its chat, before or after it, is never answered. A
      * bot or another phone's auto reply answering ours lands inside it, so Every message can't start a loop.
@@ -94,6 +112,104 @@ public final class AutoReply {
     /** How long a chat waits after an answer before it gets another, 0 for Every message. */
     static long waitMs(SharedPreferences prefs) {
         return Long.parseLong(waitPicked(prefs)) * 60_000L;
+    }
+
+    /** The picked way to choose among matching replies, one of [PICKS]. Anything else, or none, reads as FIRST. */
+    static String pickPicked(SharedPreferences prefs) {
+        Object saved;
+        try {
+            saved = prefs == null ? null : prefs.getString(PICK, null);
+        } catch (ClassCastException damaged) {
+            saved = null;
+        }
+        return TURNS.equals(saved) ? TURNS : FIRST;
+    }
+
+    /** The index in the replies of the last one each chat got, for Take turns. Per process, guarded by itself. */
+    private static final LinkedHashMap<String, Integer> TURN_TAKEN = new LinkedHashMap<String, Integer>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) { return size() > MAX_SEEN; }
+    };
+
+    /**
+     * The reply [thread] gets for [text]: the first that matches, or with Take turns the next one that matches after the
+     * last one this chat got, around again from the top.
+     */
+    static Rule pick(SharedPreferences prefs, List<Rule> rules, String text, String thread) {
+        if (!TURNS.equals(pickPicked(prefs)) || rules.isEmpty()) return match(rules, text);
+        Integer taken;
+        synchronized (TURN_TAKEN) {
+            taken = TURN_TAKEN.get(thread);
+        }
+        int last = taken == null ? -1 : taken;
+        for (int step = 1; step <= rules.size(); step++) {
+            Rule rule = rules.get(Math.floorMod(last + step, rules.size()));
+            if (matches(rule, text)) return rule;
+        }
+        return null;
+    }
+
+    /** Notes that [thread] just got [rule], so Take turns gives it the next one. */
+    private static void tookTurn(String thread, List<Rule> rules, Rule rule) {
+        int at = rules.indexOf(rule);
+        if (at < 0) return;
+        synchronized (TURN_TAKEN) {
+            TURN_TAKEN.put(thread, at);
+        }
+    }
+
+    /**
+     * Whether Auto reply may answer [thread]: every chat while none is picked on the list, otherwise only the picked
+     * ones (#332).
+     */
+    static boolean chosen(SharedPreferences prefs, String thread) {
+        if (prefs.getBoolean(CHAT_PREFIX + thread, false)) return true;
+        for (Map.Entry<String, ?> saved : prefs.getAll().entrySet()) {
+            if (saved.getKey().startsWith(CHAT_PREFIX) && Boolean.TRUE.equals(saved.getValue())) return false;
+        }
+        return true;
+    }
+
+    /** Puts [thread] at the top of the chats to pick from, under [name]. Picked chats stay listed past [RECENT_LIMIT]. */
+    static synchronized void remember(SharedPreferences prefs, String thread, String name) {
+        if (prefs == null || name == null || name.trim().isEmpty() || thread.indexOf('\t') >= 0 || thread.indexOf('\n') >= 0) return;
+        String clean = name.trim().replace('\t', ' ').replace('\n', ' ').replace('\r', ' ');
+        List<String[]> chats = recent(prefs);
+        if (!chats.isEmpty() && chats.get(0)[0].equals(thread) && chats.get(0)[1].equals(clean)) return;
+        StringBuilder list = new StringBuilder(thread).append('\t').append(clean);
+        int listed = 1, others = prefs.getBoolean(CHAT_PREFIX + thread, false) ? 0 : 1;
+        for (String[] entry : chats) {
+            if (entry[0].equals(thread) || listed >= MAX_LISTED) continue;
+            boolean picked = prefs.getBoolean(CHAT_PREFIX + entry[0], false);
+            if (!picked && others >= RECENT_LIMIT) continue;
+            list.append('\n').append(entry[0]).append('\t').append(entry[1]);
+            listed++;
+            if (!picked) others++;
+        }
+        prefs.edit().putString(RECENT, list.toString()).apply();
+    }
+
+    /** The chats to pick from as {key, name} pairs, newest first. */
+    static List<String[]> recent(SharedPreferences prefs) {
+        List<String[]> chats = new ArrayList<>();
+        String saved;
+        try {
+            saved = prefs == null ? null : prefs.getString(RECENT, null);
+        } catch (ClassCastException damaged) {
+            saved = null;
+        }
+        if (saved == null) return chats;
+        for (String line : saved.split("\n")) {
+            String[] entry = line.split("\t", 2);
+            if (entry.length == 2 && !entry[0].isEmpty()) chats.add(entry);
+        }
+        return chats;
+    }
+
+    /** The name a chat goes by on the list: a group's name, or the other person in a one-to-one chat. */
+    private static String chatName(android.app.Notification notification, String text, String thread) {
+        String name = ChatNotifications.conversation(notification);
+        if (name == null && oneToOne(thread)) name = ChatNotifications.sender(notification, text, thread);
+        return name;
     }
 
     /** What Hush last sent into one chat. Guarded by [CHATS]. */
@@ -250,6 +366,10 @@ public final class AutoReply {
     private static final SharedPreferences.OnSharedPreferenceChangeListener CHANGES = (prefs, key) -> {
         if (key == null || KEY.equals(key) || RULES.equals(key) || GROUPS.equals(key) || "paused".equals(key) ||
             "safe_mode".equals(key)) GENERATION.incrementAndGet();
+        // Edited replies move, so every chat's turn starts again from the top.
+        if (key == null || RULES.equals(key)) synchronized (TURN_TAKEN) {
+            TURN_TAKEN.clear();
+        }
     };
 
     /** The notification hook asks this before it reads a message: on, not paused, and at least one reply written. */
@@ -368,6 +488,9 @@ public final class AutoReply {
         synchronized (CHATS) {
             CHATS.clear();
         }
+        synchronized (TURN_TAKEN) {
+            TURN_TAKEN.clear();
+        }
         lastReply.clear();
         PENDING.set(0);
         GENERATION.incrementAndGet();
@@ -388,7 +511,7 @@ public final class AutoReply {
             if (!oneToOne(thread) && !prefs.getBoolean(GROUPS, false)) return Outcome.SKIPPED;
             List<Rule> rules = rules(prefs);
             if (echoesAReply(rules, text)) return Outcome.SKIPPED;
-            Rule rule = match(rules, text);
+            Rule rule = pick(prefs, rules, text, thread);
             if (rule == null) return Outcome.SKIPPED;
             long now = clock.getAsLong();
             long wait = waitMs(prefs);
@@ -401,6 +524,12 @@ public final class AutoReply {
             if (shown == null) return Outcome.NO_NOTIFICATION;
             // A change while the rules were being read (an edited reply, the switch, Pause) drops this message too.
             if (generation != GENERATION.get()) return Outcome.SKIPPED;
+            // Listed before the check, so a chat that isn't picked shows up to be picked (#332).
+            remember(prefs, thread, chatName(shown.getNotification(), text, thread));
+            if (!chosen(prefs, thread)) {
+                android.util.Log.i("HushMessenger", "auto_reply: skipped a message from a chat that isn't on the list of chats to answer");
+                return Outcome.SKIPPED;
+            }
             // Taken before the send, so a second message in the same moment can't get its own reply.
             lastReply.put(thread, now);
             // The reply takes the notification down, so the message log gets its names now.
@@ -424,6 +553,7 @@ public final class AutoReply {
             // time, so the next one sees this send.
             noteSent(thread, now, true);
             noteAnswered(thread, text, arrived);
+            tookTurn(thread, rules, rule);
             Settings.enabled(KEY);
             if (rule.picture != null) queuePicture(context, thread, rule.picture, generation);
             return Outcome.SENT;
@@ -462,12 +592,16 @@ public final class AutoReply {
 
     /** The first reply whose words appear in [text] as whole words, ignoring case, or that answers anything. */
     static Rule match(List<Rule> rules, String text) {
-        for (Rule rule : rules) {
-            if (rule.reply.isEmpty()) continue;
-            if (rule.when.isEmpty()) return rule;
-            for (Pattern pattern : rule.terms()) if (pattern.matcher(text).find()) return rule;
-        }
+        for (Rule rule : rules) if (matches(rule, text)) return rule;
         return null;
+    }
+
+    /** Whether [rule] answers [text]: its words appear in it as whole words, ignoring case, or it answers anything. */
+    private static boolean matches(Rule rule, String text) {
+        if (rule.reply.isEmpty()) return false;
+        if (rule.when.isEmpty()) return true;
+        for (Pattern pattern : rule.terms()) if (pattern.matcher(text).find()) return true;
+        return false;
     }
 
     /** A message that is one of our own replies came from another auto reply, so answering it would start a loop. */

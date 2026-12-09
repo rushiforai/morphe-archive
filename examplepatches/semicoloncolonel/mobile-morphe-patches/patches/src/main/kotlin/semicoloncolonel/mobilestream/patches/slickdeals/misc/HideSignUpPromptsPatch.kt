@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
+import semicoloncolonel.mobilestream.patches.shared.misc.returnUnitSmali
 import semicoloncolonel.mobilestream.patches.slickdeals.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -106,12 +107,7 @@ val hideSignUpPromptsPatch = bytecodePatch(
                 AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Ljava/lang/Object;" &&
                     method.parameterTypes.size == 3 && method.parameterTypes[0].toString() == owner
             }.forEach {
-                it.returnEarly(
-                    """
-                        sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-                        return-object v0
-                    """.trimIndent(),
-                )
+                it.returnEarly(returnUnitSmali())
                 nudges++
             }
         }

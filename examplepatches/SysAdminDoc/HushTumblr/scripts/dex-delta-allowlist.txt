@@ -172,10 +172,18 @@ method Lcom/tumblr/ui/widget/PostCardHeader;->hushMutualNameView()Ljava/lang/Obj
 field Laf1;->hushPostFacts:I 01c2987b059c8dfc765747cac1285e595dd25e11018464cb658a52de0f6134b5
 implements Lcom/tumblr/ui/fragment/GraywaterDashboardFragment; Lapp/hushtumblr/extension/tumblr/rootmute/HushDashboardTimeline;
 implements Lcom/tumblr/tabbeddashboard/fragments/GraywaterTabFragment; Lapp/hushtumblr/extension/tumblr/rootmute/HushDashboardTimeline;
+implements Lcom/tumblr/tabbeddashboard/fragments/GraywaterTabFragment; Lapp/hushtumblr/extension/tumblr/rootmute/HushFeedTimeline;
+implements Lcom/tumblr/ui/fragment/GraywaterExploreTimelineFragment; Lapp/hushtumblr/extension/tumblr/rootmute/HushFeedTimeline;
+implements Lcom/tumblr/communityhubs/HubTimelineFragment; Lapp/hushtumblr/extension/tumblr/rootmute/HushFeedTimeline;
+implements Lcom/tumblr/ui/fragment/GraywaterSearchResultsFragment; Lapp/hushtumblr/extension/tumblr/rootmute/HushFeedTimeline;
 implements Laf1; Lapp/hushtumblr/extension/tumblr/timeline/HushPostFacts;
 method Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMenu;->cardPayload(Ljava/lang/Object;)Ljava/lang/Object; cfd7e71a34eed74de07d1211ad6572eebac7b31c645c453b83b4e5f2e038b391
 method Lcom/tumblr/ui/fragment/GraywaterDashboardFragment;->hushDashboard()Z 835cc2ae076f871e7f673ac68937ff2e22349569aa3897d5521301fb486637bc
 method Lcom/tumblr/tabbeddashboard/fragments/GraywaterTabFragment;->hushDashboard()Z ab69202946c77dc9f8b6ddd5ea05e96dce6c9e48506cbb7dfbf733858baa7688
+method Lcom/tumblr/communityhubs/HubTimelineFragment;->hushFeed()Z 835cc2ae076f871e7f673ac68937ff2e22349569aa3897d5521301fb486637bc
+method Lcom/tumblr/tabbeddashboard/fragments/GraywaterTabFragment;->hushFeed()Z fea9676f4bfefece251ea0d742dfa92ca0490f393813c2543a2032c8acec3e22
+method Lcom/tumblr/ui/fragment/GraywaterExploreTimelineFragment;->hushFeed()Z 835cc2ae076f871e7f673ac68937ff2e22349569aa3897d5521301fb486637bc
+method Lcom/tumblr/ui/fragment/GraywaterSearchResultsFragment;->hushFeed()Z 835cc2ae076f871e7f673ac68937ff2e22349569aa3897d5521301fb486637bc
 method Laf1;->hushPostFacts()I a351cc7d3602a9238352842a0731d35320605a35a4b0a33774e6b1a6be3a24a9
 
 [Mute posts locally]

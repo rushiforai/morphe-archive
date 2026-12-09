@@ -1,1 +1,14 @@
 blank_issues_enabled: false
+contact_links:
+  - name: "🛡️ Report a Security Vulnerability (Private)"
+    url: https://github.com/k4z3x0r/kazexor-patches/security/advisories/new
+    about: "Privately report App Lock bypasses, privacy/PII leaks, Intent/WebView vulnerabilities, or supply-chain issues (<=48h SLA)."
+  - name: "💬 Support, Troubleshooting & In-App Diagnostics"
+    url: https://github.com/k4z3x0r/kazexor-patches/blob/main/.github/SUPPORT.md
+    about: "4-step troubleshooting checklist, Aurora Support Center guide, and direct developer email."
+  - name: "📚 Full 48-App Patch Catalog (PATCHES.md)"
+    url: https://github.com/k4z3x0r/kazexor-patches/blob/main/PATCHES.md
+    about: "Browse all 2,308 unique non-root patches, options, and supported versions before requesting a feature."
+  - name: "🧭 Contributing Guidelines & 9-Gate CI Playbook"
+    url: https://github.com/k4z3x0r/kazexor-patches/blob/main/.github/CONTRIBUTING.md
+    about: "Read architecture rules, API 26+ outlining, D8 safety invariants, and local verification steps before opening a PR."

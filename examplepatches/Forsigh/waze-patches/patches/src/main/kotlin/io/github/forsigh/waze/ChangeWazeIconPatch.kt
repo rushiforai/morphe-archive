@@ -59,6 +59,7 @@ val changeWazeIconPatch = resourcePatch(
     )
 
     execute {
+    markPresent("change-waze-icon")
         when (resolveStyle(style)) {
             "reaper" -> {
                 writeIconArtwork(REAPER_ARTWORK_PNG, "embedded Reaper artwork")

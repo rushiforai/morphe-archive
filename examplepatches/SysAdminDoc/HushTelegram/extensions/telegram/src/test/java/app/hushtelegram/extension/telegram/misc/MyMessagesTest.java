@@ -85,7 +85,7 @@ public class MyMessagesTest {
     @Test public void telegramsOwnChoicesPassThrough() {
         Settings.MY_MESSAGES.save(true);
         Chat group = new Chat();
-        for (int id : new int[] {0, 1, 13, 0x48545405, 0x48545407}) {
+        for (int id : new int[] {-1, 0, 1, 8, 13, OutsideTranslate.MENU_OPTION, OutsideTranslate.HEADER_LANGUAGE}) {
             assertFalse(MyMessages.headerClick(group, id));
         }
         assertEquals(0, group.searches);

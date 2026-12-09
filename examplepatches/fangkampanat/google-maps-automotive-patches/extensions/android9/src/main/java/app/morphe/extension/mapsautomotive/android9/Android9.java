@@ -21,6 +21,9 @@ import java.lang.reflect.Method;
 public final class Android9 {
     static final String TAG = "MorpheAndroid9";
     static final String[] EXEMPTIONS = {"Landroid/view/RenderNode;", "Landroid/view/DisplayListCanvas;"};
+    // ECARX's car layer, as in the core extension's ApiCompat.ECARX_CAR_LAYER (same name, same rule): on an Android 9
+    // Geely (an owner's report) Maps' first car property read crashed in it at every start.
+    static final String ECARX_CAR_LAYER = "com.ecarx.xui.adaptapi.car.IProperWrapper";
     private static final Object lock = new Object();
     private static Boolean exempted;
     private static volatile Boolean carApi;
@@ -37,26 +40,43 @@ public final class Android9 {
             Log9.i("Android 9 patch: API " + Build.VERSION.SDK_INT + ", android.graphics.RenderNode from "
                     + (ours ? "this app" : "the framework") + ", hidden API exemption "
                     + (Build.VERSION.SDK_INT >= 29 ? "not needed" : exemption ? "set" : "FAILED")
-                    + ", Car.createCar(Context) " + (carApiUsable() ? "present" : "absent"));
+                    + ", Car.createCar(Context) " + (hasCreateCar() ? "present" : "absent")
+                    + (Build.VERSION.SDK_INT < 29 && ecarxCarLayer() ? ", ECARX car layer: Maps runs without car services" : ""));
         } catch (Throwable error) {
             Log9.w("Android 9 patch: start-up check failed", error);
         }
     }
 
-    /** Whether android.car has Car.createCar(Context), the method Maps' car setup needs (PackageManager28). */
+    /**
+     * Whether Maps uses android.car (PackageManager28): Car.createCar(Context), the method Maps' car setup needs, is
+     * there and, below Android 10, ECARX's car layer is not.
+     */
     static boolean carApiUsable() {
         Boolean usable = carApi;
         if (usable == null) {
-            try {
-                Class<?> car = Class.forName("android.car.Car", false, Android9.class.getClassLoader());
-                car.getMethod("createCar", android.content.Context.class);
-                usable = true;
-            } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
-                usable = false;
-            }
+            usable = hasCreateCar() && (Build.VERSION.SDK_INT >= 29 || !ecarxCarLayer());
             carApi = usable;
         }
         return usable;
+    }
+
+    static boolean hasCreateCar() {
+        try {
+            Class<?> car = Class.forName("android.car.Car", false, Android9.class.getClassLoader());
+            car.getMethod("createCar", android.content.Context.class);
+            return true;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
+            return false;
+        }
+    }
+
+    static boolean ecarxCarLayer() {
+        try {
+            Class.forName(ECARX_CAR_LAYER, false, Android9.class.getClassLoader());
+            return true;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
+            return false;
+        }
     }
 
     /** Android 9: sets the exemption once; true when it is set. Android 10+: false, nothing to do. */

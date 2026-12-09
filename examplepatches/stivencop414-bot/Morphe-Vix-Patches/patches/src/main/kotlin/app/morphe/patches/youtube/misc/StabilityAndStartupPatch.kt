@@ -68,8 +68,9 @@ internal object VideoQualityBlockProxyFingerprint : Fingerprint(
 )
 
 /**
- * RxJava `BehaviorProcessor` (`Lbwos` in 21.46.524), backed by `ReentrantReadWriteLock` and
- * exposing a 1-arg `(Object)` initial-value constructor plus zero-arg `hasValue(): Boolean`.
+ * RxJava `BehaviorProcessor` (`Lbwos` in 21.46.524, `Lbxpx` in 21.49.124), backed by
+ * `ReentrantReadWriteLock` and exposing a 1-arg `(Object)` initial-value constructor plus
+ * `hasValue(): Boolean` (identified by `IF_EQZ` + `INSTANCE_OF` checking NotificationLite).
  */
 internal object BehaviorProcessorFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
@@ -84,9 +85,15 @@ internal object BehaviorProcessorFingerprint : Fingerprint(
                         (insn as? ReferenceInstruction)?.reference?.toString() ==
                         "Ljava/util/concurrent/locks/ReentrantReadWriteLock;"
                 } == true
-        } && classDef.methods.count { m ->
-            m.parameterTypes.isEmpty() && m.returnType == "Z"
-        } == 1
+        } && classDef.methods.any { m ->
+            m.parameterTypes.isEmpty() &&
+                m.returnType == "Z" &&
+                m.implementation?.instructions?.let { insns ->
+                    insns.any { it.opcode == Opcode.IF_EQZ } &&
+                        insns.any { it.opcode == Opcode.INSTANCE_OF } &&
+                        insns.any { it.opcode == Opcode.INVOKE_STATIC }
+                } == true
+        }
     },
 )
 
@@ -297,6 +304,13 @@ val stabilityAndStartupPatch = patch(
                 )
             }
             val hasValueMethod = behaviorDef.methods.singleOrNull { m ->
+                m.parameterTypes.isEmpty() &&
+                    m.returnType == "Z" &&
+                    m.implementation?.instructions?.let { insns ->
+                        insns.any { it.opcode == Opcode.IF_EQZ } &&
+                            insns.any { it.opcode == Opcode.INSTANCE_OF }
+                    } == true
+            } ?: behaviorDef.methods.singleOrNull { m ->
                 m.parameterTypes.isEmpty() && m.returnType == "Z"
             } ?: throw PatchException("BehaviorProcessor.hasValue() not found on ${behaviorDef.type}")
 

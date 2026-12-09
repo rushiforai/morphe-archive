@@ -66,6 +66,7 @@ import semicoloncolonel.mobilestream.patches.xfinity.shared.Constants as Xfinity
 import semicoloncolonel.mobilestream.patches.xumo.shared.Constants as Xumo
 import semicoloncolonel.mobilestream.patches.yttv.shared.Constants as YtTv
 import semicoloncolonel.mobilestream.patches.bbcnews.shared.Constants as BbcNews
+import semicoloncolonel.mobilestream.patches.weatherchannel.shared.Constants as WeatherChannel
 
 // Apps open Google Play's in-app review sheet with
 // ReviewManager.launchReviewFlow(Activity, ReviewInfo), which returns a
@@ -186,6 +187,7 @@ val hideRatingPromptPatch = bytecodePatch(
     // prompt option runs the same code.
     compatibleWith(
         Tubi.COMPATIBILITY,
+        WeatherChannel.COMPATIBILITY,
         Disney.COMPATIBILITY,
         Hulu.COMPATIBILITY,
         Pluto.COMPATIBILITY,

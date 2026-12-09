@@ -70,4 +70,59 @@ public final class GboardClipboardContentLimitSettingsTest {
         Assert.assertEquals(20_000,
                 GboardClipboardContentLimitSettings.readMaxCharacters(preferences));
     }
+
+    @Test
+    public void unlimitedModeRemovesCharacterCapAndWritingCustomRestoresBoundedLimit() {
+        Assert.assertFalse(GboardClipboardContentLimitSettings.readUnlimited(preferences));
+        Assert.assertTrue(GboardClipboardContentLimitSettings.writeUnlimited(context, true));
+        Assert.assertTrue(GboardClipboardContentLimitSettings.readUnlimited(preferences));
+        Assert.assertEquals(
+                Long.valueOf(Integer.MAX_VALUE),
+                GboardClipboardContentLimitRuntime.applyOverriddenFlagValue(
+                        "text_clip_item_char_limit", Long.valueOf(20_000L), preferences));
+
+        // Writing a bounded custom limit turns unlimited mode back off cleanly.
+        Assert.assertTrue(GboardClipboardContentLimitSettings.writeMaxCharacters(context, 100_000));
+        Assert.assertFalse(GboardClipboardContentLimitSettings.readUnlimited(preferences));
+        Assert.assertEquals(
+                Long.valueOf(100_000L),
+                GboardClipboardContentLimitRuntime.applyOverriddenFlagValue(
+                        "text_clip_item_char_limit", Long.valueOf(20_000L), preferences));
+    }
+
+    @Test
+    public void settingsRowDisplaysUnlimitedWhenEnabledAndNumericValueWhenBounded() {
+        GboardClipboardContentLimitSettingsRow rowBuilder =
+                new GboardClipboardContentLimitSettingsRow();
+        dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.FeatureHost host =
+                new dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.FeatureHost() {
+                    @Override
+                    public Context getContext() {
+                        return context;
+                    }
+
+                    @Override
+                    public void submit(
+                            dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Intent intent) {
+                    }
+                };
+
+        java.util.List<dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row> bounded =
+                new java.util.ArrayList<>();
+        rowBuilder.appendRow(bounded, host);
+        Assert.assertEquals(1, bounded.size());
+        Assert.assertEquals(
+                "20000",
+                ((dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.SelectorRow)
+                        bounded.get(0)).getCurrentValue());
+
+        GboardClipboardContentLimitSettings.writeUnlimited(context, true);
+        java.util.List<dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row> unlimited =
+                new java.util.ArrayList<>();
+        rowBuilder.appendRow(unlimited, host);
+        Assert.assertEquals(
+                "Unlimited",
+                ((dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.SelectorRow)
+                        unlimited.get(0)).getCurrentValue());
+    }
 }

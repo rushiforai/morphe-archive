@@ -7,7 +7,7 @@ import com.android.tools.smali.dexlib2.Opcode
 @Suppress("unused")
 val copyPromptPatch = bytecodePatch(
     name = "Copy prompt",
-    description = "Add a post menu item with the copy icon that copies the current media prompt. It appears only for finished, non-moderated media (so the Retry action stays visible for failed or moderated generations) and only when the prompt is not empty. The 1.2.59 model has no seed, so seeds are not copied. Not tested on a device.",
+    description = "Add a post menu item with the copy icon that copies the current media prompt. It appears only for finished, non-moderated media (so the Retry action stays visible for failed or moderated generations) and only when the prompt is not empty. The 1.2.62 model has no seed, so seeds are not copied. Not tested on a device.",
     default = true,
 ) {
     compatibleWith(grokCompatibility)

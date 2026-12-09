@@ -21,7 +21,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -98,8 +97,13 @@ public final class LocketFriendMuteDialog extends Dialog {
         if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
             return;
         }
-        super.show();
-        LocketLifecycle.registerDialog(this);
+        try {
+            super.show();
+            LocketLifecycle.registerDialog(this);
+        } catch (RuntimeException t) {
+            LocketLifecycle.unregisterDialog(this);
+            LocketPatchesLogger.warn("Dialog", "LocketFriendMuteDialog show failed: " + t.getClass().getSimpleName());
+        }
     }
 
     @Override
@@ -119,16 +123,7 @@ public final class LocketFriendMuteDialog extends Dialog {
         LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
         LocketSheetComponents.applyBottomSheetWindowInsets(
                 backdropView, sheetContainer, theme.dp(24), 0, true);
-        if (sheetContainer != null) {
-            sheetContainer.setTranslationY(theme.dp(56));
-            sheetContainer.setAlpha(0f);
-            sheetContainer.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(200L)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
-        }
+        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(56), 200L);
     }
 
     private void buildUi() {
@@ -239,35 +234,44 @@ public final class LocketFriendMuteDialog extends Dialog {
 
         unmuteAllBtn = new TextView(hostActivity);
         unmuteAllBtn.setText("Unmute all");
+        unmuteAllBtn.setContentDescription("Unmute all friends");
+        unmuteAllBtn.setGravity(Gravity.CENTER);
+        unmuteAllBtn.setMinimumHeight(theme.dp(44));
         unmuteAllBtn.setTextColor(LocketTheme.COLOR_DANGER);
         unmuteAllBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         unmuteAllBtn.setTypeface(theme.fontBold);
-        unmuteAllBtn.setPadding(theme.dp(10), theme.dp(6), theme.dp(10), theme.dp(6));
+        unmuteAllBtn.setPadding(theme.dp(11), theme.dp(8), theme.dp(11), theme.dp(8));
         GradientDrawable resetBg = new GradientDrawable();
         resetBg.setColor(LocketTheme.COLOR_DANGER_TINT);
         resetBg.setCornerRadius(theme.dp(10));
         unmuteAllBtn.setBackground(resetBg);
         LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        resetLp.rightMargin = theme.dp(8);
+        resetLp.rightMargin = theme.dp(4);
         unmuteAllBtn.setLayoutParams(resetLp);
-        unmuteAllBtn.setOnClickListener(v -> {
-            int prevFeed = LocketFriendMuteStore.getFeedMutedCount(hostActivity);
-            LocketFriendMuteStore.clearAllMutes(hostActivity);
-            if (prevFeed > 0
-                    && LocketPatchesSettings.isApplied(LocketPatchFeature.LOCAL_FRIEND_MUTE)
-                    && LocketPatchesSettings.isActive(LocketPatchFeature.LOCAL_FRIEND_MUTE)) {
-                LocketPatchesSettings.markPendingRestart();
-            }
-            notifyChanged();
-            reloadEntries();
-            Toast.makeText(hostActivity, "Unmuted all friends", Toast.LENGTH_SHORT).show();
-        });
+        unmuteAllBtn.setOnClickListener(v -> ui.showConfirmSheet(
+                hostActivity,
+                "Unmute all friends?",
+                "This removes all feed and notification mutes across your friends list.",
+                "Unmute all",
+                true,
+                "Cancel",
+                () -> {
+                    int prevFeed = LocketFriendMuteStore.getFeedMutedCount(hostActivity);
+                    LocketFriendMuteStore.clearAllMutes(hostActivity);
+                    if (prevFeed > 0
+                            && LocketPatchesSettings.isApplied(LocketPatchFeature.LOCAL_FRIEND_MUTE)
+                            && LocketPatchesSettings.isActive(LocketPatchFeature.LOCAL_FRIEND_MUTE)) {
+                        LocketPatchesSettings.markPendingRestart();
+                    }
+                    notifyChanged();
+                    reloadEntries();
+                    Toast.makeText(hostActivity, "Unmuted all friends", Toast.LENGTH_SHORT).show();
+                }
+        ));
         header.addView(unmuteAllBtn);
 
-        View closeBtn = ui.buildIconBadge(
-                "ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(32), theme.dp(14));
-        closeBtn.setOnClickListener(v -> dismiss());
+        View closeBtn = ui.buildCloseButton("Close muted friends", this::dismiss);
         header.addView(closeBtn);
         return header;
     }
@@ -283,6 +287,8 @@ public final class LocketFriendMuteDialog extends Dialog {
         search.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         search.setHint("Search friends by name, @username, or UID...");
+        search.setContentDescription("Search friends by name, username, or UID");
+        search.setMinimumHeight(theme.dp(44));
         search.setHintTextColor(LocketTheme.COLOR_WHITE_50);
         search.setTextColor(LocketTheme.COLOR_WHITE);
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -491,11 +497,13 @@ public final class LocketFriendMuteDialog extends Dialog {
 
         final TextView feedLabel = buildToggleColumnLabel("FEED", state[0]);
         final LocketToggleView feedToggle = new LocketToggleView(hostActivity, state[0], true);
-        LinearLayout feedCol = wrapToggleColumn(feedLabel, feedToggle, 0);
+        LinearLayout feedCol = wrapToggleColumn(
+                feedLabel, feedToggle, 0, "Mute feed for " + initialEntry.displayLabel());
 
         final TextView notifLabel = buildToggleColumnLabel("NOTIFS", state[1]);
         final LocketToggleView notifToggle = new LocketToggleView(hostActivity, state[1], true);
-        LinearLayout notifCol = wrapToggleColumn(notifLabel, notifToggle, theme.dp(12));
+        LinearLayout notifCol = wrapToggleColumn(
+                notifLabel, notifToggle, theme.dp(8), "Mute notifications for " + initialEntry.displayLabel());
 
         feedToggle.setOnToggleListener(checked -> {
             state[0] = checked;
@@ -574,16 +582,32 @@ public final class LocketFriendMuteDialog extends Dialog {
         return label;
     }
 
-    private LinearLayout wrapToggleColumn(TextView label, LocketToggleView toggle, int leftMarginPx) {
+    private LinearLayout wrapToggleColumn(
+            TextView label,
+            final LocketToggleView toggle,
+            int leftMarginPx,
+            String contentDescription
+    ) {
         LinearLayout col = new LinearLayout(hostActivity);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setGravity(Gravity.CENTER);
+        col.setMinimumWidth(theme.dp(48));
+        col.setMinimumHeight(theme.dp(48));
+        col.setPadding(theme.dp(4), theme.dp(4), theme.dp(4), theme.dp(4));
+        col.setBackground(theme.buildRowRipple());
+        col.setClickable(true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = leftMarginPx;
         col.setLayoutParams(lp);
         col.addView(label);
+        LinearLayout.LayoutParams toggleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        toggleLp.gravity = Gravity.CENTER_HORIZONTAL;
+        toggle.setLayoutParams(toggleLp);
         col.addView(toggle);
+        LocketSheetComponents.bindSwitchAccessibility(col, toggle, contentDescription);
+        col.setOnClickListener(v -> toggle.toggle());
         return col;
     }
 
@@ -591,6 +615,9 @@ public final class LocketFriendMuteDialog extends Dialog {
         String shortUid = shortenUid(entry.uid);
         if (!entry.username.isEmpty() && !entry.name.isEmpty()) {
             return "@" + entry.username + "  •  " + shortUid;
+        }
+        if (entry.name.isEmpty() && entry.username.isEmpty()) {
+            return "Manual UID  •  hold to copy";
         }
         return shortUid;
     }
@@ -626,8 +653,13 @@ public final class LocketFriendMuteDialog extends Dialog {
                 if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
                     return;
                 }
-                super.show();
-                LocketLifecycle.registerDialog(this);
+                try {
+                    super.show();
+                    LocketLifecycle.registerDialog(this);
+                } catch (RuntimeException t) {
+                    LocketLifecycle.unregisterDialog(this);
+                    LocketPatchesLogger.warn("Dialog", "LocketFriendMuteDialog add-friend modal show failed: " + t.getClass().getSimpleName());
+                }
             }
 
             @Override
@@ -647,6 +679,7 @@ public final class LocketFriendMuteDialog extends Dialog {
                 LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
                 LocketSheetComponents.applyBottomSheetWindowInsets(
                         backdrop, card, theme.dp(48), theme.dp(22), true);
+                LocketSheetComponents.animateSheetEntrance(card, theme.dp(48), 180L);
             }
         };
         modal.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -655,13 +688,21 @@ public final class LocketFriendMuteDialog extends Dialog {
 
         card.addView(ui.buildGrabber());
 
+        ScrollView formScroll = new ScrollView(hostActivity);
+        formScroll.setVerticalScrollBarEnabled(false);
+        formScroll.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout formBody = new LinearLayout(hostActivity);
+        formBody.setOrientation(LinearLayout.VERTICAL);
+
         TextView title = new TextView(hostActivity);
         title.setText("Add friend by UID / name");
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         title.setTypeface(theme.fontBold);
         title.setPadding(0, theme.dp(6), 0, theme.dp(2));
-        card.addView(title);
+        formBody.addView(title);
 
         TextView sub = new TextView(hostActivity);
         sub.setText("Enter a Firebase UID (for feed + notification mute) and/or exact display name.");
@@ -669,16 +710,16 @@ public final class LocketFriendMuteDialog extends Dialog {
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         sub.setTypeface(theme.fontMedium);
         sub.setPadding(0, 0, 0, theme.dp(12));
-        card.addView(sub);
+        formBody.addView(sub);
 
         final EditText uidInput = buildModalInput("Firebase UID (recommended for Feed mute)", true, 0);
-        card.addView(uidInput);
+        formBody.addView(uidInput);
 
         final EditText nameInput = buildModalInput("Display name (e.g. Alice Smith)", false, theme.dp(8));
-        card.addView(nameInput);
+        formBody.addView(nameInput);
 
         final EditText userInput = buildModalInput("@username (optional)", false, theme.dp(8));
-        card.addView(userInput);
+        formBody.addView(userInput);
 
         final boolean[] flags = new boolean[]{true, true};
         LinearLayout flagsCard = ui.buildCard();
@@ -696,15 +737,19 @@ public final class LocketFriendMuteDialog extends Dialog {
         div.setLayoutParams(dlp);
         flagsCard.addView(div);
         flagsCard.addView(buildModalToggleRow("Silence push notifications", true, checked -> flags[1] = checked));
-        card.addView(flagsCard);
+        formBody.addView(flagsCard);
 
         final TextView errLabel = new TextView(hostActivity);
         errLabel.setTextColor(LocketTheme.COLOR_DANGER);
         errLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         errLabel.setTypeface(theme.fontMedium);
         errLabel.setPadding(0, theme.dp(8), 0, 0);
+        errLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         errLabel.setVisibility(View.GONE);
-        card.addView(errLabel);
+        formBody.addView(errLabel);
+
+        formScroll.addView(formBody);
+        card.addView(formScroll);
 
         LinearLayout btnRow = new LinearLayout(hostActivity);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -791,6 +836,8 @@ public final class LocketFriendMuteDialog extends Dialog {
         lp.topMargin = topMarginPx;
         input.setLayoutParams(lp);
         input.setHint(hint);
+        input.setContentDescription(hint);
+        input.setMinimumHeight(theme.dp(44));
         input.setHintTextColor(LocketTheme.COLOR_WHITE_50);
         input.setTextColor(LocketTheme.COLOR_WHITE);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
@@ -815,6 +862,7 @@ public final class LocketFriendMuteDialog extends Dialog {
         LinearLayout row = new LinearLayout(hostActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(theme.dp(48));
         row.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         row.setPadding(theme.dp(14), theme.dp(11), theme.dp(14), theme.dp(11));
@@ -832,16 +880,19 @@ public final class LocketFriendMuteDialog extends Dialog {
         toggle.setOnToggleListener(listener);
         row.setOnClickListener(v -> toggle.toggle());
         row.addView(toggle);
+        LocketSheetComponents.bindSwitchAccessibility(row, toggle, null);
         return row;
     }
 
     private TextView buildSmallButton(String label, int bgColor, int textColor) {
         TextView btn = new TextView(hostActivity);
         btn.setText(label);
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinimumHeight(theme.dp(48));
         btn.setTextColor(textColor);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         btn.setTypeface(theme.fontBold);
-        btn.setPadding(theme.dp(14), theme.dp(8), theme.dp(14), theme.dp(8));
+        btn.setPadding(theme.dp(16), theme.dp(12), theme.dp(16), theme.dp(12));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(bgColor);
         bg.setCornerRadius(theme.dp(12));
@@ -896,17 +947,9 @@ public final class LocketFriendMuteDialog extends Dialog {
                     isDraggingSheet = false;
                     float dragged = sheetContainer.getTranslationY();
                     if (dragged >= dismissThreshold) {
-                        sheetContainer.animate()
-                                .translationY(sheetContainer.getHeight())
-                                .setDuration(160L)
-                                .withEndAction(this::dismiss)
-                                .start();
+                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
                     } else {
-                        sheetContainer.animate()
-                                .translationY(0f)
-                                .setDuration(180L)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .start();
+                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
                     }
                     return true;
                 default:

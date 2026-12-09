@@ -55,6 +55,7 @@ val keepAlivePatch = bytecodePatch(
     )
 
     execute {
+    markPresent("keep-waze-alive")
         val w = where ?: "everywhere"
         val m = minutes ?: 10
         requireChoice("keepAlivePatch", "where", w, setOf("everywhere", "phone", "auto", "car"))

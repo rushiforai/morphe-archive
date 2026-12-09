@@ -19,12 +19,15 @@ import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Masks sensitive sender names, DM bodies, captions, and preview bitmaps on incoming Locket push
@@ -57,6 +60,8 @@ public final class LocketNotificationPrivacy {
     public static final String TEXT_DOTS = "dots";
 
     public static final String EXTRA_MASKED = "io.github.ryuuseiakira.locket.MASKED";
+    private static final String EXTRA_RESTORE_TOKEN = "io.github.ryuuseiakira.locket.RESTORE_TOKEN";
+    private static final AtomicLong RESTORE_TOKEN_SEQ = new AtomicLong(0L);
 
     private static final String EXTRA_ANDROID_APP_INFO = "android.appInfo";
     private static final int MAX_RESTORE_CACHE_ENTRIES = 25;
@@ -154,8 +159,19 @@ public final class LocketNotificationPrivacy {
             ensureScreenOffReceiverRegistered(context);
             boolean allowPrivateOnLockscreen = doesSystemLockscreenAllowPrivate(context);
             // If the screen is currently locked and the OS allows sensitive content on lockscreen
-            // (Android default), return the masked notification directly so lockscreen never leaks.
+            // (Android default), return the masked notification directly so lockscreen never leaks,
+            // and cache the original under a restore token so ACTION_USER_PRESENT restores it on unlock.
             if (allowPrivateOnLockscreen && isKeyguardCurrentlyLocked(context)) {
+                original.visibility = Notification.VISIBILITY_PRIVATE;
+                original.publicVersion = masked;
+                String token = "locked_" + RESTORE_TOKEN_SEQ.incrementAndGet();
+                if (masked.extras == null) {
+                    masked.extras = new Bundle();
+                }
+                masked.extras.putString(EXTRA_RESTORE_TOKEN, token);
+                synchronized (RESTORE_CACHE_LOCK) {
+                    RESTORE_CACHE.put(token, new CachedOriginal(null, 0, original));
+                }
                 LocketPatchesLogger.debug("NotifPrivacy", "Locked with system redaction off; applied direct lockscreen mask");
                 return masked;
             }
@@ -220,7 +236,18 @@ public final class LocketNotificationPrivacy {
                 IntentFilter filter = new IntentFilter();
                 filter.addAction(Intent.ACTION_SCREEN_OFF);
                 filter.addAction(Intent.ACTION_USER_PRESENT);
-                target.registerReceiver(receiver, filter);
+                if (Build.VERSION.SDK_INT >= 33) {
+                    // Context.RECEIVER_NOT_EXPORTED == 4 (reflective so it compiles on any compileSdk >= 26).
+                    Method reg = Context.class.getMethod(
+                            "registerReceiver",
+                            BroadcastReceiver.class,
+                            IntentFilter.class,
+                            int.class
+                    );
+                    reg.invoke(target, receiver, filter, Integer.valueOf(4));
+                } else {
+                    target.registerReceiver(receiver, filter);
+                }
                 screenOffReceiverRegistered = true;
                 LocketPatchesLogger.debug("NotifPrivacy", "Registered screen-off/unlock active notification shield");
             } catch (Throwable t) {
@@ -288,12 +315,12 @@ public final class LocketNotificationPrivacy {
     }
 
     private static void restoreNotificationsOnUserPresent(Context context) {
-        final List<CachedOriginal> cached;
+        final Map<String, CachedOriginal> cachedMap;
         synchronized (RESTORE_CACHE_LOCK) {
             if (RESTORE_CACHE.isEmpty()) {
                 return;
             }
-            cached = new ArrayList<>(RESTORE_CACHE.values());
+            cachedMap = new LinkedHashMap<>(RESTORE_CACHE);
             RESTORE_CACHE.clear();
         }
         try {
@@ -315,19 +342,39 @@ public final class LocketNotificationPrivacy {
                 return;
             }
             Set<String> activeMaskedKeys = new HashSet<>();
+            Map<String, StatusBarNotification> activeByToken = new HashMap<>();
             for (StatusBarNotification sbn : active) {
                 if (sbn != null && isMaskedNotification(sbn.getNotification())) {
                     activeMaskedKeys.add(restoreCacheKey(sbn.getTag(), sbn.getId()));
+                    Bundle ex = sbn.getNotification().extras;
+                    if (ex != null) {
+                        String tok = ex.getString(EXTRA_RESTORE_TOKEN);
+                        if (tok != null && !tok.isEmpty()) {
+                            activeByToken.put(tok, sbn);
+                        }
+                    }
                 }
             }
             int restoredCount = 0;
-            for (CachedOriginal entry : cached) {
-                String key = restoreCacheKey(entry.tag, entry.id);
-                if (!activeMaskedKeys.contains(key)) {
+            for (Map.Entry<String, CachedOriginal> item : cachedMap.entrySet()) {
+                String mapKey = item.getKey();
+                CachedOriginal entry = item.getValue();
+                Notification original = entry != null ? entry.original : null;
+                if (original == null) {
                     continue;
                 }
-                Notification original = entry.original;
-                if (original == null) {
+                StatusBarNotification tokenMatch = activeByToken.get(mapKey);
+                if (tokenMatch != null) {
+                    original.flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+                    nm.notify(tokenMatch.getTag(), tokenMatch.getId(), original);
+                    restoredCount++;
+                    continue;
+                }
+                if (mapKey.startsWith("locked_")) {
+                    continue;
+                }
+                String key = restoreCacheKey(entry.tag, entry.id);
+                if (!activeMaskedKeys.contains(key)) {
                     continue;
                 }
                 original.flags |= Notification.FLAG_ONLY_ALERT_ONCE;

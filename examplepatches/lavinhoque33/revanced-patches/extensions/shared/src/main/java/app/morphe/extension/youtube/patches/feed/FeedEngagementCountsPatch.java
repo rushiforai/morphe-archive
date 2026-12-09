@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-10-24
- * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavinhoque33, 2026-12-04 and 2026-12-08
  */
 
 package app.morphe.extension.youtube.patches.feed;
@@ -153,6 +153,9 @@ public final class FeedEngagementCountsPatch {
     private static final int LIKE_BAR_COLOR = 0xFF2BA640;
     private static final int DISLIKE_BAR_COLOR = 0xFFE53935;
 
+    /** The rounded icon of the like button, which older versions such as YouTube 20.05 do not have. */
+    private static final String ROUNDED_LIKE_ICON = "yt_outline_experimental_thumb_up_black_24";
+
     private static final Handler handler = new Handler(Looper.getMainLooper());
 
     /** Root hosts that show the counts of a video. Used only on the main thread. */
@@ -172,7 +175,9 @@ public final class FeedEngagementCountsPatch {
     private static Drawable getLikeIcon() {
         if (!likeIconLoaded) {
             likeIconLoaded = true;
-            Drawable icon = ResourceUtils.getDrawable("yt_outline_thumb_up_black_24");
+            Drawable icon = ResourceUtils.getDrawable(ResourceUtils.getDrawableIdentifier(ROUNDED_LIKE_ICON) != 0
+                    ? ROUNDED_LIKE_ICON
+                    : "yt_outline_thumb_up_black_24");
             if (icon == null) {
                 icon = ResourceUtils.getDrawable("yt_delhi_thumbs_up_not_filled_24dp");
             }

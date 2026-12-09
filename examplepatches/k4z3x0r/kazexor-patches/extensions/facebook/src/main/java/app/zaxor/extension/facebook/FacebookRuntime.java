@@ -78,11 +78,15 @@ public final class FacebookRuntime {
                     + ", safeMode=" + FacebookLogger.isSafeModeActive()
                     + ", pkg=" + appContext.getPackageName() + ")");
             registerLauncherShortcut(appContext);
-            IO_EXEC.execute(() -> FacebookSupersetHooks.keepAudienceNetworkOff(appContext));
+            IO_EXEC.execute(() -> {
+                FacebookSupersetHooks.keepAudienceNetworkOff(appContext);
+                FacebookWaveOInnovationsHooks.maybeTrimCacheToBudgetAsync(appContext);
+            });
             app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override
                 public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
                     topActivityRef = new WeakReference<>(activity);
+                    FacebookWaveOPlayerNavHooks.onActivityTransitionGuard(activity);
                     if (consumeDeepLinkSettings(activity.getIntent())) {
                         MAIN.post(() -> openSettingsHub(activity));
                     }
@@ -103,11 +107,15 @@ public final class FacebookRuntime {
                     topActivityRef = new WeakReference<>(activity);
                     FacebookWindowController.applyToActivity(activity);
                     FacebookAppLock.onActivityResumed(activity);
+                    FacebookWaveOInnovationsHooks.onActivityResumed(activity);
+                    FacebookWaveVHooks.onActivityResumed(activity);
                 }
 
                 @Override
                 public void onActivityPaused(Activity activity) {
                     FacebookAppLock.onActivityPaused(activity);
+                    FacebookWaveOInnovationsHooks.onActivityPaused(activity);
+                    FacebookWaveVHooks.onActivityPaused(activity);
                 }
 
                 @Override

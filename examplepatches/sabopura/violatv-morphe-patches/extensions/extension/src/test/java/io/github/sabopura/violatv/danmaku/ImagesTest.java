@@ -50,6 +50,7 @@ public class ImagesTest {
         Arrays.fill((boolean[]) failed.get(null), false);
         Switches.reset();
         Switches.set(Features.DANMAKU_CHAT, true);
+        Switches.set(Features.CHAT_LAYERS, true);
     }
 
     private static Bitmap bitmap(int bytes) {
@@ -106,11 +107,11 @@ public class ImagesTest {
     }
 
     @Test
-    public void aBadImageForAnotherFeatureStopsItAloneAndDanmakuFlies() {
+    public void aBadImageOfChatLayersStripStopsItAloneAndDanmakuFlies() {
         try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS)) {
             emotes.when(() -> Emotes.fetch("broken")).thenThrow(new IllegalStateException("a bad answer"));
-            assertNull(Images.get("broken", Features.EMOTES_THIRD_PARTY));
-            assertTrue(Guard.failed(Features.EMOTES_THIRD_PARTY));
+            assertNull(Images.get("broken", Features.CHAT_LAYERS));
+            assertTrue(Guard.failed(Features.CHAT_LAYERS));
             assertFalse(Guard.failed(Features.DANMAKU_CHAT));
         }
     }

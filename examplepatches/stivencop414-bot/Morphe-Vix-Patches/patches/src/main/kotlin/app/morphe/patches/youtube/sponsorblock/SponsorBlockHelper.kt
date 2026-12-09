@@ -1096,11 +1096,9 @@ private val SPONSORBLOCK_HELPER_SMALI = """
 
     invoke-direct {v5, v4}, Ljava/net/URL;-><init>(Ljava/lang/String;)V
 
-    invoke-virtual {v5}, Ljava/net/URL;->openConnection()Ljava/net/URLConnection;
+    invoke-static {v5}, Lapp/patchlab/youtube/net/PatchLabHttp;->openConnection(Ljava/net/URL;)Ljava/net/HttpURLConnection;
 
     move-result-object v4
-
-    check-cast v4, Ljava/net/HttpURLConnection;
 
     .line 105
     :try_end_22

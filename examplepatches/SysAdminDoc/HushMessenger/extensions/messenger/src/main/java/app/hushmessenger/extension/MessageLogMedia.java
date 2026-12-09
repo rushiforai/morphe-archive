@@ -127,6 +127,28 @@ final class MessageLogMedia {
         }
     }
 
+    /** The room the kept pictures and clips take on the phone, files no entry points at yet included. */
+    static long bytes(Context context) {
+        File[] files = new File(context.getFilesDir(), DIR).listFiles();
+        long total = 0;
+        if (files != null) for (File file : files) total += file.length();
+        return total;
+    }
+
+    /** Deletes the file kept under [name], which no message points at, and the folder when that leaves it empty. */
+    static void drop(Context context, String name) {
+        File file = file(context, name);
+        if (file == null) return;
+        if (!file.delete() && file.exists()) {
+            Settings.hookFailedPrivately(MessageLog.KEY, "Can't delete a photo from the message log", new IOException("delete failed: " + name));
+            return;
+        }
+        File dir = file.getParentFile();
+        String[] left = dir.list();
+        // A folder still holding something refuses the delete, so one sealed in the meantime stays.
+        if (left != null && left.length == 0) dir.delete();
+    }
+
     /** Deletes every picture and the folder. Returns whether none is left. */
     static boolean deleteAll(Context context) {
         File dir = new File(context.getFilesDir(), DIR);

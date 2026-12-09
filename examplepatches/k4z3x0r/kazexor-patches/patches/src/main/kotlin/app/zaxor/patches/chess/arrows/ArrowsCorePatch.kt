@@ -76,10 +76,12 @@ internal val arrowsCorePatch = patch(
             }
             if (constructors.size != 1) throw PatchException("Expected one v2 board constructor building its pieces, found ${constructors.size}")
             constructors.single().apply {
-                instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
-                    .reversed().forEach {
-                        addInstructions(it, "invoke-static/range { p0 .. p0 }, $ARROWS->attachBoard(Landroid/view/ViewGroup;)V")
-                    }
+                app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                    this,
+                    "invoke-static/range { p0 .. p0 }, $ARROWS->attachBoard(Landroid/view/ViewGroup;)V",
+                    "ArrowsCore/V2Board",
+                    0,
+                )
             }
             single { it.name == "setBoardFlipped" && it.parameterTypes.map { type -> type.toString() } == listOf("Z") }
                 .addInstructions(0, "invoke-static { p0, p1 }, $BOARD_VIEWS->onFlipped(Landroid/view/View;Z)V")
@@ -91,10 +93,12 @@ internal val arrowsCorePatch = patch(
         mutableClassDefBy("Lcom/chess/chessboard/view/viewlayers/PieceView;").methods.single {
             it.returnType == "V" && it.parameterTypes.size == 2 && it.parameterTypes.first().toString() == standardAnimations
         }.apply {
-            instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
-                .reversed().forEach {
-                    addInstructions(it, "invoke-static/range { p0 .. p0 }, $ARROWS->attach(Landroid/view/ViewGroup;)V")
-                }
+            app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                this,
+                "invoke-static/range { p0 .. p0 }, $ARROWS->attach(Landroid/view/ViewGroup;)V",
+                "ArrowsCore/PieceView",
+                0,
+            )
         }
     }
 }

@@ -34,6 +34,7 @@ public final class Features {
     public static final String LICHESS_PUZZLES = "lichess_puzzles";
     public static final String PGN_EXPORT = "pgn_export";
     public static final String FEN_STUDY_VAULT = "fen_study_vault";
+    public static final String OPENING_STUDY_FLASHCARDS = "opening_study_flashcards";
 
     // Board, Gameplay & Accessibility
     public static final String ARROWS = "arrows";
@@ -67,6 +68,8 @@ public final class Features {
     public static final String DISPLAY_CONTROLS = "display_controls";
     public static final String TYPOGRAPHY = "typography";
     public static final String LOCAL_CUSTOM_TITLE = "local_custom_title";
+    public static final String GRAYSCALE_STUDY_MODE = "grayscale_study_mode";
+    public static final String OUTDOOR_BOARD_BRIGHTNESS = "outdoor_board_brightness";
 
     // Privacy, Diagnostics & System
     public static final String BLOCK_TELEMETRY = "block_telemetry";
@@ -77,6 +80,14 @@ public final class Features {
     public static final String CRASH_HANDLER = "crash_handler";
     public static final String LOGS = "logs";
     public static final String CACHE_MANAGER = "cache_manager";
+    public static final String PER_APP_PROXY_ROUTER = "per_app_proxy_router";
+
+    // Wave V Original Fair-Play Post-Game & UI Accessibility Features (5)
+    public static final String CHESS_COLORBLIND_HIGHLIGHT_PALETTE = "chess_colorblind_highlight_palette";
+    public static final String CHESS_SESSION_TILT_BREAK_GUARD = "chess_session_tilt_break_guard";
+    public static final String CHESS_HIGH_CONTRAST_CLOCK_A11Y = "chess_high_contrast_clock_a11y";
+    public static final String CHESS_LOCAL_PGN_NOTES_VAULT = "chess_local_pgn_notes_vault";
+    public static final String CHESS_THERMAL_BOARD_GOVERNOR = "chess_thermal_board_governor";
 
     // Sub-pages inside ChessX0RSettingsActivity
     public static final String PAGE_HOME = "home";
@@ -132,6 +143,11 @@ public final class Features {
         s.add(DISPLAY_CONTROLS);
         s.add(TYPOGRAPHY);
         s.add(CLOUD_EVAL);
+        s.add(GRAYSCALE_STUDY_MODE);
+        s.add(OUTDOOR_BOARD_BRIGHTNESS);
+        s.add(PER_APP_PROXY_ROUTER);
+        s.add(CHESS_COLORBLIND_HIGHLIGHT_PALETTE);
+        s.add(CHESS_HIGH_CONTRAST_CLOCK_A11Y);
         DEFAULT_OFF = Collections.unmodifiableSet(s);
     }
 
@@ -246,6 +262,11 @@ public final class Features {
             "Bookmark finished/review positions with ECO tags and personal study notes locally (max 64) and export as PGN Study Packs. Strictly post-game only.",
             "Lưu trữ các thế cờ hay sau ván đấu kèm mã ECO và ghi chú cá nhân ngoại tuyến (tối đa 64) và xuất gói PGN Study Pack. Tuyệt đối chỉ chạy hậu-ván.",
             PAGE_STUDY_VAULT, Features::fenStudyVaultPatched),
+        new Feature(OPENING_STUDY_FLASHCARDS, SEC_ANALYSIS, "glyph_board_magnify",
+            "Offline Opening Repertoire Notes", "Sổ tay khai cuộc & cờ tàn ngoại tuyến",
+            "Save up to 64 personal ECO-tagged repertoire lines and study notes locally with PGN-style export. Strictly study-only, never active in live games.",
+            "Lưu trữ tối đa 64 nhánh khai cuộc gắn mã ECO và ghi chú học tập ngoại tuyến kèm xuất văn bản. Tuyệt đối chỉ dùng để học sau ván.",
+            PAGE_STUDY_VAULT, Features::openingStudyFlashcardsPatched),
 
         // 2. Board, Gameplay & Accessibility
         new Feature(ARROWS, SEC_BOARD, "glyph_arrow_line_diagonal_top_right",
@@ -434,6 +455,46 @@ public final class Features {
             "Inspect and safely clear image caches, Lichess puzzle DB, saved reviews, and logs.",
             "Kiểm tra dung lượng và dọn dẹp an toàn bộ nhớ đệm ảnh, bài tập Lichess, phân tích đã lưu và nhật ký.",
             PAGE_CACHE, Features::cacheManagerPatched),
+        new Feature(GRAYSCALE_STUDY_MODE, SEC_LOOK, "glyph_device_chip",
+            "Grayscale Monochrome Study Mode", "Chế độ học cờ đơn sắc đen trắng",
+            "Hardware-accelerated B&W grayscale layer for calm study sessions and zero night glare.",
+            "Lớp hiển thị đen trắng tăng tốc phần cứng giúp tập trung nghiên cứu thế cờ và dịu mắt ban đêm.",
+            null, Features::grayscaleStudyModePatched),
+        new Feature(OUTDOOR_BOARD_BRIGHTNESS, SEC_LOOK, "glyph_device_chip",
+            "Outdoor Board Brightness Boost", "Tăng độ sáng bàn cờ ngoài trời",
+            "Raises window brightness (50-100%) on Chess.com screens in sunlight and restores system brightness on exit.",
+            "Tăng độ sáng cửa sổ (50-100%) khi chơi cờ ngoài trời nắng và tự trả về mức hệ thống khi thoát.",
+            null, Features::outdoorBoardBrightnessPatched),
+        new Feature(PER_APP_PROXY_ROUTER, SEC_PRIVACY, "glyph_device_chip",
+            "Per-App HTTP & SOCKS5 Proxy Router", "Bộ định tuyến Proxy HTTP & SOCKS5 riêng",
+            "Routes Java HTTP/SOCKS5 traffic through your proxy while automatically bypassing LAN/localhost for sf-bridge.",
+            "Định tuyến lưu lượng mạng HTTP/SOCKS5 qua proxy riêng và tự bỏ qua mạng LAN/localhost cho sf-bridge.",
+            null, Features::perAppProxyRouterPatched),
+        new Feature(CHESS_COLORBLIND_HIGHLIGHT_PALETTE, SEC_LOOK, "glyph_board_simple_brush",
+            "Color-blind safe board & arrow palette (Okabe-Ito)", "Bảng màu bàn cờ & mũi tên thân thiện mù màu (Okabe-Ito)",
+            "Applies the Okabe-Ito color-blind safe palette for highlights, checks, and manual arrows and restores stock colors when OFF.",
+            "Áp dụng bảng màu Okabe-Ito thân thiện người mù màu cho ô đánh dấu, chiếu tướng và mũi tên thủ công, tự trả màu gốc khi tắt.",
+            PAGE_BOARD_COLORS, Features::colorblindHighlightPalettePatched),
+        new Feature(CHESS_SESSION_TILT_BREAK_GUARD, SEC_BOARD, "glyph_board_simple_badge_clock",
+            "Session fatigue & tilt-break reminder timer", "Hẹn giờ nhắc nghỉ chống mệt mỏi & mất bình tĩnh",
+            "Tracks continuous foreground chess duration locally and shows a gentle break reminder after your session limit.",
+            "Theo dõi thời gian chơi cờ liên tục trên máy và nhắc nghỉ ngơi nhẹ nhàng giúp giữ tâm lý ổn định.",
+            PAGE_STATS, Features::sessionTiltBreakGuardPatched),
+        new Feature(CHESS_HIGH_CONTRAST_CLOCK_A11Y, SEC_BOARD, "glyph_circle_fill_contrast",
+            "High-contrast low-time clock accessibility boost", "Đồng hồ cạn giờ tương phản cao trợ năng (WCAG AAA)",
+            "Boosts chess clock visibility and low-time urgency cues to WCAG AAA contrast ratios and restores cleanly when OFF.",
+            "Tăng độ tương phản đồng hồ thi đấu và cảnh báo sắp hết giờ đạt chuẩn WCAG AAA, khôi phục nguyên bản khi tắt.",
+            PAGE_DISPLAY, Features::highContrastClockA11yPatched),
+        new Feature(CHESS_LOCAL_PGN_NOTES_VAULT, SEC_ANALYSIS, "glyph_layout_list_bullet",
+            "Offline post-game PGN & study notes vault", "Kho lưu PGN & ghi chú học cờ hậu-ván ngoại tuyến",
+            "Stores up to 64 post-game PGN transcripts and personal study notes locally with clean PGN export. Strictly post-game fair-play only.",
+            "Lưu tối đa 64 biên bản PGN và ghi chú học tập sau ván đấu hoàn toàn ngoại tuyến. Tuyệt đối chỉ chạy hậu-ván công bằng.",
+            PAGE_STUDY_VAULT, Features::localPgnNotesVaultPatched),
+        new Feature(CHESS_THERMAL_BOARD_GOVERNOR, SEC_PRIVACY, "glyph_device_chip",
+            "Thermal & battery-aware board animation governor", "Điều tiết hoạt ảnh bàn cờ theo nhiệt độ & pin",
+            "Caps display refresh to 60Hz and trims board animation overhead when device temperature rises or unplugged battery <= 15%.",
+            "Tự hạ tần số quét về 60Hz và giảm tải hoạt ảnh bàn cờ khi máy nóng hoặc pin dưới 15% chưa cắm sạc.",
+            PAGE_DISPLAY, Features::thermalBoardGovernorPatched),
     };
 
     private Features() {}
@@ -584,4 +645,13 @@ public final class Features {
     public static boolean crashHandlerPatched() { return false; }
     public static boolean logsPatched() { return false; }
     public static boolean cacheManagerPatched() { return false; }
+    public static boolean grayscaleStudyModePatched() { return false; }
+    public static boolean outdoorBoardBrightnessPatched() { return false; }
+    public static boolean openingStudyFlashcardsPatched() { return false; }
+    public static boolean perAppProxyRouterPatched() { return false; }
+    public static boolean colorblindHighlightPalettePatched() { return false; }
+    public static boolean sessionTiltBreakGuardPatched() { return false; }
+    public static boolean highContrastClockA11yPatched() { return false; }
+    public static boolean localPgnNotesVaultPatched() { return false; }
+    public static boolean thermalBoardGovernorPatched() { return false; }
 }

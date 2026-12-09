@@ -34,8 +34,8 @@ private val INPUT_EVENT_RUNTIME_CALL =
 private val INPUT_EVENT_RUNTIME_DESCRIPTOR = RuntimeAbiCatalog.abi(INPUT_EVENT_RUNTIME_CALL).reference
 
 /**
- * 18.8.0 renamed the dispatcher class (`Lpbk;` -> `Lafae;`, proved by fourteen members the proposer
- * matched in that class) and the event parameter (`Loak;` -> `Ladan;`). The stock entry the
+ * 18.8.0 renamed the dispatcher class (`Lpbk;` -> `Lpki;`, proved by fourteen members the proposer
+ * matched in that class) and the event parameter (`Loak;` -> `Lojj;`). The stock entry the
  * classifier checks is unchanged: `move-object/from16 v1, v27` copies the event, `if-nez` guards it,
  * `const/4 v2, 0` materialises the default and `return v2` leaves. 28 registers puts the receiver at
  * v26 and the event at v27, which is the register the stock move reads.
@@ -43,7 +43,7 @@ private val INPUT_EVENT_RUNTIME_DESCRIPTOR = RuntimeAbiCatalog.abi(INPUT_EVENT_R
 private val GBOARD_LONG_PRESS_INPUT_EVENT_18_8 = GboardMethodTarget(
     classType = "Lpki;",
     name = "ay",
-    parameterTypes = listOf("Ladan;"),
+    parameterTypes = listOf("Lojj;"),
     returnType = "Z",
 )
 

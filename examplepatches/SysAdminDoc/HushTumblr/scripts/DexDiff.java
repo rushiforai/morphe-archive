@@ -307,8 +307,9 @@ public class DexDiff {
             Map.entry("noteCounts", 9), Map.entry("unreadDots", 2), Map.entry("nativeTimestamps", 6), Map.entry("bottomBarTabs", 3),
             Map.entry("darkBackground", 9), Map.entry("storeButtons", 5), Map.entry("blazeButtons", 8), Map.entry("accountIdentity", 10),
             Map.entry("matureContent", 12), Map.entry("rootPostMutes", 9), Map.entry("dashboardPage", 9), Map.entry("mutualMarkers", 13),
-            Map.entry("reblogSources", 5), Map.entry("imageLimit", 3), Map.entry("textScale", 4),
-            Map.entry("readableText", 6), Map.entry("darkControls", 5), Map.entry("longText", 12), Map.entry("sideMenuRows", 11));
+            Map.entry("reblogSources", 5), Map.entry("imageLimit", 4), Map.entry("blogViewer", 5), Map.entry("textScale", 4),
+            Map.entry("readableText", 6), Map.entry("darkControls", 5), Map.entry("longText", 12), Map.entry("sideMenuRows", 11),
+            Map.entry("blogHeaderImages", 1));
 
     /**
      * A start-call, next-call, sole-call or once-call line: its method reference, the next-call's
@@ -2867,6 +2868,37 @@ public class DexDiff {
                 replacement(manager + "->" + name + "(" + parameters + ")" + answer, entry + "->" + name + "(" + manager + parameters + ")" + answer, null, true);
             }
             dashboardLogo(entry + "->onDashboardLogo(Landroid/view/View;)V");
+            homeTab(entry + "->onTabLongPress(Landroid/view/View;)Z");
+        }
+
+        static final String EXPLORE_LONG_PRESS = "explore_tab_long_press";
+        static final String LONG_CLICK_LISTENER = "Landroid/view/View$OnLongClickListener;";
+
+        /**
+         * The bottom bar's long press asks the settings entry first thing, with the pressed tab, and
+         * returns the entry's true answer; on false Tumblr's own code runs. That long press is the one
+         * onLongClick(View)Z of a View$OnLongClickListener that names Explore's search source
+         * (47.4.1.100 `z5i$i`). The patch hooks only a single such method with a local for the
+         * answer, no exception ranges and nothing branching onto its start, and leaves a build
+         * without one as it was. Found in the clean target, never from the hook.
+         */
+        void homeTab(String hook) {
+            List<Method> presses = new ArrayList<>();
+            for (ClassDef cd : clean.classes.values()) {
+                if (cd.getType().startsWith(OWN) || !cd.getInterfaces().contains(LONG_CLICK_LISTENER)) continue;
+                for (Method m : cd.getMethods()) {
+                    if (isStatic(m) || !m.getName().equals("onLongClick") || !descriptor(m).equals("(Landroid/view/View;)Z")
+                            || m.getImplementation() == null) continue;
+                    if (instructions(m).stream().anyMatch(i -> reference(i) instanceof StringReference s && s.getString().equals(EXPLORE_LONG_PRESS))) presses.add(m);
+                }
+            }
+            if (presses.size() != 1) return;
+            Method old = presses.get(0);
+            if (old.getImplementation().getRegisterCount() < 3 || old.getImplementation().getTryBlocks().iterator().hasNext()) return;
+            FeatureFlow graph = new FeatureFlow(old);
+            for (int k = 0; k < graph.normal.size(); k++) if (graph.normal.get(k).contains(0) || graph.handlers.get(k).contains(0)) return;
+            Tail answered = (body, from) -> movesTo(get(body, from), firstRegister(get(body, from - 2)), Opcode.RETURN);
+            guardFirst(old, hook, List.of(parameter(old, 0)), 1, answered);
         }
 
         static final String LOGO_VIEW = "Lcom/tumblr/ui/widget/TLogoView;";
@@ -4973,42 +5005,46 @@ public class DexDiff {
                     in = init == null ? List.of() : instructions(init), registration = bind == null ? List.of() : instructions(bind);
             int fields = AccessFlags.PRIVATE.getValue() | AccessFlags.STATIC.getValue() | AccessFlags.FINAL.getValue();
             boolean good = hasField(patched, owner, "CAPTIONS", map, fields, AccessFlags.PUBLIC.getValue() | AccessFlags.PROTECTED.getValue())
-                    && gallery != null && isStatic(gallery) && gallery.getImplementation().getRegisterCount() == 5 && g.size() == 26
-                    && fieldIs(g.get(0), Opcode.INSTANCE_OF, row[1], 0, 4) && movesTo(g.get(1), 0, Opcode.IF_NEZ) && target(gallery, 1) == 3
-                    && g.get(2).getOpcode() == Opcode.GOTO && target(gallery, 2) == 20 && fieldIs(g.get(3), Opcode.CHECK_CAST, row[1], 4, -1)
-                    && callIs(g.get(4), Opcode.INVOKE_INTERFACE, row[1] + "->" + row[2] + "()[" + object, 4)
-                    && movesTo(g.get(5), 4, Opcode.MOVE_RESULT_OBJECT) && movesTo(g.get(6), 4, Opcode.IF_NEZ) && target(gallery, 6) == 8
-                    && g.get(7).getOpcode() == Opcode.GOTO && target(gallery, 7) == 20 && movePair(g.get(8), Opcode.ARRAY_LENGTH, 0, 4)
-                    && literalIs(g.get(9), Opcode.CONST_4, 1, 0) && movePair(g.get(10), Opcode.IF_GE, 1, 0) && target(gallery, 10) == 20
-                    && threeRegisters(g.get(11), Opcode.AGET_OBJECT, 2, 4, 1) && fieldIs(g.get(12), Opcode.INSTANCE_OF, container[1], 3, 2)
-                    && movesTo(g.get(13), 3, Opcode.IF_EQZ) && target(gallery, 13) == 18 && fieldIs(g.get(14), Opcode.CHECK_CAST, container[1], 2, -1)
-                    && callIs(g.get(15), Opcode.INVOKE_INTERFACE, container[1] + "->" + container[2] + "()" + view, 2)
-                    && movesTo(g.get(16), 2, Opcode.MOVE_RESULT_OBJECT) && callIs(g.get(17), Opcode.INVOKE_STATIC, clearKey, 2)
-                    && movePair(g.get(18), Opcode.ADD_INT_LIT8, 1, 1) && ((NarrowLiteralInstruction) g.get(18)).getNarrowLiteral() == 1
-                    && g.get(19).getOpcode() == Opcode.GOTO && target(gallery, 19) == 10 && g.get(20).getOpcode() == Opcode.RETURN_VOID
-                    && movesTo(g.get(21), 4, Opcode.MOVE_EXCEPTION) && "Visible image descriptions".equals(literal(g.get(22))) && firstRegister(g.get(22)) == 0
-                    && "gallery caption cleanup".equals(literal(g.get(23))) && firstRegister(g.get(23)) == 1
-                    && callIs(g.get(24), Opcode.INVOKE_STATIC, "Lapp/hushtumblr/extension/shared/diagnostics/HookStatus;->threw(" + STRING_TYPE + STRING_TYPE + "Ljava/lang/Throwable;)V", 0, 1, 4)
-                    && g.get(25).getOpcode() == Opcode.RETURN_VOID && gallery.getImplementation().getTryBlocks().size() == 1
-                    && captionCleanupTry(gallery, 0, 0, 18, 21);
+                    // The layout D8 writes under Morphe plugin 2.2.0: each null or type check is one if-eqz to the
+                    // return (the older D8 wrote if-nez plus a goto), and a throw in the loop reaches HookStatus.
+                    && gallery != null && isStatic(gallery) && gallery.getImplementation().getRegisterCount() == 5 && g.size() == 24
+                    && fieldIs(g.get(0), Opcode.INSTANCE_OF, row[1], 0, 4) && movesTo(g.get(1), 0, Opcode.IF_EQZ) && target(gallery, 1) == 18
+                    && fieldIs(g.get(2), Opcode.CHECK_CAST, row[1], 4, -1)
+                    && callIs(g.get(3), Opcode.INVOKE_INTERFACE, row[1] + "->" + row[2] + "()[" + object, 4)
+                    && movesTo(g.get(4), 4, Opcode.MOVE_RESULT_OBJECT) && movesTo(g.get(5), 4, Opcode.IF_EQZ) && target(gallery, 5) == 18
+                    && movePair(g.get(6), Opcode.ARRAY_LENGTH, 0, 4)
+                    && literalIs(g.get(7), Opcode.CONST_4, 1, 0) && movePair(g.get(8), Opcode.IF_GE, 1, 0) && target(gallery, 8) == 18
+                    && threeRegisters(g.get(9), Opcode.AGET_OBJECT, 2, 4, 1) && fieldIs(g.get(10), Opcode.INSTANCE_OF, container[1], 3, 2)
+                    && movesTo(g.get(11), 3, Opcode.IF_EQZ) && target(gallery, 11) == 16 && fieldIs(g.get(12), Opcode.CHECK_CAST, container[1], 2, -1)
+                    && callIs(g.get(13), Opcode.INVOKE_INTERFACE, container[1] + "->" + container[2] + "()" + view, 2)
+                    && movesTo(g.get(14), 2, Opcode.MOVE_RESULT_OBJECT) && callIs(g.get(15), Opcode.INVOKE_STATIC, clearKey, 2)
+                    && movePair(g.get(16), Opcode.ADD_INT_LIT8, 1, 1) && ((NarrowLiteralInstruction) g.get(16)).getNarrowLiteral() == 1
+                    && g.get(17).getOpcode() == Opcode.GOTO && target(gallery, 17) == 8 && g.get(18).getOpcode() == Opcode.RETURN_VOID
+                    && movesTo(g.get(19), 4, Opcode.MOVE_EXCEPTION) && "Visible image descriptions".equals(literal(g.get(20))) && firstRegister(g.get(20)) == 0
+                    && "gallery caption cleanup".equals(literal(g.get(21))) && firstRegister(g.get(21)) == 1
+                    && callIs(g.get(22), Opcode.INVOKE_STATIC, "Lapp/hushtumblr/extension/shared/diagnostics/HookStatus;->threw(" + STRING_TYPE + STRING_TYPE + "Ljava/lang/Throwable;)V", 0, 1, 4)
+                    && g.get(23).getOpcode() == Opcode.RETURN_VOID && gallery.getImplementation().getTryBlocks().size() == 1
+                    && captionCleanupTry(gallery, 0, 0, 16, 19);
+            // D8's synchronized-block layout: the handler (move-exception, goto) jumps back to one shared
+            // monitor-exit and rethrow, and that tail sits inside its own catch-all as javac requires.
             good &= clear != null && isStatic(clear) && AccessFlags.PRIVATE.isSet(clear.getAccessFlags())
                     && clear.getImplementation().getRegisterCount() == 2 && b.size() == 27
-                    && movesTo(b.get(0), 1, Opcode.IF_NEZ) && target(clear, 0) == 2 && b.get(1).getOpcode() == Opcode.GOTO && target(clear, 1) == 23
-                    && fieldIs(b.get(2), Opcode.SGET_OBJECT, captions, 0, -1) && movesTo(b.get(3), 0, Opcode.MONITOR_ENTER)
-                    && callIs(b.get(4), Opcode.INVOKE_INTERFACE, map + "->remove(" + object + ")" + object, 0, 1)
-                    && movesTo(b.get(5), 1, Opcode.MOVE_RESULT_OBJECT) && fieldIs(b.get(6), Opcode.CHECK_CAST, weak, 1, -1)
-                    && movesTo(b.get(7), 0, Opcode.MONITOR_EXIT) && movesTo(b.get(8), 1, Opcode.IF_NEZ) && target(clear, 8) == 11
-                    && literalIs(b.get(9), Opcode.CONST_4, 1, 0) && b.get(10).getOpcode() == Opcode.GOTO && target(clear, 10) == 14
-                    && callIs(b.get(11), Opcode.INVOKE_VIRTUAL, "Ljava/lang/ref/Reference;->get()" + object, 1)
-                    && movesTo(b.get(12), 1, Opcode.MOVE_RESULT_OBJECT) && fieldIs(b.get(13), Opcode.CHECK_CAST, text, 1, -1)
-                    && movesTo(b.get(14), 1, Opcode.IF_EQZ) && target(clear, 14) == 23
-                    && callIs(b.get(15), Opcode.INVOKE_VIRTUAL, view + "->getParent()Landroid/view/ViewParent;", 1) && movesTo(b.get(16), 0, Opcode.MOVE_RESULT_OBJECT)
-                    && fieldIs(b.get(17), Opcode.INSTANCE_OF, group, 0, 0) && movesTo(b.get(18), 0, Opcode.IF_EQZ) && target(clear, 18) == 23
-                    && callIs(b.get(19), Opcode.INVOKE_VIRTUAL, view + "->getParent()Landroid/view/ViewParent;", 1) && movesTo(b.get(20), 0, Opcode.MOVE_RESULT_OBJECT)
-                    && fieldIs(b.get(21), Opcode.CHECK_CAST, group, 0, -1) && callIs(b.get(22), Opcode.INVOKE_VIRTUAL, group + "->removeView(" + view + ")V", 0, 1)
-                    && b.get(23).getOpcode() == Opcode.RETURN_VOID && movesTo(b.get(24), 1, Opcode.MOVE_EXCEPTION)
-                    && movesTo(b.get(25), 0, Opcode.MONITOR_EXIT) && movesTo(b.get(26), 1, Opcode.THROW)
-                    && clear.getImplementation().getTryBlocks().size() == 2 && captionCleanupTry(clear, 0, 4, 8, 24) && captionCleanupTry(clear, 1, 25, 26, 24);
+                    && movesTo(b.get(0), 1, Opcode.IF_EQZ) && target(clear, 0) == 22
+                    && fieldIs(b.get(1), Opcode.SGET_OBJECT, captions, 0, -1) && movesTo(b.get(2), 0, Opcode.MONITOR_ENTER)
+                    && callIs(b.get(3), Opcode.INVOKE_INTERFACE, map + "->remove(" + object + ")" + object, 0, 1)
+                    && movesTo(b.get(4), 1, Opcode.MOVE_RESULT_OBJECT) && fieldIs(b.get(5), Opcode.CHECK_CAST, weak, 1, -1)
+                    && movesTo(b.get(6), 0, Opcode.MONITOR_EXIT) && movesTo(b.get(7), 1, Opcode.IF_NEZ) && target(clear, 7) == 10
+                    && literalIs(b.get(8), Opcode.CONST_4, 1, 0) && b.get(9).getOpcode() == Opcode.GOTO && target(clear, 9) == 13
+                    && callIs(b.get(10), Opcode.INVOKE_VIRTUAL, "Ljava/lang/ref/Reference;->get()" + object, 1)
+                    && movesTo(b.get(11), 1, Opcode.MOVE_RESULT_OBJECT) && fieldIs(b.get(12), Opcode.CHECK_CAST, text, 1, -1)
+                    && movesTo(b.get(13), 1, Opcode.IF_EQZ) && target(clear, 13) == 22
+                    && callIs(b.get(14), Opcode.INVOKE_VIRTUAL, view + "->getParent()Landroid/view/ViewParent;", 1) && movesTo(b.get(15), 0, Opcode.MOVE_RESULT_OBJECT)
+                    && fieldIs(b.get(16), Opcode.INSTANCE_OF, group, 0, 0) && movesTo(b.get(17), 0, Opcode.IF_EQZ) && target(clear, 17) == 22
+                    && callIs(b.get(18), Opcode.INVOKE_VIRTUAL, view + "->getParent()Landroid/view/ViewParent;", 1) && movesTo(b.get(19), 0, Opcode.MOVE_RESULT_OBJECT)
+                    && fieldIs(b.get(20), Opcode.CHECK_CAST, group, 0, -1) && callIs(b.get(21), Opcode.INVOKE_VIRTUAL, group + "->removeView(" + view + ")V", 0, 1)
+                    && b.get(22).getOpcode() == Opcode.RETURN_VOID && movesTo(b.get(23), 0, Opcode.MONITOR_EXIT) && movesTo(b.get(24), 1, Opcode.THROW)
+                    && movesTo(b.get(25), 1, Opcode.MOVE_EXCEPTION) && b.get(26).getOpcode() == Opcode.GOTO && target(clear, 26) == 23
+                    && clear.getImplementation().getTryBlocks().size() == 2 && captionCleanupTry(clear, 0, 3, 7, 25) && captionCleanupTry(clear, 1, 23, 24, 25);
             good &= init != null && isStatic(init) && in.size() == 4 && fieldIs(in.get(0), Opcode.NEW_INSTANCE, "Ljava/util/WeakHashMap;", 0, -1)
                     && callIs(in.get(1), Opcode.INVOKE_DIRECT, "Ljava/util/WeakHashMap;-><init>()V", 0)
                     && fieldIs(in.get(2), Opcode.SPUT_OBJECT, captions, 0, -1) && in.get(3).getOpcode() == Opcode.RETURN_VOID && init.getImplementation().getTryBlocks().isEmpty();
@@ -5628,7 +5664,8 @@ public class DexDiff {
          * limit's message: the limit's number goes through the extension right before the limit is
          * built from it and its message, and the register gets the stock number back right after the
          * limit is stored, for the limits built after it. The share screen's cap, set to the same
-         * number, goes through the extension right before it reads the images it was handed.
+         * number, goes through the extension right before it reads the images it was handed. OkHttp's
+         * client builder hands itself to the upload split first thing in build().
          */
         void imageLimit(Contract c) {
             String hook = c.strings.get(0), message = c.strings.get(1), share = c.strings.get(2), reason = "image limit hook changed";
@@ -5684,6 +5721,59 @@ public class DexDiff {
                 if (!shaped) { fail(reason + ": the share screen's cap isn't the editor's " + stock + " set before it reads its images in " + capped); found = false; }
                 else found &= hookAt(capped, actual(capped), read, hook, List.of(cap), cap, List.of(cap));
             }
+            // #21: the upload split goes in front of every OkHttp client's interceptors, first thing in
+            // the builder's build(), handed the builder.
+            String split = c.strings.get(3);
+            String builder = split.substring(split.indexOf('(') + 1, split.indexOf(')'));
+            Method client = nativeMethod(builder + "->build()Lokhttp3/OkHttpClient;", reason);
+            if (client == null || isStatic(client)) found = false;
+            else found &= hookAt(client, actual(client), 0, split, List.of(parameter(client, -1)), -1, List.of());
+            capability(c.callee, found);
+        }
+
+        /**
+         * #28: the full-screen viewer's two openers, one per params class, each an instance method
+         * taking a Context, the post and the screen's name and answering an Intent. Each hands the
+         * screen's name to the opening hook first thing, and the address of the viewer's first page,
+         * the params' last text, goes through the content hook with the blog and the post (the
+         * params' first two texts) right before the params are built. OkHttp's client builder hands
+         * itself to the blog pages first thing in build().
+         */
+        void blogViewer(Contract c) {
+            String opening = c.strings.get(0), content = c.strings.get(1), pages = c.strings.get(2), reason = "blog viewer hook changed";
+            String text = "Ljava/lang/String;";
+            boolean found = true;
+            for (String params : List.of(c.strings.get(3), c.strings.get(4))) {
+                java.util.function.Predicate<Instruction> builds = i -> i.getOpcode() == Opcode.INVOKE_DIRECT_RANGE
+                        && called(i) != null && called(i).getDefiningClass().equals(params) && called(i).getName().equals("<init>");
+                List<Method> openers = new ArrayList<>();
+                for (Method m : tumblrMethods()) {
+                    List<? extends CharSequence> types = m.getParameterTypes();
+                    if (isStatic(m) || !m.getReturnType().equals("Landroid/content/Intent;") || types.size() != 3
+                            || !types.get(0).toString().equals("Landroid/content/Context;") || !types.get(2).toString().equals(text)) continue;
+                    if (instructions(m).stream().anyMatch(builds)) openers.add(m);
+                }
+                Method old = unique(openers, "the full-screen viewer's opener for " + params);
+                if (old == null) { found = false; continue; }
+                List<Instruction> was = instructions(old);
+                int build = firstIndex(was, 0, builds);
+                List<String> shape = new ArrayList<>();
+                for (CharSequence p : called(was.get(build)).getParameterTypes()) shape.add(p.toString());
+                int more = shape.lastIndexOf(text), start = ((RegisterRangeInstruction) was.get(build)).getStartRegister();
+                int address = start + 1;
+                for (int k = 0; k < more; k++) address += slots(shape.get(k));
+                int blog = start + 1, post = start + 2, screen = parameter(old, 2);
+                boolean shaped = shape.size() > 3 && shape.get(0).equals(text) && shape.get(1).equals(text) && more > 1
+                        && address < 16 && screen < 16 && firstIndex(was, build + 1, builds) < 0;
+                if (!shaped) { fail(reason + ": the viewer's params don't take the blog, the post and an address in " + old); found = false; continue; }
+                Method m = actual(old);
+                found &= hookAt(old, m, 0, opening, List.of(screen), -1, List.of(screen));
+                found &= hookAt(old, m, build, content, List.of(blog, post, address), address, List.of(blog, post, address));
+            }
+            String builder = pages.substring(pages.indexOf('(') + 1, pages.indexOf(')'));
+            Method client = nativeMethod(builder + "->build()Lokhttp3/OkHttpClient;", reason);
+            if (client == null || isStatic(client)) found = false;
+            else found &= hookAt(client, actual(client), 0, pages, List.of(parameter(client, -1)), -1, List.of());
             capability(c.callee, found);
         }
 
@@ -7508,6 +7598,126 @@ public class DexDiff {
             }
         }
 
+        static final String SHOW_HEADER_KEY = "show_header_image";
+        static final String BLOG_PAGES_ACTIVITY = "Lcom/tumblr/ui/activity/BlogPagesActivity;";
+        static final String OWN_BLOG_TAB = "Lcom/tumblr/ui/fragment/UserBlogPagesDashboardFragment;";
+        static final String BLOG_LAYOUTS = "Lcom/tumblr/R$layout;";
+        static final String BLOG_DETAILS_LAYOUT = "widget_blog_details";
+
+        record HeaderPlace(Method method, int at, int register) {}
+
+        /**
+         * Hide blog header images: every place a blog's page asks its theme whether to show the header
+         * picture hands the kept answer to [hook], whose answer is moved back over it. The places come
+         * from the clean target the way the patch finds them, never from the hook. A build where the
+         * patch finds none, or one it can't hook, keeps every header: the hook goes uncalled and its
+         * capability stays off. Any other call of the hook is refused as misrouted.
+         */
+        void blogHeaderImages(Contract c) {
+            String hook = c.strings.get(0);
+            List<HeaderPlace> places = headerPlaces();
+            capability(c.callee, places != null);
+            if (places == null) return;
+            Map<Method, List<HeaderPlace>> byMethod = new LinkedHashMap<>();
+            for (HeaderPlace place : places) byMethod.computeIfAbsent(place.method(), k -> new ArrayList<>()).add(place);
+            for (Map.Entry<Method, List<HeaderPlace>> entry : byMethod.entrySet()) {
+                Method m = actual(entry.getKey());
+                if (m == null) { fail(hook + " has no patched copy of " + entry.getKey()); continue; }
+                List<HeaderPlace> wanted = entry.getValue();
+                List<Integer> sites = calls(m, hook, wanted.size());
+                if (sites.size() != wanted.size()) continue;
+                List<Instruction> body = instructions(m);
+                for (int k = 0; k < sites.size(); k++) {
+                    int at = sites.get(k), register = wanted.get(k).register();
+                    if (!arguments(body.get(at)).equals(List.of(register)) || !movesTo(get(body, at + 1), register, Opcode.MOVE_RESULT)) {
+                        fail(hook + " doesn't take the blog's header answer and put its own back where it was in " + m);
+                        continue;
+                    }
+                    remove(m, at, at + 2);
+                    anchor(m, at, wanted.get(k).at(), hook);
+                    vouch(m, at, List.of(register));
+                }
+            }
+        }
+
+        /**
+         * Where the patch hooks a blog page's header question in the clean target, or null where it
+         * leaves the headers. The question is BlogTheme's ()Z getter of the boolean its JSON
+         * constructor stores right after reading [SHOW_HEADER_KEY]. The askers are the one class that
+         * reads [BLOG_DETAILS_LAYOUT], [BLOG_PAGES_ACTIVITY], [OWN_BLOG_TAB] and the class of the one
+         * static comparison of two themes that names the key, in their methods that don't name the key
+         * themselves (those compare or save a theme). Each answer kept by a move-result is a place,
+         * right after it; a branch landing there, or no place in the header class, gives null. In
+         * 47.4.1.100 the getter is q0, asked by ui/widget/c, BlogPagesActivity,
+         * UserBlogPagesDashboardFragment and uz2.
+         */
+        List<HeaderPlace> headerPlaces() {
+            ClassDef theme = clean.classes.get(BLOG_THEME);
+            if (theme == null) return null;
+            Set<String> fields = new HashSet<>();
+            for (Method m : theme.getMethods()) {
+                List<? extends CharSequence> types = m.getParameterTypes();
+                if (!m.getName().equals("<init>") || types.isEmpty() || !types.get(0).toString().equals("Lorg/json/JSONObject;")) continue;
+                List<Instruction> body = instructions(m);
+                int key = firstIndex(body, 0, i -> reference(i) instanceof StringReference text && text.getString().equals(SHOW_HEADER_KEY));
+                if (key < 0) continue;
+                int store = firstIndex(body, key + 1, i -> i.getOpcode() == Opcode.IPUT_BOOLEAN);
+                FieldReference kept = store < 0 ? null : field(body.get(store));
+                if (kept != null && kept.getDefiningClass().equals(BLOG_THEME)) fields.add(kept.getName());
+            }
+            if (fields.size() != 1) return null;
+            String field = fields.iterator().next();
+            List<String> getters = new ArrayList<>();
+            for (Method m : theme.getMethods()) {
+                List<Instruction> body = instructions(m);
+                if (!isStatic(m) && descriptor(m).equals("()Z") && body.size() == 2 && body.get(0).getOpcode() == Opcode.IGET_BOOLEAN
+                        && field(body.get(0)).getName().equals(field) && body.get(1).getOpcode() == Opcode.RETURN) getters.add(m.getName());
+            }
+            if (getters.size() != 1) return null;
+            String getter = getters.get(0);
+            Set<String> headerViews = new HashSet<>(), helpers = new HashSet<>();
+            Map<String, List<Method>> asked = new HashMap<>();
+            for (ClassDef cd : clean.classes.values()) {
+                if (cd.getType().startsWith(OWN)) continue;
+                for (Method m : cd.getMethods()) {
+                    List<Instruction> body = instructions(m);
+                    if (body.stream().anyMatch(i -> i.getOpcode() == Opcode.SGET && field(i).getDefiningClass().equals(BLOG_LAYOUTS)
+                            && field(i).getName().equals(BLOG_DETAILS_LAYOUT))) headerViews.add(cd.getType());
+                    if (isStatic(m) && descriptor(m).startsWith("(" + BLOG_THEME + BLOG_THEME + ")")
+                            && clean.texts.get(m.toString()).contains(SHOW_HEADER_KEY)) helpers.add(cd.getType());
+                    if (body.stream().anyMatch(i -> asksHeader(i, getter))) asked.computeIfAbsent(cd.getType(), k -> new ArrayList<>()).add(m);
+                }
+            }
+            if (headerViews.size() != 1 || helpers.size() != 1) return null;
+            String headerView = headerViews.iterator().next();
+            List<HeaderPlace> places = new ArrayList<>();
+            for (String owner : new java.util.LinkedHashSet<>(List.of(headerView, BLOG_PAGES_ACTIVITY, OWN_BLOG_TAB, helpers.iterator().next()))) {
+                for (Method m : asked.getOrDefault(owner, List.of())) {
+                    if (clean.texts.get(m.toString()).contains(SHOW_HEADER_KEY)) continue;
+                    List<Instruction> body = instructions(m);
+                    for (int at = 0; at < body.size(); at++) {
+                        if (!asksHeader(body.get(at), getter) || get(body, at + 1) == null || body.get(at + 1).getOpcode() != Opcode.MOVE_RESULT) continue;
+                        if (at + 2 >= body.size() || branchesOnto(m, at + 2)) return null;
+                        places.add(new HeaderPlace(m, at + 2, firstRegister(body.get(at + 1))));
+                    }
+                }
+            }
+            return places.stream().anyMatch(place -> place.method().getDefiningClass().equals(headerView)) ? places : null;
+        }
+
+        static boolean asksHeader(Instruction i, String getter) {
+            return i.getOpcode() == Opcode.INVOKE_VIRTUAL && isCall(i, BLOG_THEME, getter, "()Z");
+        }
+
+        /** Whether a branch or a switch case in [m] lands on instruction [index]; a fall-through doesn't count. */
+        boolean branchesOnto(Method m, int index) {
+            FeatureFlow graph = flow(m);
+            for (int from = 0; from < graph.normal.size(); from++) {
+                if (graph.layout.instructions.get(from) instanceof OffsetInstruction && from + 1 != index && graph.normal.get(from).contains(index)) return true;
+            }
+            return false;
+        }
+
         static boolean themeOfWrapper(Instruction i) {
             return i.getOpcode() == Opcode.INVOKE_VIRTUAL && isCall(i, "Landroid/view/ContextThemeWrapper;", "getTheme", "()Landroid/content/res/Resources$Theme;");
         }
@@ -7952,6 +8162,7 @@ public class DexDiff {
                     case "videoLinkPress": videoLinkPress(c); break;
                     case "fullScreenVideoFit": fullScreenVideoFit(c); break;
                     case "imageLimit": imageLimit(c); break;
+                    case "blogViewer": blogViewer(c); break;
                     case "readableText": readableText(c); break;
                     case "darkControls": darkControls(c); break;
                     case "longText": longText(c); break;
@@ -7973,6 +8184,7 @@ public class DexDiff {
                     case "unreadDots": unreadDots(c); break;
                     case "bottomBarTabs": bottomBarTabs(c); break;
                     case "darkBackground": darkBackground(c); break;
+                    case "blogHeaderImages": blogHeaderImages(c); break;
                     case "storeButtons": storeButtons(c); break;
                     case "blazeButtons": blazeButtons(c); break;
                     default: fail("unknown mutation kind " + c.target);

@@ -4,6 +4,7 @@ Changes in the source build, then released versions.
 
 ## Unreleased
 
+* **Tooling:** The build runs on Gradle 9.9.3 and Morphe's 2.2.0 Gradle plugin now, which brings Android Gradle Plugin 9.5.3. Bouncy Castle moved to 1.87, Guava to 33.8.0, Gson to 2.15.0, AndroidX annotation to 1.11.0 and Maven's version comparator to 3.10.2, with the dependency checksums refreshed to match.
 * **Docs:** The two settings screenshots in the README show the new look now, the main page with its category cards and the Privacy page. They were still the old fold-open layout.
 
 ## 0.0.19 (2026-12-05)

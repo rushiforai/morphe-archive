@@ -21,6 +21,9 @@ internal object PunchHeroNativeEditor {
         val zeroCost: List<Pair<Int, ByteArray>>,
         val unlockCostumes: List<Pair<Int, ByteArray>>,
         val unlockBoxers: List<Pair<Int, ByteArray>>,
+        val skillPopupClose: Int,
+        val skillUpgradeClose: Int,
+        val codeCave: Int,
     )
 
     private val PROFILE_V1 = OffsetProfile(
@@ -36,6 +39,9 @@ internal object PunchHeroNativeEditor {
         unlockBoxers = listOf(
             0x00B550F4 to RET_ONE,  // BoxerData.get_unlocked() -> true
         ),
+        skillPopupClose = 0x00C6AAFC,   // UIPopupSkillUnlocked.Close()
+        skillUpgradeClose = 0x00C6AF70, // UIPopupSkillUpgrade.Close() -> GUIEventHandler.instance.EndPopup()
+        codeCave = 0x01862910,          // Trailing zero-padding in RX PT_LOAD page
     )
 
     private val PROFILE_V2 = OffsetProfile(
@@ -51,6 +57,9 @@ internal object PunchHeroNativeEditor {
         unlockBoxers = listOf(
             0x00B550A4 to RET_ONE,  // BoxerData.get_unlocked() -> true
         ),
+        skillPopupClose = 0x00C68C90,   // UIPopupSkillUnlocked.Close()
+        skillUpgradeClose = 0x00C69104, // UIPopupSkillUpgrade.Close() -> GUIEventHandler.instance.EndPopup()
+        codeCave = 0x01862960,          // Trailing zero-padding in RX PT_LOAD page
     )
 
     fun zeroCostShop(bytes: ByteArray): ByteArray = applyPatches(bytes, profileFor(bytes).zeroCost)
@@ -58,6 +67,44 @@ internal object PunchHeroNativeEditor {
     fun unlockAllCostumes(bytes: ByteArray): ByteArray = applyPatches(bytes, profileFor(bytes).unlockCostumes)
 
     fun unlockAllBoxers(bytes: ByteArray): ByteArray = applyPatches(bytes, profileFor(bytes).unlockBoxers)
+
+    fun fixSkillUnlockPopup(bytes: ByteArray): ByteArray {
+        val profile = profileFor(bytes)
+        val close = profile.skillPopupClose
+        val upgradeClose = profile.skillUpgradeClose
+        val cave = profile.codeCave
+        val trampoline = packArm64(
+            0xA9BF7BF3.toInt(),                 // STP X19, X30, [SP, #-0x10]!
+            0xAA0003F3.toInt(),                 // MOV X19, X0
+            arm64Branch(cave + 8, upgradeClose, link = true), // BL UIPopupSkillUpgrade.Close
+            0xAA1303E0.toInt(),                 // MOV X0, X19
+            0xA8C17BF3.toInt(),                 // LDP X19, X30, [SP], #0x10
+            0xA9BE57FE.toInt(),                 // STP X30, X21, [SP, #-0x20]! (original Close+0)
+            arm64Branch(cave + 24, close + 4, link = false),  // B UIPopupSkillUnlocked.Close+4
+        )
+        val hook = packArm64(arm64Branch(close, cave, link = false))
+        return applyPatches(bytes, listOf(close to hook, cave to trampoline))
+    }
+
+    private fun arm64Branch(pc: Int, target: Int, link: Boolean): Int {
+        val delta = target - pc
+        require(delta % 4 == 0) { "Unaligned branch target: 0x${target.toString(16)}" }
+        val imm26 = (delta shr 2) and 0x03FFFFFF
+        val opcode = if (link) 0x94000000.toInt() else 0x14000000
+        return opcode or imm26
+    }
+
+    private fun packArm64(vararg words: Int): ByteArray {
+        val out = ByteArray(words.size * 4)
+        for (i in words.indices) {
+            val w = words[i]
+            out[i * 4] = (w and 0xFF).toByte()
+            out[i * 4 + 1] = ((w ushr 8) and 0xFF).toByte()
+            out[i * 4 + 2] = ((w ushr 16) and 0xFF).toByte()
+            out[i * 4 + 3] = ((w ushr 24) and 0xFF).toByte()
+        }
+        return out
+    }
 
     private fun profileFor(bytes: ByteArray): OffsetProfile = when (bytes.size) {
         SIZE_V1 -> PROFILE_V1

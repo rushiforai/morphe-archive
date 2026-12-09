@@ -1,0 +1,179 @@
+{
+  "version": "0.4.0-beta.2",
+  "package": "com.shopee.my",
+  "targetVersion": "3.87.12",
+  "testedDate": "2026-12-08",
+  "timezone": "Asia/Kuala_Lumpur",
+  "bundleSha256": "64c26cd45eef92f8c4e7bfcd0824cd7a39f4516831dbc8bb82534f2d98a2f34f",
+  "patchCount": 21,
+  "shopeePatchCount": 14,
+  "shopeeRecommendedPatchCount": 6,
+  "belanjePatchCount": 7,
+  "phone": {
+    "signedUpdatePreservedAccount": true,
+    "installedInAppBuild": true,
+    "enabledAccessibilityServices": "none",
+    "dashboardInAppMode": true,
+    "nativeStartAndFarmSceneReached": true,
+    "farmNoFreeSeedHandled": "seed unavailable",
+    "farmAdapterDiscoveryHarvest": {
+      "method": "named Egret HarvestBtn normal touch event through temporary diagnostic connection",
+      "rewardConfirmation": "5 Coins",
+      "balanceBefore": 7,
+      "balanceAfter": 12,
+      "verifiedCredit": true
+    },
+    "secondMatureHarvestThroughIntegratedRunner": false,
+    "unclaimedDayCheckinPayout": false,
+    "verificationPuzzleCompletedByUser": true,
+    "finalPolicyTickerUpdateInstalled": true,
+    "configurableTimePicker": {
+      "changedTo": "15:30 MY",
+      "restoredTo": "09:00 MY",
+      "observed": true
+    },
+    "drawAdapterDiscovery": {
+      "method": "production JavaScript via temporary diagnostic connection after manual user enrollment",
+      "freeTapCounterBefore": 8,
+      "freeTapCounterAfter": 3,
+      "prizes": [
+        "Golden Ticket",
+        "1 Shopee Coin",
+        "1 Shopee Coin",
+        "1 Shopee Coin",
+        "Travel Insurance Voucher"
+      ],
+      "walletBefore": 12,
+      "walletAfter": 15,
+      "verifiedCoinCredit": 3
+    },
+    "goInvestigation": "Observed Play Now on official guide; clicking returned Home; active free-roll controls not reached",
+    "liveInvestigation": "Live tab repeatedly showed network-connection error; retry loaded Video instead; Live claim unverified",
+    "nativePlanting": {
+      "seed": "1 Coin OR 1 Shed Item",
+      "observedPlant": "Shed Item",
+      "integratedRunner": true,
+      "actualCoinPayoutVerified": false
+    },
+    "inAppNityEntryObserved": true,
+    "dailyAutoEnabled": true,
+    "nativeWatering": {
+      "waterStockBefore": 75,
+      "waterStockAfter": 0,
+      "plantAdvancedStages": true,
+      "sessionWaterActionCap": 3,
+      "integratedRunner": true
+    },
+    "drawIntegratedInitialTest": {
+      "counterBefore": 3,
+      "counterAfter": 2,
+      "reward": "Golden Ticket",
+      "resultBeforePopupTimingFixed": "Stopped when counter arrived before popup; no duplicate tap",
+      "timingFixtureCorrected": true
+    },
+    "drawIntegratedRepeatTest": {
+      "startingCounter": 2,
+      "observedIntermediateCounter": 1,
+      "endingUi": "Free Tap / Get more tap; numerical counter removed",
+      "freeTapsUsed": 2,
+      "lastVisiblePrize": "Golden Ticket",
+      "endingState": "counter_unavailable",
+      "finalResultPopupPreserved": true,
+      "followedExtraTapOrPurchaseOffer": false
+    },
+    "installedBundleSha256": "64c26cd45eef92f8c4e7bfcd0824cd7a39f4516831dbc8bb82534f2d98a2f34f"
+  },
+  "fixtures": {
+    "farmJavascriptChecksPassed": 18,
+    "drawJavascriptChecksPassed": 14,
+    "javaPolicyChecksPassed": 17
+  },
+  "productionHasWebViewDebuggingProbe": false,
+  "privateRewardApiReplay": false,
+  "limits": [
+    "Today check-in already claimed; unclaimed-day payout unverified",
+    "No second mature Farm harvest available for integrated runner",
+    "Draw is a separately started on-page session for the joined Trip.com campaign through 12 December 2026, not part of daily queue",
+    "Go and Live automation pending actual working screens",
+    "Friend and rainwater controls remain legacy Accessibility options",
+    "Next-day scheduled execution not yet observed",
+    "The selected 1 Coin OR item seed can award an item; its harvest payout is pending maturity"
+  ],
+  "patchRebuild": {
+    "shopee": {
+      "success": true,
+      "packageName": "com.shopee.my",
+      "packageVersion": "3.87.12",
+      "isMount": false,
+      "appliedPatches": [
+        "Daily reward queue (Malaysia time)",
+        "Direct Coins navigation",
+        "In-app Farm harvest and watering",
+        "In-app Tap & Win free taps",
+        "In-app daily check-in",
+        "In-app reward runner",
+        "Nity rewards dashboard"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        }
+      ]
+    },
+    "belanje": {
+      "success": true,
+      "packageName": "com.aizztech.belanje",
+      "packageVersion": "5.7.0",
+      "isMount": false,
+      "appliedPatches": [
+        "Bill split QR controls",
+        "Business premium flags",
+        "DuitNow QR storage",
+        "Nity Mods menu",
+        "Payment reminder QR",
+        "Personal premium flags",
+        "Remove local plan limits"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        }
+      ],
+      "note": "Earlier combined beta verification; Belanje source and pinned binary unchanged"
+    },
+    "checkinOnly": {
+      "success": true,
+      "packageName": "com.shopee.my",
+      "packageVersion": "3.87.12",
+      "isMount": false,
+      "appliedPatches": [
+        "In-app daily check-in"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        }
+      ],
+      "note": "Earlier native beta selection-isolation verification; final patch structure unchanged"
+    }
+  },
+  "checkinOnlySelectionIsolationPassed": true
+}

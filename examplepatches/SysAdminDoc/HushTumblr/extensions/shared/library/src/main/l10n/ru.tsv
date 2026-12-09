@@ -1,0 +1,643 @@
+# Russian for HushTumblr: the English key, a tab, the translation. One row per string.
+# Plural rows for few and many hang off the other form's key: key|few, key|many.
+# After editing, run python scripts/gen-l10n.py from the repository root.
+%1$d item in that file isn't a setting this version of HushTumblr knows, so it'll be left out.	%1$d элемент в этом файле не является настройкой, известной этой версии HushTumblr, поэтому он будет пропущен.
+%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.	%1$d элементов в этом файле не являются настройками, известными этой версии HushTumblr, поэтому они будут пропущены.
+%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.|few	%1$d элемента в этом файле не являются настройками, известными этой версии HushTumblr, поэтому они будут пропущены.
+%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.|many	%1$d элементов в этом файле не являются настройками, известными этой версии HushTumblr, поэтому они будут пропущены.
+%1$d setting will change.	Изменится %1$d настройка.
+%1$d settings will change.	Изменится %1$d настроек.
+%1$d settings will change.|few	Изменятся %1$d настройки.
+%1$d settings will change.|many	Изменится %1$d настроек.
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. Это задано при патчинге, поэтому пауза не может это отключить. Чтобы исключить это, пропатчите приложение заново без этого патча.
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Это задано при патчинге, поэтому пауза не может это отключить. Чтобы исключить один из пунктов, пропатчите приложение заново без патча, указанного в скобках после него.
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.|few	%1$s. Это задано при патчинге, поэтому пауза не может это отключить. Чтобы исключить один из пунктов, пропатчите приложение заново без патча, указанного в скобках после него.
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.|many	%1$s. Это задано при патчинге, поэтому пауза не может это отключить. Чтобы исключить один из пунктов, пропатчите приложение заново без патча, указанного в скобках после него.
+A diagnostic report is already being saved.	Диагностический отчёт уже сохраняется.
+A file named %1$s in %2$s paused HushTumblr.	Файл %1$s в папке %2$s поставил HushTumblr на паузу.
+About	О приложении
+Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 и более ранние версии не сообщают, какие ссылки открываются здесь. Нажмите, чтобы открыть настройки этого приложения, затем «Открывать по умолчанию».
+Back	Назад
+Cancel	Отмена
+Clear diagnostic data	Очистить диагностические данные
+Copy link	Копировать ссылку
+Copy quick report	Скопировать краткий отчёт
+Couldn't copy the link. Try again.	Не удалось скопировать ссылку. Попробуйте ещё раз.
+Couldn't import the settings, and couldn't put back the ones you had. Check the settings on this screen.	Не удалось импортировать настройки и вернуть прежние. Проверьте настройки на этом экране.
+Couldn't import the settings. Nothing was changed.	Не удалось импортировать настройки. Ничего не изменено.
+Couldn't open that file. Nothing was changed.	Не удалось открыть этот файл. Ничего не изменено.
+Couldn't open the file picker. Try again.	Не удалось открыть выбор файла. Попробуйте ещё раз.
+Couldn't put back the diagnostic data. Try again.	Не удалось восстановить диагностические данные. Попробуйте ещё раз.
+Couldn't save the settings file. Try again.	Не удалось сохранить файл настроек. Попробуйте ещё раз.
+Couldn't start that. Try again in a moment.	Не удалось это запустить. Попробуйте ещё раз чуть позже.
+Couldn't start the report export. Try again shortly.	Не удалось начать экспорт отчёта. Попробуйте ещё раз чуть позже.
+Couldn't turn HushTumblr back on. Try again.	Не удалось снова включить HushTumblr. Попробуйте ещё раз.
+Debug logging	Журнал отладки
+Diagnostic data cleared. Tap again to put it back.	Диагностические данные очищены. Нажмите ещё раз, чтобы вернуть их.
+Diagnostic data put back.	Диагностические данные восстановлены.
+Diagnostic report copied to the clipboard.	Диагностический отчёт скопирован в буфер обмена.
+Clears the saved log and patch check results that a report would include.	Удаляет сохранённый журнал и результаты проверки патчей, которые попали бы в отчёт.
+Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	Все переключатели, кроме «Журнала отладки», работают так, будто выключены, а заданное при патчинге остаётся. Ваши настройки не меняются.
+Export diagnostic report	Экспортировать диагностический отчёт
+Export settings	Экспортировать настройки
+Link copied	Ссылка скопирована
+Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.	При следующем запуске Tumblr отключает все переключатели HushTumblr, кроме «Журнала отладки». Выбранное при патчинге остаётся, а ваши настройки сохраняются.
+Save your settings to a file, including word lists and tab order. These choices apply to all accounts in this Tumblr app. Pause, Debug logging and release checks aren't included.	Сохранить настройки в файл, включая списки слов и порядок вкладок. Эти настройки действуют на все учётные записи в этом приложении Tumblr. Пауза, журнал отладки и проверка новых версий в файл не входят.
+Settings exported. The app holding the file wouldn't let HushTumblr read it back, so it wasn't checked.	Настройки экспортированы. Приложение, где хранится файл, не дало HushTumblr прочитать его, поэтому файл не проверен.
+The app holding that file is taking too long, so HushTumblr stopped waiting. Nothing was changed.	Приложение, где хранится файл, отвечает слишком долго, поэтому HushTumblr перестал ждать. Ничего не изменено.
+The app holding the last settings file still hasn't answered. Try again later.	Приложение, где хранится последний файл настроек, всё ещё не ответило. Попробуйте позже.
+The app holding the settings file is taking too long, so HushTumblr stopped waiting. That app may still finish saving it, so check the file before you rely on it.	Приложение, где хранится файл настроек, отвечает слишком долго, поэтому HushTumblr перестал ждать. Оно ещё может закончить сохранение, поэтому проверьте файл, прежде чем на него полагаться.
+The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	Не удалось удалить файл %1$s. Удалите его из %2$s, затем снова нажмите «Возобновить».
+The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.	Файл настроек сохранён, но при чтении не совпадает с записанным. Сохраните его заново в новый файл.
+Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.	Пока вы не возобновите работу, все переключатели, кроме «Журнала отладки», работают так, будто выключены. Изменения, внесённые при патчинге, остаются.
+Full report saved to %1$s	Полный отчёт сохранён в %1$s
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0, с уведомлениями проектов, на которых он основан
+HushTumblr is on	HushTumblr включён
+HushTumblr is paused	HushTumblr на паузе
+HushTumblr settings	Настройки HushTumblr
+HushTumblr settings couldn't open	Не удалось открыть настройки HushTumblr
+Import	Импортировать
+Import settings	Импортировать настройки
+Importing settings	Импорт настроек
+Licenses	Лицензии
+Links	Ссылки
+OK	ОК
+Pause HushTumblr	Поставить HushTumblr на паузу
+Reading the settings file	Чтение файла настроек
+Retry	Повторить
+Save full report	Сохранить полный отчёт
+# The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
+Check for new HushTumblr releases	Проверять новые версии HushTumblr
+Once a day, when Tumblr starts, checks GitHub for a newer HushTumblr and tells you at the top of these settings. Nothing is downloaded.	Раз в день при запуске Tumblr проверяет на GitHub, нет ли новой версии HushTumblr, и сообщает об этом вверху этих настроек. Ничего не скачивается.
+Check now	Проверить сейчас
+Asks GitHub for the newest release right now, even with the switch above off.	Сразу запрашивает у GitHub последнюю версию, даже если переключатель выше выключен.
+Checking GitHub now.	Проверяем GitHub.
+HushTumblr %1$s is out. Update it in Morphe Manager.	Вышла версия HushTumblr %1$s. Обновите её через Morphe Manager.
+You have the newest HushTumblr release.	У вас последняя версия HushTumblr.
+The newest HushTumblr release is %1$s.	Последняя версия HushTumblr: %1$s.
+Couldn't reach GitHub. Try again later.	Не удалось подключиться к GitHub. Попробуйте позже.
+Couldn't save the release check. Try again.	Не удалось сохранить настройку проверки версий. Попробуйте ещё раз.
+GitHub is turning away checks from this network for now. Try again later.	GitHub пока отклоняет проверки из этой сети. Попробуйте позже.
+GitHub sent back something HushTumblr couldn't read. Try again later.	GitHub вернул ответ, который HushTumblr не смог прочитать. Попробуйте позже.
+Saving the settings file	Сохранение файла настроек
+Set when you patched	Задано при патчинге
+Settings couldn't open	Не удалось открыть настройки
+Settings couldn't refresh completely. Reopen settings and try again.	Не удалось полностью обновить настройки. Откройте настройки заново и повторите попытку.
+Settings exported.	Настройки экспортированы.
+Settings imported. %1$d setting changed.	Настройки импортированы. Изменена %1$d настройка.
+Settings imported. %1$d settings changed.	Настройки импортированы. Изменено %1$d настроек.
+Settings imported. %1$d settings changed.|few	Настройки импортированы. Изменены %1$d настройки.
+Settings imported. %1$d settings changed.|many	Настройки импортированы. Изменено %1$d настроек.
+Source code and issues	Исходный код и сообщения о проблемах
+Stays in while paused	Остаётся во время паузы
+Tap to turn it back on.	Нажмите, чтобы снова включить.
+That file is too large to be a settings file. Nothing was changed.	Этот файл слишком большой для файла настроек. Ничего не изменено.
+That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	В этом файле нет читаемого текста, возможно, он повредился при передаче. Ничего не изменено.
+That file lists a setting twice, so there's no telling which value to use. Nothing was changed.	В этом файле одна настройка указана дважды, и непонятно, какое значение использовать. Ничего не изменено.
+That isn't a HushTumblr settings file. Nothing was changed.	Это не файл настроек HushTumblr. Ничего не изменено.
+That settings file holds a value HushTumblr can't read. Nothing was changed.	В этом файле настроек есть значение, которое HushTumblr не может прочитать. Ничего не изменено.
+That settings file is damaged or only partly downloaded. Nothing was changed.	Этот файл настроек повреждён или скачан не полностью. Ничего не изменено.
+That settings file was written by a newer HushTumblr than this one. Nothing was changed.	Этот файл настроек создан более новой версией HushTumblr. Ничего не изменено.
+The diagnostic report couldn't be saved yet. Try again in a moment.	Диагностический отчёт пока не удалось сохранить. Попробуйте ещё раз чуть позже.
+The diagnostic report couldn't be saved. Try again.	Не удалось сохранить диагностический отчёт. Попробуйте ещё раз.
+The file %1$s couldn't be removed. Delete it from %2$s to turn HushTumblr back on.	Не удалось удалить файл %1$s. Удалите его из %2$s, чтобы снова включить HushTumblr.
+The setting couldn't finish updating. Its saved value is shown.	Не удалось до конца обновить настройку. Показано её сохранённое значение.
+There's no diagnostic data to clear.	Нет диагностических данных для очистки.
+There's no diagnostic data to put back.	Нет диагностических данных для восстановления.
+This phone has no file picker, so there's no way to choose a file here.	На этом телефоне нет средства выбора файлов, поэтому выбрать файл здесь не получится.
+Version	Версия
+Record patch activity and show errors for a bug report. Leave off during normal use.	Записывать работу патчей и показывать ошибки для отчёта о проблеме. При обычном использовании держите выключенным.
+You paused HushTumblr.	Вы поставили HushTumblr на паузу.
+Your settings already match that file, so nothing will change.	Ваши настройки уже совпадают с этим файлом, поэтому ничего не изменится.
+Copy a short report to the clipboard.	Скопировать краткий отчёт в буфер обмена.
+Settings imported.	Настройки импортированы.
+No app on this phone can open the link. The address is %1$s.	На этом телефоне нет приложения, которое может открыть ссылку. Адрес: %1$s.
+Pause, backup and diagnostics	Пауза, резервная копия и диагностика
+Updates	Обновления
+Jump to a section	Перейти к разделу
+Go straight to one group of settings. Back returns to where you were.	Сразу открывает нужную группу настроек. Кнопка «Назад» вернёт туда, где вы были.
+# context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
+Support HushTumblr	Поддержать HushTumblr
+No matching settings	Нет подходящих настроек
+%1$d setting found	Найдена %1$d настройка
+%1$d settings found	Найдено %1$d настроек
+%1$d settings found|few	Найдено %1$d настройки
+%1$d settings found|many	Найдено %1$d настроек
+Try a different word or clear the search.	Попробуйте другое слово или очистите поиск.
+Search settings	Поиск по настройкам
+Clear search	Очистить поиск
+Your switches are working.	Ваши переключатели работают.
+Pause	Пауза
+Resume	Возобновить
+Undo	Отменить
+
+# context: Links section, the Supported links row. It reads Android's own per-app selection of Tumblr's web addresses (Android 12 and later) and opens Android's Open by default page for this app. Use the phone's own names for Open supported links, Open by default and App info.
+Supported links	Поддерживаемые ссылки
+Opening supported links is off for this app in Android's settings. Tap to turn it on.	В настройках Android для этого приложения выключено «Открывать поддерживаемые ссылки». Нажмите, чтобы включить.
+Android didn't say which links open here. Tap to check in Android's settings.	Android не сообщил, какие ссылки открываются здесь. Нажмите, чтобы проверить в настройках Android.
+Selecting links by hand	Выбор ссылок вручную
+
+Restart Tumblr to apply this change.	Перезапустите Tumblr, чтобы применить это изменение.
+Android verified this app for Tumblr's web addresses, so their links open here.	Android подтвердил это приложение для веб-адресов Tumblr, поэтому ссылки на них открываются здесь.
+Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.	Не удалось открыть настройки Android для этого приложения. Откройте «О приложении» через значок Tumblr, затем «Открывать по умолчанию».
+HushTumblr %1$s on Tumblr %2$s	HushTumblr %1$s на Tumblr %2$s
+HushTumblr %1$s supports Tumblr %2$s.	HushTumblr %1$s поддерживает Tumblr %2$s.
+HushTumblr pauses when Tumblr restarts.	HushTumblr встанет на паузу после перезапуска Tumblr.
+HushTumblr turns back on when Tumblr restarts.	HushTumblr снова включится после перезапуска Tumblr.
+It supports Tumblr %1$s.	Он поддерживает Tumblr %1$s.
+None of Tumblr's web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.	Ни один веб-адрес Tumblr не выбран для этого приложения, поэтому ссылки открываются в другом месте. Нажмите, чтобы выбрать их в настройках Android.
+Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.	Для этого приложения выбраны только некоторые веб-адреса Tumblr, а ссылки на остальные открываются в другом месте. Нажмите, чтобы выбрать их в настройках Android.
+Saved. Restart Tumblr to apply this change.	Сохранено. Перезапустите Tumblr, чтобы применить это изменение.
+# context: Immutable hook coverage shown when a patch has missing targets.
+This build doesn't include the parts that handle %1$s.	В этой сборке нет частей для: %1$s.
+This build handles %1$s. It's missing the parts for %2$s.	Эта сборка охватывает: %1$s. Не хватает частей для: %2$s.
+Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.	Tumblr три раза подряд падал или зависал в первую минуту после запуска, поэтому HushTumblr поставил себя на паузу.
+Tumblr's web addresses are selected for this app in Android's settings, so their links open here.	Веб-адреса Tumblr выбраны для этого приложения в настройках Android, поэтому ссылки на них открываются здесь.
+Try again, or go back to Tumblr.	Повторите попытку или вернитесь в Tumblr.
+Release notes	Список изменений
+Read HushTumblr releases on GitHub. Nothing is downloaded here.	Почитать о версиях HushTumblr на GitHub. Здесь ничего не скачивается.
+Update instructions	Как обновить
+Open the installation steps on GitHub.	Открыть инструкцию по установке на GitHub.
+Your choices are saved. Tap Resume, then restart Tumblr.	Ваши настройки сохранены. Нажмите «Возобновить», затем перезапустите Tumblr.
+No HushTumblr release is out yet.	Версий HushTumblr пока не выпущено.
+Accounts	Учётные записи
+Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.	Каждый переключатель здесь действует для всех учётных записей в этом приложении Tumblr, а не только для открытой сейчас.
+Privacy	Конфиденциальность
+Disable analytics	Отключить аналитику
+Firebase and Google Analytics collection is turned off	Сбор данных Firebase и Google Analytics отключён
+Hide advertising ID	Скрывать рекламный идентификатор
+Sanitize sharing links	Очищать ссылки для отправки
+Remove ad tracking permissions	Убрать разрешения рекламного отслеживания
+Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	Tumblr больше не может использовать разрешение Google на рекламный идентификатор и рекламные сервисы Android. Это задано при патчинге. Чтобы вернуть их, пропатчите приложение заново без этого патча.
+Tumblr's access to the ad ID and Android's ad services is removed	Доступ Tumblr к рекламному идентификатору и рекламным сервисам Android удалён
+Spoof signature for Google sign-in	Подменять подпись для входа через Google
+Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Сообщает Android, что это оригинальный Tumblr, чтобы вход через Google мог работать с microG-RE или модулем XSpoofSignatures. Обычные сервисы Google Play это игнорируют. Это задано при патчинге. Чтобы убрать это, пропатчите приложение заново без этого патча.
+Tumblr's original signature is added to the app	В приложение добавлена оригинальная подпись Tumblr
+%1$s (%2$s to %3$s)	%1$s (было: %2$s, станет: %3$s)
+Your choice is saved, but this build doesn't include the patch for it.	Ваш выбор сохранён, но в этой сборке нет патча для него.
+Undoing import	Отмена импорта
+Import undone. Your earlier settings are back.	Импорт отменён. Прежние настройки возвращены.
+Undo ended because a saved setting changed.	Отменить импорт уже нельзя, потому что изменилась сохранённая настройка.
+There's no import to undo.	Нет импорта для отмены.
+Couldn't undo the import. Your imported settings are unchanged.	Не удалось отменить импорт. Импортированные настройки не изменились.
+Couldn't undo the import or restore the imported settings. Check the settings on this screen.	Не удалось ни отменить импорт, ни вернуть импортированные настройки. Проверьте настройки на этом экране.
+Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.	Вернуть настройки, которые были до последнего импорта. Если изменить настройку или перезапустить Tumblr, отменить импорт будет нельзя.
+Undo import	Отменить импорт
+Choose a settings file. Review each setting's name and old and new values before importing. Your choices apply to all accounts in this Tumblr app.	Выберите файл настроек. Перед импортом проверьте название каждой настройки, её старое и новое значение. Настройки действуют на все учётные записи в этом приложении Tumblr.
+On	Включено
+Off	Выключено
+Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	Скопируйте краткий отчёт или сохраните полный в %1$s. Ссылки, идентификаторы, файлы cookie и токены входа в него не попадают. Перед отправкой проверьте, нет ли в нём другой личной информации.
+Save the full report in %1$s.	Сохранить полный отчёт в %1$s.
+Fix push notifications	Исправить push-уведомления
+Setup and backup guide	Помощь по настройке и резервному копированию
+Optional help with sign-in, supported links, patch choices and backups.	Необязательные советы по входу, поддерживаемым ссылкам, выбору патчей и резервным копиям.
+Installed patches and switches	Установленные патчи и переключатели
+Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.	Патчи выбираются в Morphe Manager при патчинге приложения. Переключатели здесь управляют только патчами, которые есть в вашей сборке. Переключатель не добавляет и не удаляет патч. Пауза сохраняет ваш выбор, но всё, что задано при патчинге, остаётся в приложении.
+Sign in to your existing account	Войдите в существующую учётную запись
+Tumblr password help	Помощь с паролем Tumblr
+Android may not trust a patched app's links on its own. You can choose the web addresses in Android's Open by default settings.	Android может сам не доверять ссылкам пропатченного приложения. Веб-адреса можно выбрать в настройках Android в разделе «Открывать по умолчанию».
+Open link settings	Открыть настройки ссылок
+Back up before changing builds	Сделайте резервную копию перед сменой сборки
+An update signed with the same key keeps the app's data. A build signed with a different key can't update this one, and Android may refuse to install an older version. If an update is refused, keep the installed app and its data.	Обновление, подписанное тем же ключом, сохраняет данные приложения. Сборка с другим ключом не сможет обновить эту, а более старую версию Android может отказаться устанавливать. Если обновление отклонено, оставьте установленное приложение и его данные.
+Tumblr's data export is separate from Export settings. To get a copy of your personal data, sign in on Tumblr's website with the account you're already using and ask for it in Settings, under Privacy. Tumblr's apps can't make that request. Exporting a blog's posts is a different Tumblr feature with its own help article.	Экспорт данных Tumblr не связан с «Экспортировать настройки». Чтобы получить копию своих личных данных, войдите на сайт Tumblr с той же учётной записью и запросите её в «Настройках», в разделе «Конфиденциальность». Из приложений Tumblr такой запрос отправить нельзя. Экспорт постов блога является другой функцией Tumblr, и для неё есть своя статья в справке.
+Tumblr data export help	Справка Tumblr об экспорте данных
+Couldn't open the setup guide. Try again.	Не удалось открыть руководство по настройке. Попробуйте ещё раз.
+# context: Tumblr's own settings, named on the HushTumblr page so the reader can find them.
+Tumblr's own settings	Собственные настройки Tumblr
+Finding them	Где их найти
+Notifications	Уведомления
+In Tumblr: %1$s	В Tumblr: %1$s
+# context: a row on the Tumblr's own settings page: a short name for one of Tumblr's controls, then what it covers.
+Dashboard order and suggestions	Порядок ленты и рекомендации
+Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.	Показывает ли вкладка «Подписки» сначала лучшие посты и какие рекомендуемые посты Tumblr добавляет в вашу ленту.
+Autoplay	Автовоспроизведение
+Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.	Воспроизводятся ли GIF-ки и видео сами: всегда, только по Wi-Fi или никогда.
+Post dates	Даты постов
+Tumblr's own switch for hiding the date on every post.	Собственный переключатель Tumblr, который скрывает дату у каждого поста.
+Filtered tags and words	Фильтр тегов и слов
+Tags and post content Tumblr hides for your account on every device, and its mature content choices.	Теги и содержимое постов, которые Tumblr скрывает для вашей учётной записи на всех устройствах, а также настройки контента для взрослых.
+Color palette	Цветовая палитра
+Tumblr's color themes. Dark background color only changes the dark ones.	Цветовые темы Tumblr. «Тёмный цвет фона» меняет только тёмные темы.
+Push notifications	Push-уведомления
+Which activity sends you a notification, for every blog or for one.	Какие действия присылают вам уведомления, для всех блогов или для одного.
+# Rows added for HushTumblr.
+Ad tracking	Рекламное отслеживание
+Android sends tumblr.com links to a patched Tumblr only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	Android отправляет ссылки tumblr.com в пропатченный Tumblr, только если вы выбрали для него эти адреса. После выбора их ссылки будут открываться здесь. Остальные настройки ссылок не изменятся.
+Export settings saves HushTumblr's settings, including word lists and tab order. It doesn't include your Tumblr account, posts, downloaded files, local mute list or Morphe Manager's signing key. Keep the settings file and a backup of Manager's signing key somewhere you can find them.	«Экспортировать настройки» сохраняет настройки HushTumblr, включая списки слов и порядок вкладок. В файл не входят ваша учётная запись Tumblr, посты, скачанные файлы, локальный список скрытых постов и ключ подписи Morphe Manager. Храните файл настроек и резервную копию ключа подписи Manager там, где сможете их найти.
+If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.	Если вы регистрировались через Google или не знаете пароль Tumblr, запросите сброс пароля на экране входа Tumblr. Введите адрес электронной почты, уже привязанный к этой учётной записи, затем по ссылке из письма задайте пароль Tumblr. Он не связан с паролем Google.
+Lets a patched Tumblr sign up for push notifications when Google would turn it away.	Позволяет пропатченному Tumblr подписаться на push-уведомления, когда Google иначе бы ему отказал.
+Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.	Откройте настройки Tumblr через шестерёнку на вкладке учётной записи. HushTumblr ничего из этого не меняет.
+Push alerts	Push-оповещения
+Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Tumblr и встроенные в него рекламные компании видят пустой рекламный идентификатор с ограниченным отслеживанием, как будто вы удалили его в настройках Android.
+Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	В ссылках, которыми вы делитесь или которые копируете, нет метки отправки, которую добавляет Tumblr. Они по-прежнему открывают тот же пост.
+Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Используйте адрес электронной почты своей учётной записи Tumblr и пароль Tumblr. Вход через Google может не работать, потому что это пропатченное приложение подписано другим ключом. Push-уведомления не проверялись.
+# context: the Feed page and its Hide ads switch.
+Feed	Лента
+Hide ads	Скрывать рекламу
+Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.	Убирает рекламу и платные посты Blaze из вашей ленты и других лент. После перезапуска Tumblr перестаёт запрашивать рекламу, а его рекламные сети не запускаются.
+Keep Blaze posts	Оставлять посты Blaze
+When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.	Когда реклама скрыта, оставлять посты, продвижение которых оплачено через Blaze. Другая реклама и фильтры постов продолжают действовать.
+# context: the Disable analytics switch on the Privacy page.
+Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.	Останавливает собственное отслеживание Tumblr и измерение рекламы и не даёт запуститься трекеру LiveRamp. Пока это включено, отчёты о сбоях Crashlytics не отправляются. Сбор аналитики Firebase и Google остаётся отключённым, пока вы не пропатчите приложение заново без этого патча.
+# context: the Hide the ad-free banner switch on the Feed page.
+Hide the ad-free banner	Скрывать баннер «Без рекламы»
+Hides the dashboard banner that asks you to pay for Ad-Free Browsing.	Скрывает баннер в ленте, который предлагает заплатить за «Tumblr без рекламы».
+# context: the Interface page and its Hide Tumblr TV switch. Tumblr TV is Tumblr's product name.
+Interface	Интерфейс
+Hide Tumblr TV	Скрывать Tumblr TV
+Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.	Убирает вкладку Tumblr TV с нижней панели и не даёт регистрации отправлять вас туда.
+# context: the Hide the Communities tab switch on the Interface page. Communities is Tumblr's name for its group spaces.
+Hide the Communities tab	Скрывать вкладку «Сообщества»
+Takes the Communities tab out of the bottom bar and stops Communities tips in the post editor.	Убирает вкладку «Сообщества» с нижней панели и отключает подсказки о сообществах в редакторе постов.
+# context: the Hide Blaze prompts switch on the Interface page. Blaze is Tumblr's paid post promotion.
+Hide Blaze prompts	Скрывать предложения Blaze
+Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.	Скрывает кнопки и баннеры Blaze, предложение продвинуть пост после публикации и Blaze в меню постов и в меню «Поделиться».
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's rate-this-app pop-up.
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's "What do you think of the Tumblr app?" pop-up.
+Skip review prompts	Пропускать просьбы об оценке
+# context: optional prompts on the Interface page. Subscriptions and deliberate gift purchases keep Tumblr's controls.
+Hide blog notification reminders	Скрывать напоминания об уведомлениях блогов
+Hides the pop-up suggesting you turn on notifications for a blog. Your subscriptions and notification settings stay as they are.	Скрывает всплывающее окно с предложением включить уведомления от блога. Ваши подписки и настройки уведомлений не меняются.
+Hide gift purchase popups	Скрывать предложения купить подарок
+Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.	Скрывает всплывающее окно с предложением купить подарок для блога. Открыть подарки вы всё равно можете сами.
+Line between posts	Линия между постами
+Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.	Рисует тонкую линию в промежутке между постами, чтобы было проще видеть, где заканчивается один и начинается следующий.
+# context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
+Text size	Размер текста
+Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Делает текст в Tumblr крупнее или мельче, чем задано размером шрифта телефона. Размер выбирается ниже.
+Size	Размер
+%1$s of your phone's text size. Tap to change.	%1$s от размера текста телефона. Нажмите, чтобы изменить.
+Couldn't save the size. Try again.	Не удалось сохранить размер. Попробуйте ещё раз.
+# context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
+More images per post	Больше изображений в посте
+Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Позволяет добавлять в пост до 30 изображений вместо 10, как на сайте Tumblr.
+Fix hard-to-read text	Исправлять плохо читаемый текст
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and shades the box you type in when you search a blog so the words show over a bright header.	Вмещает связанные теги под популярной темой при крупном тексте, где Tumblr обрезает их наполовину, и затемняет поле ввода при поиске по блогу, чтобы слова были видны на светлом заголовке.
+Dark search bar and Follow button	Тёмная строка поиска и кнопка «Читать»
+Dark search bar	Тёмная строка поиска
+Turns the white search bar on Explore dark.	Делает белую строку поиска в «Обзоре» тёмной.
+Hide the Search Tumblr label	Скрывать надпись «Поиск в Tumblr»
+Takes the Search Tumblr text off Explore's search bar and leaves the icon.	Убирает текст «Поиск в Tumblr» из строки поиска в «Обзоре», оставляя значок.
+Dark Follow button on blogs	Тёмная кнопка «Читать» в блогах
+Turns the white Follow button at the top of a blog dark.	Делает белую кнопку «Читать» вверху блога тёмной.
+Text size percentage	Размер текста в процентах
+App font	Шрифт приложения
+Replaces Tumblr's own font with your phone's font, or a font file you choose below. Fonts a post's author picked stay as they are.	Заменяет собственный шрифт Tumblr на шрифт телефона или на файл шрифта, выбранный ниже. Шрифты, выбранные автором поста, не меняются.
+Choose a font file	Выбрать файл шрифта
+Choose another file	Выбрать другой файл
+Uses your phone's font. Tap to pick a .ttf or .otf file.	Используется шрифт телефона. Нажмите, чтобы выбрать файл .ttf или .otf.
+Using %1$s. Tap to pick another.	Используется %1$s. Нажмите, чтобы выбрать другой.
+Use the phone's font	Использовать шрифт телефона
+Forgets the chosen font file.	Забывает выбранный файл шрифта.
+Font file saved.	Файл шрифта сохранён.
+Font file saved. Turn on App font to use it.	Файл шрифта сохранён. Чтобы его использовать, включите «Шрифт приложения».
+Back to the phone's font.	Снова используется шрифт телефона.
+Couldn't change the font. Try again.	Не удалось сменить шрифт. Попробуйте ещё раз.
+Couldn't read that file. Try again.	Не удалось прочитать этот файл. Попробуйте ещё раз.
+That isn't a font file. Nothing changed.	Это не файл шрифта. Ничего не изменено.
+That file is too big to be a font.	Этот файл слишком большой для шрифта.
+Blog notification reminder	Напоминание об уведомлениях блога
+Gift purchase popup	Предложение купить подарок
+# context: a part of Hide Blaze prompts, named on the status card when a build has or lacks it. The flame under your own posts, Blaze in post menus and the share sheet, and Promote in community posts.
+Blaze buttons on posts	Кнопки Blaze на постах
+Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.	Отключает всплывающее окно «Что вы думаете о приложении Tumblr?», после которого просят оценку или отзыв.
+# context: the Turn off screenshot sharing switch on the Interface page. Tumblr watches for screenshots and offers to save the post as an image.
+Turn off screenshot sharing	Отключить отправку скриншотов
+Stops Tumblr watching for screenshots and offering to save the post as an image.	Tumblr перестаёт следить за скриншотами и предлагать сохранить пост как изображение.
+# context: the Disable update prompts switch on the Updates page. Tumblr asks Google Play for a newer version and opens Play's update prompt.
+Disable update prompts	Отключить предложения обновиться
+Stops Tumblr asking Google Play for a newer Tumblr and showing Play's update prompt.	Tumblr перестаёт запрашивать у Google Play новую версию и показывать окно обновления Play.
+# context: the three suggestion card switches on the Feed page. Watch it is the name of Tumblr TV's rows in the dashboard; keep it in English.
+Hide suggested blogs	Скрывать предлагаемые блоги
+Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Убирает блоги, которые Tumblr предлагает читать, вместе с их заголовками из вашей ленты и других лент.
+Hide suggested communities	Скрывать предлагаемые сообщества
+Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	Убирает сообщества, в которые Tumblr предлагает вступить, вместе с их заголовками из вашей ленты и других лент.
+Hide suggested tags	Скрывать предлагаемые теги
+Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Убирает теги, которые Tumblr предлагает отслеживать, вместе с их заголовками из вашей ленты и других лент.
+Hide Watch it rows	Скрывать ряды Watch it
+Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	Убирает ряды Watch it и карточки видеохаба Tumblr TV вместе с их заголовками из вашей ленты и других лент.
+# context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
+Hide More posts like this	Скрывать «Больше похожих постов»
+Takes the More posts like this grid out from under a post you open, along with its heading.	Убирает сетку «Больше похожих постов» вместе с заголовком из-под открытого поста.
+# context: the Hide Featured posts switch on the Feed page. Featured is the header Tumblr shows over posts its own staff promote; use the word Tumblr shows in your language.
+Hide Featured posts	Скрывать посты «Рекомендуемые»
+Takes the posts Tumblr's staff feature under a Featured header out of your dashboard and other feeds.	Убирает из вашей ленты и других лент посты, которые команда Tumblr показывает под заголовком «Рекомендуемые».
+# context: the Posts page and its two switches. Posts is the page's title in HushTumblr settings; Follow is the label on Tumblr's own button, so use the word Tumblr shows in your language.
+Posts	Посты
+Hide hashtags	Скрывать хештеги
+Hide the Follow button	Скрывать кнопку «Читать»
+Takes the Follow button out of the header of posts from blogs you don't follow yet.	Убирает кнопку «Читать» из заголовка постов блогов, которые вы ещё не читаете.
+Takes the tags off the bottom of posts in your dashboard and other feeds, and keeps the source link.	Убирает теги внизу постов в вашей ленте и других лентах, оставляя ссылку на источник.
+# context: a switch on the Posts page. A tag is a hashtag under a post, and tapping it opens a search. The blog's tag search is the screen blog.tumblr.com/tagged/<tag> shows, only that blog's posts.
+Tags open the blog's tag search	Теги открывают поиск по тегу в блоге
+Tapping a tag under a post searches that blog's posts for the tag, in the dashboard, other feeds and a post opened by itself.	Нажатие на тег под постом ищет этот тег среди постов того же блога в ленте, в других лентах и в отдельно открытом посте.
+# context: the switch for Tumblr's Premium diamond and TumblrMart button on the Interface page. TumblrMart and Premium are Tumblr's names; keep them. The last two are parts named in "This build handles %1$s."
+Hide the diamond and TumblrMart	Скрывать бриллиант и TumblrMart
+Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.	Скрывает бриллиант Премиум в ленте, «Обзоре» и уведомлениях, когда вы к ним возвращаетесь. На открытых экранах кнопка TumblrMart остаётся до перезапуска Tumblr.
+the Premium diamond	бриллиант Премиум
+TumblrMart buttons	кнопки TumblrMart
+# context: the footer under a post, with its like, reblog, comment, share and Save buttons and their counts. Use the words Tumblr shows in your language for notes and for each button.
+Hide note counts	Скрывать счётчики заметок
+Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.	Убирает число отметок «Нравится», реблогов и комментариев с панели под постами и из заметок поста, оставляя кнопки.
+Hide the like button	Скрывать кнопку «Нравится»
+Takes the like button out of the footer under posts, and the reactions off community posts.	Убирает кнопку «Нравится» с панели под постами, а реакции с постов в сообществах.
+Hide the reblog button	Скрывать кнопку реблога
+Takes the reblog button out of the footer under posts.	Убирает кнопку реблога с панели под постами.
+Hide the comment button	Скрывать кнопку комментариев
+Takes the comment button out of the footer under posts.	Убирает кнопку комментариев с панели под постами.
+Hide the share button	Скрывать кнопку «Поделиться»
+Takes the share button out of the footer under posts.	Убирает кнопку «Поделиться» с панели под постами.
+Hide the Save button	Скрывать кнопку «Сохранить»
+Takes the Save button out of the footer under posts, when Tumblr shows one.	Убирает кнопку «Сохранить» с панели под постами, если Tumblr её показывает.
+# context: the bottom bar's unread badges, the small dots and numbers on the Dashboard, Communities and Notifications tabs, one switch per tab. Use Tumblr's own names for the tabs in your language.
+Hide unread dots	Скрывать точки непрочитанного
+Hide the Dashboard count	Скрывать счётчик вкладки «Лента»
+Hides the unread count on the bottom bar's Dashboard tab. One already showing goes when Tumblr next updates its counts.	Скрывает счётчик непрочитанного на вкладке «Лента» нижней панели. Уже видимый счётчик исчезнет, когда Tumblr в следующий раз обновит счётчики.
+Hide the Communities count	Скрывать счётчик вкладки «Сообщества»
+Hides the unread count on the bottom bar's Communities tab. One already showing goes when Tumblr next updates its counts.	Скрывает счётчик непрочитанного на вкладке «Сообщества» нижней панели. Уже видимый счётчик исчезнет, когда Tumblr в следующий раз обновит счётчики.
+Hide the Notifications count	Скрывать счётчик вкладки «Уведомления»
+Hides the unread count on the bottom bar's Notifications tab. One already showing goes when Tumblr next updates its counts.	Скрывает счётчик непрочитанного на вкладке «Уведомления» нижней панели. Уже видимый счётчик исчезнет, когда Tumblr в следующий раз обновит счётчики.
+# Post filters on the Feed page, and the word list
+Hide reblogs	Скрывать реблоги
+Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.	Убирает реблоги из вашей ленты и других лент, оставляя посты, которые люди создали сами.
+Hide video posts	Скрывать посты с видео
+Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.	Убирает из вашей ленты и других лент посты, в которых есть видео, в том числе в реблогнутой части.
+Hide photo posts	Скрывать посты с фото
+Takes posts with pictures and no video, the reblogged part included, out of your dashboard and other feeds.	Убирает из вашей ленты и других лент посты с картинками и без видео, учитывая и реблогнутую часть.
+Hide text posts	Скрывать текстовые посты
+Takes posts with no pictures or video, the reblogged part included, out of your dashboard and other feeds.	Убирает из вашей ленты и других лент посты без картинок и видео, учитывая и реблогнутую часть.
+Hide posts with these words	Скрывать посты с этими словами
+Takes posts out of your feeds when a hidden word matches one of the selected fields below.	Убирает посты из ваших лент, если скрываемое слово найдено в одном из выбранных ниже полей.
+Hide filtered posts	Скрывать отфильтрованные посты
+Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	Убирает из ваших лент посты, которые Tumblr закрывает из-за ваших фильтров тегов и слов.
+Words to hide	Слова для скрытия
+One word or phrase a line	Одно слово или фраза в строке
+Changes are saved only when you tap Save.	Изменения сохраняются, только когда вы нажмёте «Сохранить».
+Words saved	Слова сохранены
+Save	Сохранить
+The list is empty. Tap to add words or phrases.	Список пуст. Нажмите, чтобы добавить слова или фразы.
+Looks for: %1$s	Ищет: %1$s
+# context: Dark background color turns the background of Tumblr's Dark Mode palette (Settings > Appearance) black, or a dark color chosen when the app was patched. Use Tumblr's own name for the Dark Mode palette in your language.
+Dark background color	Тёмный цвет фона
+Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.	Делает заново открытые экраны в палитре «Белым по чёрному» чёрными или тёмного цвета, выбранного при патчинге. Открытые экраны сохраняют цвета до перезапуска Tumblr.
+Match my wallpaper	Под цвет обоев
+Takes the dark background from your wallpaper's colors in place of the one picked when patching. Needs Android 12 or newer and Dark background color on. A new wallpaper shows after Tumblr restarts.	Берёт тёмный фон из цветов ваших обоев вместо цвета, выбранного при патчинге. Нужен Android 12 или новее и включённый «Тёмный цвет фона». Новые обои учитываются после перезапуска Tumblr.
+# context: Interface page, a switch under Dark background color. A blog's header image is the wide picture a blog sets at the top of its page, above the avatar and name; use Tumblr's own word for it in your language. Dark background color is the switch above, named as it is translated here.
+Hide blog header images	Скрывать изображения заголовка блогов
+Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.	Убирает изображение в верхней части страницы блога, в том числе вашего, и поднимает аватар и имя. На его месте виден цвет страницы, чёрный, если включён «Тёмный цвет фона».
+# context: the bottom bar's tabs. Hide the Explore tab and Hide the Notifications tab take one tab's button off the bar; Reorder the bottom bar puts the tabs in an order chosen in a list where a tap moves a tab one place up. Use Tumblr's own names for the tabs in your language.
+Hide the Explore tab	Скрывать вкладку «Обзор»
+Takes the Explore and search button off the bottom bar.	Убирает с нижней панели кнопку обзора и поиска.
+Hide the Notifications tab	Скрывать вкладку «Уведомления»
+Takes the Notifications button off the bottom bar.	Убирает с нижней панели кнопку «Уведомления».
+Reorder the bottom bar	Свой порядок нижней панели
+Puts the bottom bar's tabs in the order set below.	Располагает вкладки нижней панели в порядке, заданном ниже.
+Tab order	Порядок вкладок
+Tap a tab to move it up	Нажмите на вкладку, чтобы поднять её выше
+Tumblr's order	Порядок Tumblr
+The bottom bar keeps Tumblr's order.	Нижняя панель сохраняет порядок Tumblr.
+Tabs go in this order: %1$s.	Порядок вкладок: %1$s.
+Dashboard	Лента
+Explore	Обзор
+Tumblr TV	Tumblr TV
+Communities	Сообщества
+Account	Учётная запись
+# context: with Hide note counts on, these stand in for "3 comments" on a community post's comment button and for "12 notes" at the top of a post's notes, and Like is what TalkBack reads for a comment's like button in place of "5 likes". Tumblr's own word is used when the app has one; these are the fallback. Use Tumblr's own words in your language.
+Comments	Комментарии
+Notes	Заметки
+Like	Нравится
+# context: the import preview of a settings file. The first is what an empty Words to hide list reads as; the second names Words to hide or Tab order when the file's value for it can't be used.
+None	Нет
+%1$s: the value in that file can't be used, so it'll be left out.	%1$s: значение в этом файле нельзя использовать, поэтому оно будет пропущено.
+Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.	Сохранённые списки слишком велики для резервной копии настроек. Сократите их перед экспортом. Существующий файл не изменён.
+This list is too large for a settings backup. Shorten it before saving. Your draft is still here.	Этот список слишком велик для резервной копии настроек. Сократите его перед сохранением. Ваш черновик остался здесь.
+Couldn't save the words. Your earlier list is unchanged. Try again.	Не удалось сохранить слова. Прежний список не изменён. Попробуйте ещё раз.
+Couldn't save the tab order. Your earlier order is unchanged. Try again.	Не удалось сохранить порядок вкладок. Прежний порядок не изменён. Попробуйте ещё раз.
+%1$s moved to position %2$d of %3$d.	Вкладка «%1$s» теперь на месте %2$d из %3$d.
+%1$s is already first.	Вкладка «%1$s» уже первая.
+Filter activity notifications	Фильтровать уведомления активности
+Hide ask notifications	Скрывать уведомления о вопросах
+Hide boop notifications	Скрывать уведомления о тыках
+Hide follow notifications	Скрывать уведомления о новых читателях
+Hide likes	Скрывать отметки «Нравится»
+Hide mention notifications	Скрывать уведомления об упоминаниях
+Hide reblog notifications	Скрывать уведомления о реблогах
+Hide reply notifications	Скрывать уведомления об ответах
+Hides these from newly loaded activity pages. Push notifications keep Tumblr's settings.	Скрывает их на заново загруженных страницах активности. Для push-уведомлений действуют настройки Tumblr.
+Keep tagged reblogs	Оставлять реблоги с тегами
+When reblogs are hidden, keep ones with tags. Other post filters still apply.	Когда реблоги скрыты, оставлять те, у которых есть теги. Другие фильтры постов продолжают действовать.
+Keep reblogs with added content	Оставлять реблоги с добавленным содержимым
+When reblogs are hidden, keep ones where the reblogger added something of their own. Other post filters still apply.	Когда реблоги скрыты, оставлять те, где автор реблога добавил что-то своё. Другие фильтры постов продолжают действовать.
+# context: an option under Hide reblogs on the Feed page, and its summary
+Keep reblogs in communities	Оставлять реблоги в сообществах
+When reblogs are hidden, keep ones shared to a community. Other post filters still apply.	Когда реблоги скрыты, оставлять те, которыми поделились в сообществе. Другие фильтры постов продолжают действовать.
+Hide your own reblogs	Скрывать свои реблоги
+Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.	Убирает ваши реблоги из вашей ленты. В вашем блоге и в остальном Tumblr они по-прежнему видны.
+# context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
+Hide reblogs of your posts	Скрывать реблоги ваших постов
+Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Убирает из вашей ленты реблоги ваших постов, сделанные другими. В вашем блоге и в остальном Tumblr они по-прежнему видны.
+Hide liked posts	Скрывать понравившиеся посты
+Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Убирает из вашей ленты посты, которым вы уже поставили «Нравится». В ваших отметках «Нравится» и в остальном Tumblr они по-прежнему видны.
+Hide followed blogs in For you	Скрывать подписки в «Для вас»
+Takes posts from blogs you follow out of the For you tab. Following still shows them.	Убирает посты блогов, которые вы читаете, из вкладки «Для вас». Во вкладке «Подписки» они остаются.
+Match current post text	Проверять текст текущего поста
+Match reblog trail text	Проверять текст цепочки реблогов
+Match current post tags	Проверять теги текущего поста
+Match post summaries	Проверять краткие описания постов
+Hidden and allowed words use the same selected fields. Other post filters still apply.	Скрываемые и разрешённые слова проверяются в одних и тех же выбранных полях. Другие фильтры постов продолжают действовать.
+Allowed words	Разрешённые слова
+Allowed words keep a post when the word filter would hide it. Other filters still apply.	Разрешённые слова оставляют пост, который фильтр слов скрыл бы. Другие фильтры продолжают действовать.
+Match whole words or phrases in the fields you chose. Case doesn't matter.	Ищет целые слова или фразы в выбранных полях. Регистр букв не важен.
+Show post timestamps	Показывать время постов
+Shows Tumblr's own timestamps on newly drawn post cards.	Показывает собственные метки времени Tumblr на заново отрисованных карточках постов.
+Restart Tumblr to apply these settings.	Перезапустите Tumblr, чтобы применить эти настройки.
+Visible image descriptions	Видимые описания изображений
+Shows author-provided image descriptions below images.	Показывает под изображениями описания, добавленные автором.
+photo image descriptions	описания фото
+gallery image descriptions	описания изображений в галереях
+Mute posts locally	Скрывать посты на устройстве
+Add posts to a private list from their menu. Originals and their reblogs stay hidden for this account. On the dashboard, the menu can also hide one blog's reblogs or originals.	Добавляйте посты в личный список через их меню. Оригиналы и их реблоги останутся скрытыми для этой учётной записи. В ленте меню также может скрыть реблоги или оригинальные посты одного блога.
+Mute this post locally	Скрыть этот пост на устройстве
+Manage muted posts	Управление скрытыми постами
+Unmute posts or clear this account's private list	Вернуть посты или очистить личный список этой учётной записи
+Couldn't update muted posts	Не удалось обновить скрытые посты
+Post muted locally	Пост скрыт на устройстве
+Muted posts restored	Скрытые посты восстановлены
+Muted posts aren't available for this account yet	Скрытые посты пока недоступны для этой учётной записи
+Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.	Хранится только на этом устройстве для этой учётной записи Tumblr. Нажмите на строку, чтобы удалить её. Для каждой учётной записи сохраняется до 500 постов и правил для блогов.
+This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.	Это устройство хранит списки скрытых постов для восьми учётных записей. Когда девятая учётная запись скрывает пост, удаляется список, который дольше всех не менялся.
+Post	Пост
+Clear muted posts	Очистить скрытые посты
+Post unmuted	Пост снова показывается
+Muted posts cleared	Скрытые посты очищены
+Reveal allowed mature content	Открывать разрешённый контент для взрослых
+Removes the tap-to-reveal blur only when Tumblr confirms this account may view the content.	Убирает размытие, которое снимается нажатием, только если Tumblr подтверждает, что этой учётной записи можно видеть этот контент.
+Show mutual markers	Отмечать взаимные подписки
+Marks blogs that follow your primary blog when you follow them.	Отмечает блоги, которые читают ваш основной блог, если вы тоже их читаете.
+Mutual	Взаимная подписка
+Done	Готово
+No muted posts or blog rules. Use a post's menu to add one on this device.	Нет скрытых постов и правил для блогов. Добавьте их на этом устройстве через меню поста.
+Updating muted posts	Обновление скрытых постов
+Couldn't restore muted posts. Try again.	Не удалось восстановить скрытые посты. Попробуйте ещё раз.
+Couldn't read this account's muted posts. Nothing was changed or deleted.	Не удалось прочитать скрытые посты этой учётной записи. Ничего не изменено и не удалено.
+Reading muted posts	Чтение скрытых постов
+The active account changed. Reopen Manage muted posts to see its list.	Активная учётная запись изменилась. Откройте «Управление скрытыми постами» заново, чтобы увидеть её список.
+Unmute post %1$s	Вернуть пост %1$s
+Saving changes	Сохранение изменений
+Saving the setting	Сохранение настройки
+Clearing diagnostic data	Очистка диагностических данных
+Putting diagnostic data back	Восстановление диагностических данных
+Couldn't clear the diagnostic data. Try again.	Не удалось очистить диагностические данные. Попробуйте ещё раз.
+Couldn't update this feed. The post is still muted locally.	Не удалось обновить эту ленту. Пост по-прежнему скрыт на устройстве.
+Hide reblogs from %1$s	Скрыть реблоги блога %1$s
+Hide originals from %1$s	Скрыть оригинальные посты блога %1$s
+Hiding reblogs from %1$s	Реблоги блога %1$s скрываются
+Hiding originals from %1$s	Оригинальные посты блога %1$s скрываются
+Blog rule removed	Правило для блога удалено
+Reblogs from %1$s	Реблоги блога %1$s
+Originals from %1$s	Оригинальные посты блога %1$s
+Show reblogs from %1$s again	Снова показывать реблоги блога %1$s
+Show originals from %1$s again	Снова показывать оригинальные посты блога %1$s
+Couldn't update this feed. The blog rule is still saved.	Не удалось обновить эту ленту. Правило для блога по-прежнему сохранено.
+Unmute post	Вернуть пост
+Status	Состояние
+Ads, reblogs and word filters	Реклама, реблоги и фильтры слов
+Details and post actions	Детали и действия с постами
+Tabs, counts and appearance	Вкладки, счётчики и внешний вид
+Tracking and app permissions	Отслеживание и разрешения приложения
+Choose where Tumblr links open	Где открываются ссылки Tumblr
+Activity filters and push alerts	Фильтры активности и push-оповещения
+Controls managed by Tumblr	Настройки, которыми управляет Tumblr
+Release checks and update help	Проверка версий и помощь с обновлением
+Pause, save and troubleshoot	Пауза, сохранение и решение проблем
+Version, help and project details	Версия, помощь и сведения о проекте
+Report a problem	Сообщить о проблеме
+Opens a GitHub report with your versions and settings filled in. Add what happened.	Открывает отчёт на GitHub, где уже указаны ваши версии и настройки. Добавьте, что произошло.
+Couldn't update muted posts. Try again.	Не удалось обновить скрытые посты. Попробуйте ещё раз.
+# context: the Share video links switch on the Posts page, and its summary
+Share video links	Делиться ссылками на видео
+Long-press a video in a post to share or copy its link, or save it.	Нажмите и удерживайте видео в посте, чтобы поделиться ссылкой на него, скопировать её или сохранить видео.
+# context: the Fit full-screen videos switch on the Interface page, and its summary. Tall means taller than it is wide
+Fit full-screen videos	Вписывать видео в полноэкранном режиме
+Shows tall videos whole when you open them full screen, instead of cutting off the sides.	Показывает вертикальные видео целиком в полноэкранном режиме, а не обрезает их по бокам.
+# context: the Full screen stays on the blog switch on the Interface page, and its summary. Full screen is the viewer a photo or video post opens in; related posts are the ones Tumblr picks from other blogs
+Full screen stays on the blog	Полноэкранный режим остаётся в блоге
+When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.	Когда вы открываете пост блога в полноэкранном режиме, свайп ведёт по постам этого блога по порядку, а не по похожим постам из других мест.
+# context: the Tap to play feed videos switch on the Interface page, and its summary. A stopped video is one not playing right now
+Tap to play feed videos	Видео в ленте по нажатию
+Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen.	Нажмите на остановленное видео в ленте, чтобы воспроизвести его прямо там. Нажмите ещё раз во время воспроизведения, чтобы открыть его на весь экран.
+# context: the Sharper images switch on the Posts page, and its summary
+Sharper images	Более чёткие изображения
+Loads images in posts at a higher resolution. Uses more data.	Загружает изображения в постах в более высоком разрешении. Расходует больше трафика.
+# context: the Collapse long posts switch on the Posts page, and its summary
+Collapse long posts	Сворачивать длинные посты
+Cuts long posts with a Read more row, at the length below. Tap it to open the whole post.	Обрезает длинные посты до длины, заданной ниже, и добавляет строку «Читать дальше». Нажмите на неё, чтобы открыть пост целиком.
+# context: the Collapsed post length row under that switch: its title, the lengths a tap moves through, its summary and the note when a save fails
+Collapsed post length	Длина свёрнутого поста
+About 5 lines	Около 5 строк
+About 10 lines	Около 10 строк
+About half a screen	Около половины экрана
+About a screen	Около экрана
+About two screens	Около двух экранов
+%1$s. Tap to change.	%1$s. Нажмите, чтобы изменить.
+Couldn't save the length. Try again.	Не удалось сохранить длину. Попробуйте ещё раз.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	Раскрывать длинный текст
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Показывает посты целиком вместо «Читать дальше» или «Просмотреть пост», а также полный текст описаний блогов, подписей Tumblr TV и превью ответов.
+# context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
+Share video link	Поделиться ссылкой на видео
+Copy video link	Копировать ссылку на видео
+Video link	Ссылка на видео
+Video link copied	Ссылка на видео скопирована
+No app can share this link	Нет приложения, чтобы поделиться этой ссылкой
+Save video	Сохранить видео
+Saving to Downloads	Сохранение в «Загрузки»
+Video saved to Downloads	Видео сохранено в «Загрузки»
+Couldn't save the video	Не удалось сохранить видео
+ad networks at launch	рекламные сети при запуске
+Explore's sponsored header	спонсорский заголовок в «Обзоре»
+long reblog trail entries	длинные записи в цепочке реблогов
+opening a cut post in place	открытие свёрнутого поста на месте
+LiveRamp at launch	LiveRamp при запуске
+Crashlytics at launch	Crashlytics при запуске
+# context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
+Try it on a post	Проверить на посте
+Nothing you type here is saved.	То, что вы здесь вводите, не сохраняется.
+Post text	Текст поста
+Reblog trail text	Текст цепочки реблогов
+Tags	Теги
+Summary	Краткое описание
+Not matched while %1$s is off	Не проверяется: переключатель «%1$s» выключен
+Split tags with commas	Разделяйте теги запятыми
+Clear the example	Очистить пример
+No fields are selected to match, so the word filter keeps every post.	Не выбрано ни одного поля для проверки, поэтому фильтр слов оставляет все посты.
+There are no words to hide yet, so the word filter keeps every post.	Слов для скрытия пока нет, поэтому фильтр слов оставляет все посты.
+Type part of a post above to see what the word filter does with it.	Введите выше часть поста, чтобы увидеть, что с ним сделает фильтр слов.
+The word filter would hide this post for “%1$s” in %2$s.	Фильтр слов скрыл бы этот пост из-за «%1$s» в поле «%2$s».
+The word filter would keep this post. “%1$s” in %2$s would hide it, but the allowed word “%3$s” in %4$s keeps it.	Фильтр слов оставил бы этот пост. «%1$s» в поле «%2$s» скрыло бы его, но разрешённое слово «%3$s» в поле «%4$s» его оставляет.
+The word filter would keep this post. None of the words to hide are in the selected fields.	Фильтр слов оставил бы этот пост. В выбранных полях нет ни одного слова для скрытия.
+Other filters can still hide it.	Другие фильтры всё равно могут его скрыть.
+Hide posts with these words is off, so the word filter hides nothing yet.	«Скрывать посты с этими словами» выключено, поэтому фильтр слов пока ничего не скрывает.
+HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr на паузе, поэтому фильтр слов сейчас ничего не скрывает.
+Hide the side menu	Скрывать боковое меню
+the side menu's rows	строки бокового меню
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Оставляет классический заголовок ленты вместо нового с кнопкой меню. Пока меню остаётся, в нём нет скрытых вами вкладок и TumblrMart.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard, Explore, tag pages and search results; a community's own page keeps its posts. Hide community posts in the second summary is the first option's title.
+Hide community posts	Скрывать посты сообществ
+Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.	Убирает все посты, опубликованные в сообществах, из вашей ленты, «Обзора», страниц тегов и результатов поиска. На странице самого сообщества его посты по-прежнему видны.
+Hide posts from communities you haven't joined	Скрывать посты сообществ, в которые вы не вступили
+Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.	Убирает посты сообществ, в которых вас нет, из вашей ленты, «Обзора», страниц тегов и результатов поиска и оставляет посты тех, в которые вы вступили. Ничего не меняет, пока включено «Скрывать посты сообществ».
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	Текстовые посты только от блогов, которые вы читаете
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Оставляет в вашей ленте текстовые посты только от блогов, которые вы читаете, ваших собственных блогов и сообществ, в которых вы состоите. Работает и без «Скрывать текстовые посты».
+Hide text posts in communities	Скрывать текстовые посты в сообществах
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	Убирает из вашей ленты текстовые посты, опубликованные в сообществе, и оставляет его посты с фото и видео.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	Скрывать кнопки «Присоединиться»
+Takes the Join button out of the header of community posts in your feeds.	Убирает кнопку «Присоединиться» из заголовка постов сообществ в ваших лентах.
+# context: title of the notice card at the top of the settings main page
+About your Tumblr account	О вашей учётной записи Tumblr
+# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Правила Tumblr не разрешают изменённые версии его приложения, такие как эта, но пока мы не видели сообщений о том, что учётные записи Tumblr приостановили или заблокировали из-за HushTumblr. Переключатели с красным ! меняют то, что приложение сообщает Automattic, компании, которой принадлежит Tumblr, поэтому она видит, когда они включены.
+# context: button on the warning card and in a setting's help sheet; one tap closes it
+Got it	Понятно
+# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
+Version %1$s for Tumblr %2$s	Версия %1$s для Tumblr %2$s
+# context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
+Content	Контент
+# context: name of a group of categories on the settings main page: how Tumblr looks
+Look	Оформление
+# context: name of a group of categories on the settings main page: the app itself (links, updates, backup, about)
+App	Приложение
+# context: row on the settings main page; a tap shows every setting in one long list instead of by category
+Show all settings as a list	Показать все настройки списком
+# context: row at the top of the long list of settings; a tap goes back to the categories
+Show settings by category	Показать настройки по категориям
+# context: row on the settings main page; a tap shows the categories as tiles, two to a row
+Show categories as a grid	Показать категории сеткой
+# context: row on the settings main page; a tap shows the categories as a list again
+Show categories as rows	Показать категории списком
+# context: row near the end of the settings main page; a tap opens steps for a suspended Tumblr account
+If your account gets suspended	Если вашу учётную запись заблокируют
+# context: title over the steps for a suspended account
+What to do	Что делать
+# context: steps for a suspended account: put the Google Play version of Tumblr back, then appeal
+Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.	Вернитесь к версии Tumblr из Google Play, а затем обжалуйте блокировку по ссылке из письма Tumblr или в его справочном центре.
+# context: row under the steps for a suspended account; a tap opens help.tumblr.com in a browser
+Open Tumblr's help center	Открыть справочный центр Tumblr
+# context: summary of the help center row
+Search there for suspended accounts to find how to appeal.	Найдите там статьи о заблокированных учётных записях, чтобы узнать, как обжаловать блокировку.
+# context: last row of a category's settings page; a tap puts that page's switches back the way they started
+Reset to defaults	Вернуть значения по умолчанию
+# context: message on the bar with Undo after Reset to defaults
+Settings on this page are back to their defaults.	Настройки на этой странице возвращены к значениям по умолчанию.
+# context: line under Reset to defaults when nothing on the page needed to change
+Everything here is already at its default.	Здесь всё уже по умолчанию.
+# context: green button under the settings while a change waits for Tumblr to restart; a tap restarts Tumblr
+Tap to apply changes	Нажмите, чтобы применить изменения
+# context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
+Coffee Ko-fi donate	Кофе Ko-fi пожертвовать донат
+# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+Tumblr can see this.	Tumblr это видит.
+# context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
+Picture: %1$s, %2$s, then %3$s	Рисунок: %1$s, %2$s, затем %3$s

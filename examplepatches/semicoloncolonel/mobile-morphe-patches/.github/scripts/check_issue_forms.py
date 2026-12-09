@@ -1,5 +1,7 @@
 """Checks that the issue forms' App dropdowns list every app the patches support,
-and that docs/apps.md and the README's app counts match those apps.
+and that docs/apps.md and the README's app counts match those apps. Also checks
+each form's description against GitHub's limit: GitHub hides a form whose
+description is longer than 200 characters, without any warning.
 
 The dropdowns in the bug report and enhancement forms are kept by hand. This
 compares them with the Compatibility names in the patches, leaving out the
@@ -43,6 +45,25 @@ def form_apps(form):
     return [o for o in re.findall(r'^\s+- "([^"]+)"', block.group(1), re.M) if not o.startswith("Other")]
 
 
+def description_problems():
+    """GitHub accepts a form description of 3 to 200 characters and hides the form otherwise."""
+    problems = []
+    for form in sorted(Path(".github/ISSUE_TEMPLATE").glob("*.yml")):
+        if form.name == "config.yml":
+            continue
+        line = re.search(r"^description: (.*)$", form.read_text(), re.M)
+        if not line:
+            problems.append(f"{form}: no description")
+            continue
+        text = line.group(1).strip()
+        if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
+            text = text[1:-1]
+        if not 3 <= len(text) <= 200:
+            problems.append(f"{form}: the description is {len(text)} characters; GitHub hides a form "
+                            "unless it has 3 to 200")
+    return problems
+
+
 def apps_md_rows():
     """{section: [app names]} from the tables in docs/apps.md."""
     sections, section = {}, None
@@ -81,7 +102,7 @@ def doc_problems(apps):
 
 def main():
     apps = patched_apps()
-    problems = doc_problems(apps)
+    problems = doc_problems(apps) + description_problems()
     for form in FORMS:
         options = form_apps(form)
         if options is None:

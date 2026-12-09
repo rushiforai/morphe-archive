@@ -118,7 +118,7 @@ internal fun BytecodePatchContext.resolveAutoForwarding(): MutableMethod {
     for (name in listOf("secret", "folder")) controlHook(AUTO_FORWARDING, name, listOf("J"), "Z")
     controlHook(AUTO_FORWARDING, "canPost", listOf("I", "J"), "Z")
     controlHook(AUTO_FORWARDING, "peerName", listOf("I", "J"), STRING)
-    controlHook(AUTO_FORWARDING, "forward", listOf("I", LIST, "J"), "I")
+    controlHook(AUTO_FORWARDING, "forward", listOf("I", LIST, "J", "Z", "Z"), "I")
 
     controlMembers(MESSAGE, "currentAccount:I", "messageOwner:$TL_MESSAGE", "getDialogId()J", "getId()I", "isOut()Z",
         "isForwarded()Z", "isMediaEmpty()Z", "getFromChatId()J", "static getPeerId($PEER)J")
@@ -564,13 +564,15 @@ internal fun BytecodePatchContext.writeAutoForwardingStubs() {
         move-result-object v0
         return-object v0
     """)
-    writeStub(AUTO_FORWARDING, "forward", 20, """
+    // The rule's two choices go where Forward's options put them: the sender's name hidden into
+    // "forward from my name", captions dropped into the hide-caption argument.
+    writeStub(AUTO_FORWARDING, "forward", 22, """
         invoke-static/range {p0 .. p0}, $SEND_HELPER->getInstance(I)$SEND_HELPER
         move-result-object v0
         move-object/from16 v1, p1
         move-wide/from16 v2, p2
-        const/4 v4, 0x0
-        const/4 v5, 0x0
+        move/from16 v4, p4
+        move/from16 v5, p5
         const/4 v6, 0x1
         const/4 v7, 0x0
         const/4 v8, 0x0

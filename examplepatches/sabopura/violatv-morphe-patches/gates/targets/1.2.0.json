@@ -1,0 +1,399 @@
+{
+ "features": {
+  "ads.ad_notice": [
+   "ads.ad_notice"
+  ],
+  "ads.ad_server": [
+   "ads.react_native_request",
+   "ads.retrofit_create_call"
+  ],
+  "ads.client_video": [
+   "ads.client_ad_check"
+  ],
+  "ads.client_video.supported_channels": [],
+  "ads.cover": [
+   "ads.ad_bar",
+   "ads.ad_playing",
+   "ads.player_cues"
+  ],
+  "ads.playlist_proxy": [],
+  "ads.stitched": [],
+  "ads.support_channels": [
+   "ads.ad_request_info"
+  ],
+  "chat.deleted_messages": [
+   "chat.deleted_line",
+   "chat.moderation"
+  ],
+  "chat.emotes_as_text": [
+   "chat.emote_token",
+   "chat.line_builder"
+  ],
+  "chat.filters": [
+   "chat.live_message",
+   "chat.replay_comment",
+   "chat.replay_commenter",
+   "chat.replay_message",
+   "chat.replay_row_holder",
+   "chat.row",
+   "chat.user"
+  ],
+  "chat.first_message": [
+   "chat.live_message",
+   "chat.row"
+  ],
+  "chat.full_replies": [
+   "chat.live_message",
+   "chat.row"
+  ],
+  "chat.hide_alerts": [
+   "chat.celebration_received",
+   "chat.delayed_celebration",
+   "chat.private_callout",
+   "chat.private_callout_received"
+  ],
+  "chat.hide_badges": [
+   "chat.line_builder"
+  ],
+  "chat.hide_highlights": [
+   "chat.add_highlight",
+   "chat.hype_train_kind"
+  ],
+  "chat.hide_replies": [
+   "chat.reply_header"
+  ],
+  "chat.image_info": [
+   "chat.badge_key",
+   "chat.line_builder"
+  ],
+  "chat.image_size": [
+   "chat.image_size",
+   "chat.line_builder",
+   "chat.span_group",
+   "chat.user"
+  ],
+  "chat.keep_keyboard": [
+   "chat.input_hide",
+   "chat.send"
+  ],
+  "chat.layers": [],
+  "chat.look": [
+   "chat.message_list"
+  ],
+  "chat.mentions": [
+   "chat.active_user",
+   "chat.live_message",
+   "chat.logged_in_user",
+   "chat.row",
+   "chat.user"
+  ],
+  "chat.message_menu": [
+   "chat.live_message",
+   "chat.row",
+   "chat.user"
+  ],
+  "chat.pronouns": [
+   "chat.line_builder",
+   "chat.span_group",
+   "chat.user"
+  ],
+  "chat.recent_messages": [
+   "chat.channel_info",
+   "chat.channel_properties",
+   "chat.connection_message",
+   "chat.history",
+   "chat.join",
+   "chat.message_info",
+   "chat.messages_event",
+   "chat.moderation",
+   "chat.server_line"
+  ],
+  "chat.recent_messages.live_repeats": [
+   "chat.history_and_live"
+  ],
+  "chat.search": [
+   "chat.live_message",
+   "chat.row"
+  ],
+  "chat.streamer_notes": [
+   "chat.live_message",
+   "chat.live_view",
+   "chat.row",
+   "chat.user"
+  ],
+  "chat.third_party_badges": [
+   "chat.badge_model",
+   "chat.line_builder",
+   "chat.span_group",
+   "chat.user"
+  ],
+  "chat.timestamps": [
+   "chat.span_group"
+  ],
+  "chat.timestamps.sent_time": [
+   "chat.live_message",
+   "chat.row"
+  ],
+  "chat.translate": [
+   "chat.live_message",
+   "chat.row"
+  ],
+  "chat.user_notes": [],
+  "core.health": [],
+  "core.home_tabs": [
+   "core.home_opening_page",
+   "core.signed_in_home_tabs",
+   "core.signed_out_home_tabs"
+  ],
+  "core.notification_check": [],
+  "core.player_hooks": [
+   "ads.player_cues",
+   "playback.player_presenter",
+   "playback.player_settings_sheet",
+   "playback.stream_stats"
+  ],
+  "core.rn_answers": [
+   "interface.react_native_response"
+  ],
+  "core.self_repair": [
+   "core.application_create"
+  ],
+  "core.settings_row": [
+   "core.settings_account_section"
+  ],
+  "core.update_notice": [],
+  "danmaku.button": [],
+  "danmaku.chat": [
+   "chat.live_message",
+   "chat.replay_comment",
+   "chat.replay_commenter",
+   "chat.replay_message",
+   "chat.replay_row_holder",
+   "chat.row",
+   "chat.user"
+  ],
+  "emotes.third_party": [
+   "chat.replay_comment",
+   "chat.replay_row_holder",
+   "chat.row",
+   "emotes.chat_header_view",
+   "emotes.emote_tapped",
+   "emotes.message_input",
+   "emotes.owned_emote",
+   "emotes.picker_cell",
+   "emotes.picker_named_header",
+   "emotes.picker_set",
+   "emotes.picker_unlocked",
+   "emotes.picker_view",
+   "emotes.replay_channel",
+   "emotes.suggestion_row",
+   "emotes.suggestions"
+  ],
+  "fix.pip_links": [
+   "fix.theatre_picture_in_picture",
+   "fix.theatre_shrink"
+  ],
+  "fix.push_notifications": [
+   "fix.firebase_installations_connection"
+  ],
+  "fix.shipped_screens": [
+   "fix.react_native_bundle_file",
+   "fix.react_native_bundle_update"
+  ],
+  "fix.start_screen": [
+   "fix.start_screen_create",
+   "fix.start_screen_route"
+  ],
+  "fix.update_prompts": [
+   "fix.play_update_info"
+  ],
+  "fix.web_page_errors": [
+   "fix.web_page_ssl_error"
+  ],
+  "interface.amoled": [],
+  "interface.app_shortcuts": [],
+  "interface.clear_stage": [
+   "chat.input_row"
+  ],
+  "interface.continue_watching": [],
+  "interface.exact_counts": [
+   "interface.compact_count"
+  ],
+  "interface.following_order": [],
+  "interface.hide_bits": [],
+  "interface.hide_bits_header": [
+   "interface.chat_header_eligibility"
+  ],
+  "interface.hide_chat_follow": [
+   "interface.chat_header_eligibility"
+  ],
+  "interface.hide_clips": [
+   "interface.channel_tab_names"
+  ],
+  "interface.hide_home_sections": [
+   "interface.channel_recaps_shelf",
+   "interface.feed_recap",
+   "interface.following_offline",
+   "interface.following_recommended",
+   "interface.following_resume_watching",
+   "interface.home_recaps_shelf",
+   "interface.home_stories_flag"
+  ],
+  "interface.hide_paid_promotion": [],
+  "interface.hide_paid_promotion_label": [
+   "interface.stream_sponsored",
+   "interface.video_sponsored"
+  ],
+  "interface.hide_recommended": [
+   "interface.feed_preload",
+   "interface.feed_preload_await"
+  ],
+  "interface.mature_warning": [
+   "interface.content_label",
+   "interface.mature_content_state",
+   "interface.mature_warning_seen"
+  ],
+  "interface.nav_bar": [],
+  "interface.nocturne": [],
+  "interface.nocturne_compose": [
+   "appearance.compose_theme"
+  ],
+  "interface.nocturne_react_native": [
+   "appearance.react_native_background",
+   "appearance.react_native_border",
+   "appearance.react_native_text_spans"
+  ],
+  "interface.quiet_haptics": [
+   "interface.expo_haptics_play",
+   "interface.react_native_vibrate",
+   "interface.react_native_vibrate_pattern"
+  ],
+  "interface.readable_names": [
+   "chat.line_builder"
+  ],
+  "interface.signed_out": [
+   "interface.destination_route",
+   "interface.main_screen_form"
+  ],
+  "interface.start_tab": [
+   "interface.destination_route"
+  ],
+  "interface.stream_tint": [],
+  "interface.upsells": [
+   "interface.chat_header_buttons",
+   "interface.stream_buttons",
+   "interface.turbo_row",
+   "interface.turbo_start_route"
+  ],
+  "interface.upsells_signup": [
+   "interface.turbo_signup_offer"
+  ],
+  "interface.watch": [],
+  "playback.background_audio": [
+   "playback.background_audio_setting"
+  ],
+  "playback.clip_download": [
+   "playback.clip_feed_menu"
+  ],
+  "playback.default_quality": [
+   "playback.quality_by_name",
+   "playback.saved_quality",
+   "playback.saved_quality_state"
+  ],
+  "playback.fill_screen": [
+   "playback.full_screen_insets",
+   "playback.player_display_type",
+   "playback.player_video_view"
+  ],
+  "playback.gestures": [
+   "playback.media_session_seek",
+   "playback.video_seek_touch"
+  ],
+  "playback.hide_buttons": [],
+  "playback.keep_latency": [],
+  "playback.landscape": [],
+  "playback.latency": [
+   "playback.player_metadata"
+  ],
+  "playback.mute_lock": [],
+  "playback.native_player": [
+   "playback.theatre_route"
+  ],
+  "playback.next_video": [
+   "playback.recommendation_dispatch"
+  ],
+  "playback.normal_latency": [],
+  "playback.raids": [
+   "playback.stream_destination"
+  ],
+  "playback.reload": [
+   "playback.video_long_press"
+  ],
+  "playback.sleep_timer": [],
+  "playback.speed": [],
+  "playback.video_stats": [
+   "playback.video_debug_panel"
+  ],
+  "playback.vod_chapters": [
+   "playback.vod_presenter"
+  ],
+  "privacy.anr_watchdog": [
+   "privacy.anr_watchdog"
+  ],
+  "privacy.clean_links": [
+   "privacy.react_native_share",
+   "privacy.shareable_link_basiclink",
+   "privacy.shareable_link_clip",
+   "privacy.shareable_link_recap",
+   "privacy.shareable_link_story",
+   "privacy.shareable_link_stream",
+   "privacy.shareable_link_vod",
+   "privacy.vod_share_text"
+  ],
+  "privacy.comscore": [
+   "privacy.comscore_enter_foreground",
+   "privacy.comscore_exit_foreground",
+   "privacy.comscore_setup",
+   "privacy.comscore_start"
+  ],
+  "privacy.cookie_notice": [
+   "privacy.consent_options",
+   "privacy.user_data_consent"
+  ],
+  "privacy.crash_reports": [
+   "privacy.crashlytics_collection"
+  ],
+  "privacy.engage": [],
+  "privacy.experiment_refresh": [
+   "privacy.experiment_polling"
+  ],
+  "privacy.link_tracking": [
+   "privacy.branch_preference",
+   "privacy.branch_tracking_switch"
+  ],
+  "privacy.nielsen": [
+   "privacy.nielsen_ping"
+  ],
+  "privacy.recent_searches": [
+   "privacy.recent_searches"
+  ],
+  "privacy.surveys": [
+   "privacy.sprig_event"
+  ],
+  "privacy.usage_reports": [
+   "ads.react_native_request",
+   "privacy.spade_event"
+  ],
+  "rewards.channel_points": [
+   "rewards.points_update"
+  ],
+  "rewards.drops": [
+   "rewards.drops_notice"
+  ],
+  "rewards.drops_banner": [
+   "rewards.banner_countdown"
+  ]
+ },
+ "release": "1.2.0",
+ "twitch": "32.3.0"
+}

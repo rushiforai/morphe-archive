@@ -18,6 +18,6 @@ val gboardSwipeLeftDeletePatch = bytecodePatch(
         gboardPatchesExtensionCarrierPatch,
         gboardSwipeLeftDeletePointerPatch,
     )
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
 }
 

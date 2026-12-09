@@ -38,12 +38,14 @@ public final class RiskNoticePreference extends Preference {
     public static final String KEY = "hushpine_risk_notice";
     static final String TITLE = "About your PineDrama account";
     // Only what reports show: no HushPine user has reported a ban (issues, discussions and the
-    // community log, checked 2026-12-05), so it says that, not HushGram's ban wording. The app and
-    // its company are named in words anyone can follow.
+    // community log, checked 2026-12-05), so it says that, not HushGram's ban wording. The few
+    // switches whose red line says they might get an account banned are named as such (the
+    // owner's call, 2026-12-08). The app and its company are named in words anyone can follow.
     static final String SUMMARY = "TikTok, the company behind PineDrama, doesn't allow changed versions of its "
             + "apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for "
             + "using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when "
-            + "they're on. Leave those off if you'd rather play it safe.";
+            + "they're on, and the ones that say so might get your account banned. Leave those off if "
+            + "you'd rather play it safe.";
     static final String GOT_IT = "Got it";
     /** Tags the Got it button, for a test to find. */
     static final String BUTTON_TAG = "hushpine_risk_notice_got_it";

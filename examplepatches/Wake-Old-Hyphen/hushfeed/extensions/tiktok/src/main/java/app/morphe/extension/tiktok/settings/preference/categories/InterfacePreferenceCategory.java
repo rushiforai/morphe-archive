@@ -1172,6 +1172,12 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             ));
             addPreference(new TogglePreference(
                     context,
+                    "Glass bar motion",
+                    "The main feed's glass pill swells a little when you press and hold anywhere on it, lighting up under your finger, and squishes while the feed scrolls, then springs back. Needs Liquid glass look and Android 13 and up.",
+                    Settings.GLASS_BAR_MOTION
+            ));
+            addPreference(new TogglePreference(
+                    context,
                     "Glass sheets and menus",
                     "Draws the comment sheet, the share sheet, a video's long-press menu, the profile's side menu and Hushfeed's own windows as glass in their own color, with a thin bright edge. On Android 12 and up what's behind them is blurred. Glass opacity and Pill corners set how solid and how round they are. A LIVE room's own panels stay as they are.",
                     Settings.GLASS_SHEETS
@@ -1424,6 +1430,13 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     L10n.f(context, "Tap Repost on the bar under a video twice within %1$d seconds. A repost with a note is left alone.",
                             TapConfirmation.CONFIRM_WINDOW_SECONDS),
                     Settings.CONFIRM_QUICK_REPOST));
+            // #639: one switch for a short "are you sure" sheet before the actions that are hard to undo.
+            addPreference(new TogglePreference(context, "Ask before Not interested, Unfollow and Block",
+                    "A short sheet asks if you're sure before Not interested, unfollowing or blocking goes "
+                            + "through. Cancel sends nothing. It covers Hushfeed's Not interested and Block "
+                            + "buttons, Not interested in TikTok's share and long press menu, and the Following "
+                            + "button TikTok shows for accounts you follow.",
+                    Settings.ASK_BEFORE_ACTIONS));
             // #619: a count of what went out today, the reader's own limits, and a wait between taps.
             addPreference(new TogglePreference(context, "Count my likes and follows",
                     "After each like or follow you send, a short note says how many you've sent in the last "

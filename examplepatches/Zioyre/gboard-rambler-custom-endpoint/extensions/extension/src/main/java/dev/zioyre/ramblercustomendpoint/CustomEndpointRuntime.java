@@ -1,6 +1,9 @@
 package dev.zioyre.ramblercustomendpoint;
 
 import android.Manifest;
+import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.pm.ApplicationInfo;
@@ -9,6 +12,8 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Toast;
 
@@ -33,6 +38,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+
+import org.json.JSONObject;
 
 /**
  * Static entry points invoked from smali hooks injected into Gboard's
@@ -87,6 +94,24 @@ public final class CustomEndpointRuntime {
     private static volatile boolean nativeUiDisabledForTesting;
     /** One-shot main-thread bypass so opt-in fallback can invoke stock {@code fhv.C()} cleanly. */
     private static final ThreadLocal<Boolean> bypassInterceptForFallback = new ThreadLocal<>();
+    /** Bumped whenever a different text field is activated. */
+    private static volatile int fieldGeneration;
+    /** False between {@code onDeactivate} and the next {@code onActivate}. */
+    private static volatile boolean fieldActive = true;
+    private static volatile long[] retryDelaysOverride;
+    private static volatile KeepScreenOnObserver keepScreenOnObserver;
+    private static volatile ClipboardSink clipboardOverride;
+    private static WeakReference<Window> keepScreenOnWindow = new WeakReference<>(null);
+
+    /** Test seam: observes keep-screen-on changes (true = flag added, false = cleared). */
+    public interface KeepScreenOnObserver {
+        void onKeepScreenOn(boolean on);
+    }
+
+    /** Test seam: replaces the system clipboard. */
+    public interface ClipboardSink {
+        boolean copy(String text);
+    }
 
     private CustomEndpointRuntime() {
     }
@@ -110,10 +135,29 @@ public final class CustomEndpointRuntime {
         nativeUiDisabledForTesting = disabled;
     }
 
+    /** Test seam: retry back-off for new sessions ({@code null} = production 1 s / 2 s / 4 s). */
+    public static void setRetryDelaysForTesting(long[] delaysMs) {
+        retryDelaysOverride = delaysMs;
+    }
+
+    public static void setKeepScreenOnObserverForTesting(KeepScreenOnObserver observer) {
+        keepScreenOnObserver = observer;
+    }
+
+    public static void setClipboardForTesting(ClipboardSink sink) {
+        clipboardOverride = sink;
+    }
+
     public static synchronized void resetForTesting() {
         if (activeSession != null) {
             activeSession.cancel();
         }
+        setKeepScreenOn(null, false);
+        fieldGeneration = 0;
+        fieldActive = true;
+        retryDelaysOverride = null;
+        keepScreenOnObserver = null;
+        clipboardOverride = null;
         activeSession = null;
         activeController = null;
         overlay = null;
@@ -167,8 +211,10 @@ public final class CustomEndpointRuntime {
             EditorInfo previous = activeEditorInfo;
             activeEditorInfo = editorInfo;
             if (fieldChanged(previous, editorInfo)) {
-                cancelActive();
+                fieldGeneration++;
+                finishActive(); // Listening → stop and transcribe; processing → let it finish.
             }
+            fieldActive = true;
         } catch (Throwable t) {
             logWarning("onActivate failed", t);
         }
@@ -178,7 +224,11 @@ public final class CustomEndpointRuntime {
 
     public static void onDeactivate(Object agenticExtension) {
         try {
-            cancelActive();
+            fieldActive = false;
+            // Keyboard closed: finish (not cancel) the dictation. A listening session stops and is
+            // transcribed; a processing one finishes. If the field is gone by the time the final
+            // arrives, the text goes to the clipboard instead.
+            finishActive();
         } catch (Throwable t) {
             logWarning("onDeactivate failed", t);
         }
@@ -229,11 +279,11 @@ public final class CustomEndpointRuntime {
                 if (activeSession != null && !activeSession.isTerminal()) {
                     enabled = true; // Active custom session: never fall through to Google on error.
                     DictationSession.State s = activeSession.state();
-                    if (s == DictationSession.State.PROCESSING) {
-                        activeSession.cancel();
-                    } else {
+                    if (s != DictationSession.State.PROCESSING) {
                         activeSession.stop();
                     }
+                    // PROCESSING (e.g. right after silence auto-stop): the session is already
+                    // finishing, so a tap is a no-op. Only the header's Close (✕) cancels.
                     return true;
                 }
             }
@@ -305,22 +355,31 @@ public final class CustomEndpointRuntime {
 
     private static void startSession(Object ext, Context host, Context ctx,
             CustomEndpointSettings.Snapshot settings, EndpointUrl endpoint, DictationFeedback ui) {
-        EditorBridge editor = EditorBridge.forExtension(ext, host);
+        final InputMethodService ime = resolveIme(host);
+        final Context editorHost = ime != null ? ime : host;
+        EditorBridge editor = EditorBridge.forExtension(ext, editorHost);
         EditorInfo info = activeEditorInfo;
         if (info == null && editor != null) {
             info = editor.editorInfo();
         }
         boolean sensitive = InputTypes.isSensitive(info);
+        if (editor != null) {
+            // Commit any underlined composing word first so the snapshot (and later commitText)
+            // never replace what the user was typing.
+            editor.finishComposingText();
+        }
         CharSequence before = editor == null ? null : editor.textBeforeCursor(CONTEXT_CHARS);
         CharSequence after = editor == null ? null : editor.textAfterCursor(CONTEXT_CHARS);
         CharSequence selected = editor == null ? null : editor.selectedText();
+        boolean editSelection = StartMessageBuilder.isEditableSelection(settings, sensitive, selected);
 
         final String packageName = info == null ? null : info.packageName;
+        final int fieldId = info == null ? 0 : info.fieldId;
         final String inputType = info == null ? "text" : InputTypes.describe(info.inputType);
         final String hint = info == null || info.hintText == null ? null : info.hintText.toString();
         final String beforeStr = before == null ? "" : before.toString();
         final String afterStr = after == null ? "" : after.toString();
-        final String selectedStr = selected == null ? "" : selected.toString();
+        final String selectedStr = editSelection ? selected.toString() : "";
         final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
 
         DictationSession.Config config = new DictationSession.Config();
@@ -328,13 +387,28 @@ public final class CustomEndpointRuntime {
         config.token = settings.token;
         config.sessionId = UUID.randomUUID().toString();
         config.silenceTimeoutMs = settings.silenceTimeoutMs;
+        long[] retryDelays = retryDelaysOverride;
+        if (retryDelays != null) {
+            config.retryDelaysMs = retryDelays;
+        }
         if (settings.fallbackToGoogle) {
-            // Snappier failover when the user opted into automatic Google Rambler fallback.
+            // Snappier failover when the user opted into automatic Google Rambler fallback, and
+            // no retries before the gateway was ever ready (the fallback handles that case).
             config.connectTimeoutMs = 3000;
             config.readyTimeoutMs = 4000;
+            config.failFastBeforeReady = true;
         }
+        final JSONObject[] firstStart = new JSONObject[1];
         config.startMessage = sessionId -> {
             // Runs on the network thread: slow sources (dictionary, RE rules) stay off main.
+            synchronized (firstStart) {
+                if (firstStart[0] != null) {
+                    // Retry: the same start payload, only with the new session_id.
+                    JSONObject again = new JSONObject(firstStart[0].toString());
+                    again.put("session_id", sessionId);
+                    return again;
+                }
+            }
             String appName = settings.forwardAppContext ? appLabel(appCtx, packageName) : null;
             List<String> words = settings.forwardDictionaryWords
                     ? DictionarySource.read(appCtx) : Collections.<String>emptyList();
@@ -342,24 +416,46 @@ public final class CustomEndpointRuntime {
                     ? RamblerEnhancementsBridge.resolveCustomInstruction(appCtx, packageName) : null;
             DictationContext dc = new DictationContext(packageName, appName, inputType, hint,
                     sensitive, beforeStr, selectedStr, afterStr, words, reInstruction);
-            return StartMessageBuilder.buildStart(sessionId, settings, dc);
+            JSONObject start = StartMessageBuilder.buildStart(sessionId, settings, dc);
+            synchronized (firstStart) {
+                firstStart[0] = start;
+            }
+            return start;
         };
 
         // getTextBefore/AfterCursor exclude any selection, and commitText replaces the selection,
         // so spacing is judged against the selection's outer edges.
-        CharSequence beforeSnap = tail(before, 1);
-        CharSequence afterSnap = head(after, 1);
+        SessionController.Target target = new SessionController.Target();
+        target.beforeSnapshot = tail(before, 1);
+        target.afterSnapshot = head(after, 1);
+        target.selection = editSelection ? selectedStr : null;
+        // Re-acquire the editor at commit time from the current extension + IME connection.
+        target.editors = () -> {
+            Object liveExt = extensionRef.get();
+            InputMethodService liveIme = resolveIme(host);
+            return EditorBridge.forExtension(liveExt != null ? liveExt : ext,
+                    liveIme != null ? liveIme : editorHost);
+        };
+        final int generation = fieldGeneration;
+        target.field = () -> generation == fieldGeneration
+                && (fieldActive || imeStillOn(resolveIme(host), packageName, fieldId));
+        target.clipboard = text -> copyToClipboard(appCtx, text);
+
         SessionController.ErrorHandler errorHandler = settings.fallbackToGoogle
                 ? (failedSession, code, message, retryable) ->
                         maybeFallbackToGoogle(ext, appCtx, host, ui, failedSession, code, message)
                 : null;
-        SessionController controller = new SessionController(settings, editor, ui, beforeSnap,
-                afterSnap, ended -> {
+        SessionController controller = new SessionController(settings, target, ui, ended -> {
+                    boolean clear = false;
                     synchronized (CustomEndpointRuntime.class) {
                         if (activeController == ended) {
                             activeSession = null;
                             activeController = null;
+                            clear = true;
                         }
+                    }
+                    if (clear) {
+                        setKeepScreenOn(null, false);
                     }
                 }, errorHandler);
         DictationSession session = new DictationSession(
@@ -368,6 +464,9 @@ public final class CustomEndpointRuntime {
             activeSession = session;
             activeController = controller;
         }
+        // Screen dimming / timeout used to kill long dictations: keep the screen on while the
+        // session is LISTENING or PROCESSING (cleared on every terminal state).
+        setKeepScreenOn(ime != null ? ime : host, true);
         // Show the native header (WAITING) synchronously, before the trigger returns, so Rambler
         // Enhancements' Spacebar hold-to-talk immediately reads LISTENING/WAITING from fkj.h().
         try {
@@ -378,9 +477,94 @@ public final class CustomEndpointRuntime {
         session.start();
     }
 
+    /** True when the IME is still attached to the same field (after its view was hidden). */
+    private static boolean imeStillOn(InputMethodService ime, String packageName, int fieldId) {
+        if (ime == null) {
+            return false;
+        }
+        try {
+            if (!ime.getCurrentInputStarted()) {
+                return false;
+            }
+            EditorInfo now = ime.getCurrentInputEditorInfo();
+            if (now == null) {
+                return false;
+            }
+            boolean samePkg = packageName == null ? now.packageName == null
+                    : packageName.equals(now.packageName);
+            return samePkg && now.fieldId == fieldId;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static boolean copyToClipboard(Context ctx, String text) {
+        ClipboardSink override = clipboardOverride;
+        if (override != null) {
+            return override.copy(text);
+        }
+        if (ctx == null || text == null) {
+            return false;
+        }
+        try {
+            ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) {
+                return false;
+            }
+            cm.setPrimaryClip(ClipData.newPlainText("Dictation", text));
+            return true;
+        } catch (Throwable t) {
+            logWarning("Clipboard copy failed", t);
+            return false;
+        }
+    }
+
+    /**
+     * Adds / clears {@code FLAG_KEEP_SCREEN_ON} on the IME window. Main thread only; never throws.
+     * Clearing always targets the window that was flagged.
+     */
+    static void setKeepScreenOn(Context host, boolean on) {
+        try {
+            KeepScreenOnObserver observer = keepScreenOnObserver;
+            if (observer != null) {
+                observer.onKeepScreenOn(on);
+            }
+        } catch (Throwable ignored) {
+            // Test seam only.
+        }
+        try {
+            if (on) {
+                InputMethodService ime = resolveIme(host);
+                Dialog dialog = ime == null ? null : ime.getWindow();
+                Window window = dialog == null ? null : dialog.getWindow();
+                Window previous = keepScreenOnWindow.get();
+                if (previous != null && previous != window) {
+                    previous.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+                if (window != null) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+                keepScreenOnWindow = new WeakReference<>(window);
+            } else {
+                Window window = keepScreenOnWindow.get();
+                keepScreenOnWindow = new WeakReference<>(null);
+                if (window != null) {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            }
+        } catch (Throwable t) {
+            logWarning("keep-screen-on failed", t);
+        }
+    }
+
     private static boolean maybeFallbackToGoogle(Object ext, Context appCtx, Context uiHost,
             DictationFeedback ui, DictationSession failedSession, String code, String message) {
         if (ext == null || !isFallbackEligible(code)) {
+            return false;
+        }
+        if (failedSession != null && !failedSession.failedBeforeDictation()) {
+            // The user already dictated (or the gateway was reachable): a Google session would
+            // start listening to the room. Those failures go through retries + clipboard instead.
             return false;
         }
         synchronized (CustomEndpointRuntime.class) {
@@ -390,6 +574,7 @@ public final class CustomEndpointRuntime {
             activeSession = null;
             activeController = null;
         }
+        setKeepScreenOn(null, false);
         // Return the native Rambler header cleanly to IDLING (clearing isOurLeftover) before
         // invoking stock C() so Google Rambler starts fresh and owns subsequent Stop/Close taps.
         if (ui != null) {
@@ -448,13 +633,14 @@ public final class CustomEndpointRuntime {
         }
     }
 
-    private static void cancelActive() {
+    /** Keyboard closed / field changed: a listening session stops (and is transcribed). */
+    private static void finishActive() {
         DictationSession s;
         synchronized (CustomEndpointRuntime.class) {
             s = activeSession;
         }
-        if (s != null && !s.isTerminal()) {
-            s.cancel();
+        if (s != null && !s.isTerminal() && s.state() != DictationSession.State.PROCESSING) {
+            s.stop();
         }
     }
 

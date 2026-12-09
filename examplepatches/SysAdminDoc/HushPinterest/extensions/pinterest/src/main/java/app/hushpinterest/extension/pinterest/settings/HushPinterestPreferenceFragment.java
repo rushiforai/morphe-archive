@@ -63,6 +63,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import app.hushpinterest.extension.pinterest.ads.BlockedPeople;
 import app.hushpinterest.extension.pinterest.ads.SeenPins;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Logger;
@@ -309,6 +310,12 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                 if (PatchFamily.Capability.AI_LABEL.installed()) {
                     feed.addPreference(mark(new AiLabelPreference(context), SettingsIcons.SETTINGS));
                 }
+                // The label's request field and early bind go in together or not at all (#48).
+                if (PatchFamily.Capability.AI_LABEL_FIRST.installed()) {
+                    feed.addPreference(mark(toggle(context, Settings.AI_LABEL_FIRST, L10n.t("Show the AI label right away"),
+                            L10n.t("A pin Pinterest labels as AI shows its label as soon as its page opens, not after "
+                                + "the likes load. Restart Pinterest to see the change.")), SettingsIcons.OPENING));
+                }
             }
             patchToggle(feed, context, build, PatchFamily.HIDE_SHOPPING, Settings.HIDE_SHOPPING,
                     L10n.t("Hide shopping and product pins"), L10n.t("Hides product pins, shopping stories, other "
@@ -373,6 +380,12 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
             // A list rather than a switch, on Filter feed's hook: no row where that capability didn't go in.
             if (build.contains(PatchFamily.FILTER_FEED) && PatchFamily.Capability.FEED_MUTED_WORDS.installed()) {
                 feed.addPreference(mark(new MutedWordsPreference(context), SettingsIcons.BLOCK));
+            }
+            // Its own hooks, on block results and the Blocked accounts list (#65): no rows where they didn't go in.
+            if (build.contains(PatchFamily.FILTER_FEED) && PatchFamily.Capability.FEED_BLOCKED_PEOPLE.installed()) {
+                feed.addPreference(mark(toggle(context, Settings.HIDE_BLOCKED_PEOPLE,
+                        L10n.t("Hide pins from people you've blocked"), blockedPeopleSummary()), SettingsIcons.BLOCK));
+                feed.addPreference(mark(forgetBlockedPeopleRow(context), SettingsIcons.DELETE));
             }
             patchToggle(feed, context, build, PatchFamily.KEEP_HOME_FEED, Settings.KEEP_HOME_FEED,
                     L10n.t("Keep Home feed"), L10n.t("Home keeps the pins you were looking at when you come back to "
@@ -669,6 +682,14 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                             + "clear of the gesture bar. A change applies the next time Pinterest starts.")),
                         SettingsIcons.DARK_MODE));
             }
+            // The band behind the clock, cleared the same way, with the icons kept readable (#56).
+            if (build.contains(PatchFamily.AMOLED_BLACK) && PatchFamily.Capability.TRANSPARENT_STATUS_BAR.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.TRANSPARENT_STATUS_BAR, L10n.t("Transparent status bar"),
+                        L10n.t("Lets the page show through behind the status bar at the top of the screen, where the clock "
+                            + "sits. The clock and icons stay readable on light and dark pages. A change applies the next "
+                            + "time Pinterest starts.")),
+                        SettingsIcons.DARK_MODE));
+            }
             patchToggle(ui, context, build, PatchFamily.HIDE_CLOSEUP_BUTTONS, Settings.HIDE_CLOSEUP_BACK,
                     L10n.t("Hide back arrow on pins"),
                     L10n.t("Hides the back arrow that floats over a pin you open. Your phone's back gesture or button "
@@ -829,6 +850,7 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                     ui.addPreference(mark(new SaveSoundPreference(this, context, true), SettingsIcons.BELL));
                 }
                 ui.addPreference(mark(new SaveSoundVolumePreference(context), SettingsIcons.BELL));
+                ui.addPreference(mark(new SaveSoundVolumePreference(context, true), SettingsIcons.BELL));
             }
             patchToggle(ui, context, build, PatchFamily.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_SPLASH_LOGO,
                     L10n.t("Custom splash logo"),
@@ -1758,6 +1780,59 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
         if (kept == 0) return L10n.t("No pins remembered yet.");
         return L10n.quantity(kept, "Remembers one pin you've seen. Tap to forget it, so it can show again.",
                 "Remembers %d pins you've seen. Tap to forget them, so they can show again.", kept);
+    }
+
+    /**
+     * Hide pins from people you've blocked (#65): what it does, where it learns who they are, and
+     * how many it knows, which is what a person checks against Pinterest's own list.
+     */
+    static String blockedPeopleSummary() {
+        int known = BlockedPeople.remembered();
+        return L10n.t("Takes pins saved or made by accounts you've blocked out of your home feed, search and "
+                + "related pins. Open Blocked accounts in Pinterest's settings once so it knows who they are.")
+                + "\n\n" + (known == 0 ? L10n.t("Knows no blocked accounts yet.")
+                : L10n.quantity(known, "Knows one blocked account.", "Knows %d blocked accounts.", known));
+    }
+
+    /**
+     * Forget blocked accounts (#65): a tap forgets every account the switch above learned, so their
+     * pins show again until it learns them again, and the next tap brings them back until Pinterest
+     * restarts. Nothing opens, so the row goes without a chevron.
+     */
+    private static Preference forgetBlockedPeopleRow(Context context) {
+        Row row = new Row(context);
+        row.setKey("action_forget_blocked_people");
+        row.setTitle(L10n.t("Forget blocked accounts"));
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setSummary(forgetBlockedPeopleSummary());
+        row.setOnPreferenceClickListener(tapped -> {
+            String said;
+            if (BlockedPeople.forgotten() > 0) {
+                int back = BlockedPeople.bringBack();
+                said = L10n.quantity(back, "Brought back one blocked account.", "Brought back %d blocked accounts.", back);
+            } else {
+                int gone = BlockedPeople.forget();
+                said = gone == 0 ? L10n.t("Knows no blocked accounts yet.")
+                        : L10n.quantity(gone, "Forgot one blocked account.", "Forgot %d blocked accounts.", gone);
+            }
+            tapped.setSummary(forgetBlockedPeopleSummary());
+            Preference toggle = tapped.getPreferenceManager() == null ? null
+                    : tapped.getPreferenceManager().findPreference(Settings.HIDE_BLOCKED_PEOPLE.key);
+            if (toggle != null) toggle.setSummary(blockedPeopleSummary());
+            Utils.showToastLong(said);
+            return true;
+        });
+        return row;
+    }
+
+    static String forgetBlockedPeopleSummary() {
+        int gone = BlockedPeople.forgotten();
+        if (gone > 0) {
+            return L10n.quantity(gone, "Forgot one account. Tap again to bring it back.",
+                    "Forgot %d accounts. Tap again to bring them back.", gone);
+        }
+        return L10n.t("Tap to forget the accounts it knows, so their pins can show again.");
     }
 
     static SwitchPreference toggle(Context context, BooleanSetting setting, String title, String summary) {

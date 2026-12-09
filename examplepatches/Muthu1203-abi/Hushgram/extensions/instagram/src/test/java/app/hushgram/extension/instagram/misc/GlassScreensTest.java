@@ -59,6 +59,9 @@ public class GlassScreensTest {
     private static final int ACTION_BAR_ID = 0x7f0c0005;
     private static final int ACTIVITY_BAR_ID = 0x7f0c0006;
     private static final int ACTIVITY_PAGE_ID = 0x7f0c0007;
+    private static final int INBOX_BAR_ID = 0x7f0c0008;
+    private static final int EXPLORE_BAR_ID = 0x7f0c0009;
+    private static final int PROFILE_BAR_ID = 0x7f0c000a;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     /** The switches, built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static BooleanSetting[] switches() {
@@ -85,6 +88,9 @@ public class GlassScreensTest {
         GlassTabBar.idForTests(GlassScreens.ACTION_BAR, ACTION_BAR_ID);
         GlassTabBar.idForTests(GlassScreens.ACTIVITY_BAR, ACTIVITY_BAR_ID);
         GlassTabBar.idForTests(GlassScreens.ACTIVITY_PAGE, ACTIVITY_PAGE_ID);
+        GlassTabBar.idForTests(GlassScreens.INBOX_BAR, INBOX_BAR_ID);
+        GlassTabBar.idForTests(GlassScreens.EXPLORE_BAR, EXPLORE_BAR_ID);
+        GlassTabBar.idForTests(GlassScreens.PROFILE_BAR, PROFILE_BAR_ID);
     }
 
     @After
@@ -96,11 +102,15 @@ public class GlassScreensTest {
         GlassTabBar.idForTests(GlassScreens.ACTION_BAR, null);
         GlassTabBar.idForTests(GlassScreens.ACTIVITY_BAR, null);
         GlassTabBar.idForTests(GlassScreens.ACTIVITY_PAGE, null);
+        GlassTabBar.idForTests(GlassScreens.INBOX_BAR, null);
+        GlassTabBar.idForTests(GlassScreens.EXPLORE_BAR, null);
+        GlassTabBar.idForTests(GlassScreens.PROFILE_BAR, null);
         resetAll();
     }
 
     private static void resetAll() {
         for (BooleanSetting setting : switches()) setting.resetToDefault();
+        Settings.SEE_THROUGH_HOME_TOP_BAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         GlassScreens.resetForTests();
@@ -204,6 +214,136 @@ public class GlassScreensTest {
         Settings.GLASS_ACTIVITY_EDGES.save(false);
         GlassScreens.check(decor());
         assertNull("the switch off", GlassScreens.bandsForTests());
+    }
+
+    /**
+     * #1070: with See-through top bar on, the Messages inbox, Explore and a profile get the frosted top band alone,
+     * starting under their own bar, counted once each time it goes there. It comes off with the switch, while paused,
+     * and with no such bar on screen; Frosted edges on Home and Search alone leaves the inbox be.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void messagesExploreAndProfilesGetAFrostedEdgeUnderTheirTopBarWithSeeThroughTopBar() {
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View inboxBar = new View(activity);
+        inboxBar.setId(INBOX_BAR_ID);
+        View list = new View(activity);
+        screen.addView(inboxBar, new FrameLayout.LayoutParams(MATCH, 160));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, MATCH);
+        under.topMargin = 160;
+        screen.addView(list, under);
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        GlassScreens.check(decor());
+        assertNull("off", GlassScreens.bandsForTests());
+        Settings.GLASS_SCREEN_EDGES.save(true);
+        GlassScreens.check(decor());
+        assertNull("Home and Search's switch leaves the inbox be", GlassScreens.bandsForTests());
+        Settings.GLASS_SCREEN_EDGES.save(false);
+
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+        GlassScreens.check(decor());
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull("on", bands);
+        assertSame(screen, GlassScreens.bandsHostForTests());
+        assertEquals("the band starts under the inbox's bar", 160, bands.topFrom);
+        assertTrue(bands.topTo > bands.topFrom);
+        assertEquals("no band at the foot", bands.bottomFrom, bands.bottomTo);
+        GlassScreens.check(decor());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_TOP_BAR_BAND + " 1"));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        GlassScreens.check(decor());
+        assertNull("paused", GlassScreens.bandsForTests());
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        GlassScreens.check(decor());
+        assertNotNull("back after the pause", GlassScreens.bandsForTests());
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_TOP_BAR_BAND + " 2"));
+
+        inboxBar.setId(PROFILE_BAR_ID);
+        inboxBar.getLayoutParams().height = 220;
+        under.topMargin = 220;
+        // Measured again only once asked to, as Android does.
+        inboxBar.requestLayout();
+        list.requestLayout();
+        layout();
+        GlassScreens.check(decor());
+        assertNotNull("a profile's bar", GlassScreens.bandsForTests());
+        assertEquals(220, GlassScreens.bandsForTests().topFrom);
+        inboxBar.setId(EXPLORE_BAR_ID);
+        GlassScreens.check(decor());
+        assertNotNull("Explore's bar", GlassScreens.bandsForTests());
+        assertEquals(220, GlassScreens.bandsForTests().topFrom);
+
+        inboxBar.setId(View.NO_ID);
+        GlassScreens.check(decor());
+        assertNull("no such bar on screen", GlassScreens.bandsForTests());
+        inboxBar.setId(INBOX_BAR_ID);
+        GlassScreens.check(decor());
+        assertNotNull(GlassScreens.bandsForTests());
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(false);
+        GlassScreens.check(decor());
+        assertNull("the switch off", GlassScreens.bandsForTests());
+    }
+
+    /**
+     * #1083: with Frosted edges on stories on, a story's comments button wears a disc with like and share, and discs on
+     * buttons laid edge to edge keep a gap between them. They come off with the switch.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void aStorysCommentsButtonWearsADiscAndNeighbouringDiscsKeepAGap() {
+        int viewerId = 0x7f0c0010;
+        String[] names = GlassScreens.STORY_BUTTONS;
+        assertEquals("like, comments and share", 3, names.length);
+        GlassTabBar.idForTests(GlassTabBar.STORY_ROOT, viewerId);
+        try {
+            FrameLayout viewer = new FrameLayout(activity);
+            viewer.setId(viewerId);
+            LinearLayout row = new LinearLayout(activity);
+            View[] buttons = new View[names.length];
+            for (int i = 0; i < names.length; i++) {
+                GlassTabBar.idForTests(names[i], 0x7f0c0011 + i);
+                buttons[i] = new View(activity);
+                buttons[i].setId(0x7f0c0011 + i);
+                row.addView(buttons[i], new LinearLayout.LayoutParams(40, 40));
+            }
+            FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 40);
+            foot.gravity = android.view.Gravity.BOTTOM;
+            viewer.addView(row, foot);
+            root.addView(viewer, new FrameLayout.LayoutParams(MATCH, MATCH));
+            layout();
+            assertNotNull("the story shows", GlassTabBar.storyShownOnTop(decor()));
+
+            GlassScreens.check(decor());
+            for (View button : buttons) assertFalse("off", GlassChat.hasDisc(button));
+            Settings.GLASS_STORY_EDGES.save(true);
+            GlassScreens.check(decor());
+            for (int i = 0; i < names.length; i++) assertTrue(names[i], GlassChat.hasDisc(buttons[i]));
+            float density = activity.getResources().getDisplayMetrics().density;
+            float diameter = GlassChat.discDiameter(buttons[1]);
+            assertTrue("drawn", diameter > 0f);
+            assertEquals("a gap to each neighbour", 40f - 2f * GlassChat.DISC_GAP_DP * density, diameter, 0.01f);
+            assertTrue(diameter < buttons[1].getWidth());
+            Settings.GLASS_STORY_EDGES.save(false);
+            GlassScreens.check(decor());
+            for (View button : buttons) assertFalse("the switch off", GlassChat.hasDisc(button));
+        } finally {
+            GlassTabBar.idForTests(GlassTabBar.STORY_ROOT, null);
+            for (String name : names) GlassTabBar.idForTests(name, null);
+        }
     }
 
     /** On large screens Activity draws its own bar in place of the shared one, and the band starts under that. */
@@ -430,7 +570,8 @@ public class GlassScreensTest {
 
     /**
      * Glass share and comments sheets: while a sheet shows, its background and the ones covering it keep at most
-     * {@link GlassScreens#SHEET_ALPHA}, and they get their own back once the switch goes off or the sheet goes.
+     * {@link GlassScreens#SHEET_UNBLURRED_ALPHA} where nothing behind blurs, so the text stays readable (#1070), and
+     * they get their own back once the switch goes off or the sheet goes.
      */
     @Test
     public void aSheetTurnsSeeThroughWhileItShowsAndGetsItsBackgroundBack() {
@@ -453,9 +594,10 @@ public class GlassScreensTest {
 
         Settings.GLASS_SHEETS.save(true);
         GlassScreens.sheetsForTests();
-        assertEquals(GlassScreens.SHEET_ALPHA, Color.alpha(colour(sheet)));
+        assertEquals(GlassScreens.SHEET_UNBLURRED_ALPHA, Color.alpha(colour(sheet)));
+        assertTrue("nearly solid with no blur behind (#1070)", Color.alpha(colour(sheet)) >= 0xf0);
         assertEquals(0x121212, colour(sheet) & 0xffffff);
-        assertEquals("covering most of it", GlassScreens.SHEET_ALPHA, Color.alpha(colour(cover)));
+        assertEquals("covering most of it", GlassScreens.SHEET_UNBLURRED_ALPHA, Color.alpha(colour(cover)));
         assertEquals("a button in it", 0xff303030, colour(small));
         assertEquals("nothing blurred off the GPU", 0, GlassScreens.blurredBehindForTests());
 
@@ -471,7 +613,11 @@ public class GlassScreensTest {
         assertEquals("the sheet gone", 0xff121212, colour(sheet));
     }
 
-    /** On Android 12 and newer, on the GPU, the screen behind a sheet blurs, but not one holding a feed video's surface. */
+    /**
+     * On Android 12 and newer, on the GPU, the screen behind a sheet blurs, but not one holding a feed video's surface.
+     * Over the blur the sheet keeps {@link GlassScreens#SHEET_ALPHA}, firm enough to read; over a sharp video it's
+     * nearly solid (#1070).
+     */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(sdk = 33)
@@ -491,6 +637,8 @@ public class GlassScreensTest {
 
         GlassScreens.sheetsForTests();
         assertEquals(1, GlassScreens.blurredBehindForTests());
+        assertEquals("over the blur", GlassScreens.SHEET_ALPHA, Color.alpha(colour(sheet)));
+        assertTrue("readable over a busy post (#1070)", Color.alpha(colour(sheet)) >= 0xd8);
         Settings.GLASS_SHEETS.save(false);
         GlassScreens.sheetsForTests();
         assertEquals(0, GlassScreens.blurredBehindForTests());
@@ -500,7 +648,8 @@ public class GlassScreensTest {
         Settings.GLASS_SHEETS.save(true);
         GlassScreens.sheetsForTests();
         assertEquals("a feed video's hole stays sharp", 0, GlassScreens.blurredBehindForTests());
-        assertEquals("the sheet still see-through", GlassScreens.SHEET_ALPHA, Color.alpha(colour(sheet)));
+        assertEquals("nearly solid over the sharp video (#1070)", GlassScreens.SHEET_UNBLURRED_ALPHA,
+                Color.alpha(colour(sheet)));
     }
 
     private static int colour(View view) {

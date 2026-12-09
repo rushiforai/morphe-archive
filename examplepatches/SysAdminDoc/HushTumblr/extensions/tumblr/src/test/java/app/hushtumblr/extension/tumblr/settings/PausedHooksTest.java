@@ -97,7 +97,9 @@ import app.hushtumblr.extension.tumblr.timeline.TimelineFilter;
 import app.hushtumblr.extension.tumblr.timeline.TimelineItems;
 import app.hushtumblr.extension.tumblr.ui.AltTextCaptions;
 import app.hushtumblr.extension.tumblr.ui.BlazeButtons;
+import app.hushtumblr.extension.tumblr.ui.BlogHeaderImages;
 import app.hushtumblr.extension.tumblr.ui.BlogTags;
+import app.hushtumblr.extension.tumblr.ui.BlogViewerForTests;
 import app.hushtumblr.extension.tumblr.ui.HushTagBlog;
 import app.hushtumblr.extension.tumblr.ui.BottomBarForTests;
 import app.hushtumblr.extension.tumblr.ui.BottomBarTabsForTests;
@@ -341,6 +343,8 @@ public class PausedHooksTest {
         probes.put(Settings.DARK_BACKGROUND, Arrays.asList(
                 DarkBackgroundForTests::paintsATheme, DarkBackgroundForTests::paintsTheDesignColors));
         probes.put(Settings.DARK_BACKGROUND_WALLPAPER, Collections.singletonList(DarkBackgroundForTests::choosesTheWallpaper));
+        // A blog whose owner shows a header picture is laid out without it.
+        probes.put(Settings.HIDE_BLOG_HEADER_IMAGES, Collections.singletonList(() -> !BlogHeaderImages.shown(1)));
         // The Explore tab's button goes when the bar is built.
         probes.put(Settings.HIDE_EXPLORE_TAB, Arrays.asList(BottomBarTabsForTests::hidesTheExploreTab,
                 () -> !SideMenu.explore(new ArrayList<>(), "Explore")));
@@ -368,6 +372,8 @@ public class PausedHooksTest {
         probes.put(Settings.SHARE_VIDEO_LINKS, Collections.singletonList(() -> videoLinkMenu(context)));
         // A tall video opened full screen is fitted whole instead of filling the screen's height.
         probes.put(Settings.FIT_FULL_SCREEN_VIDEOS, Collections.singletonList(() -> !VideoFit.fillsHeight(true)));
+        // A post opened full screen from a blog's posts goes on into that blog's page.
+        probes.put(Settings.FULL_SCREEN_STAYS_ON_BLOG, Collections.singletonList(BlogViewerForTests::keptOnTheBlog));
         // A Tumblr screen starts with its text at the picked size.
         probes.put(Settings.TEXT_SIZE, Collections.singletonList(TextSizeForTests::aStartScales));
         // The post editor's image limit is the website's 30.

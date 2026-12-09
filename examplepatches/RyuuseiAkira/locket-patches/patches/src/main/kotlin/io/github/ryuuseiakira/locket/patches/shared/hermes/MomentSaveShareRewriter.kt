@@ -160,6 +160,7 @@ internal object MomentSaveShareRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:canShare",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -253,6 +254,7 @@ internal object MomentSaveShareRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:rewindNoWatermark",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -372,42 +374,30 @@ internal object MomentSaveShareRewriter {
                 "open=$shareOpenBlockOff, openCall=$shareOpenCallOff)."
         }
 
-        // Compose the 4 compact 5-byte JmpLong stub insertions in ascending order, chaining origToNewPc maps.
-        val stub1 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val ins1 = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, urlSwapInsertOff, stub1, "shareMoment:url")
-        val jpgOff1 = ins1.origToNewPc.getValue(jpgSwapInsertOff)
+        // Insert all 4 compact 5-byte JmpLong stubs in one unified pass so origToNewPc & origEndToNewPc are exact.
+        val stub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val multi = HbcRelocator.insertMultipleAndAdjustJumps(
+            origCode = origCode,
+            insertions = listOf(
+                InsertionSite(urlSwapInsertOff, stub),
+                InsertionSite(jpgSwapInsertOff, stub),
+                InsertionSite(markBlockStartOff, stub),
+                InsertionSite(shareOpenCallOff, stub),
+            ),
+            label = "$label:shareVideoMemory",
+        )
 
-        val stub2 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val ins2 = HbcRelocator.insertAndAdjustJumpsWithMap(ins1.code, jpgOff1, stub2, "shareMoment:ext")
-        val markOff2 = ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(markBlockStartOff))
+        val body = multi.code
+        val stub1Pc = multi.insertedAtPc.getValue(urlSwapInsertOff)
+        val stub2Pc = multi.insertedAtPc.getValue(jpgSwapInsertOff)
+        val stub3Pc = multi.insertedAtPc.getValue(markBlockStartOff)
+        val stub4Pc = multi.insertedAtPc.getValue(shareOpenCallOff)
 
-        val stub3 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val ins3 = HbcRelocator.insertAndAdjustJumpsWithMap(ins2.code, markOff2, stub3, "shareMoment:skipMark")
-        val openCallOff3 = ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(shareOpenCallOff)))
-
-        val stub4 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val ins4 = HbcRelocator.insertAndAdjustJumpsWithMap(ins3.code, openCallOff3, stub4, "shareMoment:mimeType")
-
-        // Compose total origToNewPc map across all 4 insertions for exact exception-handler remapping.
-        val totalMap = HashMap<Int, Int>(ins1.origToNewPc.size)
-        for ((origPc, pc1) in ins1.origToNewPc) {
-            val pc2 = ins2.origToNewPc.getValue(pc1)
-            val pc3 = ins3.origToNewPc.getValue(pc2)
-            val pc4 = ins4.origToNewPc.getValue(pc3)
-            totalMap[origPc] = pc4
-        }
-
-        val body = ins4.code
-        val stub1Pc = ins4.origToNewPc.getValue(ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.insertedAtPc)))
-        val stub2Pc = ins4.origToNewPc.getValue(ins3.origToNewPc.getValue(ins2.insertedAtPc))
-        val stub3Pc = ins4.origToNewPc.getValue(ins3.insertedAtPc)
-        val stub4Pc = ins4.insertedAtPc
-
-        val resume1Pc = totalMap.getValue(urlSwapInsertOff)
-        val resume2Pc = totalMap.getValue(jpgSwapInsertOff)
-        val resume3Pc = totalMap.getValue(markBlockStartOff)
-        val openTargetPc = totalMap.getValue(shareOpenBlockOff)
-        val resume4Pc = totalMap.getValue(shareOpenCallOff)
+        val resume1Pc = multi.origToNewPc.getValue(urlSwapInsertOff)
+        val resume2Pc = multi.origToNewPc.getValue(jpgSwapInsertOff)
+        val resume3Pc = multi.origToNewPc.getValue(markBlockStartOff)
+        val openTargetPc = multi.origToNewPc.getValue(shareOpenBlockOff)
+        val resume4Pc = multi.origToNewPc.getValue(shareOpenCallOff)
 
         val excHandlers = HbcRelocator.readExceptionHandlers(doc, fn)
         val scratch1 = findDeadLowRegisters(origCode, urlSwapInsertOff, fn.frameSize, exclude = setOf(urlReg, momentReg), count = 3, exceptionHandlers = excHandlers)
@@ -503,7 +493,8 @@ internal object MomentSaveShareRewriter {
             newFrameSize = fn.frameSize,
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:shareVideoMemory",
-            exceptionHandlerMap = totalMap,
+            exceptionHandlerMap = multi.origToNewPc,
+            exceptionHandlerEndMap = multi.origEndToNewPc,
         ).sites
     }
 

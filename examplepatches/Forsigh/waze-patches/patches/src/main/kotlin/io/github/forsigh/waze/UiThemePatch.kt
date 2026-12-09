@@ -221,6 +221,7 @@ val uiThemePatch: Patch = resourcePatch(
     dependsOn(uiThemeDexPatch)
 
     execute {
+        markPresent("ui-themes")
         val light = lightTheme ?: "Stock"
         val dark = darkTheme ?: "Stock"
         if (light == "Stock" && dark == "Stock") {
@@ -231,6 +232,23 @@ val uiThemePatch: Patch = resourcePatch(
         fun palette(name: String, table: Map<String, UiPalette>, side: String): UiPalette? =
             if (name == "Stock") null else table[name]
                 ?: throw PatchException("uiThemePatch: unknown $side theme '$name'")
+
+        // The panel cannot read resources back, so the names it shows come from the manifest. Two
+        // values, written here while the choice is still known.
+        runCatching {
+            document("AndroidManifest.xml").use { document ->
+                val application =
+                    document.getElementsByTagName("application").item(0) as? Element ?: return@use
+                fun meta(name: String, value: String) {
+                    application.appendChild(document.createElement("meta-data").apply {
+                        setAttribute("android:name", name)
+                        setAttribute("android:value", value)
+                    })
+                }
+                meta("io.github.forsigh.ui_day", light)
+                meta("io.github.forsigh.ui_night", dark)
+            }
+        }
 
         var edits = 0
         palette(dark, DARK_PALETTES, "dark")?.let { edits += applyNightResources(it) }

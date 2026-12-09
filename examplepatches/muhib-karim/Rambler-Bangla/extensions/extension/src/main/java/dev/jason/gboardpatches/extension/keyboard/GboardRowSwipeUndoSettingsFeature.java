@@ -103,6 +103,31 @@ public final class GboardRowSwipeUndoSettingsFeature
                 text(R.string.gboard_patches_row_swipe_undo_section),
                 rows));
 
+        boolean spacebarSwipeLangOn =
+                GboardRamblerKeyboardPrefs.readSpacebarSwipeLanguageEnabled(ctx);
+        String spacebarSwipeDir =
+                GboardRamblerKeyboardPrefs.readSpacebarSwipeLanguageDirection(ctx);
+        List<GboardPatchesSettingsContract.Row> spacebarRows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
+        spacebarRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_spacebar_swipe_lang_enabled_title),
+                text(R.string.gboard_patches_spacebar_swipe_lang_enabled_summary),
+                true,
+                spacebarSwipeLangOn,
+                value -> {
+                    GboardRamblerKeyboardPrefs.writeSpacebarSwipeLanguageEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+        spacebarRows.add(new GboardPatchesSettingsContract.SelectorRow(
+                text(R.string.gboard_patches_spacebar_swipe_lang_dir_title),
+                text(R.string.gboard_patches_spacebar_swipe_lang_dir_summary),
+                spacebarDirLabel(spacebarSwipeDir),
+                spacebarSwipeLangOn,
+                () -> showSpacebarDirDialog(host, ctx, spacebarSwipeDir)));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                text(R.string.gboard_patches_spacebar_swipe_lang_section),
+                spacebarRows));
+
         List<GboardPatchesSettingsContract.Row> undoHistoryRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
         if (GboardRamblerKeyboardPrefs.isUnlimitedUndoAvailable()) {
@@ -210,6 +235,39 @@ public final class GboardRowSwipeUndoSettingsFeature
             return text(R.string.gboard_patches_row_swipe_undo_rows_third);
         }
         return text(R.string.gboard_patches_row_swipe_undo_rows_both);
+    }
+
+    private void showSpacebarDirDialog(
+            GboardPatchesSettingsContract.FeatureHost host,
+            Context ctx,
+            String currentDir) {
+        String[] labels = {
+                text(R.string.gboard_patches_spacebar_swipe_lang_dir_right_next),
+                text(R.string.gboard_patches_spacebar_swipe_lang_dir_left_next)
+        };
+        String[] values = {
+                GboardRamblerKeyboardPrefs.SPACEBAR_SWIPE_DIR_RIGHT_NEXT,
+                GboardRamblerKeyboardPrefs.SPACEBAR_SWIPE_DIR_LEFT_NEXT
+        };
+        GboardPatchesSettingsContract.showChoiceDialog(
+                host,
+                text(R.string.gboard_patches_spacebar_swipe_lang_dir_title),
+                labels,
+                values,
+                currentDir,
+                UNUSED_CUSTOM_VALUE,
+                () -> { },
+                selected -> {
+                    GboardRamblerKeyboardPrefs.writeSpacebarSwipeLanguageDirection(ctx, selected);
+                    GboardPatchesSettingsContract.refresh(host);
+                });
+    }
+
+    private String spacebarDirLabel(String dir) {
+        if (GboardRamblerKeyboardPrefs.SPACEBAR_SWIPE_DIR_LEFT_NEXT.equals(dir)) {
+            return text(R.string.gboard_patches_spacebar_swipe_lang_dir_left_next);
+        }
+        return text(R.string.gboard_patches_spacebar_swipe_lang_dir_right_next);
     }
 
     private String text(int resId) {

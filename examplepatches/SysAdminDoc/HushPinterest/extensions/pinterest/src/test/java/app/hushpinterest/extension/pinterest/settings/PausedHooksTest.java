@@ -85,6 +85,9 @@ import app.hushpinterest.extension.pinterest.actions.PinDownloads;
 import app.hushpinterest.extension.pinterest.actions.SaveAndDownloadForTests;
 import app.hushpinterest.extension.pinterest.actions.SystemShare;
 import app.hushpinterest.extension.pinterest.ads.Ads;
+import app.hushpinterest.extension.pinterest.ads.AiPins;
+import app.hushpinterest.extension.pinterest.ads.BlockedPeople;
+import app.hushpinterest.extension.pinterest.ads.BlockedPeopleForTests;
 import app.hushpinterest.extension.pinterest.ads.FeedFilter;
 import app.hushpinterest.extension.pinterest.ads.HomeFeed;
 import app.hushpinterest.extension.pinterest.ads.SavedPins;
@@ -178,6 +181,18 @@ public class PausedHooksTest {
     /** A "Refine your search" list on a results page, known by its story type (14.45.0, #48). */
     static final class ProbeRefineStory {
         @Json("story_type") String storyType = "related_searches_organic";
+    }
+
+    /** Someone blocked on Pinterest, and a pin they saved (#65). */
+    static final class ProbeBlockedUser {
+        @Json("id") String id = "6565";
+        @Json("username") String username = "probe_blocked";
+    }
+
+    static final class ProbeBlockedPin {
+        @Json("id") String id = "6566";
+        @Json("grid_title") String gridTitle = "";
+        @Json("pinner") ProbeBlockedUser pinner = new ProbeBlockedUser();
     }
 
     /** One hook with its switch on: true when it changed what Pinterest would have done. */
@@ -427,6 +442,8 @@ public class PausedHooksTest {
             says.gridTitle = "AI art";
             return filtersOut(says);
         }));
+        // Every pin list asks for the AI label, and the pin page binds it with the pin.
+        probes.put(Settings.AI_LABEL_FIRST, Collections.singletonList(AiPins::labelFirst));
         probes.put(Settings.HIDE_SHOPPING, Arrays.asList(() -> {
             ProbePin product = new ProbePin();
             product.shoppable = true;
@@ -491,6 +508,13 @@ public class PausedHooksTest {
         // A results page's "Refine your search" lists leave it.
         probes.put(Settings.HIDE_REFINE_SEARCH, Arrays.asList(() -> {
             List<Object> page = new ArrayList<>(Arrays.asList(new ProbeRefineStory(), new ProbePin()));
+            return FeedFilter.filter(page).size() != page.size();
+        }));
+        // A block that went through is noted, and that person's pin leaves the page (#65).
+        probes.put(Settings.HIDE_BLOCKED_PEOPLE, Arrays.asList(() -> {
+            BlockedPeopleForTests.clear();
+            BlockedPeople.changed(new ProbeBlockedUser(), "6565", 1);
+            List<Object> page = new ArrayList<>(Arrays.asList(new ProbeBlockedPin(), new ProbePin()));
             return FeedFilter.filter(page).size() != page.size();
         }));
         probes.put(Settings.KEEP_HOME_FEED, Arrays.asList(() -> HomeFeed.holdResumeRefresh(10 * 60 * 1000L),
@@ -691,6 +715,8 @@ public class PausedHooksTest {
                 () -> Experiments.group("android_video_remove_track_selector_max_video_size") != null));
         probes.put(Settings.TRANSPARENT_GESTURE_BAR, Collections.singletonList(
                 () -> Experiments.group("hfp_global_nav_transparent_navbar_android") != null));
+        // #56: the band under the clock clears only while running.
+        probes.put(Settings.TRANSPARENT_STATUS_BAR, Collections.singletonList(UiHooksForTests::clearsStatusBar));
         probes.put(Settings.HIDE_HIGHLIGHT_RING, Collections.singletonList(UiHooks::hideHighlightRing));
         probes.put(Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Collections.singletonList(PausedHooksTest::withholdsVisualSearchCrops));
         probes.put(Settings.FOLD_RELATED_PINS, Collections.singletonList(UiHooksForTests::foldSwitchedOn));
@@ -872,10 +898,16 @@ public class PausedHooksTest {
         }
     }
 
+    /** The Search page with its header showing the search field, since a page without one stays whole (#63). */
     private static boolean blanksSearchPage() {
         FrameLayout page = new FrameLayout(RuntimeEnvironment.getApplication());
         View list = namedView("swipe_container");
         page.addView(list);
+        FrameLayout header = UiHooksForTests.namedFrame("header_bar");
+        View field = namedView("header_static_search_bar");
+        field.setVisibility(View.VISIBLE);
+        header.addView(field);
+        page.addView(header);
         InterfaceControls.searchLanding(page);
         return list.getVisibility() != View.INVISIBLE;
     }

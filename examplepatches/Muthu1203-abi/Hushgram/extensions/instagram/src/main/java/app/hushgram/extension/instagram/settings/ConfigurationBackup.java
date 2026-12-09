@@ -30,11 +30,13 @@ import org.json.JSONObject;
 import androidx.annotation.Nullable;
 
 import app.hushgram.extension.instagram.download.FileNameTemplate;
+import app.hushgram.extension.instagram.download.ReelSpeedButton;
 import app.hushgram.extension.instagram.download.SaveFolder;
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.direct.HeaderMenu;
 import app.hushgram.extension.instagram.direct.MessageBox;
 import app.hushgram.extension.instagram.explore.SearchDates;
+import app.hushgram.extension.instagram.feed.HeaderLine;
 import app.hushgram.extension.instagram.feed.MenuItems;
 import app.hushgram.extension.instagram.profile.NotificationKinds;
 import app.hushgram.extension.instagram.profile.ProfileTabs;
@@ -271,17 +273,30 @@ public final class ConfigurationBackup {
         if (PatchFamily.favoritesFeedInBuild()) settings.put(Settings.FAVORITES_TAB_TARGET.key, Settings.FAVORITES_TAB_TARGET);
         if (PatchFamily.MESSAGE_BOX.inBuild()) settings.put(Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key, Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
         if (PatchFamily.ASK_BEFORE_CALL.inBuild()) settings.put(Settings.CHAT_HEADER_MENU.key, Settings.CHAT_HEADER_MENU);
-        if (PatchFamily.MENU_ITEMS.inBuild()) settings.put(Settings.HIDDEN_MENU_ITEMS.key, Settings.HIDDEN_MENU_ITEMS);
+        if (PatchFamily.MENU_ITEMS.inBuild()) {
+            settings.put(Settings.HIDDEN_MENU_ITEMS.key, Settings.HIDDEN_MENU_ITEMS);
+            settings.put(Settings.MENU_ORDER.key, Settings.MENU_ORDER);
+        }
         if (PatchFamily.PROFILE_TABS.inBuild()) {
             settings.put(Settings.HIDDEN_OWN_PROFILE_TABS.key, Settings.HIDDEN_OWN_PROFILE_TABS);
             settings.put(Settings.HIDDEN_PROFILE_TABS.key, Settings.HIDDEN_PROFILE_TABS);
         }
         if (PatchFamily.STORY_TIME.inBuild()) settings.put(Settings.STORY_TIME_MODE.key, Settings.STORY_TIME_MODE);
         if (PatchFamily.STORY_MENTIONS.inBuild()) settings.put(Settings.STORY_MENTIONS_LOOK.key, Settings.STORY_MENTIONS_LOOK);
+        if (PatchFamily.STORY_SEEN.inBuild() || PatchFamily.STORY_DOWNLOAD.inBuild()) {
+            settings.put(Settings.STORY_BUTTONS_PLACE.key, Settings.STORY_BUTTONS_PLACE);
+        }
         if (PatchFamily.STORY_REPLY_BOX.inBuild()) settings.put(Settings.STORY_COMMENT_LINE.key, Settings.STORY_COMMENT_LINE);
         if (PatchFamily.STORY_BUTTONS_ROOM.inBuild()) settings.put(Settings.STORY_CONTROLS_SPACING.key, Settings.STORY_CONTROLS_SPACING);
         if (PatchFamily.CAROUSEL_ARROWS.inBuild()) settings.put(Settings.CAROUSEL_PILL_LOOK.key, Settings.CAROUSEL_PILL_LOOK);
-        if (PatchFamily.EXPAND_CAPTIONS.inBuild()) settings.put(Settings.CAPTION_LINES.key, Settings.CAPTION_LINES);
+        if (PatchFamily.EXPAND_CAPTIONS.inBuild()) {
+            settings.put(Settings.CAPTION_LINES.key, Settings.CAPTION_LINES);
+            settings.put(Settings.REEL_CAPTION_LINES.key, Settings.REEL_CAPTION_LINES);
+        }
+        if (PatchFamily.FEED_HEADER_LINE.inBuild()) {
+            settings.put(Settings.FEED_HEADER_LINE_HIDDEN.key, Settings.FEED_HEADER_LINE_HIDDEN);
+            settings.put(Settings.REEL_HEADER_LINE_HIDDEN.key, Settings.REEL_HEADER_LINE_HIDDEN);
+        }
         if (PatchFamily.FEED_SEEK_BAR.inBuild()) {
             settings.put(Settings.FEED_SEEK_BAR_LOOK.key, Settings.FEED_SEEK_BAR_LOOK);
             settings.put(Settings.SEEK_BAR_SHAPE.key, Settings.SEEK_BAR_SHAPE);
@@ -345,6 +360,9 @@ public final class ConfigurationBackup {
             settings.put(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, Settings.GLASS_TAB_BAR_SIDE_MARGIN);
             settings.put(Settings.GLASS_TAB_BAR_SATURATION.key, Settings.GLASS_TAB_BAR_SATURATION);
         }
+        if (PatchFamily.SHARED_POST_LOOK.inBuild()) {
+            settings.put(Settings.IOS_SHARED_POST_SHADOW.key, Settings.IOS_SHARED_POST_SHADOW);
+        }
         if (PatchFamily.GLASS_CHAT.inBuild()) {
             settings.put(Settings.GLASS_CHAT_TOP_BAR_OPACITY.key, Settings.GLASS_CHAT_TOP_BAR_OPACITY);
             settings.put(Settings.GLASS_CHAT_BOX_OPACITY.key, Settings.GLASS_CHAT_BOX_OPACITY);
@@ -370,15 +388,21 @@ public final class ConfigurationBackup {
             settings.put(Settings.REEL_DOWNLOAD_BUTTON.key, Settings.REEL_DOWNLOAD_BUTTON);
             settings.put(Settings.REEL_DOWNLOAD_BUTTON_ASKS.key, Settings.REEL_DOWNLOAD_BUTTON_ASKS);
             settings.put(Settings.REEL_NOT_INTERESTED_BUTTON.key, Settings.REEL_NOT_INTERESTED_BUTTON);
+            settings.put(Settings.REEL_INTERESTED_BUTTON.key, Settings.REEL_INTERESTED_BUTTON);
             settings.put(Settings.REEL_BLOCK_BUTTON.key, Settings.REEL_BLOCK_BUTTON);
             settings.put(Settings.HIDE_SOUND_REELS.key, Settings.HIDE_SOUND_REELS);
             // Also on Home: its row shows only with Home's reads in the build.
             if (PatchFamily.feedTypesInBuild()) settings.put(Settings.HIDE_SOUND_HOME.key, Settings.HIDE_SOUND_HOME);
             settings.put(Settings.TEXT_BUTTON_ON_REELS.key, Settings.TEXT_BUTTON_ON_REELS);
             settings.put(Settings.WHOLE_REEL_IN_REEL_MENU.key, Settings.WHOLE_REEL_IN_REEL_MENU);
+            // Don't suggest in the reel menu: its row shows only when the sheet after Not interested was found.
+            if (PatchFamily.reelDontSuggestInBuild()) settings.put(Settings.REEL_DONT_SUGGEST.key, Settings.REEL_DONT_SUGGEST);
             if (PatchFamily.KEEP_REEL_SPEED.inBuild()) {
                 settings.put(Settings.SPEED_BUTTON_ON_REELS.key, Settings.SPEED_BUTTON_ON_REELS);
                 settings.put(Settings.SPEED_IN_REEL_MENU.key, Settings.SPEED_IN_REEL_MENU);
+                settings.put(Settings.SPEED_ON_BUTTON.key, Settings.SPEED_ON_BUTTON);
+                settings.put(Settings.SPEED_BUTTON_STEPS.key, Settings.SPEED_BUTTON_STEPS);
+                settings.put(Settings.SPEED_STEP_LIST.key, Settings.SPEED_STEP_LIST);
             }
             if (PatchFamily.REEL_AUTO_SCROLL.inBuild()) {
                 settings.put(Settings.AUTO_SCROLL_IN_REEL_MENU.key, Settings.AUTO_SCROLL_IN_REEL_MENU);
@@ -389,6 +413,7 @@ public final class ConfigurationBackup {
             if (PatchFamily.REEL_TAP_AND_VOLUME.inBuild()) {
                 settings.put(Settings.MUTE_BUTTON_ON_REELS.key, Settings.MUTE_BUTTON_ON_REELS);
                 settings.put(Settings.MUTE_BUTTON_IN_CLEAR_MODE.key, Settings.MUTE_BUTTON_IN_CLEAR_MODE);
+                settings.put(Settings.PLAY_PAUSE_BUTTON_ON_REELS.key, Settings.PLAY_PAUSE_BUTTON_ON_REELS);
             }
         }
         if (PatchFamily.REEL_POST_TIME.inBuild()) {
@@ -538,6 +563,8 @@ public final class ConfigurationBackup {
                 if (setting == null) {
                     // A file from before the glass sliders carries a step, which comes back as the value it drew (#391).
                     Map.Entry<Setting<?>, Object> step = oldGlassStep(key, entry.getString("type"), entry.get("value"), allowed);
+                    // A file from before the pick under Hide the line under names carries Keep the place (#771).
+                    if (step == null) step = oldKeptPlace(key, entry.getString("type"), entry.get("value"), allowed);
                     if (step != null) {
                         setting = step.getKey();
                         value = step.getValue();
@@ -673,6 +700,20 @@ public final class ConfigurationBackup {
         return new AbstractMap.SimpleImmutableEntry<>(slider, drawn);
     }
 
+    /**
+     * The pick under Hide the line under names and its value for an entry under the key Keep the place had,
+     * from a file an older build exported: every group, or every group but the place when it was on (#771).
+     * Null for any other entry, or with the line's patch left out of this build.
+     */
+    @Nullable
+    static Map.Entry<Setting<?>, Object> oldKeptPlace(String key, String declared, Object value,
+                                                       Map<String, Setting<?>> allowed) {
+        if (!Settings.KEEP_FEED_HEADER_PLACE_KEY.equals(key) || !"boolean".equals(declared) || !(value instanceof Boolean)
+                || allowed.get(Settings.FEED_HEADER_LINE_HIDDEN.key) != Settings.FEED_HEADER_LINE_HIDDEN) return null;
+        String picked = (Boolean) value ? Settings.withoutPlace() : HeaderLine.ALL;
+        return new AbstractMap.SimpleImmutableEntry<>(Settings.FEED_HEADER_LINE_HIDDEN, picked);
+    }
+
     /** Whether [text] is a list of blocked words its row could have saved: no control characters but line breaks. */
     static boolean blockedWordsAllowed(String text) {
         for (int at = 0; at < text.length(); at++) {
@@ -717,10 +758,23 @@ public final class ConfigurationBackup {
         }
         // The message box buttons left off, as the names of Instagram's enum with commas between, in the order the dialog lists them.
         if (setting == Settings.HIDDEN_MESSAGE_BOX_BUTTONS) return text.equals(MessageBox.join(MessageBox.parse(text)));
+        // The speeds a tap on the speed icon steps through, in the menu's order, at least two of them (#990).
+        if (setting == Settings.SPEED_STEP_LIST) {
+            List<Float> speeds = ReelSpeedButton.parse(text);
+            return speeds.size() >= 2 && text.equals(ReelSpeedButton.join(speeds));
+        }
+        // What the line under names hides, as the groups its list offers with commas between, in its order (#771).
+        if (setting == Settings.FEED_HEADER_LINE_HIDDEN || setting == Settings.REEL_HEADER_LINE_HIDDEN) {
+            return text.equals(HeaderLine.join(HeaderLine.parse(text)));
+        }
         // The chat's top bar buttons in its three-dot menu, by the names the list keeps them by, in the menu's order (#966).
         if (setting == Settings.CHAT_HEADER_MENU) return text.equals(HeaderMenu.join(HeaderMenu.parse(text)));
         // The three-dot menu items left out, as the names the list keeps them by with commas between, in the order it lists them.
         if (setting == Settings.HIDDEN_MENU_ITEMS) return text.equals(MenuItems.join(MenuItems.parse(text)));
+        // Menu order: the posts' and reels' items by those names, then the story menu's each marked story:, in the user's order (#1016).
+        if (setting == Settings.MENU_ORDER) {
+            return text.equals(MenuItems.joinOrder(MenuItems.postOrder(text), MenuItems.storyOrder(text)));
+        }
         // The rows of Instagram's settings left off, as the names of Instagram's row ids with commas between, in name order.
         if (setting == Settings.HIDDEN_SETTINGS_ROWS) return text.equals(SettingsRows.join(SettingsRows.parse(text)));
         // The notification channels muted, as Instagram's channel ids with commas between, in id order.

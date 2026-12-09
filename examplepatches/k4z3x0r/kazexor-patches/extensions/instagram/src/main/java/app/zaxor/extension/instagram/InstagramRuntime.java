@@ -144,6 +144,7 @@ public final class InstagramRuntime {
         InstagramSignature.init(app);
         InstagramMediaAndCreationHelpers.reloadMobileConfigOverrides();
         syncProxySelector();
+        InstagramWaveOSystemInnovationsHelpers.onApplicationCreate(app);
         publishLocalizedShortcut(app);
         app.registerActivityLifecycleCallbacks(new UnifiedLifecycleDispatcher());
         InstagramLogger.info("Instagram X0R runtime ready (" + InstagramSettings.getAppliedCount() + " patches applied)");
@@ -499,6 +500,7 @@ public final class InstagramRuntime {
         InstagramAppearanceAndSystemHelpers.applyRefreshRate(activity);
         InstagramAppearanceAndSystemHelpers.applyNightDimmer(activity);
         InstagramAppearanceAndSystemHelpers.checkConsciousGateOverlay(activity);
+        InstagramWaveOSystemInnovationsHelpers.onActivityResumed(activity);
 
         Window win = activity.getWindow();
         if (win != null && InstagramSettings.isActive(InstagramPatchFeature.FORCE_SDR_DISPLAY) && Build.VERSION.SDK_INT >= 26) {
@@ -1182,6 +1184,7 @@ public final class InstagramRuntime {
         @Override
         public void onActivityPaused(Activity activity) {
             syncRecentsGuard(activity, true);
+            InstagramWaveTInnovationsHelpers.onActivityPaused(activity);
             if (!SETTINGS_ACTIVITY_CLASS.equals(activity.getClass().getName())) {
                 InstagramAppearanceAndSystemHelpers.onActivityForegroundPaused();
             }

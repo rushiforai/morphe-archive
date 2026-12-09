@@ -932,7 +932,7 @@ public final class Shapes {
             if (microgPatched()) MicroG.track(base);
             SavedPlaces.track(base);
             BETTER_OFFLINE = betterOfflineEnabled(base);
-            NAV_ZOOM_BUTTONS = navZoomEnabled(base);
+            refreshNavZoom(base);
             refreshPlayLocation(base);
             applyProxy(base);
             if (lastBottom <= 0) loadPlacement(base);
@@ -1383,6 +1383,10 @@ public final class Shapes {
 
     public static boolean navZoomEnabled(Context c) {
         return navZoomPatched() && c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NAV_ZOOM, true);
+    }
+
+    public static void refreshNavZoom(Context context) {
+        NAV_ZOOM_BUTTONS = navZoomEnabled(context);
     }
 
     public static void setNavZoomEnabled(Context c, boolean on) {

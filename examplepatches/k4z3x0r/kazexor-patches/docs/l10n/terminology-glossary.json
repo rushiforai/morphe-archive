@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T16:54:51Z",
+  "termCount": 9,
+  "terms": [
+    {
+      "term": "Aurora X0R",
+      "category": "Brand",
+      "translatable": false,
+      "context": "Official XOR adaptive settings & UI framework brand name."
+    },
+    {
+      "term": "Follow System",
+      "category": "Localization",
+      "translatable": true,
+      "context": "Automatic synchronization with the Android device's active system language list."
+    },
+    {
+      "term": "Aurora Frost Light",
+      "category": "Appearance",
+      "translatable": true,
+      "context": "High-clarity light glassmorphism appearance mode."
+    },
+    {
+      "term": "Midnight Aurora Dark",
+      "category": "Appearance",
+      "translatable": true,
+      "context": "Deep indigo/slate dark appearance mode."
+    },
+    {
+      "term": "Obsidian AMOLED",
+      "category": "Appearance",
+      "translatable": true,
+      "context": "True-black (#000000) OLED power-saving dark theme."
+    },
+    {
+      "term": "Personal Studio Custom",
+      "category": "Appearance",
+      "translatable": true,
+      "context": "User-customized colors, glass blur, corner radius, and motion profile."
+    },
+    {
+      "term": "RTL",
+      "category": "Localization",
+      "translatable": false,
+      "context": "Right-to-Left layout direction for Arabic, Hebrew, Persian, Urdu, and other RTL scripts."
+    },
+    {
+      "term": "TXT / JSON / ZIP",
+      "category": "Diagnostics",
+      "translatable": false,
+      "context": "Supported diagnostic export formats in the Support & Diagnostics Center."
+    },
+    {
+      "term": "Non-Root",
+      "category": "Compatibility",
+      "translatable": true,
+      "context": "Standard Android operation without root, Magisk, KernelSU, or LSPosed."
+    }
+  ]
+}

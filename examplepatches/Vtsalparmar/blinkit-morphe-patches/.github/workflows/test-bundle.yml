@@ -1,0 +1,53 @@
+name: Test bundle
+on:
+  push:
+    branches: [blinkit-development]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test scoped order history hint policy
+        run: |
+          mkdir -p /tmp/blinkit-hint-test
+          javac -d /tmp/blinkit-hint-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistoryHintPolicy.java tests/HistoryHintPolicyTest.java
+          java -cp /tmp/blinkit-hint-test HistoryHintPolicyTest
+      - name: Build Blinkit 0.0.3 test bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon
+      - name: Verify four approved icon assets in MPP
+        run: python3 tests/verify_icon_assets.py
+      - name: Preserve Android-ready bundle before metadata generation
+        run: |
+          mkdir -p release-staging
+          cp patches/build/libs/patches-0.0.3.mpp release-staging/patches-0.0.3.mpp
+          python3 tests/verify_android_bundle.py release-staging/patches-0.0.3.mpp 0.0.3
+      - name: Generate patch compatibility metadata
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:generatePatchesList --no-daemon
+      - name: Verify supported target in generated metadata
+        run: python3 tests/verify_compatibility.py
+      - name: Verify staged Android bundle after metadata generation
+        run: python3 tests/verify_android_bundle.py release-staging/patches-0.0.3.mpp 0.0.3
+      - name: Verify final patch titles and source changes
+        run: python3 tests/verify_release_descriptions.py release-staging/patches-0.0.3.mpp
+      - name: Upload test bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: blinkit-0.0.3-mpp
+          path: release-staging/patches-0.0.3.mpp
+          if-no-files-found: error
+          retention-days: 14

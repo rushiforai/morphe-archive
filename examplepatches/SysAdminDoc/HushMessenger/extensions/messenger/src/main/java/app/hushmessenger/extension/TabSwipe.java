@@ -83,6 +83,8 @@ public final class TabSwipe {
         /** The bar the finger went down on, with Slide along the tab bar on, or null. */
         private TabSlide.Bar bar;
         private boolean sliding;
+        /** The tab that was open when the slide first opened another, which a cancelled slide goes back to, or null. */
+        private Object slidFrom;
         /** The page following the finger, with Page follows your finger on, or null. */
         private TabFollow.Drag follow;
         private boolean tabAfter;
@@ -342,18 +344,25 @@ public final class TabSwipe {
             return follow;
         }
 
-        /** A slide along the bar: the highlight follows the finger, and letting go opens the tab under it. */
+        /**
+         * A slide along the bar: the highlight follows the finger and each tab opens as the highlight gets to it, so
+         * Messenger's own highlight on the open tab keeps up with it (#285). Letting go leaves the tab under it open, and
+         * a cancelled slide goes back to the tab it started on.
+         */
         private boolean slide(MotionEvent event) {
             int action = event.getActionMasked();
             try {
                 if (action == MotionEvent.ACTION_MOVE) {
                     bar.slideTo(event.getRawX());
+                    openUnder(event.getRawX());
                 } else if (action == MotionEvent.ACTION_UP) {
                     Object tab = bar.tabs.get(bar.indexAt(event.getRawX()));
                     endSlide();
                     if (route.current(home) != tab) route.select(home, tab);
                 } else if (action == MotionEvent.ACTION_CANCEL) {
+                    Object from = slidFrom;
                     endSlide();
+                    if (from != null && route.current(home) != from) route.select(home, from);
                 }
             } catch (Throwable error) {
                 Settings.hookFailedPrivately(TabSlide.KEY, "Can't change the tab", error);
@@ -370,9 +379,19 @@ public final class TabSwipe {
             return TabSlide.barAt(this, x, y, Settings.visibleTabs(new ArrayList<Object>(all)), every);
         }
 
+        /** Opens the tab under the finger at [x] when it isn't the open one, the way a tap on its button would. */
+        private void openUnder(float x) throws Throwable {
+            Object tab = bar.tabs.get(bar.indexAt(x));
+            Object open = route.current(home);
+            if (open == tab) return;
+            if (slidFrom == null) slidFrom = open;
+            route.select(home, tab);
+        }
+
         private void endSlide() {
             if (bar != null) bar.end();
             bar = null;
+            slidFrom = null;
             if (sliding) taken = false;
             sliding = false;
         }

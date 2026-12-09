@@ -329,20 +329,24 @@ final class LocketPatchesDialog extends Dialog {
                 LocketTheme.COLOR_GOLD_TINT,
                 LocketI18n.tr("Ngôn ngữ giao diện", "Interface language"),
                 LocketI18n.tr(
-                        "Tự động theo máy hoặc chọn cố định Tiếng Việt / English",
-                        "Follow system language or choose Vietnamese / English"
+                        "Tự động theo máy hoặc chọn ngôn ngữ toàn cầu (Universal Language Center)",
+                        "Follow system or choose any supported global language & region"
                 ),
                 LocketPatchFeature.ToggleMode.LIVE,
-                LocketPatchesSettings.getLanguage().chipLabel(),
-                () -> LocketOptionPickerDialog.forLanguage(
+                app.zaxor.aurora.AuroraI18n.chipLabel(app.zaxor.aurora.AuroraConfig.getLanguageMode(hostActivity)),
+                () -> app.zaxor.aurora.AuroraLanguagePickerDialog.show(
                         hostActivity,
-                        theme,
-                        () -> {
+                        LocketTheme.brandSpec(hostActivity),
+                        app.zaxor.aurora.AuroraConfig.getLanguageMode(hostActivity),
+                        chosen -> {
+                            LocketI18n.Language mapped = LocketI18n.Language.fromId(chosen);
+                            LocketPatchesSettings.setLanguage(hostActivity, mapped);
+                            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(chosen);
                             LocketPatchesEntry.refreshLauncherShortcuts(hostActivity);
                             dismiss();
                             LocketPatchesEntry.show(hostActivity);
                         }
-                ).show()
+                )
         );
         registerSearchEntry(
                 (View) langChip.getParent(),
@@ -1156,6 +1160,30 @@ final class LocketPatchesDialog extends Dialog {
                             "",
                             () -> LocketPatchesSettings.isApplied(LocketPatchFeature.STORY_CARD_STUDIO)
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.STORY_CARD_STUDIO)
+                    );
+                }
+                if (feature == LocketPatchFeature.OFFLINE_CAPTION_MUSIC_HISTORY) {
+                    TextView histSub = ui.addActionRow(
+                            card,
+                            "ic_text",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("Mở Lịch sử Chú thích & Nhạc ngoại tuyến", "Open Offline Caption & Music History"),
+                            LocketI18n.tr(
+                                    "Xem, sao chép 1 chạm hoặc xóa các chú thích và bài hát Now Playing đã lưu cục bộ",
+                                    "Browse, 1-tap copy, or clear recently used captions and Now Playing tracks stored offline"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketWaveVEngines.openCaptionMusicHistoryDialog(hostActivity)
+                    );
+                    View histRow = (View) histSub.getParent().getParent();
+                    registerSearchEntry(
+                            histRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " history caption music track offline lich su chu thich nhac",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.OFFLINE_CAPTION_MUSIC_HISTORY)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.OFFLINE_CAPTION_MUSIC_HISTORY)
                     );
                 }
                 if (feature == LocketPatchFeature.CAPTION_TEMPLATES_STUDIO) {

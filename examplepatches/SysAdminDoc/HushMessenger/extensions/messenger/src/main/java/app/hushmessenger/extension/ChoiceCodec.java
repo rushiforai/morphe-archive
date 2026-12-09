@@ -67,6 +67,8 @@ final class ChoiceCodec {
         text(AutoReply.RULES, AutoReply.KEY),
         bool(AutoReply.GROUPS, AutoReply.KEY),
         text(AutoReply.WAIT, AutoReply.KEY),
+        text(AutoReply.PICK, AutoReply.KEY),
+        bools(AutoReply.CHAT_PREFIX, AutoReply.KEY),
         text(ChatMenuItems.HIDDEN, ChatMenuItems.KEY),
         text(ProfileMenu.HIDDEN, ProfileMenu.KEY),
         text(MenuRows.HIDDEN, MENU_ROW),
@@ -236,6 +238,7 @@ final class ChoiceCodec {
                 String text = (String) value;
                 if (AutoReply.RULES.equals(spec.key)) return AutoReply.clean(text);
                 if (AutoReply.WAIT.equals(spec.key)) return Arrays.asList(AutoReply.WAITS).contains(text) ? text : null;
+                if (AutoReply.PICK.equals(spec.key)) return Arrays.asList(AutoReply.PICKS).contains(text) ? text : null;
                 if (HomeHeader.TEXT.equals(spec.key)) return HomeHeader.clean(text);
                 if (HiddenWords.WORDS.equals(spec.key)) return cut(text, HiddenWords.MAX_LENGTH);
                 if (MaterialYouTheme.STYLE_KEY.equals(spec.key))

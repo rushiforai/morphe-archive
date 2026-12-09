@@ -49,6 +49,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import app.fakh.extension.shared.HostedScreens;
 import app.fakh.extension.shared.Features;
 import app.fakh.extension.shared.RowDrag;
 import app.fakh.extension.shared.SettingsBackup;
@@ -512,13 +513,15 @@ public final class SettingsActivity extends Activity {
     }
 
     static void open(Context context) {
-        Intent intent = new Intent(context, SettingsActivity.class);
+        Intent intent = HostedScreens.intent(context, SettingsActivity.class);
         if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(intent);
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // On mount installs a stock activity hosts this screen, with LinkedIn's theme.
+        setTheme(android.R.style.Theme_DeviceDefault_DayNight);
         super.onCreate(savedInstanceState);
         ActionBar actionBar = getActionBar();
         if (actionBar != null) actionBar.hide();

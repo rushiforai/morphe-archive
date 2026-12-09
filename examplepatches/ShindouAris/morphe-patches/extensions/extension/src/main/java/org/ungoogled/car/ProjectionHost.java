@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.res.Configuration;
 import android.graphics.Rect;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
@@ -44,12 +45,15 @@ final class ProjectionHost implements ServiceConnection {
     private static final String PROJECTION = "com.google.android.gms.car.ICarProjection";
 
     private static final int SET_HOST = 1;
+    private static final int NEW_INTENT = 3;
     private static final int RESUME_ACTIVITY = 4;
     private static final int TOUCH = 7;
+    private static final int INPUT_FINISHED = 12;
     private static final long SPEC_DELAY_MS = 100;
     private static final int CONFIGURATION_CHANGED = 6;
     /** ICarProjectionCallback: a text field wants a keyboard (IProxyInputConnection, EditorInfo). */
     private static final int START_INPUT = 16;
+    private static final int STOP_INPUT = 17;
     private static final String CALLBACK = "com.google.android.gms.car.ICarProjectionCallback";
     private static final int START_ACTIVITY = 26;
 
@@ -58,6 +62,7 @@ final class ProjectionHost implements ServiceConnection {
     private boolean binding;
     private boolean started;
     private Runnable whenConnected;
+    private Intent pendingNavigation;
 
     private final FrameRelay relay = new FrameRelay();
     private final Rect visible = new Rect();
@@ -71,14 +76,18 @@ final class ProjectionHost implements ServiceConnection {
 
     /** Shows the host's keyboard for a text field of Maps' car UI. */
     interface Keyboard {
-        void show(InputConnection connection, EditorInfo info);
+        boolean show(InputConnection connection, EditorInfo info, Runnable onClosed);
+        void hide();
     }
 
     private Keyboard keyboard;
+    private IBinder inputProjection;
+    private int pendingInputs;
 
     // The host side of the protocol: Maps calls these back. Their answers are empty, but for text input.
     private final Binder callback = new Stub("ICarProjectionCallback")
-            .on(START_INPUT, this::startInput);
+            .on(START_INPUT, this::startInput)
+            .on(STOP_INPUT, this::stopInput);
     private final Binder display = new Stub("ICarDisplay")
             .answer(3, reply -> writeParcelable(reply, carUiInfo()));
     private final Binder displayManager = new Stub("ICarDisplayManager").answer(3, display);
@@ -226,6 +235,31 @@ final class ProjectionHost implements ServiceConnection {
         this.keyboard = keyboard;
     }
 
+    java.util.List<MapsViews.SearchResult> searchResults(int limit) {
+        return MapsViews.searchResults(projection == null ? null : MapsViews.root(projection), limit);
+    }
+
+    /** The host can supply the destination before the projection gets its first Surface. */
+    void navigate(Intent destination) {
+        String scheme = destination.getScheme();
+        pendingNavigation = "geo".equals(scheme) || "google.navigation".equals(scheme)
+                ? CarVehicle.applyTo(destination) : destination;
+        sendPendingNavigation();
+    }
+
+    void stopNavigation() {
+        // Maps' projected UI handles its usual voice action and clears the active route.
+        pendingNavigation = new Intent(Intent.ACTION_VIEW, Uri.parse("geo.action:?act=exit_navigation&notts=1"));
+        sendPendingNavigation();
+    }
+
+    private void sendPendingNavigation() {
+        if (!started || projection == null || pendingNavigation == null) return;
+        Intent intent = pendingNavigation;
+        pendingNavigation = null;
+        transact(NEW_INTENT, data -> writeParcelable(data, intent));
+    }
+
     /**
      * Maps asks for a keyboard with the proxy of a text field's InputConnection. The proxy lives in this process:
      * the InputConnection it wraps is used as it is.
@@ -235,11 +269,34 @@ final class ProjectionHost implements ServiceConnection {
         IBinder proxy = data.readStrongBinder();
         EditorInfo info = data.readInt() != 0 ? EditorInfo.CREATOR.createFromParcel(data) : new EditorInfo();
         InputConnection connection = proxy == null ? null : MapsViews.field(proxy, InputConnection.class);
-        Log.i(TAG, "Maps asks for a keyboard: " + connection);
-        if (connection == null) return;
+        IBinder owner = projection;
         main.post(() -> {
-            if (keyboard != null) keyboard.show(connection, info);
+            if (owner == null || projection != owner || !started) return;
+            inputProjection = owner;
+            if (++pendingInputs != 1) return;
+            Log.d(TAG, "Maps requested the search keyboard");
+            if (connection == null || keyboard == null || !keyboard.show(connection, info, () -> finishInput(owner))) {
+                finishInput(owner);
+            }
         });
+    }
+
+    private void stopInput(Parcel data) {
+        data.enforceInterface(CALLBACK);
+        IBinder owner = projection;
+        main.post(() -> {
+            if (owner != null && projection == owner && inputProjection == owner && keyboard != null) keyboard.hide();
+        });
+    }
+
+    /** Acknowledge the queued requests in Maps so tapping the same editor can start input again. */
+    private void finishInput(IBinder owner) {
+        if (owner == null || inputProjection != owner) return;
+        int count = pendingInputs;
+        pendingInputs = 0;
+        inputProjection = null;
+        if (projection != owner) return;
+        for (int i = 0; i < count; i++) transact(INPUT_FINISHED, data -> { });
     }
 
     /** Where a scroll most likely happens: in a list of Maps' car UI that can scroll, if it is a vertical one. */
@@ -297,6 +354,7 @@ final class ProjectionHost implements ServiceConnection {
                 });
                 // Started is not shown: the car UI's presentation is shown when the activity resumes.
                 transact(RESUME_ACTIVITY, data -> { });
+                sendPendingNavigation();
             } else {
                 // A new size. UPDATE_DRAWING_SPEC moves the car activity's views to a new presentation, where
                 // Maps' Compose views find no lifecycle owner (a crash). A configuration change the activity does
@@ -328,6 +386,7 @@ final class ProjectionHost implements ServiceConnection {
 
     void close() {
         main.removeCallbacks(sendSpec);
+        finishInput(projection);
         touch.end();
         inputThread.quitSafely();
         relay.release();
@@ -342,6 +401,7 @@ final class ProjectionHost implements ServiceConnection {
         projection = null;
         started = false;
         whenConnected = null;
+        pendingNavigation = null;
     }
 
     private void run(Runnable action) {
@@ -375,6 +435,10 @@ final class ProjectionHost implements ServiceConnection {
         Log.w(TAG, "projection service disconnected");
         projection = null;
         started = false;
+        if (inputProjection != null) {
+            finishInput(inputProjection);
+            if (keyboard != null) keyboard.hide();
+        }
     }
 
     /** What Android Auto starts a projected navigation activity with. */

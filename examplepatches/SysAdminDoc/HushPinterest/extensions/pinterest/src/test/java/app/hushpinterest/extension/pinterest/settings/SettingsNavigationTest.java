@@ -1295,6 +1295,7 @@ public class SettingsNavigationTest {
         summaryContains(Settings.BLACK_TOASTS.key, "In dark mode", "save or download a pin", "Light mode stays", "next message");
         summaryContains(Settings.BLACK_BUTTONS.key, "In dark mode", "gray buttons", "keeps their labels", "next time Pinterest draws a button");
         summaryContains(Settings.TRANSPARENT_GESTURE_BAR.key, "gesture bar", "some accounts", "next time Pinterest starts");
+        summaryContains(Settings.TRANSPARENT_STATUS_BAR.key, "status bar", "clock", "stay readable", "next time Pinterest starts");
         summaryContains(Settings.HIDE_DOWNLOAD_TOASTS.key, "started or finished", "Errors still show", "download notification stays");
         summaryContains(Settings.HIDE_CLOSEUP_BACK.key, "back arrow that floats over a pin", "back gesture or button", "next pin you open");
         summaryContains(Settings.HIDE_CLOSEUP_LENS.key, "visual search button", "Search image in the pin menu still works", "next pin you open");
@@ -1330,6 +1331,8 @@ public class SettingsNavigationTest {
         summaryContains(Settings.HIDE_INBOX_UPDATES.key, "Updates section out of your Inbox", "Pinterest doesn't load it", "Your messages stay");
         summaryContains(Settings.HIDE_HOME_SUGGESTIONS.key, "\"More ideas for your board\"", "\"See more like this?\" bubble off pins", "next time Home loads");
         summaryContains(Settings.HIDE_REFINE_SEARCH.key, "\"Refine your search\" lists of suggested searches", "pins close up", "next time results load");
+        summaryContains(Settings.HIDE_BLOCKED_PEOPLE.key, "accounts you've blocked", "home feed, search and related pins",
+                "Open Blocked accounts in Pinterest's settings once", "Knows no blocked accounts yet.");
         summaryContains(Settings.HIDE_SAVED_PINS.key, "out of your home feed", "Your boards still show them");
         summaryContains(Settings.BACK_LEAVES_HOME.key, "scrolled down Home", "Back leaves Pinterest",
                 "instead of jumping to the top");
@@ -1426,7 +1429,8 @@ public class SettingsNavigationTest {
     }
 
     @Test public void alternateSearchWordsFindTheActualRowsInEveryShippedLanguage() {
-        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"tr", "tr"}};
+        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"},
+                {"ru", "ru"}, {"tr", "tr"}};
         Map<String, String> english = SettingsNavigation.localizedSearchAliases();
         for (String[] language : languages) {
             controller.close();
@@ -1638,7 +1642,8 @@ public class SettingsNavigationTest {
      * all three in search.
      */
     @Test public void theAccountScopeIsSearchableInEveryShippedLanguage() {
-        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"tr", "tr"}};
+        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"},
+                {"ru", "ru"}, {"tr", "tr"}};
         for (String[] language : languages) {
             controller.close();
             org.robolectric.RuntimeEnvironment.setQualifiers("+" + language[0]);

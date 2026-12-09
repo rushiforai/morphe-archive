@@ -19,6 +19,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import app.fakh.extension.shared.HostedScreens;
 import java.lang.ref.WeakReference;
 import java.util.Map;
 
@@ -253,7 +254,7 @@ public final class IdnSettings {
                 title.setText("Fakh Patches");
                 row.setOnClickListener(v -> {
                     uiMode = context.getResources().getConfiguration().uiMode;
-                    context.startActivity(new Intent(context, IdnSettingsActivity.class));
+                    context.startActivity(HostedScreens.intent(context, IdnSettingsActivity.class));
                 });
                 row.setVisibility(View.VISIBLE);
             } catch (Throwable t) {

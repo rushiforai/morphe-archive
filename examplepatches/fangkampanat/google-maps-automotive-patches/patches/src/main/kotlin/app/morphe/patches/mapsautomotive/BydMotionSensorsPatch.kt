@@ -31,7 +31,7 @@ import java.util.logging.Logger
 // 26.10.120003.E) implements SensorEventListener2 and holds "android.sensor.gyroscope_limited_axes_uncalibrated"; this
 // anchor and the type mapping come from PR #17 (a BYD Seal owner). The patch:
 // - routes every SensorManager.getDefaultSensor(int) of the class's constructor through MotionSensors.defaultSensor;
-//   on a BYD with the car's fixed IMU (smi230), it gives the gyroscope for type 16 and the accelerometer for type 1,
+//   on a BYD with the car's fixed IMU (smi230 on the Dolphin, the "-iner" smi130 on the Seal), it gives the gyroscope for type 16 and the accelerometer for type 1,
 //   and gravity and linear acceleration are absent (Android builds them from the screen's IMU, on other axes);
 //   otherwise, or with the feature switch off, Maps' own sensors;
 // - routes every Sensor.getType() of the class through MotionSensors.type (the car's gyroscope reads as type 16);
@@ -81,8 +81,8 @@ private val motionLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.B
 @Suppress("unused")
 val bydMotionSensorsPatch = bytecodePatch(
     name = "BYD motion sensors",
-    description = "On BYD DiLink 3 cars with the Dolphin's motion sensors, Maps' dead reckoning between GPS fixes " +
-        "uses the car's gyroscope and accelerometer, and with BYD battery on, the car's speed. Tested on a Dolphin only.",
+    description = "On BYD DiLink 3 cars with the Dolphin's or the Seal's motion sensors, Maps' dead reckoning between GPS fixes " +
+        "uses the car's gyroscope and accelerometer, and with BYD battery on, the car's speed. Tested on a Dolphin and a Seal.",
     default = true,
 ) {
     compatibleWith(compatibility)

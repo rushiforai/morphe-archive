@@ -69,6 +69,10 @@ public final class VideoAutoplay {
     public static boolean skipPrefetch(boolean threads) {
         if (threads) return true;
         try {
+            if (app.zaxor.extension.threads.system.ThreadsWaveVController.shouldSkipMeteredPreload(
+                    app.zaxor.extension.threads.system.ThreadsWaveVController.isCurrentNetworkMetered())) {
+                return true;
+            }
             HookStatus.invoked(FamilyNames.VIDEO_AUTOPLAY);
             String off = offBecause();
             HookStatus.counted(FamilyNames.VIDEO_AUTOPLAY, off == null ? PREFETCH_SKIPPED : PREFETCH_LEFT_TO_THREADS + off);

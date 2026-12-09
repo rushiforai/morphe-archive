@@ -7,12 +7,15 @@ import android.app.Application;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.PictureInPictureParams;
+import android.util.Rational;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -22,6 +25,7 @@ import android.graphics.RectF;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,13 +35,16 @@ import android.service.notification.StatusBarNotification;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.PixelCopy;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -72,7 +79,8 @@ import java.util.function.IntConsumer;
  * top-left corner resizes it, and both are saved. A tap opens Maps; taps do not reach the map. The X hides it until a
  * Maps screen is in front again.</li>
  * <li>On BYD, it shows only in D (M and S count as D; the owner can turn that off): not in P, R or N, so never over the
- * rear camera, and after another gear only once D has held 30 s, so it does not flicker while parking.</li>
+ * rear camera (the gear is read every 0.5 s while it shows), and after another gear only once D has held 30 s, so it
+ * does not flicker while parking.</li>
  * <li>The owner can keep it off Home: while the home app's task is the most recent of the tasks Android lists to this
  * app (the home app's and Maps' own).</li>
  * <li>It needs "Display over other apps" (SYSTEM_ALERT_WINDOW, which the patch declares), granted on the system's page
@@ -86,7 +94,16 @@ public final class FloatingMaps {
     static final String CARD_ACTIVITY = "com.google.android.apps.gmm.car.embedded.activity.LimitedMapsActivity";
     private static final String PREFERENCES = "morphe_floating_maps", KEY_ON = "on", KEY_RIGHT = "right", KEY_BOTTOM = "bottom",
             KEY_WIDTH = "width", KEY_HEIGHT = "height", KEY_OPACITY = "opacity", KEY_ONLY_D = "only_in_d",
-            KEY_HIDE_P_R = "hide_in_p_r", KEY_NOT_OVER_HOME = "hide_over_home";
+            KEY_HIDE_P_R = "hide_in_p_r", KEY_NOT_OVER_HOME = "hide_over_home", KEY_PIP = "picture_in_picture",
+            KEY_PIP_RATIO = "pip_ratio";
+    /**
+     * The system refused the card's start with a SecurityException (Android 12 on a DiLink 5.0 Yuan Up, an owner's report:
+     * "Permission Denial: starting Intent … with launchDisplayId", at every try; Android 10 allows it): the error text and
+     * the Android version it came on, after CARD_REFUSALS in a row (Android 10 throws the same once when the display is
+     * gone). While the version is the same no card is started; turning the window off and on in Settings tries again.
+     */
+    private static final String KEY_REFUSED = "card_refused", KEY_REFUSED_SDK = "card_refused_sdk";
+    private static final int CARD_REFUSALS = 3;
     /** The window's sizes in px: small, medium (the default), large. */
     static final int[][] SIZES = {{480, 400}, {640, 540}, {800, 680}};
     static final int DEFAULT_WIDTH = 640, DEFAULT_HEIGHT = 540, MARGIN = 24, MIN_WIDTH = 320, MIN_HEIGHT = 180;
@@ -102,6 +119,10 @@ public final class FloatingMaps {
             OFF_CONFIRM_MS = 2000, RECENT_GUIDANCE_MS = 10 * 60_000, D_HOLD_MS = 30_000;
     /** Failed gear readings in a row that keep the last gear before it counts as unknown. */
     static final int GEAR_MISSES = 5;
+    /** While PiP may open under the gear rule and Maps is on screen (full or in PiP): the gear this often (a look is 1 s). */
+    static final long PIP_GEAR_MS = 500;
+    /** While the window shows over another screen and the gear is watched: the gear this often (a look is 1 s). */
+    static final long WINDOW_GEAR_MS = 500;
     /** Must match the report screen and its launcher entry in the manifest; it runs in its own process, outside [inFront]. */
     private static final String REPORT_ACTIVITY = "app.morphe.extension.mapsautomotive.patches.ReportActivity",
             REPORT_LAUNCHER = "app.morphe.extension.mapsautomotive.patches.ReportLauncher";
@@ -109,8 +130,8 @@ public final class FloatingMaps {
     // Main thread only.
     private static Application application;
     private static Handler main;
-    private static boolean installed, guiding, dismissed, cardRequested, noCardLogged, gearTried, homeTried, lastHome;
-    private static int startFailures, lastGear = BydGear.UNKNOWN, gearMisses;
+    private static boolean installed, guiding, dismissed, cardRequested, noCardLogged, gearTried, homeTried, lastHome, cardRefused;
+    private static int startFailures, lastGear = BydGear.UNKNOWN, gearMisses, refusals;
     /**
      * [offSince]: when guidance was first missed (0: not missed); [retryAt]: no card start before this; [driveSince]:
      * when D (or M, S) began, 0 in other gears. Uptime.
@@ -130,10 +151,50 @@ public final class FloatingMaps {
     // For the problem report, read from another thread.
     private static volatile boolean reportGuiding, reportCard, reportShowing, reportHome;
     private static volatile int cardStarts, shown, closedByX, focusRestores, droppedStarts, taps, reportFlags = -1, reportActions;
-    private static volatile String lastError, reportGear, gearStatus;
+    private static volatile String lastError, reportGear, gearStatus, reportRefused;
 
     private static final Runnable watcher = FloatingMaps::watch;
     private static final Runnable coverCheck = FloatingMaps::watch;
+    private static final Runnable windowGearCheck = FloatingMaps::checkWindowGear;
+
+    // Picture-in-picture, an option for systems where the card cannot start (Android 11+ refuses an app's activity on
+    // its own untrusted virtual display, e.g. DiLink 5): during guidance MapsActivity (which declares
+    // supportsPictureInPicture) has the system's auto-enter turned on, so leaving Maps for Home or another app shrinks
+    // Maps itself into the PiP window. No card is started then. Off by default: the card stays the floating window.
+    static final int[][] PIP_RATIOS = {{3, 4}, {9, 16}, {1, 2}};
+    private static volatile boolean usePip;
+    private static final String MAPS_ACTIVITY = "com.google.android.maps.MapsActivity";
+    private static final Set<Activity> pipOn = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<Activity> pipOff = Collections.newSetFromMap(new WeakHashMap<>());
+    private static boolean lastInPip;
+    private static volatile boolean pipSupported, pipAuto;
+    private static volatile int pipEntered, pipSets;
+    private static volatile String pipError;
+    // In PiP only the map and a small direction strip show; the strip's text size follows the Size chips.
+    private static final float[] PIP_TEXT = {0.85f, 1f, 1.25f};
+    private static final String PIP_STRIP_TAG = "morphe_pip_directions";
+    private static final Set<Activity> pipWatched = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final java.util.Map<View, Integer> pipHidden = new WeakHashMap<>();
+    private static volatile int pipHides;
+    private static volatile String pipMap, pipStrip;
+    // Back from PiP to full screen, Maps opens itself again like a tap on its icon: BYD's DiLink keeps its Home dock
+    // (app shortcuts, car widgets) over Maps otherwise, since a PiP window going full screen is not an app start to it.
+    private static final Set<Activity> pipWasOn = Collections.newSetFromMap(new WeakHashMap<>());
+    private static volatile int pipReopens;
+    private static volatile String pipReopen;
+    private static volatile String pipCover;
+    private static View coverView;
+    private static Bitmap coverBitmap;
+    // The gear rule in PiP: a PiP window cannot be hidden for a while as the card is, only closed, and it stays above the
+    // rear camera. So with "Only in D" on a BYD it may open only once D has held 30 s, never without a gear reading (a
+    // BYD without a working gear reader included), and P, R or N close it at once, as the end of guidance does. It opens
+    // again the next time Maps is left.
+    private static final Runnable pipGearCheck = FloatingMaps::checkPipGear;
+    /** Seen in PiP since it last left PiP or stopped: the gear is read once at each entry. A close leaves it set. */
+    private static final Set<Activity> pipEntrySeen = Collections.newSetFromMap(new WeakHashMap<>());
+    private static long pipClosedAt;
+    private static volatile int pipCloses;
+    private static volatile String pipWait, pipClose;
 
     private FloatingMaps() {
     }
@@ -146,8 +207,15 @@ public final class FloatingMaps {
             application = activity.getApplication();
             main = new Handler(Looper.getMainLooper());
             application.registerActivityLifecycleCallbacks(new Lifecycle());
+            reportRefused = refusal(activity);
+            cardRefused = reportRefused != null;
+            pipSupported = pipAvailable(activity);
+            usePip = pipSupported && preference(activity, KEY_PIP, false);
+            ReportLog.i(TAG, "picture-in-picture " + (pipSupported ? "supported" : "not supported by this system")
+                    + (usePip ? ", chosen instead of the card" : ""));
             ReportLog.i(TAG, "Floating Maps window " + (userOn(activity) ? "on" : "off in Settings")
-                    + ", display over other apps " + (Settings.canDrawOverlays(activity) ? "allowed" : "not allowed"));
+                    + ", display over other apps " + (Settings.canDrawOverlays(activity) ? "allowed" : "not allowed")
+                    + (cardRefused ? "; the system refused the card at an earlier start, none is started (" + reportRefused + ")" : ""));
         } catch (Throwable error) {
             note("not installed", error);
         }
@@ -175,6 +243,10 @@ public final class FloatingMaps {
         public void onActivityStopped(Activity activity) {
             if (isOurCard(activity)) return;
             inFront.remove(activity);
+            // Stopped while in PiP: the PiP window was closed (by its own close button or by us), so Maps' next start is
+            // no return from PiP.
+            if (activity.isInPictureInPictureMode()) pipWasOn.remove(activity);
+            pipEntrySeen.remove(activity);
             if (inFront.isEmpty()) {
                 main.removeCallbacks(coverCheck);
                 main.postDelayed(coverCheck, COVER_DELAY_MS);
@@ -206,8 +278,14 @@ public final class FloatingMaps {
         public void onActivityResumed(Activity activity) {
             // Back from a page that only paused Maps (the system's permission page can): a look at once.
             if (!isOurCard(activity) && inFront.contains(activity)) watch();
+            // Back from PiP to full screen: the PiP view is undone (also re-checked shortly after).
+            if (usePip || !pipHidden.isEmpty()) schedulePipView(activity);
         }
-        @Override public void onActivityPaused(Activity activity) { }
+        @Override
+        public void onActivityPaused(Activity activity) {
+            // Entering PiP pauses Maps.
+            if (usePip) schedulePipView(activity);
+        }
         @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
     }
 
@@ -253,10 +331,14 @@ public final class FloatingMaps {
         try {
             if (!userOn(application)) {
                 tearDown("turned off");
+                main.removeCallbacks(pipGearCheck);
+                if (!pipOn.isEmpty()) updatePip(false);
+                closePip("turned off");
                 return;
             }
             boolean front = !inFront.isEmpty();
-            if (!Settings.canDrawOverlays(application)) {
+            // PiP needs no "Display over other apps": only the card's window does.
+            if (!usePip && !Settings.canDrawOverlays(application)) {
                 tearDown("not allowed");
                 // Looked at again while a Maps screen is in front: the owner may be back from the system's page.
                 if (front) main.postDelayed(watcher, WATCH_MS);
@@ -286,7 +368,13 @@ public final class FloatingMaps {
                 lastGear = BydGear.UNKNOWN;
                 gearMisses = 0;
                 driveSince = 0;
-                if (!next) tearDown("guidance ended");
+                if (!next) {
+                    tearDown("guidance ended");
+                    if (usePip) {
+                        updatePip(false);
+                        closePip("guidance ended");
+                    }
+                }
                 ReportBuilder.saveSnapshot(application, true);
             }
             if (cardRequested && card() == null && now - cardRequestedAt > CARD_START_MS) {
@@ -294,6 +382,7 @@ public final class FloatingMaps {
                 // try gets a new one.
                 startFailures++;
                 droppedStarts++;
+                refusals = 0;
                 retryAt = now + retryDelay(startFailures);
                 note("card did not start (" + startFailures + ")", new IllegalStateException("no card after " + CARD_START_MS + " ms"));
                 tearDown("card did not start");
@@ -301,8 +390,26 @@ public final class FloatingMaps {
             // The gear at every look in guidance (Maps in front too), so D's start is known before Maps is covered.
             boolean gearKnown = guiding && gearWatched();
             if (gearKnown) readGear(now);
+            // PiP on leaving Maps: in guidance, and with "Only in D" on a BYD only once D has held 30 s (never without a
+            // gear reading). A PiP window on screen closes in P, R or N (checked every PIP_GEAR_MS meanwhile), so it never
+            // stays over the rear camera, and outside guidance (one that opened as guidance ended included).
+            if (usePip) {
+                String wait = !guiding ? "no guidance" : !pipGearRule() ? null
+                        : gearKnown ? pipGearWait(lastGear, driveSince, now) : "no gear reading";
+                if (!java.util.Objects.equals(wait, pipWait)) {
+                    pipWait = wait;
+                    if (guiding) ReportLog.i(TAG, "picture-in-picture " + (wait == null ? "may open" : "waits: " + wait));
+                }
+                updatePip(wait == null);
+                main.removeCallbacks(pipGearCheck);
+                if (wait == null) {
+                    if (gearKnown && front) main.postDelayed(pipGearCheck, PIP_GEAR_MS);
+                } else {
+                    closePip(wait);
+                }
+            }
             boolean watchCover = false;
-            if (guiding) {
+            if (guiding && !usePip) {
                 if (front) {
                     if (card() == null && !cardRequested) startCard();
                 } else {
@@ -316,6 +423,9 @@ public final class FloatingMaps {
                     } else if (!dismissed) {
                         showWindow();
                     }
+                    // This look read the gear: the next reading in WINDOW_GEAR_MS while the window shows.
+                    main.removeCallbacks(windowGearCheck);
+                    if (window != null && gearKnown) main.postDelayed(windowGearCheck, WINDOW_GEAR_MS);
                 }
             }
             boolean recent = lastGuidingAt != 0 && now - lastGuidingAt < RECENT_GUIDANCE_MS;
@@ -349,6 +459,17 @@ public final class FloatingMaps {
     static boolean gearAllows(int gear, long driveSince, long now) {
         if (gear == BydGear.UNKNOWN) return true;
         return BydGear.driving(gear) && now - driveSince >= D_HOLD_MS;
+    }
+
+    /**
+     * Under the gear rule, why PiP may not open, or null once D (or M, S) has held [D_HOLD_MS]. Unlike the card's rule,
+     * no reading means no PiP: a PiP window can only be closed, not hidden for a while, and it would stay over the rear
+     * camera. Plain Java.
+     */
+    static String pipGearWait(int gear, long driveSince, long now) {
+        if (gear == BydGear.UNKNOWN) return "no gear reading";
+        if (!BydGear.driving(gear)) return "gear " + BydGear.name(gear);
+        return now - driveSince >= D_HOLD_MS ? null : "until 30 s in D";
     }
 
     /**
@@ -429,6 +550,20 @@ public final class FloatingMaps {
     // The owner's choice on, and a gear the BYD SDK reports.
     private static boolean gearWatched() {
         return onlyInDrive(application) && gearReader() != null;
+    }
+
+    // The gear rule for PiP: the owner's choice on, on a BYD. Without a gear reader PiP waits for a reading.
+    private static boolean pipGearRule() {
+        return onlyInDrive(application) && BydBatteryPatch.isByd();
+    }
+
+    // A gear reading in up to 3 tries.
+    private static boolean readsGear() {
+        BydGear reader = gearReader();
+        for (int i = 0; reader != null && i < 3; i++) {
+            if (reader.read() != BydGear.UNKNOWN) return true;
+        }
+        return false;
     }
 
     // The gear now, and when D (or M, S) began.
@@ -543,8 +678,575 @@ public final class FloatingMaps {
         return null;
     }
 
+    // While PiP may open under the gear rule and Maps is on screen (full or in PiP): the gear every PIP_GEAR_MS, so P, R
+    // or N close a PiP window at once (the camera comes up with R). Stops when PiP waits or Maps is behind (no PiP window
+    // can open then); the next look starts it again.
+    private static void checkPipGear() {
+        main.removeCallbacks(pipGearCheck);
+        try {
+            if (!usePip || !guiding || inFront.isEmpty() || !userOn(application) || !gearWatched()) return;
+            long now = SystemClock.uptimeMillis();
+            readGear(now);
+            String wait = pipGearWait(lastGear, driveSince, now);
+            if (wait == null) {
+                main.postDelayed(pipGearCheck, PIP_GEAR_MS);
+                return;
+            }
+            pipWait = wait;
+            ReportLog.i(TAG, "picture-in-picture waits: " + wait);
+            updatePip(false);
+            closePip(wait);
+        } catch (Throwable error) {
+            note("PiP gear check failed", error);
+        }
+    }
+
+    // While the window shows over another screen and the gear is watched: the gear every WINDOW_GEAR_MS between looks,
+    // so R hides the window soon after the rear camera comes up (a look alone reads it every second). Stops with the
+    // window; the next look that leaves it shown starts it again.
+    private static void checkWindowGear() {
+        main.removeCallbacks(windowGearCheck);
+        try {
+            if (window == null || usePip || !guiding || !inFront.isEmpty() || !userOn(application) || !gearWatched()) return;
+            long now = SystemClock.uptimeMillis();
+            readGear(now);
+            if (gearAllows(lastGear, driveSince, now)) {
+                main.postDelayed(windowGearCheck, WINDOW_GEAR_MS);
+                return;
+            }
+            hideWindow((BydGear.driving(lastGear) ? "until 30 s in D" : "gear " + BydGear.name(lastGear)) + ", gear check");
+        } catch (Throwable error) {
+            note("window gear check failed", error);
+        }
+    }
+
+    // Closes a PiP window on screen: Maps' task goes behind, as with the PiP window's own close button (Android removes
+    // the pinned task when it moves to the back). Auto-enter goes off first, so going behind makes no new PiP window.
+    // The still picture of a switch back from PiP goes too.
+    private static void closePip(String reason) {
+        removeCover();
+        for (Activity activity : new java.util.ArrayList<>(inFront)) {
+            if (activity.isFinishing() || activity.isDestroyed() || !activity.isInPictureInPictureMode()) continue;
+            try {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    activity.setPictureInPictureParams(new PictureInPictureParams.Builder().setAutoEnterEnabled(false).build());
+                }
+                pipOn.remove(activity);
+                pipOff.add(activity);
+                // Closed, not back to full screen: Maps' next start is no return from PiP.
+                pipWasOn.remove(activity);
+                boolean behind = activity.moveTaskToBack(true);
+                // A close the system does not carry out is tried again at every look: logged once.
+                long now = SystemClock.uptimeMillis();
+                String result = reason + (behind ? "" : " (not moved behind)");
+                boolean again = result.equals(pipClose) && now - pipClosedAt < 10_000;
+                pipCloses++;
+                pipClose = result;
+                pipClosedAt = now;
+                if (!again) ReportLog.i(TAG, "picture-in-picture closed: " + result);
+            } catch (Throwable error) {
+                pipError = String.valueOf(error);
+                note("picture-in-picture not closed", error);
+            }
+        }
+    }
+
+    // Auto-enter PiP on (in guidance) or off for each MapsActivity on screen; it stays set while Maps is covered. Also
+    // notes when Maps goes into or out of the PiP window.
+    private static void updatePip(boolean want) {
+        boolean inPip = false;
+        for (Activity activity : inFront) {
+            if (activity.isFinishing() || activity.isDestroyed() || !MAPS_ACTIVITY.equals(activity.getClass().getName())) continue;
+            if (activity.isInPictureInPictureMode()) inPip = true;
+            watchPipLayout(activity);
+            applyPipView(activity);
+            if ((want ? pipOn : pipOff).contains(activity)) continue;
+            try {
+                int[] ratio = PIP_RATIOS[pipRatioChoice(activity)];
+                PictureInPictureParams.Builder params = new PictureInPictureParams.Builder()
+                        .setAspectRatio(new Rational(ratio[0], ratio[1]));
+                if (Build.VERSION.SDK_INT >= 31) params.setAutoEnterEnabled(want).setSeamlessResizeEnabled(true);
+                activity.setPictureInPictureParams(params.build());
+                pipSets++;
+                pipAuto = want;
+                ReportLog.i(TAG, "picture-in-picture on leaving Maps: " + (want ? "on, " + ratio[0] + ":" + ratio[1] : "off"));
+            } catch (Throwable error) {
+                pipError = String.valueOf(error);
+                note("picture-in-picture not set", error);
+            }
+            (want ? pipOn : pipOff).add(activity);
+            (want ? pipOff : pipOn).remove(activity);
+        }
+        if (inPip != lastInPip) {
+            lastInPip = inPip;
+            if (inPip) pipEntered++;
+            ReportLog.i(TAG, "picture-in-picture " + (inPip ? "entered" : "left"));
+            ReportBuilder.saveSnapshot(application, true);
+        }
+    }
+
+    /** The direction strip's text size in PiP, from the Size chips (Small, Medium, Large). */
+    static float pipTextScale(Context context) {
+        int choice = savedSizeChoice(context);
+        return choice >= 0 && choice < PIP_TEXT.length ? PIP_TEXT[choice] : PIP_TEXT[1];
+    }
+
+    // The window's size changes on entering and leaving PiP: the PiP view is set (or undone) right after.
+    private static void watchPipLayout(Activity activity) {
+        if (pipWatched.contains(activity)) return;
+        pipWatched.add(activity);
+        try {
+            View decor = activity.getWindow().getDecorView();
+            WeakReference<Activity> owner = new WeakReference<>(activity);
+            decor.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (right - left == oldRight - oldLeft && bottom - top == oldBottom - oldTop) return;
+                Activity current = owner.get();
+                if (current != null) schedulePipView(current);
+            });
+        } catch (Throwable error) {
+            note("PiP layout not watched", error);
+        }
+    }
+
+    // The PiP mode flag can change after the window's new size is laid out (and the other way round), so the view is
+    // checked now and again shortly after any change.
+    private static void schedulePipView(Activity activity) {
+        if (main == null || !MAPS_ACTIVITY.equals(activity.getClass().getName())) return;
+        WeakReference<Activity> owner = new WeakReference<>(activity);
+        Runnable check = () -> {
+            Activity current = owner.get();
+            if (current != null && !current.isDestroyed()) applyPipView(current);
+        };
+        main.post(check);
+        main.postDelayed(check, 300);
+        main.postDelayed(check, 1000);
+    }
+
+    // In PiP only Maps' map view stays: every view beside it, on the way up to the content view, is made invisible (the
+    // buttons, cards and banners), and a small direction strip from Maps' guidance notification goes on top. Nothing is
+    // resized. Out of PiP the hidden views come back and the strip goes.
+    private static void applyPipView(Activity activity) {
+        try {
+            View decorView = activity.getWindow().getDecorView();
+            if (!(decorView instanceof FrameLayout)) return;
+            FrameLayout decor = (FrameLayout) decorView;
+            ViewGroup content = decor.findViewById(android.R.id.content);
+            if (content == null) return;
+            if (!activity.isInPictureInPictureMode()) {
+                pipEntrySeen.remove(activity);
+                restorePipView(decor);
+                if (pipWasOn.remove(activity)) reopenAfterPip(activity);
+                return;
+            }
+            pipWasOn.add(activity);
+            // Just in PiP: the gear at once, so a PiP window that opened as R came up closes without waiting for the next
+            // reading (PIP_GEAR_MS). Once per entry: closePip runs this view code again and clears pipWasOn, not this.
+            if (pipEntrySeen.add(activity) && usePip) main.post(pipGearCheck);
+            View map = largestMapView(content);
+            if (map == null) {
+                pipMap = "none";
+            } else {
+                pipMap = map.getClass().getName() + " " + map.getWidth() + "x" + map.getHeight();
+                View child = map;
+                for (ViewParent parent = map.getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
+                    ViewGroup group = (ViewGroup) parent;
+                    for (int i = 0; i < group.getChildCount(); i++) {
+                        View sibling = group.getChildAt(i);
+                        if (sibling == child || sibling.getVisibility() != View.VISIBLE) continue;
+                        pipHidden.put(sibling, View.VISIBLE);
+                        sibling.setVisibility(View.INVISIBLE);
+                        pipHides++;
+                    }
+                    if (group == content) break;
+                    child = group;
+                }
+            }
+            showPipStrip(activity, decor);
+        } catch (Throwable error) {
+            pipError = String.valueOf(error);
+            note("PiP view not set", error);
+        }
+    }
+
+    // Shortly after PiP ends: if Maps is full screen with the focus (not closed from PiP), Maps' task goes behind Home
+    // for a moment and its launch intent brings it back, a real switch from Home to Maps as a tap on Maps' icon makes.
+    // (Starting it while it is already in front changes nothing for DiLink.) Auto-enter PiP is off meanwhile, so going
+    // behind Home doesn't make a PiP window; the next look sets it again.
+    // So the switch can't be seen, a still picture of Maps covers the screen meanwhile, both steps run without
+    // animations, and the picture goes once Maps is back with the focus.
+    // Only with "Display over other apps": without it Android 10+ may refuse the start from behind Home (a background
+    // activity start) and leave Maps behind Home, so Maps stays as it is (BYD's dock may stay over it).
+    private static void reopenAfterPip(Activity activity) {
+        if (!Settings.canDrawOverlays(application)) {
+            pipReopen = "skipped (display over other apps not allowed)";
+            ReportLog.i(TAG, "back from PiP: no switch from Home, display over other apps not allowed");
+            return;
+        }
+        WeakReference<Activity> owner = new WeakReference<>(activity);
+        waitForFocusThenBounce(owner, SystemClock.uptimeMillis());
+    }
+
+    // Maps gets the focus a moment after the PiP window grows; checked every 50 ms for up to 1.5 s.
+    private static void waitForFocusThenBounce(WeakReference<Activity> owner, long since) {
+        main.postDelayed(() -> {
+            Activity maps = owner.get();
+            if (maps == null || maps.isFinishing() || maps.isDestroyed() || maps.isInPictureInPictureMode()) return;
+            if (inFront.contains(maps) && maps.hasWindowFocus()) {
+                coverThen(maps, () -> bounce(owner));
+            } else if (SystemClock.uptimeMillis() - since > 1500) {
+                pipReopen = "skipped (closed or no focus)";
+            } else {
+                waitForFocusThenBounce(owner, since);
+            }
+        }, 50);
+    }
+
+    private static void bounce(WeakReference<Activity> owner) {
+        Activity maps = owner.get();
+        if (maps == null || maps.isFinishing() || maps.isDestroyed() || maps.isInPictureInPictureMode()) {
+            removeCover();
+            return;
+        }
+        try {
+            Intent intent = maps.getPackageManager().getLaunchIntentForPackage(maps.getPackageName());
+            if (intent == null) {
+                intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(maps, maps.getClass());
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                    | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            Intent launch = intent;
+            if (Build.VERSION.SDK_INT >= 31) {
+                maps.setPictureInPictureParams(new PictureInPictureParams.Builder().setAutoEnterEnabled(false).build());
+            }
+            pipOn.remove(maps);
+            pipOff.remove(maps);
+            boolean behind = maps.moveTaskToBack(true);
+            maps.overridePendingTransition(0, 0);
+            main.postDelayed(() -> {
+                try {
+                    // R meanwhile: the rear camera comes up, so Maps stays behind it (its icon opens it later).
+                    if (reversing()) {
+                        removeCover();
+                        pipReopen = "not reopened: gear R";
+                        ReportLog.i(TAG, "back from PiP: Maps not opened again, gear R");
+                        return;
+                    }
+                    application.startActivity(launch, ActivityOptions.makeCustomAnimation(application, 0, 0).toBundle());
+                    pipReopens++;
+                    pipReopen = behind ? "switched" : "started (not moved behind)";
+                    ReportLog.i(TAG, "back from PiP: Maps switched to again from Home (" + pipReopens + ")");
+                    removeCoverWhenBack(SystemClock.uptimeMillis());
+                } catch (Throwable error) {
+                    pipReopen = String.valueOf(error);
+                    note("Maps not opened again after PiP", error);
+                    removeCover();
+                }
+            }, 150);
+        } catch (Throwable error) {
+            pipReopen = String.valueOf(error);
+            note("Maps not opened again after PiP", error);
+            removeCover();
+        }
+    }
+
+    // R now, read from the car whether or not "Only in D" is on (a failed reading keeps a last R); false without a reader.
+    private static boolean reversing() {
+        BydGear reader = gearReader();
+        if (reader == null) return false;
+        int read = reader.read();
+        return read == BydGear.REVERSE || read == BydGear.UNKNOWN && lastGear == BydGear.REVERSE;
+    }
+
+    // Copies Maps' window into a bitmap (and the map's SurfaceView, if it is one, under the window's picture, which is
+    // see-through there) and shows it in an overlay at the window's place, then runs next. Without the permission, or if
+    // a copy fails, next runs at once (the switch is then seen, but still works).
+    private static void coverThen(Activity maps, Runnable next) {
+        try {
+            removeCover();
+            if (Build.VERSION.SDK_INT < 26 || !Settings.canDrawOverlays(application)) {
+                pipCover = "none (display over other apps not allowed)"; ReportLog.i(TAG, "switch cover: " + pipCover);
+                next.run();
+                return;
+            }
+            View decor = maps.getWindow().getDecorView();
+            int width = decor.getWidth(), height = decor.getHeight();
+            if (width <= 0 || height <= 0) {
+                pipCover = "none (no window size)"; ReportLog.i(TAG, "switch cover: " + pipCover);
+                next.run();
+                return;
+            }
+            int[] where = new int[2];
+            decor.getLocationOnScreen(where);
+            View map = largestMapView(decor);
+            SurfaceView surface = map instanceof SurfaceView && map.getWidth() > 0 && map.getHeight() > 0
+                    ? (SurfaceView) map : null;
+            Bitmap windowPicture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            PixelCopy.request(maps.getWindow(), windowPicture, windowResult -> {
+                if (windowResult != PixelCopy.SUCCESS) {
+                    windowPicture.recycle();
+                    pipCover = "none (window copy failed " + windowResult + ")"; ReportLog.i(TAG, "switch cover: " + pipCover);
+                    next.run();
+                    return;
+                }
+                if (surface == null) {
+                    showCover(windowPicture, width, height, where, next);
+                    return;
+                }
+                try {
+                    int[] at = new int[2];
+                    surface.getLocationInWindow(at);
+                    int[] decorAt = new int[2];
+                    decor.getLocationInWindow(decorAt);
+                    Bitmap mapPicture = Bitmap.createBitmap(surface.getWidth(), surface.getHeight(), Bitmap.Config.ARGB_8888);
+                    PixelCopy.request(surface, mapPicture, mapResult -> {
+                        if (mapResult != PixelCopy.SUCCESS) {
+                            mapPicture.recycle();
+                            windowPicture.recycle();
+                            pipCover = "none (map copy failed " + mapResult + ")"; ReportLog.i(TAG, "switch cover: " + pipCover);
+                            next.run();
+                            return;
+                        }
+                        try {
+                            Bitmap picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                            Canvas canvas = new Canvas(picture);
+                            canvas.drawColor(Color.BLACK);
+                            canvas.drawBitmap(mapPicture, at[0] - decorAt[0], at[1] - decorAt[1], null);
+                            canvas.drawBitmap(windowPicture, 0, 0, null);
+                            mapPicture.recycle();
+                            windowPicture.recycle();
+                            showCover(picture, width, height, where, next);
+                        } catch (Throwable error) {
+                            pipCover = "none (" + error + ")"; ReportLog.i(TAG, "switch cover: " + pipCover);
+                            next.run();
+                        }
+                    }, main);
+                } catch (Throwable error) {
+                    windowPicture.recycle();
+                    pipCover = "none (" + error + ")"; ReportLog.i(TAG, "switch cover: " + pipCover);
+                    next.run();
+                }
+            }, main);
+        } catch (Throwable error) {
+            pipCover = "none (" + error + ")"; ReportLog.i(TAG, "switch cover: " + pipCover);
+            next.run();
+        }
+    }
+
+    private static void showCover(Bitmap bitmap, int width, int height, int[] where, Runnable next) {
+        try {
+            WindowManager windows = (WindowManager) application.getSystemService(Context.WINDOW_SERVICE);
+            WindowManager.LayoutParams params = new WindowManager.LayoutParams(width, height,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    // Touchable: Android 12 keeps a window that passes touches through at most 80% opaque (Home
+                    // would show through); a touch meanwhile is simply dropped.
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.OPAQUE);
+            params.gravity = Gravity.TOP | Gravity.LEFT;
+            params.x = where[0];
+            params.y = where[1];
+            params.windowAnimations = 0;
+            if (Build.VERSION.SDK_INT >= 28) {
+                params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            }
+            params.setTitle("Maps Car switch cover");
+            ImageView view = new ImageView(application);
+            view.setOnTouchListener((touched, event) -> true);
+            view.setScaleType(ImageView.ScaleType.FIT_XY);
+            view.setImageBitmap(bitmap);
+            windows.addView(view, params);
+            coverView = view;
+            coverBitmap = bitmap;
+            pipCover = "shown"; ReportLog.i(TAG, "switch cover: " + pipCover);
+            main.postDelayed(() -> { if (coverView == view) removeCover(); }, 5000);
+            // Two frames so the picture is on screen before Maps goes behind Home.
+            view.postOnAnimation(() -> view.postOnAnimation(next));
+        } catch (Throwable error) {
+            bitmap.recycle();
+            pipCover = "none (" + error + ")"; ReportLog.i(TAG, "switch cover: " + pipCover);
+            next.run();
+        }
+    }
+
+    // Once a Maps screen is in front with the focus, the picture goes after a short wait for Maps' first frames;
+    // after 3 s it goes anyway.
+    private static void removeCoverWhenBack(long since) {
+        if (coverView == null) return;
+        boolean back = false;
+        for (Activity activity : inFront) {
+            if (!activity.isFinishing() && activity.hasWindowFocus() && !activity.isInPictureInPictureMode()) back = true;
+        }
+        if (back) {
+            main.postDelayed(FloatingMaps::removeCover, 120);
+        } else if (SystemClock.uptimeMillis() - since > 3000) {
+            pipCover = "removed after timeout"; ReportLog.i(TAG, "switch cover: " + pipCover);
+            removeCover();
+        } else {
+            main.postDelayed(() -> removeCoverWhenBack(since), 30);
+        }
+    }
+
+    private static void removeCover() {
+        View view = coverView;
+        Bitmap bitmap = coverBitmap;
+        coverView = null;
+        coverBitmap = null;
+        if (view != null) {
+            try {
+                ((WindowManager) application.getSystemService(Context.WINDOW_SERVICE)).removeViewImmediate(view);
+                ReportLog.i(TAG, "switch cover removed");
+            } catch (Throwable error) {
+                note("switch cover not removed", error);
+            }
+        }
+        if (bitmap != null) bitmap.recycle();
+    }
+
+    // The biggest visible TextureView or SurfaceView: Maps' map (a GL texture view).
+    private static View largestMapView(View view) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        View best = (view instanceof android.view.TextureView || view instanceof SurfaceView) ? view : null;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = largestMapView(group.getChildAt(i));
+                if (found != null && (best == null
+                        || (long) found.getWidth() * found.getHeight() > (long) best.getWidth() * best.getHeight())) {
+                    best = found;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static void restorePipView(FrameLayout decor) {
+        View strip = decor.findViewWithTag(PIP_STRIP_TAG);
+        if (strip != null) decor.removeView(strip);
+        if (pipHidden.isEmpty()) return;
+        for (java.util.Map.Entry<View, Integer> hidden : pipHidden.entrySet()) {
+            View view = hidden.getKey();
+            // Maps may have hidden it itself meanwhile (GONE): left as Maps set it.
+            if (view != null && view.getVisibility() == View.INVISIBLE) view.setVisibility(hidden.getValue());
+        }
+        pipHidden.clear();
+        ReportLog.i(TAG, "PiP view undone");
+    }
+
+    // The direction strip: turn icon, title and text of Maps' guidance notification, refreshed at every look.
+    private static void showPipStrip(Activity activity, FrameLayout decor) {
+        View existing = decor.findViewWithTag(PIP_STRIP_TAG);
+        Notification guidance = guidanceNotification();
+        if (guidance == null) {
+            if (existing != null) existing.setVisibility(View.GONE);
+            pipStrip = "no guidance";
+            return;
+        }
+        // The strip follows the PiP window's width (Android makes it about 270 dp wide on a 1080p car screen, less at
+        // higher densities) and the Size chips.
+        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        float density = metrics.density;
+        int windowDp = activity.getResources().getConfiguration().screenWidthDp;
+        float text = pipTextScale(activity) * Math.max(0.75f, Math.min(1.25f, windowDp > 0 ? windowDp / 270f : 1f));
+        LinearLayout strip;
+        if (existing instanceof LinearLayout) {
+            strip = (LinearLayout) existing;
+        } else {
+            strip = new LinearLayout(activity);
+            strip.setTag(PIP_STRIP_TAG);
+            strip.setOrientation(LinearLayout.HORIZONTAL);
+            strip.setGravity(Gravity.CENTER_VERTICAL);
+            android.graphics.drawable.GradientDrawable box = new android.graphics.drawable.GradientDrawable();
+            box.setColor(0xF0127D61);
+            box.setCornerRadius(12 * density);
+            strip.setBackground(box);
+            strip.setElevation(4 * density);
+            android.widget.ImageView icon = new android.widget.ImageView(activity);
+            icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            strip.addView(icon, new LinearLayout.LayoutParams(0, 0));
+            LinearLayout lines = new LinearLayout(activity);
+            lines.setOrientation(LinearLayout.VERTICAL);
+            lines.addView(stripLine(activity, Color.WHITE, true));
+            lines.addView(stripLine(activity, 0xE6FFFFFF, false));
+            strip.addView(lines, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
+            int margin = Math.round(6 * density);
+            params.setMargins(margin, margin, margin, margin);
+            decor.addView(strip, params);
+        }
+        int pad = Math.round(8 * density * text), iconSize = Math.round(32 * density * text);
+        strip.setPadding(pad, pad, pad, pad);
+        LinearLayout.LayoutParams iconParams = (LinearLayout.LayoutParams) strip.getChildAt(0).getLayoutParams();
+        iconParams.width = iconSize;
+        iconParams.height = iconSize;
+        iconParams.rightMargin = pad;
+        strip.getChildAt(0).setLayoutParams(iconParams);
+        strip.setVisibility(View.VISIBLE);
+        android.os.Bundle extras = guidance.extras != null ? guidance.extras : new android.os.Bundle();
+        CharSequence head = extras.getCharSequence(Notification.EXTRA_TITLE);
+        CharSequence body = extras.getCharSequence(Notification.EXTRA_TEXT);
+        CharSequence big = extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
+        if (!blank(big) && (blank(body) || big.length() > body.length())) body = big;
+        if (blank(head)) {
+            head = body;
+            body = null;
+        }
+        android.graphics.drawable.Drawable picture = null;
+        android.graphics.drawable.Icon large = guidance.getLargeIcon();
+        if (large != null) picture = large.loadDrawable(activity);
+        if (picture == null && guidance.getSmallIcon() != null) {
+            picture = guidance.getSmallIcon().loadDrawable(activity);
+            if (picture != null) {
+                picture = picture.mutate();
+                picture.setTint(Color.WHITE);
+            }
+        }
+        android.widget.ImageView icon = (android.widget.ImageView) strip.getChildAt(0);
+        icon.setImageDrawable(picture);
+        icon.setVisibility(picture != null ? View.VISIBLE : View.GONE);
+        LinearLayout lines = (LinearLayout) strip.getChildAt(1);
+        // Room for the text: the window less the strip's margins, padding and icon.
+        int room = decor.getWidth() - Math.round(12 * density) - 2 * pad - (picture != null ? iconSize + pad : 0);
+        CharSequence title = blank(head) ? (UiDensityPatch.isThai(activity) ? "กำลังนำทาง" : "Navigating") : head;
+        setStripLine((TextView) lines.getChildAt(0), title, 16 * text, room, metrics);
+        setStripLine((TextView) lines.getChildAt(1), body, 12 * text, room, metrics);
+        pipStrip = (blank(head) ? "" : "title ") + (blank(body) ? "" : "text ") + (large != null ? "large_icon" : "small_icon");
+    }
+
+    private static TextView stripLine(Context context, int color, boolean bold) {
+        TextView view = new TextView(context);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        view.setMaxLines(1);
+        view.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return view;
+    }
+
+    private static boolean blank(CharSequence text) {
+        return text == null || text.toString().trim().isEmpty();
+    }
+
+    // One line at the given size, made up to a quarter smaller when it doesn't fit; cut with "…" only past that.
+    private static void setStripLine(TextView view, CharSequence text, float sp, int room,
+            android.util.DisplayMetrics metrics) {
+        view.setVisibility(blank(text) ? View.GONE : View.VISIBLE);
+        if (blank(text)) return;
+        view.setText(text);
+        float size = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, metrics);
+        float smallest = size * 0.75f;
+        android.text.TextPaint paint = new android.text.TextPaint(view.getPaint());
+        String line = text.toString();
+        while (room > 0 && size > smallest) {
+            paint.setTextSize(size);
+            if (paint.measureText(line) <= room) break;
+            size = Math.max(smallest, size - metrics.density / 2);
+        }
+        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+    }
+
     private static void startCard() {
-        if (SystemClock.uptimeMillis() < retryAt) return;
+        if (cardRefused || SystemClock.uptimeMillis() < retryAt) return;
         Activity maps = focusedMaps();
         if (maps == null) return;
         try {
@@ -563,6 +1265,7 @@ public final class FloatingMaps {
             cardRequested = true;
             cardRequestedAt = SystemClock.uptimeMillis();
             cardStarts++;
+            refusals = 0;
             noCardLogged = false;
             ReportLog.i(TAG, "card started on display " + target.getDisplayId() + " (" + CARD_DPI + " dpi)");
             WeakReference<Activity> starter = new WeakReference<>(maps);
@@ -572,6 +1275,35 @@ public final class FloatingMaps {
             droppedStarts++;
             retryAt = SystemClock.uptimeMillis() + retryDelay(startFailures);
             note("card not started (" + startFailures + ")", error);
+            refusals = error instanceof SecurityException ? refusals + 1 : 0;
+            if (refusals >= CARD_REFUSALS) refuse(error);
+        }
+    }
+
+    // The system refuses to start the card on our display: no more tries while Android's version stays (KEY_REFUSED).
+    private static void refuse(Throwable error) {
+        String text = error.getClass().getSimpleName() + " " + CARD_REFUSALS + " times on SDK " + Build.VERSION.SDK_INT;
+        cardRefused = true;
+        reportRefused = text;
+        try {
+            application.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(KEY_REFUSED, text)
+                    .putInt(KEY_REFUSED_SDK, Build.VERSION.SDK_INT).apply();
+        } catch (RuntimeException ignored) {
+            // This process stops trying anyway.
+        }
+        ReportLog.i(TAG, "the system refuses the card on a display of this app (" + text + "): no more tries on this Android version");
+        tearDown("card refused");
+        ReportBuilder.saveSnapshot(application, true);
+    }
+
+    /** The stored refusal for this Android version, else null. */
+    static String refusal(Context context) {
+        try {
+            SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+            String text = preferences.getString(KEY_REFUSED, null);
+            return text != null && preferences.getInt(KEY_REFUSED_SDK, -1) == Build.VERSION.SDK_INT ? text : null;
+        } catch (RuntimeException error) {
+            return null;
         }
     }
 
@@ -658,6 +1390,7 @@ public final class FloatingMaps {
         window = null;
         picture = null;
         reportShowing = false;
+        main.removeCallbacks(windowGearCheck);
         try {
             ((WindowManager) application.getSystemService(Context.WINDOW_SERVICE)).removeView(current);
         } catch (Throwable error) {
@@ -936,6 +1669,31 @@ public final class FloatingMaps {
         return preference(context, KEY_NOT_OVER_HOME, false);
     }
 
+    /** The PiP window's shape: an index into PIP_RATIOS (3:4 by default). */
+    static int pipRatioChoice(Context context) {
+        try {
+            int choice = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getInt(KEY_PIP_RATIO, 0);
+            return choice >= 0 && choice < PIP_RATIOS.length ? choice : 0;
+        } catch (RuntimeException error) {
+            return 0;
+        }
+    }
+
+    /** Android's PiP with auto-enter: Android 12 (API 31) or later, on a system that has the feature. */
+    static boolean pipAvailable(Context context) {
+        try {
+            return Build.VERSION.SDK_INT >= 31
+                    && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
+    /** PiP chosen in Settings, on a system that has it. */
+    static boolean pipChosen(Context context) {
+        return pipAvailable(context) && preference(context, KEY_PIP, false);
+    }
+
     private static boolean preference(Context context, String key, boolean fallback) {
         try {
             return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getBoolean(key, fallback);
@@ -970,16 +1728,53 @@ public final class FloatingMaps {
     }
 
     private static void setUserOn(Activity host, boolean on) {
-        host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_ON, on).apply();
-        ReportLog.i(TAG, "Floating Maps window turned " + (on ? "on" : "off") + " in Settings");
+        SharedPreferences.Editor edit = host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_ON, on);
+        // On again after a refusal: try the card again.
+        boolean retry = on && (cardRefused || refusal(host) != null);
+        if (retry) edit.remove(KEY_REFUSED).remove(KEY_REFUSED_SDK);
+        edit.apply();
+        if (retry) {
+            cardRefused = false;
+            reportRefused = null;
+            startFailures = 0;
+            refusals = 0;
+            retryAt = 0;
+        }
+        ReportLog.i(TAG, "Floating Maps window turned " + (on ? "on" : "off") + " in Settings" + (retry ? ", the card is tried again" : ""));
         if (!installed) return;
-        if (on) watch();
-        else tearDown("turned off");
+        // Off: the look takes the window down, turns PiP's auto-enter off and closes a PiP window at once.
+        watch();
     }
 
     private static void setOnlyInDrive(Activity host, boolean only) {
         host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_ONLY_D, only).apply();
         ReportLog.i(TAG, "only in D " + (only ? "on" : "off") + " in Settings");
+    }
+
+    // Card or PiP. The other one is stopped at once; the chosen one starts at the next look.
+    private static void setUsePip(Activity host, boolean pip) {
+        host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_PIP, pip).apply();
+        ReportLog.i(TAG, "picture-in-picture " + (pip ? "chosen instead of the card" : "off, the card again") + " in Settings");
+        if (!installed) return;
+        if (pip) {
+            tearDown("picture-in-picture chosen");
+            usePip = pipSupported;
+        } else {
+            if (!pipOn.isEmpty()) updatePip(false);
+            usePip = false;
+        }
+        pipOn.clear();
+        pipOff.clear();
+        watch();
+    }
+
+    private static void setPipRatio(Activity host, int choice) {
+        host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putInt(KEY_PIP_RATIO, choice).apply();
+        ReportLog.i(TAG, "PiP shape " + PIP_RATIOS[choice][0] + ":" + PIP_RATIOS[choice][1] + " in Settings");
+        // Set again with the new shape at the next look (a PiP window on screen changes at once).
+        pipOn.clear();
+        pipOff.clear();
+        if (installed) watch();
     }
 
     private static void setHideOverHome(Activity host, boolean hide) {
@@ -1028,6 +1823,12 @@ public final class FloatingMaps {
             return (thai ? "ปิดชั่วคราว (เปิดคืนใน " : "Off for now (back on in ") + ReportPatch.reportPlace(context, thai) + ")";
         }
         if (!userOn(context)) return thai ? "ปิด" : "Off";
+        if (pipChosen(context)) return thai ? "เปิด · ภาพซ้อนภาพ" : "On · picture-in-picture";
+        if (refusal(context) != null) {
+            return pipAvailable(context)
+                    ? (thai ? "เปิด · ระบบนี้ไม่ยอมเปิดหน้าต่าง ลองใช้ภาพซ้อนภาพ" : "On · this system refuses the window, try picture-in-picture")
+                    : (thai ? "เปิด · ระบบนี้ไม่ยอมเปิดหน้าต่าง" : "On · this system refuses the window");
+        }
         if (!Settings.canDrawOverlays(context)) {
             return thai ? "เปิด · ยังไม่ได้อนุญาต" : "On · not allowed yet";
         }
@@ -1080,12 +1881,14 @@ public final class FloatingMaps {
         private final Activity host;
         private final Context themed;
         private final M3.Colors colors;
-        private final boolean thai, hasPage, gearAvailable;
+        private final boolean thai, hasPage, gearAvailable, gearReadable, byd;
         private final int primary, secondary, accent;
-        private final LinearLayout content, permission, windowSection;
-        private final M3.Switch toggle, gearToggle, homeToggle;
-        private final TextView status, gearStatusText, homeStatusText, resetCaption;
-        private final TextView[] sizeChips, opacityChips;
+        private final LinearLayout content, permission, windowSection, homeRow, gearRow;
+        private final M3.Switch toggle, gearToggle, homeToggle, pipToggle;
+        private final TextView status, intro, gearStatusText, homeStatusText, pipStatusText, resetCaption, reset, handling,
+                sizeTitle;
+        private final TextView[] sizeChips, opacityChips, ratioChips;
+        private final View[] cardOnly, pipOnly;
 
         SettingsViews(Activity host, Context themed, M3.Colors colors) {
             this.host = host;
@@ -1098,6 +1901,10 @@ public final class FloatingMaps {
             Intent page = overlayPage(host);
             hasPage = page.resolveActivity(host.getPackageManager()) != null;
             gearAvailable = installed && gearReader() != null;
+            byd = installed && BydBatteryPatch.isByd();
+            // Where PiP is possible, readings now, so the PiP row can say at once that PiP would wait for a gear that
+            // never comes (also on a BYD without a gear reader).
+            gearReadable = pipSupported && gearAvailable && readsGear();
 
             content = vertical();
             content.setPadding(0, px(4), 0, px(8));
@@ -1113,13 +1920,9 @@ public final class FloatingMaps {
             switchRow.setPadding(px(24), px(8), px(16), px(8));
             content.addView(switchRow);
 
-            TextView intro = text(15, secondary, false);
+            intro = text(15, secondary, false);
             intro.setLineSpacing(0, 1.2f);
             intro.setPadding(px(24), px(4), px(24), px(8));
-            intro.setText(thai
-                    ? "เมื่อกล้อง แอปอื่น หรือหน้า Home บัง Maps หน้าต่างเล็กจะแสดงจุดเลี้ยวถัดไป แผนที่ และเวลาถึง"
-                    : "When the camera, another app or Home covers Maps, a small window shows the next turn, the map and"
-                    + " the arrival time.");
             content.addView(intro);
 
             // "Display over other apps", only while it is missing.
@@ -1156,11 +1959,26 @@ public final class FloatingMaps {
             header.setPadding(0, 0, 0, px(8));
             windowSection.addView(header);
 
+            // Card or picture-in-picture.
+            pipStatusText = text(14, secondary, false);
+            pipToggle = new M3.Switch(themed, colors);
+            LinearLayout pipRow = switchRow(thai ? "ใช้ภาพซ้อนภาพ (PiP)" : "Use picture-in-picture", 16, pipStatusText, pipToggle,
+                    () -> setUsePip(host, !preference(host, KEY_PIP, false)));
+            pipRow.setMinimumHeight(px(56));
+            pipRow.setPadding(0, px(4), 0, px(4));
+            windowSection.addView(pipRow);
+            String[] ratioNames = new String[PIP_RATIOS.length];
+            for (int i = 0; i < PIP_RATIOS.length; i++) ratioNames[i] = PIP_RATIOS[i][0] + ":" + PIP_RATIOS[i][1];
+            ratioChips = chipRow(thai ? "สัดส่วนหน้าต่าง PiP" : "PiP window shape", ratioNames, choice -> setPipRatio(host, choice));
+            View ratioTitle = windowSection.getChildAt(windowSection.getChildCount() - 2);
+            View ratioRow = windowSection.getChildAt(windowSection.getChildCount() - 1);
+
             gearStatusText = text(14, secondary, false);
             gearToggle = new M3.Switch(themed, colors);
-            if (gearAvailable) {
-                LinearLayout gearRow = switchRow(thai ? "แสดงเฉพาะเกียร์ D" : "Only in D", 16, gearStatusText, gearToggle,
-                        () -> setOnlyInDrive(host, !onlyInDrive(host)));
+            // On BYD. Without a gear reader only with PiP, whose rule waits for a reading.
+            gearRow = byd ? switchRow(thai ? "แสดงเฉพาะเกียร์ D" : "Only in D", 16, gearStatusText, gearToggle,
+                    () -> setOnlyInDrive(host, !onlyInDrive(host))) : null;
+            if (gearRow != null) {
                 gearRow.setMinimumHeight(px(56));
                 gearRow.setPadding(0, px(4), 0, px(4));
                 windowSection.addView(gearRow);
@@ -1168,7 +1986,7 @@ public final class FloatingMaps {
 
             homeStatusText = text(14, secondary, false);
             homeToggle = new M3.Switch(themed, colors);
-            LinearLayout homeRow = switchRow(thai ? "ซ่อนบนหน้า Home" : "Hide over Home", 16, homeStatusText, homeToggle,
+            homeRow = switchRow(thai ? "ซ่อนบนหน้า Home" : "Hide over Home", 16, homeStatusText, homeToggle,
                     () -> setHideOverHome(host, !hideOverHome(host)));
             homeRow.setMinimumHeight(px(56));
             homeRow.setPadding(0, px(4), 0, px(4));
@@ -1176,11 +1994,14 @@ public final class FloatingMaps {
 
             String[] sizeNames = thai ? new String[]{"เล็ก", "กลาง", "ใหญ่"} : new String[]{"Small", "Medium", "Large"};
             sizeChips = chipRow(thai ? "ขนาด" : "Size", sizeNames, choice -> setSize(host, choice));
+            sizeTitle = (TextView) windowSection.getChildAt(windowSection.getChildCount() - 2);
             String[] opacityNames = new String[OPACITIES.length];
             for (int i = 0; i < OPACITIES.length; i++) opacityNames[i] = OPACITIES[i] + "%";
             opacityChips = chipRow(thai ? "ความทึบ" : "Opacity", opacityNames, choice -> setOpacity(host, OPACITIES[choice]));
+            View opacityTitle = windowSection.getChildAt(windowSection.getChildCount() - 2);
+            View opacityRow = windowSection.getChildAt(windowSection.getChildCount() - 1);
 
-            TextView reset = text(16, accent, true);
+            reset = text(16, accent, true);
             reset.setText(thai ? "ตำแหน่งเริ่มต้น" : "Reset place");
             reset.setMinHeight(px(48));
             reset.setGravity(Gravity.CENTER_VERTICAL);
@@ -1197,28 +2018,65 @@ public final class FloatingMaps {
             windowSection.addView(reset);
             windowSection.addView(resetCaption);
 
-            TextView handling = text(14, secondary, false);
+            handling = text(14, secondary, false);
             handling.setLineSpacing(0, 1.2f);
             handling.setPadding(0, px(8), 0, 0);
-            handling.setText(thai
-                    ? "แตะหน้าต่างเพื่อเปิด Maps ลากเพื่อย้าย ลากมุมซ้ายบนเพื่อปรับขนาด และกด X เพื่อซ่อนจนกว่าจะกลับมาที่ Maps"
-                    : "Tap the window to open Maps. Drag it to move it, drag its top-left corner to resize it, and tap X"
-                    + " to hide it until you are back in Maps.");
             windowSection.addView(handling);
             content.addView(windowSection);
+            // What only the card's window uses, and what only PiP uses.
+            cardOnly = new View[]{homeRow, opacityTitle, opacityRow, reset, resetCaption};
+            pipOnly = new View[]{ratioTitle, ratioRow};
         }
 
         void update() {
-            boolean on = userOn(host), allowed = Settings.canDrawOverlays(host);
+            boolean on = userOn(host), pip = pipChosen(host), refusedBefore = refusal(host) != null, only = onlyInDrive(host);
+            // The card's refusal matters only while the card is the window.
+            boolean refused = !pip && refusedBefore, allowed = pip || Settings.canDrawOverlays(host);
+            // PiP under the gear rule waits for a gear reading; some cars give Maps none.
+            boolean noGear = pip && only && byd && !gearReadable;
+            String version = "(Android " + Build.VERSION.RELEASE + ")";
             toggle.setChecked(on);
             status.setText(!on ? (thai ? "ปิด" : "Off")
+                    : refused && pipSupported ? (thai ? "ระบบนี้ไม่ยอมเปิดหน้าต่างลอย " + version + " ใช้ภาพซ้อนภาพด้านล่างแทนได้"
+                    : "This system refuses the floating window " + version + ". Use picture-in-picture below instead.")
+                    : refused ? (thai ? "ระบบนี้ไม่ยอมเปิดหน้าต่างลอย " + version + " ปิดแล้วเปิดสวิตช์เพื่อลองใหม่"
+                    : "This system refuses the floating window " + version + ". Turn it off and on to try again.")
                     : allowed ? (thai ? "เปิด · ขึ้นเมื่อหน้าจออื่นบัง Maps" : "On · shows when another screen covers Maps")
                     : (thai ? "เปิด · ยังไม่ได้อนุญาตให้แสดงทับแอปอื่น" : "On · not allowed to display over other apps yet"));
             permission.setVisibility(on && !allowed ? View.VISIBLE : View.GONE);
-            boolean only = onlyInDrive(host);
+            intro.setText(pip
+                    ? (thai ? "เมื่อออกจาก Maps ระหว่างนำทาง Maps จะย่อเป็นหน้าต่างภาพซ้อนภาพของ Android แสดงแผนที่และจุดเลี้ยวถัดไป"
+                            : "When you leave Maps during guidance, Maps shrinks into Android's picture-in-picture window"
+                            + " with the map and the next turn.")
+                    : (thai ? "เมื่อกล้อง แอปอื่น หรือหน้า Home บัง Maps หน้าต่างเล็กจะแสดงจุดเลี้ยวถัดไป แผนที่ และเวลาถึง"
+                            : "When the camera, another app or Home covers Maps, a small window shows the next turn, the map"
+                            + " and the arrival time."));
+            pipToggle.setChecked(pip);
+            pipStatusText.setText(!pipSupported
+                    ? (Build.VERSION.SDK_INT >= 31 ? (thai ? "ระบบนี้ไม่รองรับ" : "Not available on this system")
+                    : (thai ? "ระบบนี้ไม่รองรับ (ต้องใช้ Android 12 ขึ้นไป)" : "Not available on this system (needs Android 12+)"))
+                    : noGear ? (thai ? "ยังไม่ขึ้น: Maps อ่านเกียร์ของรถคันนี้ไม่ได้ ถ้าจะให้ขึ้นทุกเกียร์ (รวมตอนถอย) ให้ปิด \"แสดงเฉพาะเกียร์ D\""
+                            : "Not shown: Maps can't read this car's gear. To show it in every gear, reversing included, turn off \"Only in D\".")
+                    : pip ? (thai ? "ใช้แทนหน้าต่างลอย" : "Instead of the floating window")
+                    : refusedBefore ? (thai ? "แนะนำ: ระบบนี้ไม่ยอมเปิดหน้าต่างลอย" : "Recommended: this system refuses the floating window")
+                    : (thai ? "ถ้าหน้าต่างลอยไม่ขึ้นในรถของคุณ" : "If the floating window doesn't show in your car"));
+            for (View view : cardOnly) view.setVisibility(pip ? View.GONE : View.VISIBLE);
+            for (View view : pipOnly) view.setVisibility(pip ? View.VISIBLE : View.GONE);
+            sizeTitle.setText(thai ? (pip ? "ขนาดข้อความบอกทางใน PiP" : "ขนาด") : (pip ? "Directions size in PiP" : "Size"));
+            handling.setText(pip
+                    ? (thai ? "แตะหน้าต่าง PiP เพื่อดูปุ่ม แล้วกดปุ่มตรงกลางเพื่อกลับไปเต็มจอ ลากเพื่อย้าย"
+                            : "Tap the PiP window for its buttons, then the middle one to go back to full screen. Drag it"
+                            + " to move it.")
+                    : (thai ? "แตะหน้าต่างเพื่อเปิด Maps ลากเพื่อย้าย ลากมุมซ้ายบนเพื่อปรับขนาด และกด X เพื่อซ่อนจนกว่าจะกลับมาที่ Maps"
+                            : "Tap the window to open Maps. Drag it to move it, drag its top-left corner to resize it, and"
+                            + " tap X to hide it until you are back in Maps."));
+            paintSegments(ratioChips, pipRatioChoice(host));
+            if (gearRow != null) gearRow.setVisibility(gearAvailable || pip ? View.VISIBLE : View.GONE);
             gearToggle.setChecked(only);
-            gearStatusText.setText(only ? (thai ? "ซ่อนตอน P, R และ N · กลับมาเมื่ออยู่ D ครบ 30 วินาที"
-                    : "Hidden in P, R and N; shows again after 30 s in D") : (thai ? "แสดงทุกเกียร์" : "Shown in every gear"));
+            gearStatusText.setText(!only ? (thai ? "แสดงทุกเกียร์" : "Shown in every gear")
+                    : pip ? (thai ? "ปิดตอน P, R และ N · เปิดอีกครั้งเมื่อออกจาก Maps หลังอยู่ D ครบ 30 วินาที"
+                    : "Closes in P, R and N; opens again when you leave Maps after 30 s in D")
+                    : (thai ? "ซ่อนตอน P, R และ N · กลับมาเมื่ออยู่ D ครบ 30 วินาที" : "Hidden in P, R and N; shows again after 30 s in D"));
             boolean offHome = hideOverHome(host);
             homeToggle.setChecked(offHome);
             homeStatusText.setText(offHome ? (thai ? "ซ่อนขณะอยู่หน้า Home" : "Hidden while Home is on screen")
@@ -1230,6 +2088,7 @@ public final class FloatingMaps {
             // Off: the choices stay visible but cannot be changed.
             windowSection.setAlpha(on ? 1f : 0.4f);
             enable(windowSection, on);
+            if (!pipSupported) enable((View) pipToggle.getParent(), false);
         }
 
         private void openPage(Intent page) {
@@ -1378,6 +2237,24 @@ public final class FloatingMaps {
                 .put("gear", reportGear != null ? reportGear : JSONObject.NULL)
                 .put("gear_reader", gearStatus != null ? gearStatus : JSONObject.NULL)
                 .put("place", spot != null ? spot.toString() : JSONObject.NULL)
-                .put("last_error", error != null ? error : JSONObject.NULL);
+                .put("card_refused", reportRefused != null ? reportRefused : JSONObject.NULL)
+                .put("last_error", error != null ? error : JSONObject.NULL)
+                .put("pip_supported", pipSupported)
+                .put("pip_chosen", usePip)
+                .put("pip_ratio", PIP_RATIOS[pipRatioChoice(context)][0] + ":" + PIP_RATIOS[pipRatioChoice(context)][1])
+                .put("pip_auto", pipAuto)
+                .put("pip_sets", pipSets)
+                .put("pip_entered", pipEntered)
+                .put("pip_error", pipError != null ? pipError : JSONObject.NULL)
+                .put("pip_text_scale", pipTextScale(context))
+                .put("pip_map", pipMap != null ? pipMap : JSONObject.NULL)
+                .put("pip_hides", pipHides)
+                .put("pip_strip", pipStrip != null ? pipStrip : JSONObject.NULL)
+                .put("pip_reopens", pipReopens)
+                .put("pip_reopen", pipReopen != null ? pipReopen : JSONObject.NULL)
+                .put("pip_cover", pipCover != null ? pipCover : JSONObject.NULL)
+                .put("pip_wait", pipWait != null ? pipWait : JSONObject.NULL)
+                .put("pip_closes", pipCloses)
+                .put("pip_close", pipClose != null ? pipClose : JSONObject.NULL);
     }
 }

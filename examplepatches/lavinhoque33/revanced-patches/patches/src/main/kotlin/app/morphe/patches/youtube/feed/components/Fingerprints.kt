@@ -6,7 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-11-14, 2026-12-08.
  */
 
 package app.morphe.patches.youtube.feed.components
@@ -22,6 +22,8 @@ import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
+import app.morphe.patches.shared.mapping.ResourceType
+import app.morphe.patches.shared.mapping.resourceLiteral
 import app.morphe.patches.youtube.utils.resourceid.bar
 import app.morphe.patches.youtube.utils.resourceid.barContainerHeight
 import app.morphe.patches.youtube.utils.resourceid.captionToggleContainer
@@ -244,4 +246,23 @@ internal val showMoreButtonFingerprint = "showMoreButtonFingerprint" to Fingerpr
     returnType = "Landroid/view/View;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     parameters = emptyList(),
+)
+
+/**
+ * Sets the width of the parent pane in the wide layout, which is the vertical rail of the Subscriptions page.
+ * The width is read from a dimen in the one method of the rail that has no parameters and returns nothing.
+ * The same dimen is read once more by the browse fragment, in a method that has parameters.
+ */
+internal object SubscriptionsRailWidthFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        resourceLiteral(ResourceType.DIMEN, "parent_view_width_in_wide_mode"),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            name = "getDimensionPixelSize",
+            location = MatchAfterImmediately()
+        ),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    )
 )

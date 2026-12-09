@@ -67,6 +67,7 @@ val screenshotPrivacyPatch = patch(
         if (existingCallbackMethod != null) {
             existingCallbackMethod.guardVoidEarly(PatchFeatureId.SCREENSHOT_PRIVACY)
         } else {
+            val superClass = mainActivity.superclass ?: "Landroid/app/Activity;"
             val overrideMethod = ImmutableMethod(
                 MAIN_ACTIVITY_CLASS,
                 "registerScreenCaptureCallback",
@@ -89,7 +90,7 @@ val screenshotPrivacyPatch = patch(
                     if-eqz v0, :cond_allow
                     return-void
                     :cond_allow
-                    invoke-super {p0, p1, p2}, Landroid/app/Activity;->registerScreenCaptureCallback($EXECUTOR_TYPE$SCREEN_CAPTURE_CALLBACK_TYPE)V
+                    invoke-super {p0, p1, p2}, $superClass->registerScreenCaptureCallback($EXECUTOR_TYPE$SCREEN_CAPTURE_CALLBACK_TYPE)V
                     return-void
                 """.trimIndent(),
             )

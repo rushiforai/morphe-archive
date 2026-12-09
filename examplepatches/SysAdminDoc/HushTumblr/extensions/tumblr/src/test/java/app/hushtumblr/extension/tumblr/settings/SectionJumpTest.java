@@ -37,8 +37,11 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import app.hushtumblr.extension.shared.SettingsContextRule;
 
@@ -67,33 +70,47 @@ public class SectionJumpTest {
     }
 
     @Test
-    public void theRowUnderTheStatusCardListsEverySectionInOrder() {
+    public void theMainPageListsEveryCategoryInItsGroup() {
         SettingsDialog dialog = show();
         HushTumblrPreferenceFragment page = page(dialog);
         ListView list = laidOut(dialog);
 
-        // Quick setups sits between the status card and the sections, every page has its own row
-        // under one of two headings, and Report a problem and Support come last.
-        assertEquals(SettingsNavigation.QUICK_SETUPS, ((Preference) list.getItemAtPosition(1)).getKey());
-        assertEquals(HushTumblrPreferenceFragment.SUPPORT, ((Preference) list.getItemAtPosition(list.getCount() - 1)).getKey());
-        assertEquals(SettingsNavigation.REPORT, ((Preference) list.getItemAtPosition(list.getCount() - 2)).getKey());
-        List<String> rows = new ArrayList<>();
-        List<String> titles = new ArrayList<>();
-        for (int i = 2; i < list.getCount() - 2; i++) {
-            Preference row = (Preference) list.getItemAtPosition(i);
-            rows.add(row.getTitle().toString());
-            if (!(row instanceof android.preference.PreferenceCategory)) titles.add(row.getTitle().toString());
+        // With all well there's no status card: the groups come first, each name over its
+        // categories, and the main page's own rows end it with Support last.
+        Map<String, List<String>> groups = new LinkedHashMap<>();
+        List<String> group = null;
+        int at = 0;
+        for (; at < list.getCount(); at++) {
+            Preference row = (Preference) list.getItemAtPosition(at);
+            if (SettingsNavigation.REPORT.equals(row.getKey())) break;
+            if (row instanceof SettingsNavigation.GroupLabel) {
+                group = new ArrayList<>();
+                groups.put(row.getTitle().toString(), group);
+                continue;
+            }
+            assertNotNull("a category above the first group's name: " + row.getTitle(), group);
+            assertTrue(row.getKey(), row.getKey().startsWith("section_"));
+            group.add(row.getTitle().toString());
         }
-        assertEquals(java.util.Arrays.asList("Browse settings", "Feed", "Posts", "Interface", "Privacy", "More settings"),
-                rows.subList(0, 6));
-        assertEquals(rows.size() - 2, titles.size());
+        assertEquals(Arrays.asList("Privacy", "Content", "Look", "App"), new ArrayList<>(groups.keySet()));
+        assertEquals(Arrays.asList("Privacy"), groups.get("Privacy"));
+        assertEquals(Arrays.asList("Feed", "Posts", "Notifications"), groups.get("Content"));
+        assertEquals(Arrays.asList("Interface"), groups.get("Look"));
+        List<String> app = groups.get("App");
+        assertEquals(Arrays.asList("Links", "Tumblr's own settings", "Updates"), app.subList(0, 3));
+        assertEquals("About", app.get(app.size() - 1));
+        List<String> listed = new ArrayList<>();
+        for (List<String> members : groups.values()) listed.addAll(members);
         List<String> expected = new ArrayList<>();
         for (Preference section : page.sections()) expected.add(section.getTitle().toString());
-        assertEquals(new java.util.HashSet<>(expected), new java.util.HashSet<>(titles));
-        assertEquals(expected.size(), titles.size());
-        assertTrue(titles.contains("Updates"));
-        assertTrue(titles.contains("Links"));
-        assertTrue(titles.contains("About"));
+        assertEquals(new java.util.HashSet<>(expected), new java.util.HashSet<>(listed));
+        assertEquals(expected.size(), listed.size());
+
+        List<String> after = new ArrayList<>();
+        for (; at < list.getCount(); at++) after.add(((Preference) list.getItemAtPosition(at)).getKey());
+        assertEquals(Arrays.asList(SettingsNavigation.REPORT, SettingsNavigation.VIEW_TOGGLE, SettingsNavigation.GRID_TOGGLE,
+                "action_export_settings", "action_import_settings", SettingsNavigation.SUSPENDED,
+                HushTumblrPreferenceFragment.SUPPORT), after);
     }
 
     @Test
@@ -106,14 +123,15 @@ public class SectionJumpTest {
         Preference privacy = sectionTitled(page, "Privacy");
         assertTrue(page.jumpTo(privacy));
         relayout(list);
-        assertEquals(((android.preference.PreferenceCategory) privacy).getPreferenceCount(), list.getCount());
-        assertEquals(privacy, ((Preference) list.getItemAtPosition(0)).getParent());
+        // The page's name, its rows, then Reset to defaults.
+        assertEquals(((android.preference.PreferenceCategory) privacy).getPreferenceCount() + 2, list.getCount());
+        assertEquals(privacy, ((Preference) list.getItemAtPosition(1)).getParent());
 
         dialog.getDialog().onBackPressed();
         relayout(list);
         assertTrue("Back closed the page instead of going back", dialog.getDialog().isShowing());
-        // The status card at 0 can't be selected while HushTumblr is on, so outside touch mode
-        // the same rule lands on the row under it, Quick setups.
+        // The group's name at 0 can't be selected, so outside touch mode the same rule lands on
+        // the row under it, Privacy.
         assertTrue("Back didn't return to the top: " + list.getFirstVisiblePosition(), list.getFirstVisiblePosition() <= 1);
 
         dialog.getDialog().onBackPressed();

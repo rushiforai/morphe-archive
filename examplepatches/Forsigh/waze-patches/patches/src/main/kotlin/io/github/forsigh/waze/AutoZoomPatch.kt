@@ -37,6 +37,7 @@ val autoZoomPatch = bytecodePatch(
     )
 
     execute {
+    markPresent("auto-zoom")
         val chosen = mode ?: "speed"
         requireChoice("autoZoomPatch", "mode", chosen, setOf("no", "yes", "speed"))
         recordString("azm", "CONFIG_VALUE_ROUTING_AUTO_ZOOM" to chosen)

@@ -713,6 +713,8 @@ public class Settings extends BaseSettings {
     /** Seconds a like or follow tap waits after the last one, "0" for no wait. */
     public static final StringSetting LIKE_FOLLOW_WAIT = new StringSetting("like_follow_wait", "0");
     public static final BooleanSetting CONFIRM_QUICK_REPOST = new BooleanSetting("confirm_quick_repost", FALSE);
+    /** A short "are you sure" sheet before Not interested, an unfollow or a block goes through (#639). */
+    public static final BooleanSetting ASK_BEFORE_ACTIONS = new BooleanSetting("ask_before_actions", FALSE);
     public static final StringSetting BLOCKED_CAPTION_WORDS =
             new FeedRuleStringSetting("blocked_caption_words", false);
     public static final BooleanSetting BLOCKED_WORDS_IN_STICKERS = new BooleanSetting("blocked_words_in_stickers", FALSE);
@@ -1743,6 +1745,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting GLASS_EDGE_LIGHT = new BooleanSetting(
             "glass_edge_light", FALSE, false, Setting.parent(LIQUID_GLASS_BOTTOM_BAR));
     /**
+     * With Liquid glass look on Android 13 and newer, the glass pill moves (#573): a finger held
+     * anywhere on it swells it a little and lights the glass out from under the finger, and it
+     * squishes flatter while the main feed scrolls under it, springing back as the feed settles.
+     * Read on each frame.
+     */
+    public static final BooleanSetting GLASS_BAR_MOTION = new BooleanSetting(
+            "glass_bar_motion", FALSE, false, Setting.parent(LIQUID_GLASS_BOTTOM_BAR));
+    /**
      * With Liquid glass look, how solid the glass's tint is: "clear", "light", "standard" or
      * "frosted", which scale the tint by a half, three quarters, one and 1.35. Glass sheets and
      * menus follow it too. Read on each draw.
@@ -1904,6 +1914,9 @@ public class Settings extends BaseSettings {
     /** Thoughts circles in the Inbox's stories tray, the note bubbles accounts post (#449). */
     public static final BooleanSetting HIDE_INBOX_THOUGHTS =
             new BooleanSetting("hide_inbox_thoughts", FALSE);
+    /** The "Create a story" page the full-screen story viewer adds after the last story (#449). */
+    public static final BooleanSetting HIDE_STORY_UPLOAD_CARD =
+            new BooleanSetting("hide_story_upload_card", FALSE);
     /** What the Inbox and Following stories trays show: stories and LIVEs, stories only or LIVEs only (#449). */
     public static final StringSetting STORY_TRAY_SHOWS = new StringSetting("story_tray_shows", "all");
     /** How big the circles in the Inbox and Following stories trays are: TikTok's, small or large (#449). */

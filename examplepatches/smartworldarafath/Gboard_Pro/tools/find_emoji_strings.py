@@ -1,6 +1,6 @@
 import re
 
-with open('pixelboard-patches/extensions/extension/src/main/settings-text/gboard_settings_text.xml', 'r', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/settings-text/gboard_settings_text.xml', 'r', encoding='utf-8') as f:
     text = f.read()
 
 for m in re.finditer(r'<string name="([^"]+)">([^<]+)</string>', text):

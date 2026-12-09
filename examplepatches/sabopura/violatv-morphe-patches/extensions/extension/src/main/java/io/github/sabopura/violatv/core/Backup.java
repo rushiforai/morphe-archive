@@ -34,7 +34,7 @@ public final class Backup {
     /** The most bytes of a backup read: one with every setting is about 20 kB. */
     static final int MOST = 1 << 20;
     /** Lists a backup never carries. */
-    static final int[] LEFT_OUT = {Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS};
+    static final int[] LEFT_OUT = {Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS, Features.LIST_CHAT_TRANSLATE_DEEPL_KEY};
     /**
      * The left-out lists as they were at each of the last [UNDOS] snapshots taken for Undo, by the snapshot's mark:
      * kept in memory only, never in a file, and put back when that snapshot is (QA 1.1.0, Q6-R3-6: Reset everything,

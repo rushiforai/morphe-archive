@@ -38,6 +38,24 @@ public final class MockGateway implements Closeable {
         public String rawTranscript = "uh I was thinking we should ship it tomorrow";
         public String mode = "stt_llm";
         public int errorAfterFrames = -1;
+        public String errorCode = "backend_error";
+        public boolean errorRetryable = true;
+        /** Close the socket (1011) right after the error frame, like the real gateway's fatal path. */
+        public boolean closeAfterError = false;
+        /** Only the first N connections send the {@code errorAfterFrames} error. */
+        public int errorOnConnections = Integer.MAX_VALUE;
+        /** Abruptly drop the TCP connection after this many audio frames (first N connections). */
+        public int dropAfterFrames = -1;
+        public int dropOnConnections = 0;
+        /** The first N connections answer `stop` with `processing` but never a `final`. */
+        public int noFinalOnConnections = 0;
+        /** The first N connections drop the TCP connection when `stop` arrives. */
+        public int dropOnStopConnections = 0;
+        /** Sends a non-fatal `error` (bad_request, socket stays open) after this many frames. */
+        public int nonFatalErrorAfterFrames = -1;
+        /** LLM partials sent during processing (before the final), spaced by the interval. */
+        public int processingPartials = 0;
+        public long processingPartialIntervalMs = 0;
         public boolean pingAfterReady = false;
         public long processingDelayMs = 20;
         public String healthBody = "{\"status\":\"ok\",\"protocol_version\":1,\"active_mode\":\"stt_llm\","
@@ -57,6 +75,12 @@ public final class MockGateway implements Closeable {
     public volatile Map<String, String> lastRequestHeaders = Collections.emptyMap();
     public volatile String lastRequestPath;
     public volatile boolean pongReceived;
+    public final java.util.concurrent.atomic.AtomicInteger connections =
+            new java.util.concurrent.atomic.AtomicInteger();
+    /** Audio frames received per WebSocket connection (index = connection - 1). */
+    public final List<Integer> framesPerConnection = new CopyOnWriteArrayList<>();
+    /** Parsed `start` frames, in connection order. */
+    public final List<JSONObject> starts = new CopyOnWriteArrayList<>();
     public final CountDownLatch sessionDone = new CountDownLatch(1);
 
     public MockGateway(Behavior behavior) throws IOException {
@@ -136,7 +160,7 @@ public final class MockGateway implements Closeable {
             out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                     + "Sec-WebSocket-Accept: " + accept + "\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
             out.flush();
-            runSession(in, out);
+            runSession(in, out, s, connections.incrementAndGet());
         } catch (Throwable t) {
             violations.add("server exception: " + t);
         } finally {
@@ -144,10 +168,13 @@ public final class MockGateway implements Closeable {
         }
     }
 
-    private void runSession(InputStream in, OutputStream out) throws Exception {
+    private void runSession(InputStream in, OutputStream out, Socket socket, int conn)
+            throws Exception {
         String sessionId = null;
         int frames = 0;
         int partialIdx = 0;
+        int slot = framesPerConnection.size();
+        framesPerConnection.add(0);
         while (true) {
             Frame f = readFrame(in);
             if (f == null) {
@@ -170,12 +197,31 @@ public final class MockGateway implements Closeable {
             }
             if (f.opcode == 0x2) {
                 frames++;
+                framesPerConnection.set(slot, frames);
                 receivedBinarySizes.add(f.payload.length);
-                if (behavior.errorAfterFrames > 0 && frames == behavior.errorAfterFrames) {
+                if (behavior.dropAfterFrames > 0 && frames == behavior.dropAfterFrames
+                        && conn <= behavior.dropOnConnections) {
+                    events.add("dropped");
+                    socket.close();
+                    return;
+                }
+                if (behavior.nonFatalErrorAfterFrames > 0 && frames == behavior.nonFatalErrorAfterFrames) {
                     sendText(out, new JSONObject().put("type", "error").put("session_id", sessionId)
-                            .put("code", "backend_error").put("message", "STT backend crashed")
-                            .put("retryable", true));
+                            .put("code", "bad_request").put("message", "unknown frame type")
+                            .put("retryable", false));
+                    events.add("nonfatal-error-sent");
+                }
+                if (behavior.errorAfterFrames > 0 && frames == behavior.errorAfterFrames
+                        && conn <= behavior.errorOnConnections) {
+                    sendText(out, new JSONObject().put("type", "error").put("session_id", sessionId)
+                            .put("code", behavior.errorCode).put("message", "STT backend crashed")
+                            .put("retryable", behavior.errorRetryable));
                     events.add("error-sent");
+                    if (behavior.closeAfterError) {
+                        sendFrame(out, 0x8, new byte[] {0x03, (byte) 0xF3});
+                        events.add("server-close");
+                        return;
+                    }
                     continue;
                 }
                 if (behavior.partialEveryFrames > 0 && frames % behavior.partialEveryFrames == 0
@@ -198,6 +244,7 @@ public final class MockGateway implements Closeable {
             switch (type) {
                 case "start":
                     sessionId = msg.getString("session_id");
+                    starts.add(msg);
                     if (behavior.readyDelayMs > 0) {
                         Thread.sleep(behavior.readyDelayMs);
                     }
@@ -208,9 +255,23 @@ public final class MockGateway implements Closeable {
                     }
                     break;
                 case "stop":
+                    if (conn <= behavior.dropOnStopConnections) {
+                        events.add("dropped-on-stop");
+                        socket.close();
+                        return;
+                    }
                     sendText(out, new JSONObject().put("type", "processing").put("session_id", sessionId)
                             .put("mode", behavior.mode));
                     Thread.sleep(behavior.processingDelayMs);
+                    if (conn <= behavior.noFinalOnConnections) {
+                        events.add("final-withheld");
+                        break;
+                    }
+                    for (int i = 0; i < behavior.processingPartials; i++) {
+                        Thread.sleep(behavior.processingPartialIntervalMs);
+                        sendText(out, new JSONObject().put("type", "partial").put("session_id", sessionId)
+                                .put("stage", "llm").put("text", "cleaning " + i).put("is_stable", false));
+                    }
                     sendText(out, new JSONObject().put("type", "partial").put("session_id", sessionId)
                             .put("stage", "llm").put("text", "I was thinking we should ship").put("is_stable", false));
                     JSONObject fin = new JSONObject().put("type", "final").put("session_id", sessionId)

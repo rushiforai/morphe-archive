@@ -1,0 +1,381 @@
+{
+  "schema_version": "1.0.0",
+  "wave": "Wave V Frozen Initial Audit Baseline",
+  "frozen_at_utc": "2026-12-08T20:12:58Z",
+  "immutable_policy": "Append-only baseline frozen prior to Wave V engineering changes. Denominators and historical records must never be shrunk.",
+  "baseline_commit": "4f12c47bc0d48275f2c3070be7174d1e9fd23943",
+  "baseline_release_tag": "v1.73.1",
+  "total_portfolio_apps": 22,
+  "total_registered_patches": 1780,
+  "total_external_repositories_probed": 332,
+  "total_active_external_providers": 147,
+  "total_unique_external_candidates": 1871,
+  "global_status_counts": {
+    "ALREADY_IMPLEMENTED": 947,
+    "EXCLUDED": 102,
+    "DUPLICATE": 121,
+    "INCOMPATIBLE": 188,
+    "VERIFIED": 451,
+    "INTEGRATED": 26,
+    "LICENSE_RESTRICTED": 36
+  },
+  "return_void_unguarded_high_risk_baseline": 43,
+  "github_issues_baseline": {
+    "total": 19,
+    "open": 13,
+    "closed": 6,
+    "open_numbers": [
+      5,
+      6,
+      7,
+      8,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ]
+  },
+  "aurora_baseline": {
+    "locales": 96,
+    "rtl_locales": 9,
+    "has_performance_governor": false,
+    "has_x0r1_crc32_theme_share_codes": false
+  },
+  "applications": {
+    "com.chess": {
+      "app_name": "Chess.com",
+      "package_name": "com.chess",
+      "baseline_registered_patches": 56,
+      "baseline_external_providers": 6,
+      "baseline_external_candidates": 35,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 26,
+        "EXCLUDED": 5,
+        "DUPLICATE": 4
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 5,
+      "baseline_license_restricted_count": 0
+    },
+    "com.discord": {
+      "app_name": "Discord",
+      "package_name": "com.discord",
+      "baseline_registered_patches": 207,
+      "baseline_external_providers": 10,
+      "baseline_external_candidates": 247,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 62,
+        "INCOMPATIBLE": 33,
+        "EXCLUDED": 47,
+        "VERIFIED": 95,
+        "DUPLICATE": 10
+      },
+      "baseline_incompatible_count": 33,
+      "baseline_excluded_count": 47,
+      "baseline_license_restricted_count": 0
+    },
+    "com.facebook.katana": {
+      "app_name": "Facebook",
+      "package_name": "com.facebook.katana",
+      "baseline_registered_patches": 159,
+      "baseline_external_providers": 9,
+      "baseline_external_candidates": 176,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 44,
+        "VERIFIED": 103,
+        "INCOMPATIBLE": 25,
+        "DUPLICATE": 4
+      },
+      "baseline_incompatible_count": 25,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.facebook.orca": {
+      "app_name": "Messenger",
+      "package_name": "com.facebook.orca",
+      "baseline_registered_patches": 167,
+      "baseline_external_providers": 8,
+      "baseline_external_candidates": 164,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 158,
+        "VERIFIED": 4,
+        "DUPLICATE": 1,
+        "INCOMPATIBLE": 1
+      },
+      "baseline_incompatible_count": 1,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.google.android.apps.maps": {
+      "app_name": "Google Maps",
+      "package_name": "com.google.android.apps.maps",
+      "baseline_registered_patches": 102,
+      "baseline_external_providers": 16,
+      "baseline_external_candidates": 88,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 80,
+        "INCOMPATIBLE": 8
+      },
+      "baseline_incompatible_count": 8,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.google.android.apps.photos": {
+      "app_name": "Google Photos",
+      "package_name": "com.google.android.apps.photos",
+      "baseline_registered_patches": 55,
+      "baseline_external_providers": 13,
+      "baseline_external_candidates": 22,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 17,
+        "DUPLICATE": 1,
+        "EXCLUDED": 4
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 4,
+      "baseline_license_restricted_count": 0
+    },
+    "com.google.android.apps.youtube.kids": {
+      "app_name": "YouTube Kids",
+      "package_name": "com.google.android.apps.youtube.kids",
+      "baseline_registered_patches": 12,
+      "baseline_external_providers": 2,
+      "baseline_external_candidates": 9,
+      "baseline_status_counts": {
+        "VERIFIED": 9
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.google.android.apps.youtube.unplugged": {
+      "app_name": "YouTube TV (Mobile)",
+      "package_name": "com.google.android.apps.youtube.unplugged",
+      "baseline_registered_patches": 16,
+      "baseline_external_providers": 1,
+      "baseline_external_candidates": 15,
+      "baseline_status_counts": {
+        "INTEGRATED": 15
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.google.android.apps.youtube.vr.oculus": {
+      "app_name": "YouTube VR",
+      "package_name": "com.google.android.apps.youtube.vr.oculus",
+      "baseline_registered_patches": 11,
+      "baseline_external_providers": 1,
+      "baseline_external_candidates": 11,
+      "baseline_status_counts": {
+        "INTEGRATED": 11
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.google.android.inputmethod.latin": {
+      "app_name": "Gboard",
+      "package_name": "com.google.android.inputmethod.latin",
+      "baseline_registered_patches": 38,
+      "baseline_external_providers": 32,
+      "baseline_external_candidates": 263,
+      "baseline_status_counts": {
+        "VERIFIED": 118,
+        "DUPLICATE": 83,
+        "ALREADY_IMPLEMENTED": 32,
+        "LICENSE_RESTRICTED": 29,
+        "INCOMPATIBLE": 1
+      },
+      "baseline_incompatible_count": 1,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 29
+    },
+    "com.google.android.youtube.tv": {
+      "app_name": "YouTube for Android TV",
+      "package_name": "com.google.android.youtube.tv",
+      "baseline_registered_patches": 12,
+      "baseline_external_providers": 5,
+      "baseline_external_candidates": 17,
+      "baseline_status_counts": {
+        "DUPLICATE": 3,
+        "VERIFIED": 13,
+        "INCOMPATIBLE": 1
+      },
+      "baseline_incompatible_count": 1,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.google.android.youtube.tvunplugged": {
+      "app_name": "YouTube TV (Android TV)",
+      "package_name": "com.google.android.youtube.tvunplugged",
+      "baseline_registered_patches": 8,
+      "baseline_external_providers": 1,
+      "baseline_external_candidates": 1,
+      "baseline_status_counts": {
+        "VERIFIED": 1
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.instagram.android": {
+      "app_name": "Instagram",
+      "package_name": "com.instagram.android",
+      "baseline_registered_patches": 248,
+      "baseline_external_providers": 27,
+      "baseline_external_candidates": 425,
+      "baseline_status_counts": {
+        "VERIFIED": 77,
+        "DUPLICATE": 9,
+        "ALREADY_IMPLEMENTED": 221,
+        "EXCLUDED": 7,
+        "INCOMPATIBLE": 106,
+        "LICENSE_RESTRICTED": 5
+      },
+      "baseline_incompatible_count": 106,
+      "baseline_excluded_count": 7,
+      "baseline_license_restricted_count": 5
+    },
+    "com.instagram.barcelona": {
+      "app_name": "Threads",
+      "package_name": "com.instagram.barcelona",
+      "baseline_registered_patches": 69,
+      "baseline_external_providers": 8,
+      "baseline_external_candidates": 41,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 36,
+        "LICENSE_RESTRICTED": 1,
+        "INCOMPATIBLE": 3,
+        "DUPLICATE": 1
+      },
+      "baseline_incompatible_count": 3,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 1
+    },
+    "com.lemon.lvoverseas": {
+      "app_name": "CapCut",
+      "package_name": "com.lemon.lvoverseas",
+      "baseline_registered_patches": 67,
+      "baseline_external_providers": 2,
+      "baseline_external_candidates": 28,
+      "baseline_status_counts": {
+        "VERIFIED": 11,
+        "EXCLUDED": 17
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 17,
+      "baseline_license_restricted_count": 0
+    },
+    "com.locket.Locket": {
+      "app_name": "Locket Widget",
+      "package_name": "com.locket.Locket",
+      "baseline_registered_patches": 137,
+      "baseline_external_providers": 2,
+      "baseline_external_candidates": 105,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 103,
+        "VERIFIED": 1,
+        "INCOMPATIBLE": 1
+      },
+      "baseline_incompatible_count": 1,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.netflix.mediaclient": {
+      "app_name": "Netflix",
+      "package_name": "com.netflix.mediaclient",
+      "baseline_registered_patches": 71,
+      "baseline_external_providers": 1,
+      "baseline_external_candidates": 12,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 12
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.soundcloud.android": {
+      "app_name": "SoundCloud",
+      "package_name": "com.soundcloud.android",
+      "baseline_registered_patches": 74,
+      "baseline_external_providers": 7,
+      "baseline_external_candidates": 22,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 15,
+        "EXCLUDED": 3,
+        "VERIFIED": 2,
+        "INCOMPATIBLE": 1,
+        "DUPLICATE": 1
+      },
+      "baseline_incompatible_count": 1,
+      "baseline_excluded_count": 3,
+      "baseline_license_restricted_count": 0
+    },
+    "com.spotify.music": {
+      "app_name": "Spotify",
+      "package_name": "com.spotify.music",
+      "baseline_registered_patches": 63,
+      "baseline_external_providers": 16,
+      "baseline_external_candidates": 36,
+      "baseline_status_counts": {
+        "EXCLUDED": 16,
+        "ALREADY_IMPLEMENTED": 11,
+        "INCOMPATIBLE": 7,
+        "VERIFIED": 1,
+        "LICENSE_RESTRICTED": 1
+      },
+      "baseline_incompatible_count": 7,
+      "baseline_excluded_count": 16,
+      "baseline_license_restricted_count": 1
+    },
+    "com.tinder": {
+      "app_name": "Tinder",
+      "package_name": "com.tinder",
+      "baseline_registered_patches": 52,
+      "baseline_external_providers": 2,
+      "baseline_external_candidates": 28,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 28
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    },
+    "com.whatsapp": {
+      "app_name": "WhatsApp",
+      "package_name": "com.whatsapp",
+      "baseline_registered_patches": 24,
+      "baseline_external_providers": 2,
+      "baseline_external_candidates": 21,
+      "baseline_status_counts": {
+        "EXCLUDED": 3,
+        "VERIFIED": 16,
+        "DUPLICATE": 2
+      },
+      "baseline_incompatible_count": 0,
+      "baseline_excluded_count": 3,
+      "baseline_license_restricted_count": 0
+    },
+    "com.zing.zalo": {
+      "app_name": "Zalo",
+      "package_name": "com.zing.zalo",
+      "baseline_registered_patches": 132,
+      "baseline_external_providers": 6,
+      "baseline_external_candidates": 105,
+      "baseline_status_counts": {
+        "ALREADY_IMPLEMENTED": 102,
+        "DUPLICATE": 2,
+        "INCOMPATIBLE": 1
+      },
+      "baseline_incompatible_count": 1,
+      "baseline_excluded_count": 0,
+      "baseline_license_restricted_count": 0
+    }
+  }
+}

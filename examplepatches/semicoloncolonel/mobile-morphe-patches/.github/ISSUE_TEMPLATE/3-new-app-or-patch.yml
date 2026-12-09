@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for the suggestion. Every field except Anything else is required.
+        Thank you for the suggestion. Every field except Anything else is required. If the patches are useful to you and you would like to support the work, you can [buy me a coffee](https://buymeacoffee.com/steven). It is optional.
 
         This source patches phone apps. To ask for an Android TV app or patch, use the [TV patch source's forms](https://github.com/semicoloncolonel/tv-morphe-patches/issues/new/choose).
 

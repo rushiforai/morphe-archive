@@ -330,6 +330,7 @@ val preferredLanguagePatch = bytecodePatch(
             mutLangMgr.methods.firstOrNull {
                 it.name == resolvedDefaultAudioMethod && it.parameterTypes.isEmpty() && it.returnType == resolvedAudioType && it.implementation != null
             }?.let { m ->
+                if (app.zaxor.patches.shared.isParamRegisterClobbered(m, 0)) return@let
                 val insns = m.implementation!!.instructions.toList()
                 for (i in insns.indices.reversed()) {
                     if (insns[i].opcode != Opcode.RETURN_OBJECT) continue
@@ -362,6 +363,7 @@ val preferredLanguagePatch = bytecodePatch(
             mutLangMgr.methods.firstOrNull {
                 it.name == resolvedDefaultSubMethod && it.parameterTypes.isEmpty() && it.returnType == resolvedSubType && it.implementation != null
             }?.let { m ->
+                if (app.zaxor.patches.shared.isParamRegisterClobbered(m, 0)) return@let
                 val insns = m.implementation!!.instructions.toList()
                 for (i in insns.indices.reversed()) {
                     if (insns[i].opcode != Opcode.RETURN_OBJECT) continue

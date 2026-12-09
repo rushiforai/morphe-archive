@@ -136,6 +136,7 @@ private val disablePlayStoreUpdatesResourcePatch = resourcePatch {
     // Unnamed helper (not a row): reads the pre-lock code, then is the LAST writer of the manifest
     // versionCode. The same split as upstream's resource half.
     execute {
+        markPresent("disable-play-store-updates")
         document("AndroidManifest.xml").use { dom ->
             originalVersionCode = dom.documentElement.getAttribute("android:versionCode").toIntOrNull()
                 ?: throw PatchException(

@@ -102,7 +102,7 @@ class DefaultBackCameraPatchTest {
             strings = strings,
             functions = listOf(
                 SyntheticFunction(nameId = 0, code = decoyCode),
-                SyntheticFunction(nameId = 0, code = homeCode, frameSize = 48),
+                SyntheticFunction(nameId = 0, code = homeCode, frameSize = 48, readCacheCount = 25),
             ),
         )
 
@@ -140,7 +140,7 @@ class DefaultBackCameraPatchTest {
         )
         val bundle = HbcTestFixtures.buildBundle(
             strings = strings,
-            functions = listOf(SyntheticFunction(nameId = 0, code = homeCode)),
+            functions = listOf(SyntheticFunction(nameId = 0, code = homeCode, readCacheCount = 7)),
         )
 
         val result = HermesPatcher.patch(

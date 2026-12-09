@@ -42,7 +42,7 @@ public class ShowAllRecentSearchesSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -51,7 +51,7 @@ public class ShowAllRecentSearchesSettingsTest {
         Settings.SHOW_ALL_RECENT_SEARCHES.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(boolean installed) throws Exception {
         PatchFamily.inBuildForTests = installed ? EnumSet.of(PatchFamily.ALL_RECENT_SEARCHES) : EnumSet.noneOf(PatchFamily.class);
@@ -73,12 +73,40 @@ public class ShowAllRecentSearchesSettingsTest {
         PreferenceCategory feed = categoryHolding(page.getPreferenceScreen(), row);
         assertNotNull(feed);
         assertEquals("Explore", feed.getTitle().toString());
-        assertEquals(1, feed.getPreferenceCount());
+        assertEquals("Show all recent searches, then Hide Recent stories in Search", 2, feed.getPreferenceCount());
         assertFalse(row.isChecked());
         assertFalse(Settings.SHOW_ALL_RECENT_SEARCHES.get());
-        assertEquals(java.util.Collections.singletonList(Settings.SHOW_ALL_RECENT_SEARCHES), PatchFamily.ALL_RECENT_SEARCHES.switches);
+        assertEquals(java.util.Arrays.asList(Settings.SHOW_ALL_RECENT_SEARCHES, Settings.HIDE_SEARCH_RECENT_STORIES),
+                PatchFamily.ALL_RECENT_SEARCHES.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SHOW_ALL_RECENT_SEARCHES.key));
     }
+    /** #1014: Hide Recent stories in Search sits right under Show all recent searches, off to start, found by its words. */
+    @Test public void hideRecentStoriesSitsUnderShowAllAndStartsOff() throws Exception {
+        open(true);
+        Preference showAll = page.getPreferenceScreen().findPreference(Settings.SHOW_ALL_RECENT_SEARCHES.key);
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_SEARCH_RECENT_STORIES.key);
+        assertNotNull(row);
+        assertEquals("Hide Recent stories in Search", row.getTitle().toString());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().contains("story circles"));
+        PreferenceCategory explore = categoryHolding(page.getPreferenceScreen(), row);
+        assertEquals("right under Show all recent searches", showAll.getOrder() + 1, row.getOrder());
+        assertEquals(explore, categoryHolding(page.getPreferenceScreen(), showAll));
+        assertFalse(row.isChecked());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_SEARCH_RECENT_STORIES.key));
+    }
+
+    /** A build where the Recent group's flag moved offers Show all recent searches alone. */
+    @Test public void hideRecentStoriesStaysOutWhereItsFlagMoved() throws Exception {
+        PatchFamily.searchRecentStoriesForTests = false;
+        try {
+            open(true);
+            assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_SEARCH_RECENT_STORIES.key));
+            assertNotNull(page.getPreferenceScreen().findPreference(Settings.SHOW_ALL_RECENT_SEARCHES.key));
+        } finally {
+            PatchFamily.searchRecentStoriesForTests = null;
+        }
+    }
+
     @Test public void theSwitchPersistsAndHonorsPause() throws Exception {
         open(true);
         Settings.SHOW_ALL_RECENT_SEARCHES.save(true);

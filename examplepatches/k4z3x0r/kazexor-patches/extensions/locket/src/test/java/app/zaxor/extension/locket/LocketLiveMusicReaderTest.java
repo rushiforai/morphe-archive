@@ -170,4 +170,76 @@ public class LocketLiveMusicReaderTest {
         assertNull(LocketLiveMusicReader.parseItunesResponse(
                 studioOnly, "Chạy Ngay Đi (Sped Up Remix)", "Sơn Tùng M-TP"));
     }
+
+    @Test
+    public void issue19HandlesSimilarTitlesRemixesCoversEnDashAndUnavailablePreviews() {
+        // 5. Rejects single-tag Remix / Acoustic / Cover / Live when user plays the official studio track
+        String remixOnly = "{"
+                + "\"results\": ["
+                + "  {\"trackName\": \"Die For You (Remix)\", \"artistName\": \"The Weeknd\", "
+                + "   \"artworkUrl100\": \"https://is1-ssl.mzstatic.com/image/thumb/r/100x100bb.jpg\", "
+                + "   \"previewUrl\": \"https://audio-ssl.itunes.apple.com/itunes-assets/remix.m4a\"},"
+                + "  {\"trackName\": \"Die For You (Acoustic)\", \"artistName\": \"The Weeknd\", "
+                + "   \"artworkUrl100\": \"https://is1-ssl.mzstatic.com/image/thumb/a/100x100bb.jpg\", "
+                + "   \"previewUrl\": \"https://audio-ssl.itunes.apple.com/itunes-assets/acoustic.m4a\"},"
+                + "  {\"trackName\": \"Die For You (Live)\", \"artistName\": \"The Weeknd\", "
+                + "   \"artworkUrl100\": \"https://is1-ssl.mzstatic.com/image/thumb/l/100x100bb.jpg\", "
+                + "   \"previewUrl\": \"https://audio-ssl.itunes.apple.com/itunes-assets/live.m4a\"},"
+                + "  {\"trackName\": \"Die For You\", \"artistName\": \"The Weeknd Cover Band\", "
+                + "   \"artworkUrl100\": \"https://is1-ssl.mzstatic.com/image/thumb/c/100x100bb.jpg\", "
+                + "   \"previewUrl\": \"https://audio-ssl.itunes.apple.com/itunes-assets/cover.m4a\"}"
+                + "]}";
+        assertNull(LocketLiveMusicReader.parseItunesResponse(remixOnly, "Die For You", "The Weeknd"));
+
+        // 6. Accepts exact Remix match when user IS listening to the Remix
+        LocketLiveMusicReader.EnrichedMeta remixMatch =
+                LocketLiveMusicReader.parseItunesResponse(remixOnly, "Die For You (Remix)", "The Weeknd");
+        assertNotNull(remixMatch);
+        assertEquals("https://audio-ssl.itunes.apple.com/itunes-assets/remix.m4a", remixMatch.previewUrl);
+
+        // 7. Rejects similar-but-different titles by same artist ("Love" vs "Love Story", "Stay" vs "Stay With Me")
+        String similarTitles = "{"
+                + "\"results\": ["
+                + "  {\"trackName\": \"Love Story\", \"artistName\": \"Taylor Swift\", "
+                + "   \"artworkUrl100\": \"https://is1-ssl.mzstatic.com/image/thumb/ls/100x100bb.jpg\", "
+                + "   \"previewUrl\": \"https://audio-ssl.itunes.apple.com/itunes-assets/lovestory.m4a\"}"
+                + "]}";
+        assertNull(LocketLiveMusicReader.parseItunesResponse(similarTitles, "Lover", "Taylor Swift"));
+
+        // 8. Word-boundary guard: "Alive" must NOT trigger false "live" modifier mismatch
+        String aliveTrack = "{"
+                + "\"results\": ["
+                + "  {\"trackName\": \"Alive\", \"artistName\": \"Sia\", "
+                + "   \"artworkUrl100\": \"https://is1-ssl.mzstatic.com/image/thumb/al/100x100bb.jpg\", "
+                + "   \"previewUrl\": \"https://audio-ssl.itunes.apple.com/itunes-assets/alive.m4a\"}"
+                + "]}";
+        LocketLiveMusicReader.EnrichedMeta aliveMatch =
+                LocketLiveMusicReader.parseItunesResponse(aliveTrack, "Alive", "Sia");
+        assertNotNull(aliveMatch);
+        assertEquals("https://audio-ssl.itunes.apple.com/itunes-assets/alive.m4a", aliveMatch.previewUrl);
+
+        // 9. YouTube Music en-dash "Artist – Title (Official MV)" Vietnamese track matching
+        String vnEnDash = "{"
+                + "\"results\": ["
+                + "  {\"trackName\": \"Chúng Ta Của Hiện Tại\", \"artistName\": \"Sơn Tùng M-TP\", "
+                + "   \"artworkUrl100\": \"https://is1-ssl.mzstatic.com/image/thumb/ctcht/100x100bb.jpg\", "
+                + "   \"previewUrl\": \"https://audio-ssl.itunes.apple.com/itunes-assets/ctcht.m4a\"}"
+                + "]}";
+        LocketLiveMusicReader.EnrichedMeta vnEnDashMatch = LocketLiveMusicReader.parseItunesResponse(
+                vnEnDash, "Sơn Tùng M-TP \u2013 Chúng Ta Của Hiện Tại (Official MV)", "Sơn Tùng M-TP Official");
+        assertNotNull(vnEnDashMatch);
+        assertEquals("https://audio-ssl.itunes.apple.com/itunes-assets/ctcht.m4a", vnEnDashMatch.previewUrl);
+
+        // 10. Unavailable preview on verified song preserves accurate artwork with graceful null previewUrl
+        String noPreview = "{"
+                + "\"results\": ["
+                + "  {\"trackName\": \"Chúng Ta Của Hiện Tại\", \"artistName\": \"Sơn Tùng M-TP\", "
+                + "   \"artworkUrl100\": \"https://is1-ssl.mzstatic.com/image/thumb/ctcht/100x100bb.jpg\"}"
+                + "]}";
+        LocketLiveMusicReader.EnrichedMeta metaNoPreview = LocketLiveMusicReader.parseItunesResponse(
+                noPreview, "Chúng Ta Của Hiện Tại", "Sơn Tùng M-TP");
+        assertNotNull(metaNoPreview);
+        assertEquals("https://is1-ssl.mzstatic.com/image/thumb/ctcht/600x600bb.jpg", metaNoPreview.coverUrl);
+        assertNull(metaNoPreview.previewUrl);
+    }
 }

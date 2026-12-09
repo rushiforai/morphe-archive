@@ -1,0 +1,1 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.belanje.qr.smoke"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36"/><application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="QR Storage Smoke"><activity android:name="app.belanje.qr.SmokeActivity" android:exported="true"/></application></manifest>

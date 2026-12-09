@@ -68,6 +68,10 @@ final class ChatPreview extends PreviewFrame {
             float height = rowHeight(layout);
             fill.setColor(lines.get(i).background);
             canvas.drawRect(box.left, bottom - height, box.right, bottom, fill);
+            if (lines.get(i).mark != 0) {
+                fill.setColor(lines.get(i).mark);
+                canvas.drawRect(box.left, bottom - height, box.left + dp(ChatSample.MARK_DP), bottom, fill);
+            }
             canvas.save();
             canvas.translate(box.left + dp(8), bottom - height + (height - layout.getHeight()) / 2);
             layout.draw(canvas);
@@ -120,6 +124,7 @@ final class ChatPreview extends PreviewFrame {
             if (!picture) out.setSpan(new ForegroundColorSpan(part.color), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (part.kind == ChatSample.NAME) out.setSpan(new StyleSpan(Typeface.BOLD), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (part.struck) out.setSpan(new StrikethroughSpan(), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (part.kind == ChatSample.TRANSLATION) out.setSpan(new RelativeSizeSpan(ChatSample.TRANSLATION_SIZE), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         return out;
     }
@@ -127,7 +132,7 @@ final class ChatPreview extends PreviewFrame {
     /**
      * A badge is a rounded square in its colour; Twitch's emote its own picture; a third-party one a laughing face. Each is
      * as large as the chat draws it: badges 18dp, Twitch's emotes 24dp and third-party ones 1.6 times the height Twitch
-     * gives the text (the chat sizes its text as chosen only after the emotes are made).
+     * gives the text (the chat sizes its text as chosen only after the emotes are made), each times the size chosen for it.
      */
     private Drawable picture(ChatSample.Part part, float size) {
         Drawable picture;
@@ -137,13 +142,13 @@ final class ChatPreview extends PreviewFrame {
             badge.setColor(part.color);
             badge.setCornerRadius(dp(3));
             picture = badge;
-            side = Math.round(dp(18));
+            side = Math.round(dp(18) * ChatSample.badgeScale());
         } else if (part.kind == ChatSample.EMOTE) {
             picture = kappa != null ? kappa : new Face();
-            side = Math.round(dp(24));
+            side = Math.round(dp(24) * ChatSample.emoteScale());
         } else {
             picture = new Face();
-            side = Math.round(size / ChatSample.scale() * 1.6f);
+            side = Math.round(size / ChatSample.scale() * 1.6f * ChatSample.emoteScale());
         }
         picture.setBounds(0, 0, side, side);
         return picture;

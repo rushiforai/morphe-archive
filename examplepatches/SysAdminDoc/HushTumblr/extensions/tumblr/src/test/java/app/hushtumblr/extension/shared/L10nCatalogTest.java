@@ -119,9 +119,20 @@ public class L10nCatalogTest {
             assertEquals(language + " has no row for what the code shows: " + missing, Collections.emptySet(), missing);
             Set<String> stale = new TreeSet<>(carried);
             stale.removeAll(used);
+            // A count's extra forms (Russian's few and many) hang off the other form's key, and
+            // they're shown whenever that key is.
+            stale.removeIf(key -> {
+                Matcher variant = PLURAL_VARIANT.matcher(key);
+                return variant.matches() && used.contains(variant.group(1));
+            });
             assertEquals(language + " carries rows nothing shows any more: " + stale, Collections.emptySet(), stale);
         }
+        // Only a plural category after the bar makes a row a form of another.
+        assertTrue(PLURAL_VARIANT.matcher("%1$d settings found|few").matches());
+        assertFalse(PLURAL_VARIANT.matcher("Settings|other").matches());
     }
+
+    private static final Pattern PLURAL_VARIANT = Pattern.compile("(.+)\\|(?:zero|one|two|few|many)");
 
     @Test
     public void everyTranslationKeepsItsKeysPlaceholders() {

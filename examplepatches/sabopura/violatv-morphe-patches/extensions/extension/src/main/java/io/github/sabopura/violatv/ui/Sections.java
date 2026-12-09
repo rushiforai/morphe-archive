@@ -33,11 +33,14 @@ final class Sections {
     };
 
     private static final Sections[] CHAT = {
-            new Sections("表示", "Look", Features.CHAT_LOOK, Features.CHAT_TIMESTAMPS, Features.CHAT_EMOTES_AS_TEXT,
-                    Features.CHAT_HIDE_BADGES, Features.CHAT_THIRD_PARTY_BADGES, Features.CHAT_PRONOUNS, Features.CHAT_IMAGE_INFO),
-            new Sections("強調", "Highlights", Features.CHAT_FIRST_MESSAGE),
-            new Sections("フィルター", "Filters", Features.CHAT_FILTERS, Features.CHAT_HIDE_HIGHLIGHTS),
-            new Sections("履歴と道具", "History and tools", Features.CHAT_DELETED_MESSAGES),
+            new Sections("表示", "Look", Features.CHAT_LOOK, Features.CHAT_IMAGE_SIZE, Features.CHAT_TIMESTAMPS, Features.CHAT_EMOTES_AS_TEXT,
+                    Features.CHAT_HIDE_BADGES, Features.CHAT_THIRD_PARTY_BADGES, Features.CHAT_PRONOUNS, Features.CHAT_IMAGE_INFO,
+                    Features.CHAT_LAYERS, Features.CHAT_FULL_REPLIES, Features.CHAT_HIDE_REPLIES),
+            new Sections("強調", "Highlights", Features.CHAT_FIRST_MESSAGE, Features.CHAT_MENTIONS, Features.CHAT_STREAMER_NOTES,
+                    Features.CHAT_USER_NOTES),
+            new Sections("フィルター", "Filters", Features.CHAT_FILTERS, Features.CHAT_HIDE_HIGHLIGHTS, Features.CHAT_HIDE_ALERTS),
+            new Sections("履歴と道具", "History and tools", Features.CHAT_RECENT_MESSAGES, Features.CHAT_DELETED_MESSAGES,
+                    Features.CHAT_TRANSLATE, Features.CHAT_SEARCH, Features.CHAT_KEEP_KEYBOARD),
     };
 
     private static final Sections[] PRIVACY = {
@@ -52,8 +55,9 @@ final class Sections {
     private static final Sections[] INTERFACE = {
             new Sections("ホーム", "Home", Features.INTERFACE_HIDE_HOME_SECTIONS, Features.INTERFACE_HIDE_RECOMMENDED,
                     Features.INTERFACE_FOLLOWING_ORDER, Features.INTERFACE_CONTINUE_WATCHING, Features.INTERFACE_HIDE_CLIPS, Features.INTERFACE_WATCH),
-            new Sections("表示", "Display", Features.INTERFACE_UPSELLS, Features.INTERFACE_HIDE_BITS, Features.INTERFACE_HIDE_PAID_PROMOTION,
-                    Features.INTERFACE_MATURE_WARNING, Features.INTERFACE_EXACT_COUNTS, Features.INTERFACE_AMOLED, Features.INTERFACE_QUIET_HAPTICS),
+            new Sections("表示", "Display", Features.INTERFACE_UPSELLS, Features.INTERFACE_HIDE_BITS, Features.INTERFACE_HIDE_CHAT_FOLLOW,
+                    Features.INTERFACE_HIDE_PAID_PROMOTION, Features.INTERFACE_MATURE_WARNING, Features.INTERFACE_EXACT_COUNTS,
+                    Features.INTERFACE_AMOLED, Features.INTERFACE_QUIET_HAPTICS),
             new Sections("起動と移動", "Start and navigation", Features.INTERFACE_START_TAB, Features.INTERFACE_NAV_BAR,
                     Features.INTERFACE_APP_SHORTCUTS, Features.INTERFACE_SIGNED_OUT),
     };

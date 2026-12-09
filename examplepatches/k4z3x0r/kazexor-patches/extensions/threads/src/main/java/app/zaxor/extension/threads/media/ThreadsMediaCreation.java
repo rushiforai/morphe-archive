@@ -9,6 +9,7 @@ import android.media.ExifInterface;
 
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -25,6 +26,8 @@ import app.zaxor.extension.threads.shared.diagnostics.HookStatus;
  * privacy scrubbing of EXIF/GPS/camera/XMP/Motion-Photo metadata on upload.
  */
 public final class ThreadsMediaCreation {
+    public static final int MAX_JPEG_BYTES = 32 * 1024 * 1024;
+
     private static final byte[] ICC_PROFILE_MAGIC = new byte[]{
             'I', 'C', 'C', '_', 'P', 'R', 'O', 'F', 'I', 'L', 'E', 0
     };
@@ -84,9 +87,7 @@ public final class ThreadsMediaCreation {
                     HookStatus.counted(FamilyNames.HIGH_QUALITY_UPLOADS, "JPEG quality boosted to 100");
                 }
             }
-            if (SettingsStatus.stripUploadExifGps() && Utils.settingsReady()
-                    && Settings.STRIP_UPLOAD_EXIF_GPS.get()
-                    && format == Bitmap.CompressFormat.JPEG) {
+            if (isExifStripActive() && format == Bitmap.CompressFormat.JPEG) {
                 HookStatus.invoked(FamilyNames.STRIP_UPLOAD_EXIF_GPS);
                 stripExif = true;
             }
@@ -104,7 +105,8 @@ public final class ThreadsMediaCreation {
             boolean ok = bitmap.compress(format, effectiveQuality, buffer);
             if (!ok) return false;
             byte[] raw = buffer.toByteArray();
-            clean = scrubJpegExifGps(raw);
+            byte[] scrubbed = scrubJpegStrictOrNull(raw);
+            clean = scrubbed != null ? scrubbed : raw;
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STRIP_UPLOAD_EXIF_GPS, "scrubJpegStream", t);
             return bitmap.compress(format, effectiveQuality, out);
@@ -124,14 +126,21 @@ public final class ThreadsMediaCreation {
         return tag != null && SAFE_GEOMETRIC_EXIF_TAGS.contains(tag);
     }
 
-    private static boolean isExifStripActive() {
+    public static boolean isExifStripActive() {
         try {
-            return SettingsStatus.stripUploadExifGps()
-                    && Utils.settingsReady()
-                    && Settings.STRIP_UPLOAD_EXIF_GPS.get();
+            return isExifStripActiveForFlags(
+                    SettingsStatus.stripUploadExifGps(),
+                    SettingsStatus.threadsPreUploadExifStrip()
+            );
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    public static boolean isExifStripActiveForFlags(boolean stripUploadPatched, boolean waveVStripPatched) {
+        if (!Utils.settingsReady()) return false;
+        return (stripUploadPatched && Settings.STRIP_UPLOAD_EXIF_GPS.get())
+                || (waveVStripPatched && Settings.THREADS_PRE_UPLOAD_EXIF_STRIP.get());
     }
 
     public static String getExifAttribute(ExifInterface exif, String tag) {
@@ -205,81 +214,239 @@ public final class ThreadsMediaCreation {
 
     /**
      * Strict ITU-T T.81 JPEG metadata allowlist scrubber:
-     * preserves SOI, APP0 (JFIF), APP2 (ICC_PROFILE only), APP14 (Adobe), quantization/Huffman/SOF
-     * tables, and the primary SOS..EOI entropy scan; strips APP1 (EXIF/GPS/XMP), APP13 (IPTC),
-     * COM (comments), all unknown APPn markers, and any post-EOI Motion Photo / UltraHDR trailers.
+     * enforces 32 MiB cap, rejects 0x00 outside scans, preserves SOI, JFIF APP0 (stripping embedded
+     * thumbnails with Xthumb=0/Ythumb=0), APP2 (ICC_PROFILE only), APP14 (Adobe), coding tables
+     * (DQT/DHT/DRI/DNL/DHP/EXP/SOF*), Orientation (0x0112 values 2..8 via minimal sanitized 1-tag EXIF),
+     * and progressive/multi-scan SOS..EOI streams; strips APP1 EXIF/XMP, APP13 IPTC, COM, unknown APPn,
+     * and post-EOI Motion Photo / UltraHDR trailers.
+     *
+     * @return scrubbed JPEG bytes, or original input untouched if input is null/non-JPEG/invalid/oversized.
      */
     public static byte[] scrubJpegExifGps(byte[] jpegBytes) {
-        if (jpegBytes == null || jpegBytes.length < 4
-                || (jpegBytes[0] & 0xFF) != 0xFF || (jpegBytes[1] & 0xFF) != 0xD8) {
-            return jpegBytes;
+        byte[] scrubbed = scrubJpegStrictOrNull(jpegBytes);
+        return scrubbed != null ? scrubbed : jpegBytes;
+    }
+
+    /**
+     * Strict ITU-T T.81 JPEG allowlist scrubber returning {@code null} when input fails validation
+     * (null, oversized &gt;32 MiB, invalid SOI, unexpected non-0xFF framing, illegal 0x00 marker,
+     * truncated length, or missing SOS/EOI).
+     */
+    public static byte[] scrubJpegStrictOrNull(byte[] data) {
+        if (data == null || data.length < 4 || data.length > MAX_JPEG_BYTES
+                || (data[0] & 0xFF) != 0xFF || (data[1] & 0xFF) != 0xD8) {
+            return null;
         }
-        ByteArrayOutputStream out = new ByteArrayOutputStream(jpegBytes.length);
+        ByteArrayOutputStream out = new ByteArrayOutputStream(data.length);
         out.write(0xFF);
-        out.write(0xD8);
-        int i = 2;
-        int n = jpegBytes.length;
-        while (i < n) {
-            if ((jpegBytes[i] & 0xFF) != 0xFF) {
-                // Unexpected non-marker before SOS: fail closed without dumping unparsed metadata.
+        out.write(0xD8); // SOI
+
+        boolean sawSos = false;
+        boolean sawEoi = false;
+        boolean orientationEmitted = false;
+        int pos = 2;
+        int len = data.length;
+        while (pos < len) {
+            if ((data[pos] & 0xFF) != 0xFF) {
+                return null;
+            }
+            while (pos < len && (data[pos] & 0xFF) == 0xFF) {
+                pos++;
+            }
+            if (pos >= len) {
+                return null;
+            }
+            int marker = data[pos++] & 0xFF;
+
+            // 0x00 is byte-stuffing only valid inside entropy-coded scans, never as a marker
+            if (marker == 0x00) {
+                return null;
+            }
+
+            // EOI: emit EOI and drop any post-EOI Motion Photo / UltraHDR trailers
+            if (marker == 0xD9) {
+                out.write(0xFF);
+                out.write(0xD9);
+                sawEoi = true;
                 break;
             }
-            while (i < n && (jpegBytes[i] & 0xFF) == 0xFF) {
-                i++;
-            }
-            if (i >= n) break;
-            int marker = jpegBytes[i] & 0xFF;
-            i++;
-            if (marker == 0x00 || marker == 0x01 || marker == 0xD8 || (marker >= 0xD0 && marker <= 0xD7)) {
+
+            // Standalone markers (TEM, RST0..RST7, SOI)
+            if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8)) {
                 out.write(0xFF);
                 out.write(marker);
                 continue;
             }
-            if (marker == 0xD9) {
-                out.write(0xFF);
-                out.write(0xD9);
-                break;
+
+            if (pos + 2 > len) {
+                return null;
             }
+            int segLen = ((data[pos] & 0xFF) << 8) | (data[pos + 1] & 0xFF);
+            if (segLen < 2 || pos + segLen > len) {
+                return null;
+            }
+
+            // Progressive/multi-scan safe SOS handling: copy header + entropy data up to next real marker
             if (marker == 0xDA) {
-                out.write(0xFF);
-                out.write(0xDA);
-                if (i + 2 > n) break;
-                int sosLen = ((jpegBytes[i] & 0xFF) << 8) | (jpegBytes[i + 1] & 0xFF);
-                if (sosLen < 2 || i + sosLen > n) break;
-                out.write(jpegBytes, i, sosLen);
-                int scanStart = i + sosLen;
-                int scanEnd = n;
-                for (int p = scanStart; p + 1 < n; p++) {
-                    if ((jpegBytes[p] & 0xFF) == 0xFF) {
-                        int next = jpegBytes[p + 1] & 0xFF;
-                        if (next == 0x00 || (next >= 0xD0 && next <= 0xD7)) {
-                            p++;
-                            continue;
-                        }
-                        if (next == 0xD9) {
-                            scanEnd = p + 2;
-                            break;
-                        }
-                    }
-                }
-                out.write(jpegBytes, scanStart, scanEnd - scanStart);
-                break;
-            }
-            if (i + 2 > n) break;
-            int segLen = ((jpegBytes[i] & 0xFF) << 8) | (jpegBytes[i + 1] & 0xFF);
-            if (segLen < 2 || i + segLen > n) break;
-            boolean strip = (marker == 0xFE)
-                    || (marker >= 0xE0 && marker <= 0xEF
-                        && marker != 0xE0
-                        && marker != 0xEE
-                        && !(marker == 0xE2 && isIccProfileSegment(jpegBytes, i + 2, segLen - 2)));
-            if (!strip) {
+                sawSos = true;
                 out.write(0xFF);
                 out.write(marker);
-                out.write(jpegBytes, i, segLen);
+                out.write(data, pos, segLen);
+                int scanStart = pos + segLen;
+                int nextMarkerPos = findNextMarkerAfterScan(data, scanStart);
+                if (nextMarkerPos < 0) {
+                    return null;
+                }
+                out.write(data, scanStart, nextMarkerPos - scanStart);
+                pos = nextMarkerPos;
+                continue;
             }
-            i += segLen;
+
+            int payloadStart = pos + 2;
+            int payloadLen = segLen - 2;
+            boolean keep = shouldKeepSegment(marker, data, payloadStart, payloadLen);
+
+            int preservedOrientation = 1;
+            if (marker == 0xE1 && startsWithAscii(data, payloadStart, payloadLen, "Exif\u0000\u0000")) {
+                int[] meta = inspectTiffIfd0(data, payloadStart + 6, payloadLen - 6);
+                if (meta[1] >= 2 && meta[1] <= 8) {
+                    preservedOrientation = meta[1];
+                }
+            }
+
+            if (marker == 0xE1 && preservedOrientation >= 2 && preservedOrientation <= 8) {
+                if (!orientationEmitted) {
+                    writeMinimalOrientationExif(out, preservedOrientation);
+                    orientationEmitted = true;
+                }
+            } else if (marker == 0xE0 && keep && (payloadLen > 14
+                    || data[payloadStart + 12] != 0 || data[payloadStart + 13] != 0)) {
+                // JFIF with embedded thumbnail: strip thumbnail bytes and zero Xthumb/Ythumb cleanly.
+                out.write(0xFF);
+                out.write(0xE0);
+                out.write(0x00);
+                out.write(16); // length = 2 + 14
+                out.write(data, payloadStart, 12);
+                out.write(0x00); // Xthumbnail = 0
+                out.write(0x00); // Ythumbnail = 0
+            } else if (keep) {
+                out.write(0xFF);
+                out.write(marker);
+                out.write(data, pos, segLen);
+            }
+            pos += segLen;
         }
-        return out.toByteArray();
+        return (sawSos && sawEoi) ? out.toByteArray() : null;
+    }
+
+    private static boolean shouldKeepSegment(int marker, byte[] data, int payloadStart, int payloadLen) {
+        if (marker == 0xC4 || marker == 0xDB || marker == 0xDD || marker == 0xDC || marker == 0xDE || marker == 0xDF) {
+            return true;
+        }
+        if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC8) {
+            return true;
+        }
+        if (marker == 0xE0) {
+            return payloadLen >= 14 && startsWithAscii(data, payloadStart, payloadLen, "JFIF\u0000");
+        }
+        if (marker == 0xE2) {
+            return isIccProfileSegment(data, payloadStart, payloadLen);
+        }
+        if (marker == 0xEE) {
+            return startsWithAscii(data, payloadStart, payloadLen, "Adobe");
+        }
+        return false;
+    }
+
+    private static int findNextMarkerAfterScan(byte[] data, int start) {
+        int i = start;
+        int len = data.length;
+        while (i < len - 1) {
+            if ((data[i] & 0xFF) == 0xFF) {
+                int j = i + 1;
+                while (j < len && (data[j] & 0xFF) == 0xFF) {
+                    j++;
+                }
+                if (j >= len) return -1;
+                int next = data[j] & 0xFF;
+                if (next == 0x00 || (next >= 0xD0 && next <= 0xD7)) {
+                    i = j + 1;
+                    continue;
+                }
+                return i;
+            }
+            i++;
+        }
+        return -1;
+    }
+
+    private static boolean startsWithAscii(byte[] data, int offset, int len, String prefix) {
+        byte[] p = prefix.getBytes(StandardCharsets.ISO_8859_1);
+        if (len < p.length || offset < 0 || offset + p.length > data.length) return false;
+        for (int i = 0; i < p.length; i++) {
+            if (data[offset + i] != p[i]) return false;
+        }
+        return true;
+    }
+
+    private static void writeMinimalOrientationExif(ByteArrayOutputStream out, int orientation) {
+        byte[] seg = new byte[]{
+                (byte) 0xFF, (byte) 0xE1, 0x00, 34,
+                'E', 'x', 'i', 'f', 0x00, 0x00,
+                'M', 'M', 0x00, 0x2A, 0x00, 0x00, 0x00, 0x08,
+                0x00, 0x01,
+                0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01,
+                0x00, (byte) orientation, 0x00, 0x00,
+                0x00, 0x00, 0x00, 0x00
+        };
+        out.write(seg, 0, seg.length);
+    }
+
+    /** Returns {hasGps (0/1), orientation (1..8)} with unsigned-long IFD0 offset & TIFF 0x002A magic check. */
+    private static int[] inspectTiffIfd0(byte[] data, int tiffStart, int tiffLen) {
+        int[] out = new int[]{0, 1};
+        try {
+            if (tiffStart < 0 || tiffLen < 14 || tiffStart > data.length - tiffLen) return out;
+            boolean little = data[tiffStart] == 'I' && data[tiffStart + 1] == 'I';
+            boolean big = data[tiffStart] == 'M' && data[tiffStart + 1] == 'M';
+            if (!little && !big) return out;
+            if (readU16(data, tiffStart + 2, little) != 0x002A) return out;
+            long ifdOffset = readU32(data, tiffStart + 4, little) & 0xFFFFFFFFL;
+            if (ifdOffset < 8L || ifdOffset > (long) tiffLen - 2L) return out;
+            int pos = tiffStart + (int) ifdOffset;
+            int tiffEnd = tiffStart + tiffLen;
+            int entryCount = readU16(data, pos, little);
+            pos += 2;
+            for (int i = 0; i < entryCount && pos <= tiffEnd - 12; i++, pos += 12) {
+                int tag = readU16(data, pos, little);
+                if (tag == 0x8825) {
+                    out[0] = 1;
+                } else if (tag == 0x0112) {
+                    int type = readU16(data, pos + 2, little);
+                    if (type == 3) {
+                        int val = readU16(data, pos + 8, little);
+                        if (val >= 1 && val <= 8) out[1] = val;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    private static int readU16(byte[] b, int off, boolean little) {
+        int b0 = b[off] & 0xFF;
+        int b1 = b[off + 1] & 0xFF;
+        return little ? (b0 | (b1 << 8)) : ((b0 << 8) | b1);
+    }
+
+    private static int readU32(byte[] b, int off, boolean little) {
+        int b0 = b[off] & 0xFF;
+        int b1 = b[off + 1] & 0xFF;
+        int b2 = b[off + 2] & 0xFF;
+        int b3 = b[off + 3] & 0xFF;
+        return little
+                ? (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24))
+                : ((b0 << 24) | (b1 << 16) | (b2 << 8) | b3);
     }
 }

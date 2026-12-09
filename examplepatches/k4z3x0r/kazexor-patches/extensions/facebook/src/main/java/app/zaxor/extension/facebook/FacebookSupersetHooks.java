@@ -529,6 +529,9 @@ public final class FacebookSupersetHooks {
             }
             // Verify valid JPEG SOI (0xFF 0xD8)
             if ((buf[0] & 0xFF) != 0xFF || (buf[1] & 0xFF) != 0xD8) return null;
+            if (isWaveOActive("fb_upload_exif_stripper")) {
+                buf = FacebookWaveOInnovationsHooks.stripExifFromJpegBytes(buf);
+            }
             FacebookLogger.recordHit("chat_original_photo");
             return buf;
         } catch (Throwable ignored) {
@@ -825,5 +828,10 @@ public final class FacebookSupersetHooks {
         } catch (Throwable ignored) {
             return 0L;
         }
+    }
+
+    private static boolean isWaveOActive(String id) {
+        FacebookPatchFeature f = FacebookPatchFeature.fromId(id);
+        return f != null && FacebookSettings.isFeatureActive(f);
     }
 }

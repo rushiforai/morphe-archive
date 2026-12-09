@@ -29,13 +29,15 @@ private const val PATCH = "Filter feed"
  * list hook, which boards go through too. Pins you've already seen leave Home's and search's pages on
  * those same page hooks, noted by a hook in each pin cell's impression start ([installSeenCells]).
  * Home suggestions are rows of Pinterest's own on the same list hook, plus the pin's "See more like
- * this?" bubble on a hook of its own ([installFeedbackFlyout]).
+ * this?" bubble on a hook of its own ([installFeedbackFlyout]). Pins from people you've blocked leave
+ * the same lists as muted words, with who you've blocked learned from Pinterest's block results and
+ * its Blocked accounts list ([installBlockedPeople]).
  */
 @Suppress("unused")
 val filterFeedPatch = bytecodePatch(
     name = PATCH,
-    description = "Lets you take video pins (photos and GIFs stay) and pins that mention words you mute out of your " +
-        "home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More " +
+    description = "Lets you take video pins (photos and GIFs stay), pins that mention words you mute and pins from " +
+        "people you've blocked out of your home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More " +
         "to explore, pins you've already seen out of your home feed and search, and Pinterest's suggestion rows out " +
         "of your home feed. Starts off. Set it up in HushPinterest " +
         "settings > Feed.",
@@ -54,6 +56,7 @@ val filterFeedPatch = bytecodePatch(
         requireStatusMethod("feedSeenPins")
         requireStatusMethod("feedHomeSuggestions")
         requireStatusMethod("feedbackFlyout")
+        requireStatusMethod("feedBlockedPeople")
         if (feedListHoldersHooked == 0) throw PatchException("$PATCH: no list holder was hooked")
         val homeFields = homeFieldsOrNull()
         val homePage = homePageOrNull()
@@ -79,6 +82,11 @@ val filterFeedPatch = bytecodePatch(
         feedbackFlyoutOrNull()?.let { flyout ->
             installFeedbackFlyout(flyout)
             enableCapability("feedbackFlyout")
+        }
+        // #65: who you've blocked, learned from Pinterest's own block results and Blocked accounts list.
+        blockedPeopleOrNull(PATCH)?.let { blocked ->
+            installBlockedPeople(blocked)
+            enableCapability("feedBlockedPeople")
         }
         enableCapability("feedVideoPins")
         enableCapability("feedMutedWords")

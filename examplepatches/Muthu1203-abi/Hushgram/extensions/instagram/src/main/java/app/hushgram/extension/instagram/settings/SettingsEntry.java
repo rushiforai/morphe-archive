@@ -21,13 +21,20 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.TouchDelegate;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
+
+import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -56,6 +63,7 @@ import app.hushgram.extension.instagram.feed.ReelCorners;
 import app.hushgram.extension.instagram.feed.StoryCorners;
 import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.metaai.MuseCard;
+import app.hushgram.extension.instagram.misc.BackgroundHelpers;
 import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.MediaCache;
 import app.hushgram.extension.instagram.misc.RefreshRate;
@@ -64,6 +72,7 @@ import app.hushgram.extension.instagram.misc.VideoFrameRate;
 import app.hushgram.extension.instagram.misc.GlassScreens;
 import app.hushgram.extension.instagram.misc.PureBlackNav;
 import app.hushgram.extension.instagram.misc.StoryBands;
+import app.hushgram.extension.instagram.misc.AccentTabIcons;
 import app.hushgram.extension.instagram.misc.TabIcons;
 import app.hushgram.extension.instagram.direct.CenterChatName;
 import app.hushgram.extension.instagram.direct.GlassChat;
@@ -173,6 +182,7 @@ public final class SettingsEntry {
         }
         BackgroundWork.install(context);
         if (SettingsStatus.liquidGlassNavBar()) LiquidGlassNavBarPatch.install(context);
+        BackgroundHelpers.install(context);
         GlassChat.install(context);
         GlassScreens.install(context);
         CenterChatName.install(context);
@@ -185,6 +195,7 @@ public final class SettingsEntry {
         ReelColumnFit.install(context);
         ReelButtonRow.install(context);
         TabIcons.install(context);
+        AccentTabIcons.install(context);
         ScrollBreak.install(context);
         TabStart.install(context);
         ProfileSaved.install(context);
@@ -422,8 +433,13 @@ public final class SettingsEntry {
     /** Injected at the start of the main activity's {@code onNewIntent}. */
     public static void onNewIntent(Activity activity, Intent intent) {
         try {
-            if (noteIntent(intent)) ShortcutCover.show(activity);
-            else if (leavesSettings(intent)) closeForLink(activity);
+            if (noteIntent(intent)) {
+                ShortcutCover.show(activity);
+            } else {
+                // A link or notification that brings back a restore opens what it's for, not Home (#929).
+                TabStart.newIntent(intent);
+                if (leavesSettings(intent)) closeForLink(activity);
+            }
             if (openPending) OpenWhenResumed.openWhenSettled(activity);
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: onNewIntent failure", ex);
@@ -710,11 +726,17 @@ public final class SettingsEntry {
      * since this is a way back to the switch that resumes HushGram. The listener reads it on every
      * press, and off, the press is Instagram's. Anything that goes wrong leaves the title view with
      * Instagram's listener.
+     *
+     * <p>Only a finger held still opens the screen. Android's long press on a view only ends when
+     * the finger leaves the view, and the title is wide, so a slow swipe across the story tray that
+     * started on the logo, with Home scrolled up under it, opened HushGram (#991). {@link LogoTouch}
+     * watches the title's touches for that.
      */
     public static void setLogoLongClickListener(View title, View.OnLongClickListener instagrams) {
         View.OnLongClickListener listener = instagrams;
         try {
             listener = new LogoPress(instagrams);
+            LogoTouch.watch(title);
             if (!logoWatched) {
                 logoWatched = true;
                 Logger.printInfo(() -> "Settings entry: a long press on the Instagram logo opens the settings");
@@ -762,9 +784,99 @@ public final class SettingsEntry {
         public boolean onLongClick(View title) {
             // The logo's long press is the way into HushGram, so Instagram's app icon sheet can't
             // take it first. Instagram's listener gets the press only when this screen can't open,
-            // or with the switch off.
-            if (logoPressOn() && openFromLogo(title)) return true;
+            // with the switch off, or when the finger didn't stay put, as it would without HushGram.
+            if (logoPressOn() && !LogoTouch.wandered(title) && openFromLogo(title)) return true;
             return instagrams != null && instagrams.onLongClick(title);
+        }
+    }
+
+    /**
+     * Watches the touches on the logo's view, so its long press opens this screen only for a finger
+     * held where it went down (#991). A finger that moves past Android's touch slop, a second finger,
+     * or the gesture taken by a view around the logo (a cancel) all mean it wasn't a long press on the
+     * logo. It sits in the view's touch delegate, which the view asks first with every touch it handles
+     * itself, so no listener of Instagram's is taken. One Instagram set there is still asked, and
+     * answers as before. Never consumes a touch.
+     */
+    static final class LogoTouch extends TouchDelegate {
+        /** The touch delegate Instagram gave the view, or null. */
+        @Nullable final TouchDelegate instagrams;
+        private final float slop;
+        private float downX;
+        private float downY;
+        /** Whether the gesture under way stopped being a still press. A new finger down starts over. */
+        boolean wandered;
+
+        LogoTouch(View title, @Nullable TouchDelegate instagrams) {
+            super(new Rect(), title);
+            this.instagrams = instagrams;
+            this.slop = ViewConfiguration.get(title.getContext()).getScaledTouchSlop();
+        }
+
+        /** Puts a watch on [title]'s touches, once, keeping a touch delegate Instagram set there. Never throws. */
+        static void watch(View title) {
+            try {
+                TouchDelegate current = title.getTouchDelegate();
+                if (current instanceof LogoTouch) return;
+                title.setTouchDelegate(new LogoTouch(title, current));
+            } catch (Throwable failure) {
+                Logger.printException(() -> "Settings entry: could not watch the touches on the Instagram logo", failure);
+            }
+        }
+
+        /** Whether the gesture on [title] left its spot, so its long press isn't one held on the logo. */
+        static boolean wandered(View title) {
+            TouchDelegate delegate = title.getTouchDelegate();
+            return delegate instanceof LogoTouch && ((LogoTouch) delegate).wandered;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            follow(event);
+            return instagrams != null && instagrams.onTouchEvent(event);
+        }
+
+        void follow(MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = event.getRawX();
+                    downY = event.getRawY();
+                    wandered = false;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    float x = event.getRawX() - downX;
+                    float y = event.getRawY() - downY;
+                    if (x * x + y * y > slop * slop) wandered = true;
+                    break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                case MotionEvent.ACTION_CANCEL:
+                    wandered = true;
+                    break;
+                case MotionEvent.ACTION_UP:
+                    // Lifted, no long press is on its way: one asked for without a finger, as by
+                    // accessibility, is a press on the logo.
+                    wandered = false;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        /** Android asks this only from 10 on, with TalkBack exploring by touch. */
+        @Override
+        @TargetApi(Build.VERSION_CODES.Q)
+        public boolean onTouchExplorationHoverEvent(MotionEvent event) {
+            return instagrams != null && instagrams.onTouchExplorationHoverEvent(event);
+        }
+
+        /**
+         * Instagram's, or none: this one hands no part of the view to another for accessibility.
+         * Android asks this only from 10 on, and takes none as no delegate.
+         */
+        @Override
+        @TargetApi(Build.VERSION_CODES.Q)
+        public AccessibilityNodeInfo.TouchDelegateInfo getTouchDelegateInfo() {
+            return instagrams != null ? instagrams.getTouchDelegateInfo() : null;
         }
     }
 

@@ -1526,7 +1526,7 @@ val feedPreloadAwait = Target(
 )
 
 /**
- * The one read of Twitch's Video Autoplay setting (the preference autoplay_enabled, "" when never chosen), which
+ * The one read of Twitch's Video Autoplay setting (the preference autoplay_enabled), which
  * returns the setting's enum: what its settings screen shows, and where the enum and the function that makes it
  * from the saved text are found.
  */
@@ -1534,7 +1534,7 @@ val autoplaySetting = Target(
     "playback.autoplay_setting",
     Fingerprint(
         parameters = listOf(),
-        filters = listOf(string("autoplay_enabled"), string("")),
+        filters = listOf(string("autoplay_enabled")),
         custom = { method, _ -> method.returnType.startsWith("L") && method.returnType != "Ljava/lang/String;" },
     ),
 )

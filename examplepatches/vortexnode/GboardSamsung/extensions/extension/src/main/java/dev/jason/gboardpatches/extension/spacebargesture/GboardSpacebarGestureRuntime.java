@@ -12,7 +12,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.inputmethod.EditorInfo;
+import android.view.ViewGroup;
 import android.view.inputmethod.InputConnection;
+import android.widget.EditText;
 
 import java.lang.ref.WeakReference;
 import java.util.Map;
@@ -138,12 +140,15 @@ public final class GboardSpacebarGestureRuntime {
         // EditorInfo changes only invalidate cursor control (which writes to InputConnection).
         // Never abort SPACE_TRACKING language swipes on transient EditorInfo refreshes across apps.
         if (session.state.getState() == GboardSpacebarGestureState.State.CURSOR_MODE) {
-            EditorInfo currentEditor =
-                    activeService == null ? null : activeService.getCurrentInputEditorInfo();
-            InputConnection connection =
-                    activeService == null ? null : activeService.getCurrentInputConnection();
-            if (hasEditorChanged(session, currentEditor) || connection == null) {
-                return abortOrReset(session);
+            EditText internalEditor = findVisibleInternalImeEditor(holder);
+            if (internalEditor == null) {
+                EditorInfo currentEditor =
+                        activeService == null ? null : activeService.getCurrentInputEditorInfo();
+                InputConnection connection =
+                        activeService == null ? null : activeService.getCurrentInputConnection();
+                if (hasEditorChanged(session, currentEditor) || connection == null) {
+                    return abortOrReset(session);
+                }
             }
         }
 
@@ -186,25 +191,38 @@ public final class GboardSpacebarGestureRuntime {
         }
 
         if (result.dpadSteps != 0) {
-            InputMethodService service =
-                    activeService != null ? activeService : resolveInputMethodService(holder);
-            InputConnection connection = service == null ? null : service.getCurrentInputConnection();
-            if (connection == null) {
-                return abortOrReset(session);
+            EditText internalEditor = findVisibleInternalImeEditor(holder);
+            if (internalEditor != null) {
+                GboardSpacebarCursorSender.sendHorizontalSteps(internalEditor, result.dpadSteps);
+            } else {
+                InputMethodService service =
+                        activeService != null ? activeService : resolveInputMethodService(holder);
+                InputConnection connection =
+                        service == null ? null : service.getCurrentInputConnection();
+                if (connection == null) {
+                    return abortOrReset(session);
+                }
+                GboardSpacebarCursorSender.sendHorizontalSteps(connection, result.dpadSteps);
             }
-            GboardSpacebarCursorSender.sendHorizontalSteps(connection, result.dpadSteps);
         }
 
         if (result.verticalDpadSteps != 0) {
-            InputMethodService service =
-                    activeService != null ? activeService : resolveInputMethodService(holder);
-            InputConnection connection = service == null ? null : service.getCurrentInputConnection();
-            if (connection == null) {
-                return abortOrReset(session);
+            EditText internalEditor = findVisibleInternalImeEditor(holder);
+            if (internalEditor != null) {
+                GboardSpacebarCursorSender.sendVerticalSteps(
+                        internalEditor, result.verticalDpadSteps);
+            } else {
+                InputMethodService service =
+                        activeService != null ? activeService : resolveInputMethodService(holder);
+                InputConnection connection =
+                        service == null ? null : service.getCurrentInputConnection();
+                if (connection == null) {
+                    return abortOrReset(session);
+                }
+                EditorInfo currentEditor = service.getCurrentInputEditorInfo();
+                GboardSpacebarCursorSender.sendVerticalSteps(
+                        connection, currentEditor, result.verticalDpadSteps);
             }
-            EditorInfo currentEditor = service.getCurrentInputEditorInfo();
-            GboardSpacebarCursorSender.sendVerticalSteps(
-                    connection, currentEditor, result.verticalDpadSteps);
         }
 
         return result.consumed;
@@ -341,6 +359,15 @@ public final class GboardSpacebarGestureRuntime {
             dispatchSyntheticCancelFromTimeout(holder, session);
         }
 
+        EditText internalEditor = findVisibleInternalImeEditor(holder);
+        if (internalEditor != null) {
+            session.captureActiveEditor(currentEditor);
+            if (result.finishComposing) {
+                GboardSpacebarCursorSender.finishComposingText(internalEditor);
+            }
+            return;
+        }
+
         InputConnection connection = service == null ? null : service.getCurrentInputConnection();
         if (connection == null) {
             // ACTION_CANCEL was already delivered so no space will be inserted; drain tail events.
@@ -414,6 +441,40 @@ public final class GboardSpacebarGestureRuntime {
         session.state.reset();
         session.clearActiveEditor();
         clearActiveSessionIfSame(session);
+    }
+
+    private static EditText findVisibleInternalImeEditor(View holder) {
+        if (holder == null) {
+            return null;
+        }
+        View root = holder.getRootView();
+        if (root == null) {
+            return null;
+        }
+        View focused = root.findFocus();
+        if (focused instanceof EditText et && focused != holder && et.isShown()) {
+            return et;
+        }
+        return findVisibleEditText(root, holder);
+    }
+
+    private static EditText findVisibleEditText(View root, View holder) {
+        if (root == null || root == holder || !root.isShown()) {
+            return null;
+        }
+        if (root instanceof EditText et && root.getWidth() > 0 && root.getHeight() > 0) {
+            return et;
+        }
+        if (root instanceof ViewGroup group) {
+            int count = group.getChildCount();
+            for (int i = 0; i < count; i++) {
+                EditText found = findVisibleEditText(group.getChildAt(i), holder);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean hasEditorChanged(HolderSession session, EditorInfo current) {

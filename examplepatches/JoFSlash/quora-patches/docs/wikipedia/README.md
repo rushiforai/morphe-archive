@@ -8,7 +8,7 @@ Patches for [Wikipedia](https://play.google.com/store/apps/details?id=org.wikipe
 the official Wikipedia app, applied with [Morphe](https://morphe.software). The patches hide the fundraising
 banners and the prompts the app shows by itself, and stop the usage analytics and the install ID it sends.
 
-Works with Wikipedia <!-- VERSIONS_START -->50619-r-2026-11-18<!-- VERSIONS_END --> on Android 7 or newer. No
+Works with Wikipedia <!-- VERSIONS_START -->50622-r-2026-12-02 and 50619-r-2026-11-18<!-- VERSIONS_END --> on Android 7 or newer. No
 account and no root needed.
 
 - **No fundraising pop-ups:** no donation banner over articles, no donation reminders and no "You matter" slide
@@ -58,7 +58,7 @@ consider [donating](https://donate.wikimedia.org) another way.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.13.0, 11 patches. Supported Wikipedia versions: 50619-r-2026-11-18.
+Version 1.14.0, 11 patches. Supported Wikipedia versions: 50622-r-2026-12-02, 50619-r-2026-11-18.
 
 <details>
 <summary><b>Donations</b> (2)</summary>

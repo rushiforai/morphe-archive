@@ -60,14 +60,12 @@ public final class NativeAssetDownload {
     /**
      * Captures an account's token from the header the app signs an API request with.
      *
-     * @param header  The Authorization header.
+     * @param token   The account's token.
      * @param address The request's address.
      */
-    public static void captureAuth(String header, Object address) {
-        if (header == null || !header.startsWith("Bearer ")) return;
-        String token = header.substring(7).trim();
+    public static void captureAuth(String token, Object address) {
         String host = Uri.parse(String.valueOf(address)).getHost();
-        if (host != null && !token.isEmpty() && !"null".equals(token)) TOKENS.put(host, token);
+        if (host != null && token != null && !token.isEmpty()) TOKENS.put(host, token);
     }
 
     /** The token for an API address, or null before the app signed a request to its host. */

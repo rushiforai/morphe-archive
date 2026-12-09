@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation & Liquid Glass Dock -->
+    <string name="jellyfinsta_category_navigation">Navigation bar</string>
+    <string name="jellyfinsta_liquid_glass_dock">Liquid glass navigation dock</string>
+    <string name="jellyfinsta_liquid_glass_dock_desc">Replaces the bottom navigation bar across all tabs with translucent liquid glass and an animated selection droplet</string>
+    <string name="jellyfinsta_liquid_glass_dock_edge_to_edge">Edge-to-edge dock</string>
+    <string name="jellyfinsta_liquid_glass_dock_edge_to_edge_desc">Use a full-width edge-to-edge dock instead of the floating lower capsule</string>
+    <string name="jellyfinsta_liquid_glass_dock_reels_lift">Lift Reels UI above dock</string>
+    <string name="jellyfinsta_liquid_glass_dock_reels_lift_desc">Lift Reels captions, buttons, and seekbar cleanly above the dock while video plays behind it</string>
+    <string name="jellyfinsta_liquid_glass_dock_height">Height</string>
+    <string name="jellyfinsta_liquid_glass_dock_max_width">Maximum width</string>
+    <string name="jellyfinsta_liquid_glass_dock_button_spacing">Button spacing</string>
+    <string name="jellyfinsta_liquid_glass_dock_frost">Frost</string>
+    <string name="jellyfinsta_liquid_glass_dock_frost_desc">0% = Crystal clear refraction, 20% = Subtle frosted glass, 100% = Heavy frost</string>
+    <string name="jellyfinsta_liquid_glass_dock_rim">Rim brightness</string>
+    <string name="jellyfinsta_liquid_glass_dock_rim_desc">Outer glass edge highlight (0% = off)</string>
+    <string name="jellyfinsta_liquid_glass_dock_reset">Reset glass dock settings</string>
+    <string name="jellyfinsta_liquid_glass_dock_reset_done">Glass dock settings reset to defaults</string>
+
+    <!-- Common & About -->
+    <string name="jellyfinsta_ok">OK</string>
+    <string name="jellyfinsta_cancel">Cancel</string>
+    <string name="jellyfinsta_restart_app">Restart Instagram to apply changes?</string>
+    <string name="jellyfinsta_category_about">About</string>
+    <string name="jellyfinsta_about_summary">App info and active Jellyfinsta modules</string>
+    <string name="jellyfinsta_about_info">Info</string>
+    <string name="jellyfinsta_about_app_version">Instagram version</string>
+    <string name="jellyfinsta_about_maintainer">Maintainer</string>
+    <string name="jellyfinsta_about_patches">Patched features</string>
+    <string name="jellyfinsta_status_active">Active</string>
+    <string name="jellyfinsta_status_inactive">Inactive</string>
+</resources>

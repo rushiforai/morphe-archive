@@ -4,6 +4,7 @@
 package app.zaxor.patches.messenger.setup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
@@ -18,8 +19,11 @@ import app.zaxor.patches.messenger.shared.MessengerFeatureId
 import app.zaxor.patches.messenger.shared.hookId
 import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 import app.zaxor.patches.messenger.shared.stringConstants
+import app.zaxor.patches.shared.insertSafeReturnVoidHook
+import app.zaxor.patches.shared.isParamRegisterClobbered
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val SHORTCUT_SPEC =
     "com_facebook_messaging_navigation_home_tabs_plugins_interfaces_tabtoolbartitleshortcut_TabToolbarTitleShortcutHandlerInterfaceSpec"
@@ -53,10 +57,16 @@ val openSettingsFromMenuPatch = bytecodePatch(
         }
         for ((clsType, methodId) in targets) {
             val m = mutableClassDefBy(clsType).methods.first { it.hookId() == methodId }
-            val code = m.implementation!!.instructions.toList()
-            for (retIdx in code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }.sortedDescending()) {
+            if (!isParamRegisterClobbered(m, 1)) {
+                insertSafeReturnVoidHook(
+                    m,
+                    "invoke-static/range {p1 .. p1}, $MEDIA_MENUS_CLASS->onLogoLongPressed(Landroid/content/Context;)V",
+                    "MessengerOpenSettingsFromMenu",
+                    1,
+                )
+            } else {
                 m.addInstruction(
-                    retIdx,
+                    0,
                     "invoke-static/range {p1 .. p1}, $MEDIA_MENUS_CLASS->onLogoLongPressed(Landroid/content/Context;)V",
                 )
             }

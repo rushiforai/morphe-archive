@@ -8,9 +8,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.InsetDrawable;
 import android.preference.Preference;
 import android.preference.SwitchPreference;
 import android.view.View;
@@ -46,45 +46,66 @@ public class SettingsWidgetRenderingTest {
         PatchFamily.inBuildForTests = null;
     }
 
-    @Test public void drawnSwitchKeepsItsTrackThumbAndInsetsInBothDirections() {
+    /**
+     * HushGram's switch drawn whole: a 52 by 32 pill with the round 24 knob inside it, 4 in from
+     * the pill's end, so the pill shows past the knob's end and above and below it. On slides the
+     * knob to the end, which is the left in a right-to-left language.
+     */
+    @Test public void drawnSwitchIsTheWholePillWithItsKnobInsideInBothDirections() {
         android.content.Context activity = RuntimeEnvironment.getApplication();
         float density = activity.getResources().getDisplayMetrics().density;
         int target = Math.round(48 * density);
-        int inset = Math.round(4 * density);
+        ScreenColors colors = ScreenColors.DEFAULT;
         Switch toggle = new Switch(activity);
         toggle.setId(android.R.id.switch_widget);
         toggle.setShowText(false);
         LinearLayout row = new LinearLayout(activity);
         row.addView(toggle);
-        ScreenColors.DEFAULT.paintRow(row, new SwitchPreference(activity));
+        colors.paintRow(row, new SwitchPreference(activity));
 
         for (int direction : new int[]{View.LAYOUT_DIRECTION_LTR, View.LAYOUT_DIRECTION_RTL}) {
             toggle.setLayoutDirection(direction);
             for (boolean checked : new boolean[]{false, true}) {
                 toggle.setChecked(checked);
                 toggle.jumpDrawablesToCurrentState();
-                toggle.measure(View.MeasureSpec.makeMeasureSpec(target, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(target, View.MeasureSpec.EXACTLY));
-                toggle.layout(0, 0, target, target);
-                Bitmap image = Bitmap.createBitmap(target, target, Bitmap.Config.ARGB_8888);
-                toggle.draw(new Canvas(image));
-                Rect track = toggle.getTrackDrawable().getBounds();
-                Rect thumb = ((InsetDrawable) toggle.getThumbDrawable()).getDrawable().getBounds();
-                assertEquals("drawn track width", Math.round(44 * density), track.width());
-                assertEquals("drawn track height", Math.round(24 * density), track.height());
-                assertEquals("drawn thumb width", Math.round(16 * density), thumb.width());
-                assertEquals("drawn thumb height", Math.round(16 * density), thumb.height());
-                assertEquals("thumb top inset", inset, thumb.top - track.top);
-                assertEquals("thumb bottom inset", inset, track.bottom - thumb.bottom);
-                if (checked != (direction == View.LAYOUT_DIRECTION_RTL)) {
-                    assertEquals("thumb end inset", inset, track.right - thumb.right);
-                } else {
-                    assertEquals("thumb start inset", inset, thumb.left - track.left);
-                }
-                assertTrue(toggle.getWidth() >= target && toggle.getHeight() >= target);
+                toggle.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+                toggle.layout(0, 0, toggle.getMeasuredWidth(), toggle.getMeasuredHeight());
+                Bitmap image = Bitmap.createBitmap(toggle.getWidth(), toggle.getHeight(), Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(image);
+                canvas.drawColor(colors.background);
+                toggle.draw(canvas);
+
+                String state = (direction == View.LAYOUT_DIRECTION_RTL ? "right to left" : "left to right")
+                        + (checked ? ", on" : ", off");
+                Rect pill = toggle.getTrackDrawable().getBounds();
+                assertEquals(state + ": the pill's whole 52", Math.round(52 * density), pill.width());
+                assertEquals(state + ": and its whole 32", Math.round(32 * density), pill.height());
+                boolean right = checked != (direction == View.LAYOUT_DIRECTION_RTL);
+                int track = checked ? colors.switchOn : colors.switchOff;
+                int knob = checked ? Color.WHITE : colors.offThumb();
+                int middle = pill.centerY();
+                // The knob is 24 across and 4 in from the pill's end, so its centre is 16 in.
+                int knobX = right ? pill.right - Math.round(16 * density) : pill.left + Math.round(16 * density);
+                int two = Math.round(2 * density);
+                assertColor(state + ": the knob", knob, image.getPixel(knobX, middle));
+                assertColor(state + ": the pill past the knob's end", track,
+                        image.getPixel(right ? pill.right - two - 1 : pill.left + two, middle));
+                assertColor(state + ": the pill above the knob", track, image.getPixel(knobX, pill.top + two));
+                assertColor(state + ": the pill below the knob", track, image.getPixel(knobX, pill.bottom - two - 1));
+                int ten = Math.round(10 * density);
+                assertColor(state + ": the pill's far end", track,
+                        image.getPixel(right ? pill.left + ten : pill.right - ten - 1, middle));
+                assertTrue(state + ": a 48 touch target", toggle.getWidth() >= target && toggle.getHeight() >= target);
                 image.recycle();
             }
         }
+    }
+
+    private static void assertColor(String what, int expected, int actual) {
+        int off = Math.max(Math.abs(Color.red(expected) - Color.red(actual)),
+                Math.max(Math.abs(Color.green(expected) - Color.green(actual)),
+                        Math.abs(Color.blue(expected) - Color.blue(actual))));
+        assertTrue(what + String.format(": expected %08X, drew %08X", expected, actual), off <= 3);
     }
 
     @Test public void tabMoveGlyphsDrawUpwardInBothDirections() {

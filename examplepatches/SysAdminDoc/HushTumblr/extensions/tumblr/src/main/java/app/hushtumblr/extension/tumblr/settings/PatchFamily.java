@@ -117,7 +117,8 @@ public enum PatchFamily {
     HIDE_POSTS_WITH_WORDS(FamilyNames.HIDE_POSTS_WITH_WORDS, "hidePostsWithWords", null, Settings.HIDE_POSTS_WITH_WORDS,
             Settings.WORDS_CURRENT_TEXT, Settings.WORDS_REBLOG_TRAIL, Settings.WORDS_TAGS, Settings.WORDS_SUMMARY),
     HIDE_FILTERED_POSTS(FamilyNames.HIDE_FILTERED_POSTS, "hideFilteredPosts", null, Settings.HIDE_FILTERED_POSTS),
-    DARK_BACKGROUND(FamilyNames.DARK_BACKGROUND, "darkBackground", null, Settings.DARK_BACKGROUND, Settings.DARK_BACKGROUND_WALLPAPER),
+    DARK_BACKGROUND(FamilyNames.DARK_BACKGROUND, "darkBackground", null, Settings.DARK_BACKGROUND, Settings.DARK_BACKGROUND_WALLPAPER,
+            Settings.HIDE_BLOG_HEADER_IMAGES),
     HIDE_EXPLORE_TAB(FamilyNames.HIDE_EXPLORE_TAB, "hideExploreTab", null, Settings.HIDE_EXPLORE_TAB),
     HIDE_NOTIFICATIONS_TAB(FamilyNames.HIDE_NOTIFICATIONS_TAB, "hideNotificationsTab", null, Settings.HIDE_NOTIFICATIONS_TAB),
     HIDE_SIDE_MENU(FamilyNames.HIDE_SIDE_MENU, "hideSideMenu", null, Settings.HIDE_SIDE_MENU),
@@ -131,6 +132,8 @@ public enum PatchFamily {
     VISIBLE_ALT_TEXT(FamilyNames.VISIBLE_ALT_TEXT, "visibleAltText", null, Settings.SHOW_IMAGE_DESCRIPTIONS),
     SHARE_VIDEO_LINKS(FamilyNames.SHARE_VIDEO_LINKS, "shareVideoLinks", null, Settings.SHARE_VIDEO_LINKS),
     FIT_FULL_SCREEN_VIDEOS(FamilyNames.FIT_FULL_SCREEN_VIDEOS, "fitFullScreenVideos", null, Settings.FIT_FULL_SCREEN_VIDEOS),
+    FULL_SCREEN_STAYS_ON_BLOG(FamilyNames.FULL_SCREEN_STAYS_ON_BLOG, "fullScreenStaysOnBlog", null,
+            Settings.FULL_SCREEN_STAYS_ON_BLOG),
     TAP_TO_PLAY_FEED_VIDEOS(FamilyNames.TAP_TO_PLAY_FEED_VIDEOS, "tapToPlayFeedVideos", null, Settings.TAP_TO_PLAY_FEED_VIDEOS),
     SHARPER_IMAGES(FamilyNames.SHARPER_IMAGES, "sharperImages", null, Settings.SHARPER_IMAGES),
     COLLAPSE_LONG_POSTS(FamilyNames.COLLAPSE_LONG_POSTS, "collapseLongPosts", null, Settings.COLLAPSE_LONG_POSTS),
@@ -205,7 +208,8 @@ public enum PatchFamily {
             HIDE_NOTIFICATIONS_TAB, HIDE_EXPLORE_TAB, HIDE_SIDE_MENU, DARK_BACKGROUND, HIDE_UNREAD_DOTS, HIDE_TUMBLRMART,
             TURN_OFF_SCREENSHOT_SHARING, SKIP_REVIEW_PROMPTS, HIDE_BLOG_NOTIFICATION_REMINDERS,
             HIDE_GIFT_MESSAGE_POPUPS, HIDE_BLAZE_PROMPTS, HIDE_COMMUNITIES_TAB, HIDE_TUMBLR_TV, LINE_BETWEEN_POSTS, APP_FONT,
-            FIT_FULL_SCREEN_VIDEOS, TAP_TO_PLAY_FEED_VIDEOS, HIDE_MORE_POSTS_LIKE_THIS, TEXT_SIZE, MORE_IMAGES_PER_POST,
+            FIT_FULL_SCREEN_VIDEOS, FULL_SCREEN_STAYS_ON_BLOG, TAP_TO_PLAY_FEED_VIDEOS, HIDE_MORE_POSTS_LIKE_THIS, TEXT_SIZE,
+            MORE_IMAGES_PER_POST,
             FIX_HARD_TO_READ_TEXT, DARK_SEARCH_BAR_AND_FOLLOW));
 
     /** The families the Posts page holds. The page and its home row both read this. */
@@ -228,6 +232,7 @@ public enum PatchFamily {
         GALLERY_ALT_TEXT_CAPTIONS(VISIBLE_ALT_TEXT, "galleryAltTextCaptions", "gallery image descriptions"),
         VIDEO_LINK_PRESS(SHARE_VIDEO_LINKS, "videoLinkPress", "Share video links"),
         FULL_SCREEN_VIDEO_FIT(FIT_FULL_SCREEN_VIDEOS, "fullScreenVideoFit", "Fit full-screen videos"),
+        BLOG_VIEWER(FULL_SCREEN_STAYS_ON_BLOG, "blogViewer", "Full screen stays on the blog"),
         FEED_VIDEO_TAP(TAP_TO_PLAY_FEED_VIDEOS, "feedVideoTap", "Tap to play feed videos"),
         IMAGE_SIZES(SHARPER_IMAGES, "imageSizes", "Sharper images"),
         LONG_POST_ROWS(COLLAPSE_LONG_POSTS, "longPostRows", "Collapse long posts"),
@@ -292,6 +297,7 @@ public enum PatchFamily {
         POST_WORDS(HIDE_POSTS_WITH_WORDS, "postWords", "Hide posts with these words"),
         FILTERED_POSTS(HIDE_FILTERED_POSTS, "filteredPosts", "Hide filtered posts"),
         THEME_BACKGROUND(DARK_BACKGROUND, "themeBackground", "Dark background color"),
+        BLOG_HEADER_IMAGES(DARK_BACKGROUND, "blogHeaderImages", "Hide blog header images"),
         EXPLORE_TAB(HIDE_EXPLORE_TAB, "exploreTab", "Hide the Explore tab"),
         NOTIFICATIONS_TAB(HIDE_NOTIFICATIONS_TAB, "notificationsTab", "Hide the Notifications tab"),
         // Two parts: the flag that brings the new header, and the menu's rows while it's kept.

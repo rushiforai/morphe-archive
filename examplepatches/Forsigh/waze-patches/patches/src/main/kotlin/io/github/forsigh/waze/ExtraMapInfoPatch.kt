@@ -38,6 +38,7 @@ val extraMapInfoPatch = bytecodePatch(
     )
 
     execute {
+    markPresent("extra-map-info")
         if (compass == true) recordBoolean("emi", true, "CONFIG_VALUE_MAP_ICONS_SHOW_COMPASS")
         if (tolls == true) recordBoolean("emi", true, "CONFIG_VALUE_ROUTING_SHOW_TOLL_PRICE")
         println("extraMapInfoPatch: compass = ${if (compass == true) "on" else "stock"}, tolls = ${if (tolls == true) "on" else "stock"}")

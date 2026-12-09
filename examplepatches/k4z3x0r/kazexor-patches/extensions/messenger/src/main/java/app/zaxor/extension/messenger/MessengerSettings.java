@@ -63,6 +63,7 @@ public final class MessengerSettings {
     public static final String KEY_UI_LIGHT_THEME = "msg_ui_light_theme";
     public static final String KEY_UI_FOLLOW_PHONE_THEME = "msg_ui_follow_phone_theme";
     public static final String KEY_FOCUS_LIMIT_MIN = "msg_focus_limit_min";
+    public static final String KEY_VOICE_SPEED_X100 = "msg_voice_speed_x100";
     private static final String KEY_PROFILE_PRE_SNAPSHOT = "msg_profile_pre_snapshot";
 
     private static final Set<String> APPLIED_FEATURES = ConcurrentHashMap.newKeySet();
@@ -759,7 +760,7 @@ public final class MessengerSettings {
                 || KEY_CHAT_MENU_HIDDEN.equals(key) || KEY_PROFILE_MENU_HIDDEN.equals(key)
                 || KEY_MSG_ACTIONS_HIDDEN.equals(key)
                 || KEY_UI_LIGHT_THEME.equals(key) || KEY_UI_FOLLOW_PHONE_THEME.equals(key)
-                || KEY_FOCUS_LIMIT_MIN.equals(key)) {
+                || KEY_FOCUS_LIMIT_MIN.equals(key) || KEY_VOICE_SPEED_X100.equals(key)) {
             return true;
         }
         for (MessengerPatchFeature f : MessengerPatchFeature.values()) {
@@ -806,6 +807,7 @@ public final class MessengerSettings {
             settings.put(KEY_UI_LIGHT_THEME, isUiLightTheme());
             settings.put(KEY_UI_FOLLOW_PHONE_THEME, isUiFollowPhoneTheme());
             settings.put(KEY_FOCUS_LIMIT_MIN, getFocusLimitMin());
+            settings.put(KEY_VOICE_SPEED_X100, getVoiceSpeedX100());
             for (MessengerPatchFeature f : MessengerPatchFeature.values()) {
                 if (f.isToggleable() && f != MessengerPatchFeature.MESSENGER_APP_LOCK) {
                     settings.put(f.prefKey, getFeatureEnabled(f));
@@ -859,7 +861,8 @@ public final class MessengerSettings {
                         || KEY_STORY_RING_PCT.equals(k) || KEY_AUTO_REPLY_COOLDOWN_SEC.equals(k)
                         || KEY_QUIET_MODE_FROM_MIN.equals(k) || KEY_QUIET_MODE_TO_MIN.equals(k)
                         || KEY_TAB_BAR_OPACITY_PCT.equals(k) || KEY_STORY_ROW_SCALE_PCT.equals(k)
-                        || KEY_INVISIBLE_ALPHA_PCT.equals(k) || KEY_FOCUS_LIMIT_MIN.equals(k)) {
+                        || KEY_INVISIBLE_ALPHA_PCT.equals(k) || KEY_FOCUS_LIMIT_MIN.equals(k)
+                        || KEY_VOICE_SPEED_X100.equals(k)) {
                     if (v instanceof Number) {
                         staged.put(k, ((Number) v).intValue());
                         applied++;
@@ -907,6 +910,8 @@ public final class MessengerSettings {
                     setInvisibleButtonsAlphaPct((Integer) v);
                 } else if (KEY_FOCUS_LIMIT_MIN.equals(k)) {
                     setFocusLimitMin((Integer) v);
+                } else if (KEY_VOICE_SPEED_X100.equals(k)) {
+                    setVoiceSpeedX100((Integer) v);
                 } else if (KEY_CHAT_MENU_HIDDEN.equals(k) || KEY_PROFILE_MENU_HIDDEN.equals(k)
                         || KEY_MSG_ACTIONS_HIDDEN.equals(k)) {
                     putString(k, (String) v);
@@ -955,6 +960,16 @@ public final class MessengerSettings {
         try { MessengerInboxAndChatHelpers.resetCaches(); } catch (Throwable ignored) {}
         try { MessengerMediaAndMenusHelpers.resetCaches(); } catch (Throwable ignored) {}
         try { MessengerAppearanceWave3Helpers.resetCaches(); } catch (Throwable ignored) {}
+        try { MessengerWaveVHelpers.resetCaches(); } catch (Throwable ignored) {}
+    }
+
+    public static int getVoiceSpeedX100() {
+        int val = getInt(KEY_VOICE_SPEED_X100, 100);
+        return Math.max(50, Math.min(250, val));
+    }
+
+    public static void setVoiceSpeedX100(int speedX100) {
+        putInt(KEY_VOICE_SPEED_X100, Math.max(50, Math.min(250, speedX100)));
     }
 
     private static void notifyLocalReadSettingsChanged() {

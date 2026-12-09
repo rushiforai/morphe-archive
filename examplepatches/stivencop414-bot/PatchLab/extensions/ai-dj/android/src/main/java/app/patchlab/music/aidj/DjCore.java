@@ -104,6 +104,7 @@ public final class DjCore {
             );
             if (DjSettings.isEnabled()) {
                 registerNoisyReceiver(ctx);
+                orchestrator.ensureAmbientActive(false);
             }
             if (ctx instanceof Application) {
                 ((Application) ctx).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -147,6 +148,7 @@ public final class DjCore {
         if (enabled) {
             stateMachine.transition(DjStateMachine.State.IDLE, "user_enabled");
             if (appContext != null) registerNoisyReceiver(appContext);
+            if (orchestrator != null) orchestrator.ensureAmbientActive(false);
         } else {
             unregisterNoisyReceiver();
             if (orchestrator != null) orchestrator.shutdown();
@@ -386,8 +388,13 @@ public final class DjCore {
             GeminiTtsClient.TtsResult res = deepgramOnly
                     ? voiceManager.synthesizeDeepgram(sample, language, () -> false)
                     : voiceManager.synthesize(sample, language, () -> false);
-            String provider = deepgramOnly ? "Deepgram" : res.fallbackProvider.isEmpty()
-                    ? DjSettings.getVoiceProvider().labelEs : res.fallbackProvider;
+            String provider = deepgramOnly
+                    ? ("Deepgram (" + DjSettings.getDeepgramVoiceForLanguage(language) + ")")
+                    : (res.fallbackProvider.isEmpty()
+                        ? (DjSettings.getVoiceProvider() == DjSettings.VoiceProvider.DEEPGRAM
+                            ? "Deepgram (" + DjSettings.getDeepgramVoiceForLanguage(language) + ")"
+                            : DjSettings.getVoiceProvider().labelEs)
+                        : ("Respaldo " + res.fallbackProvider));
             if (!res.ok) {
                 DjDiagnostics.recordError(res.errorMessage);
                 if (cb != null) cb.onResult(false, res.errorMessage);

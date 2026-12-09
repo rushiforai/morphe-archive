@@ -1,0 +1,38 @@
+/*
+ * Copyright (C) 2026 Jellyfinsta / piko <https://github.com/Sayan201/jellyfinsta-morphe>
+ *
+ * See the included NOTICE file for GPLv3 §7(b) terms that apply to this code.
+ */
+
+package app.jellyfinsta.extension.instagram.settings;
+
+import static app.jellyfinsta.extension.instagram.utils.IgStr.str;
+
+import java.util.TreeMap;
+
+public final class SettingsStatus {
+    public static final TreeMap<String, Boolean> FLAGS = new TreeMap<>();
+
+    public static boolean addSettings = false;
+    public static boolean liquidGlassDock = false;
+
+    private SettingsStatus() {}
+
+    public static void addSettings() {
+        addSettings = true;
+    }
+
+    public static void liquidGlassDock() {
+        liquidGlassDock = true;
+    }
+
+    public static void loadStatusMap() {
+        FLAGS.clear();
+        FLAGS.put(str("jellyfinsta_title_settings"), addSettings);
+        FLAGS.put(str("jellyfinsta_liquid_glass_dock"), liquidGlassDock);
+    }
+
+    public static void load() {
+        loadStatusMap();
+    }
+}

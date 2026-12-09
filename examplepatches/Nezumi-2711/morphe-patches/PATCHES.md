@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0-dev.1** (`dev`) · **37 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0-dev.2** (`dev`) · **38 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -11,6 +11,7 @@
 | Patch | Details |
 |---|---|
 | **AMOLED dark theme** | Use true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles, and a dimmed call screen that can be made true black in Nezumi's Settings. |
+| **Backup frequency** | Adds an auto-backup frequency option to Nezumi Settings (every 1, 2, 6 or 12 hours) for chat and media backups. Zalo's own interval is used when it is shorter. |
 | **Bug log** | Adds a Debugging section to Nezumi's Settings with a local log the user can export and share with the developer. Errors, crashes and ANRs are always recorded and named by patch; detailed logging and turning the log off completely are options. |
 | **Bypass conversation protection** | Unblock screenshots, screen recording, forwarding, copying and saving media in protected conversations when enabled in Nezumi Settings. |
 | **Call recording** | Adds a record button to the Zalo call screen for 1-1 and group calls, with options to auto-record voice, video and/or group calls and to auto-send each 1-1 recording to the other person. Voice recordings are saved as m4a (AAC) or ogg (Opus) in Music/ZaloRecordings; video calls (1-1, and group calls while a camera is on) can be recorded with picture as mp4 in Movies/ZaloRecordings. A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened. |
@@ -19,7 +20,7 @@
 | **Chat reaction picker** | Allow the enabled chat reaction UI without a matching subscription package. |
 | **Clone package** | Install an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.<br><sub>Options: Clone package name, Clone app name</sub> |
 | **Custom accent color** | Choose Zalo's accent color and light header gradient in Nezumi's Settings (Android 11+). Buttons, links, tabs, checkmarks and the header follow it, with white or black text picked for contrast. Applied after restarting Zalo. |
-| **Custom app icon** | Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset.<br><sub>Options: Custom icon: foreground, Custom icon: monochrome, Custom icon: notification, +2 more</sub> |
+| **Custom app icon and name** | Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset. An optional alternate app name can be switched there too; when one is supplied, App info, notifications and the share sheet always show it. Text inside Zalo is not changed.<br><sub>Options: Custom icon: foreground, Custom icon: monochrome, Custom icon: notification, +3 more</sub> |
 | **Custom font** | Choose a font in Nezumi's Settings for Zalo's text, chat messages, info card, options, and contacts. |
 | **Custom sounds** | Choose custom notification and incoming-call sounds in Nezumi's Settings. |
 | **Customize navigation tabs** | Hide and reorder the tabs of Zalo's main navigation bar in Nezumi Settings. The first tab opens when Zalo starts. |

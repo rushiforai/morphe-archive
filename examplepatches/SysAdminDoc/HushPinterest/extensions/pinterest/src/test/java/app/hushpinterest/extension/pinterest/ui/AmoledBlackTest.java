@@ -32,7 +32,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.TransitionDrawable;
+import android.os.Build;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -83,6 +86,7 @@ public class AmoledBlackTest {
         Settings.BLACK_BOTTOM_BAR.resetToDefault();
         Settings.BLACK_GESTURE_STRIP.resetToDefault();
         Settings.TRANSPARENT_GESTURE_BAR.resetToDefault();
+        Settings.TRANSPARENT_STATUS_BAR.resetToDefault();
         Settings.BLACK_COMMENTS.resetToDefault();
         Settings.BLACK_PIN_MENU.resetToDefault();
         Settings.BLACK_SAVE_SHEET.resetToDefault();
@@ -96,6 +100,7 @@ public class AmoledBlackTest {
         AmoledBlack.searchContainer = -1;
         AmoledBlack.gestureStrip = -1;
         AmoledBlack.launchLogo = -1;
+        AmoledBlack.statusStrip = -1;
         AmoledBlack.headerImage = -1;
         AmoledBlack.headerBlur = -1;
     }
@@ -775,22 +780,24 @@ public class AmoledBlackTest {
 
     /** splash_screen_animation_container's id in 14.46.0, the frame Pinterest animates its launch logo away in. */
     private static final int LAUNCH_LOGO = 0x7f0a14cd;
+    /** The color of the frame Pinterest's launch logo sits on, its launch screen's background. */
+    private static final int LOGO_FRAME = 0xFF111111;
 
     /** A main screen just started, with Pinterest's launch logo frame in its layout, hidden for now. */
     private static FrameLayout launchLogo(MainActivity main) {
         FrameLayout logo = new FrameLayout(main);
         logo.setId(LAUNCH_LOGO);
-        logo.setBackgroundColor(PAGE);
+        logo.setBackgroundColor(LOGO_FRAME);
         logo.setVisibility(View.GONE);
         ((FrameLayout) root(main).findViewById(STRIP).getParent()).addView(logo, 0);
         return logo;
     }
 
     /**
-     * #48, item 5: on a cold start Pinterest animates its logo away in a frame of the page's gray,
-     * and the bands painted black from the main screen's first frame showed as a black line across
-     * the bottom of that launch screen. They keep Pinterest's color while the logo shows, the bar's
-     * first draws included, and turn black as it leaves.
+     * #48, items 4 and 5: on a cold start Pinterest animates its logo away in a frame of its launch
+     * screen's color, and the bands drawn over that frame showed as a line across the bottom of the
+     * launch screen, black when painted and gray in Pinterest's own. While the logo shows they take
+     * the frame's own color, the bar's first draws included, and turn black as it leaves.
      */
     @Test @Config(qualifiers = "night")
     public void theBandsWaitForTheLaunchLogoToLeave() {
@@ -805,14 +812,14 @@ public class AmoledBlackTest {
         assertEquals("under Android's launch window, before the logo shows", Color.BLACK, color(band));
         logo.setVisibility(View.VISIBLE);
         nextFrame(main);
-        assertEquals("under the launch logo", STARTING_BAND, color(band));
-        assertEquals("under the launch logo", PAGE, color(strip));
+        assertEquals("under the launch logo", LOGO_FRAME, color(band));
+        assertEquals("under the launch logo", LOGO_FRAME, color(strip));
         LinearLayout bar = bar(true);
         ((FrameLayout) strip.getParent()).addView(bar);
         AmoledBlack.bottomBar(bar);
         nextFrame(main);
-        assertEquals("the bar drew under the launch logo", PAGE, color(strip));
-        assertEquals("the bar drew under the launch logo", STARTING_BAND, color(band));
+        assertEquals("the bar drew under the launch logo", LOGO_FRAME, color(strip));
+        assertEquals("the bar drew under the launch logo", LOGO_FRAME, color(band));
         logo.setVisibility(View.GONE);
         nextFrame(main);
         assertEquals(Color.BLACK, color(band));
@@ -833,10 +840,421 @@ public class AmoledBlackTest {
         launchLogo(main).setVisibility(View.VISIBLE);
         AmoledBlack.mainScreenStarting(main);
         nextFrame(main);
-        assertEquals(STARTING_BAND, color(band));
+        assertEquals(LOGO_FRAME, color(band));
         ShadowSystemClock.advanceBy(AmoledBlack.LAUNCH_HOLD_MS + 1, TimeUnit.MILLISECONDS);
         nextFrame(main);
         assertEquals(Color.BLACK, color(band));
+    }
+
+    /**
+     * #48, item 4: Android's launch screen hands over to Pinterest's logo, and the frame between
+     * the two ended the launch, so the bands turned black across Pinterest's logo. The launch lasts
+     * until Pinterest's own logo has come and gone. Under Android's screen the bands keep
+     * Pinterest's color, and the switch going off under the logo gives that color back too.
+     */
+    @Test @Config(qualifiers = "night")
+    public void theBandsFollowPinterestsLogoAfterAndroidsLaunchScreen() {
+        Settings.BLACK_GESTURE_STRIP.save(true);
+        AmoledBlack.gestureStrip = STRIP;
+        AmoledBlack.launchLogo = LAUNCH_LOGO;
+        MainActivity main = starting(MainActivity.class);
+        View strip = root(main).findViewById(STRIP), band = root(main).findViewById(android.R.id.navigationBarBackground);
+        FrameLayout logo = launchLogo(main);
+        SplashScreenView launch = new SplashScreenView(main);
+        ((FrameLayout) root(main)).addView(launch);
+        AmoledBlack.mainScreenStarting(main);
+        nextFrame(main);
+        assertEquals("under Android's launch screen", STARTING_BAND, color(band));
+        assertEquals("under Android's launch screen", PAGE, color(strip));
+        ((FrameLayout) root(main)).removeView(launch);
+        nextFrame(main);
+        logo.setVisibility(View.VISIBLE);
+        nextFrame(main);
+        assertEquals("under Pinterest's logo, after Android's screen", LOGO_FRAME, color(band));
+        assertEquals("under Pinterest's logo, after Android's screen", LOGO_FRAME, color(strip));
+        Settings.BLACK_GESTURE_STRIP.save(false);
+        nextFrame(main);
+        assertEquals("off under the logo", STARTING_BAND, color(band));
+        assertEquals("off under the logo", PAGE, color(strip));
+        Settings.BLACK_GESTURE_STRIP.save(true);
+        nextFrame(main);
+        assertEquals(LOGO_FRAME, color(band));
+        logo.setVisibility(View.GONE);
+        nextFrame(main);
+        assertEquals(Color.BLACK, color(band));
+        assertEquals(Color.BLACK, color(strip));
+    }
+
+    /** Pinterest's bottom bar, which the extension tells apart by its simple name. */
+    public static final class FloatingBottomNavBar extends LinearLayout {
+        public FloatingBottomNavBar(Context context) {
+            super(context);
+        }
+    }
+
+    /** A bar just inflated into the main screen, its tab row in the bar's gray, not drawn yet. */
+    private static FloatingBottomNavBar floatingBar(Activity activity) {
+        FloatingBottomNavBar bar = new FloatingBottomNavBar(activity);
+        LinearLayout tabs = new LinearLayout(activity);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(48f);
+        shape.setColor(ELEVATION);
+        tabs.setBackground(shape);
+        bar.addView(tabs);
+        ((FrameLayout) root(activity).findViewById(STRIP).getParent()).addView(bar);
+        return bar;
+    }
+
+    /**
+     * #48, item 2: the bar's tabs showed gray for a moment as Pinterest started, since the bar was
+     * painted in its own first draw. With Black bottom bar on in dark mode the main screen looks for
+     * its bar before each frame, so the bar is black on its first. Light mode, the switch off and
+     * other screens are left alone.
+     */
+    @Test @Config(qualifiers = "night")
+    public void theBarIsBlackOnItsFirstFrame() {
+        Settings.BLACK_BOTTOM_BAR.save(true);
+        AmoledBlack.gestureStrip = STRIP;
+        MainActivity main = starting(MainActivity.class);
+        AmoledBlack.windowStarting(main);
+        nextFrame(main);
+        FloatingBottomNavBar bar = floatingBar(main);
+        nextFrame(main);
+        assertEquals("before the bar's own first draw", Color.BLACK, rowFill(bar).getColor().getDefaultColor());
+        assertEquals("no launch logo, so it shows", 1f, bar.getAlpha(), 0f);
+
+        Activity other = starting(Activity.class);
+        AmoledBlack.windowStarting(other);
+        FloatingBottomNavBar elsewhere = floatingBar(other);
+        nextFrame(other);
+        assertEquals("another screen", ELEVATION, rowFill(elsewhere).getColor().getDefaultColor());
+        Settings.BLACK_BOTTOM_BAR.save(false);
+        MainActivity off = starting(MainActivity.class);
+        AmoledBlack.windowStarting(off);
+        FloatingBottomNavBar unpainted = floatingBar(off);
+        nextFrame(off);
+        assertEquals("the switch off", ELEVATION, rowFill(unpainted).getColor().getDefaultColor());
+    }
+
+    @Test public void aBarInLightModeKeepsItsGrayOnItsFirstFrame() {
+        Settings.BLACK_BOTTOM_BAR.save(true);
+        AmoledBlack.gestureStrip = STRIP;
+        MainActivity light = starting(MainActivity.class);
+        AmoledBlack.windowStarting(light);
+        FloatingBottomNavBar bar = floatingBar(light);
+        nextFrame(light);
+        assertEquals(ELEVATION, rowFill(bar).getColor().getDefaultColor());
+        assertEquals(1f, bar.getAlpha(), 0f);
+    }
+
+    /**
+     * #48, item 2: the bar drew over Pinterest's launch logo on a cold start. With Black bottom bar
+     * on, a bar under the logo is kept out of sight, already black, and shows the moment the logo
+     * leaves. The switch going off under the logo shows it again, in its gray.
+     */
+    @Test @Config(qualifiers = "night")
+    public void theBarWaitsOutOfSightUnderTheLaunchLogo() {
+        Settings.BLACK_BOTTOM_BAR.save(true);
+        AmoledBlack.gestureStrip = STRIP;
+        AmoledBlack.launchLogo = LAUNCH_LOGO;
+        MainActivity main = starting(MainActivity.class);
+        FrameLayout logo = launchLogo(main);
+        logo.setVisibility(View.VISIBLE);
+        AmoledBlack.windowStarting(main);
+        FloatingBottomNavBar bar = floatingBar(main);
+        nextFrame(main);
+        assertEquals(Color.BLACK, rowFill(bar).getColor().getDefaultColor());
+        assertEquals("out of sight over the logo", 0f, bar.getAlpha(), 0f);
+        AmoledBlack.bottomBar(bar);
+        nextFrame(main);
+        assertEquals("its own draws keep it out of sight", 0f, bar.getAlpha(), 0f);
+        logo.setVisibility(View.GONE);
+        nextFrame(main);
+        assertEquals(1f, bar.getAlpha(), 0f);
+        assertEquals(Color.BLACK, rowFill(bar).getColor().getDefaultColor());
+
+        MainActivity again = starting(MainActivity.class);
+        launchLogo(again).setVisibility(View.VISIBLE);
+        AmoledBlack.windowStarting(again);
+        FloatingBottomNavBar veiled = floatingBar(again);
+        nextFrame(again);
+        assertEquals(0f, veiled.getAlpha(), 0f);
+        Settings.BLACK_BOTTOM_BAR.save(false);
+        nextFrame(again);
+        assertEquals("off under the logo", 1f, veiled.getAlpha(), 0f);
+        assertEquals("off under the logo", ELEVATION, rowFill(veiled).getColor().getDefaultColor());
+    }
+
+    /**
+     * Pinterest's bars and the window's, described: the window's colors, contrast and icons, and
+     * each band's fill and alpha.
+     */
+    private static String bars(Activity activity) {
+        Window window = activity.getWindow();
+        View root = root(activity);
+        StringBuilder out = new StringBuilder()
+                .append("nav ").append(Integer.toHexString(window.getNavigationBarColor()))
+                .append(" status ").append(Integer.toHexString(window.getStatusBarColor()))
+                .append(" contrast ").append(window.isNavigationBarContrastEnforced())
+                .append('/').append(window.isStatusBarContrastEnforced())
+                .append(" flags ").append(Integer.toHexString(root.getSystemUiVisibility()))
+                .append(" look ").append(Integer.toHexString(window.getInsetsController().getSystemBarsAppearance()))
+                .append(" decor fits ").append(root.getFitsSystemWindows());
+        for (int id : new int[] {STRIP, STATUS_STRIP, android.R.id.navigationBarBackground, android.R.id.statusBarBackground}) {
+            View view = root.findViewById(id);
+            out.append(" | ").append(Integer.toHexString(id));
+            if (view == null) {
+                out.append(" none");
+                continue;
+            }
+            Drawable fill = view.getBackground();
+            out.append(fill instanceof ColorDrawable ? " #" + Integer.toHexString(((ColorDrawable) fill).getColor()) : " " + fill)
+                    .append(" alpha ").append(view.getAlpha())
+                    .append(" pad ").append(view.getPaddingTop()).append('/').append(view.getPaddingBottom());
+        }
+        return out.toString();
+    }
+
+    /**
+     * #64 (vivo V2425A, Android 17, three-button navigation) and #56: with no AMOLED black switch
+     * on, the strip behind the buttons came out filled. That fill is Pinterest's own strip, and
+     * nothing of the bars changes while the switches are off: not the window's colors, contrast,
+     * icons or insets, not Pinterest's strip behind the buttons or its band under the clock, not
+     * the bar, whatever of AMOLED black runs as the main screen starts and draws.
+     */
+    @Test @Config(sdk = {30, 36}, qualifiers = "night")
+    public void withTheSwitchesOffNothingOfTheBarsChanges() {
+        AmoledBlack.gestureStrip = STRIP;
+        AmoledBlack.statusStrip = STATUS_STRIP;
+        MainActivity main = starting(MainActivity.class);
+        statusStrip(main);
+        Window window = main.getWindow();
+        window.setNavigationBarColor(ELEVATION);
+        window.setStatusBarColor(PAGE);
+        String before = bars(main);
+        AmoledBlack.mainScreenStarting(main);
+        AmoledBlack.windowStarting(main);
+        FloatingBottomNavBar bar = floatingBar(main);
+        nextFrame(main);
+        AmoledBlack.bottomBar(bar);
+        for (int frame = 0; frame < 3; frame++) nextFrame(main);
+        assertEquals(before, bars(main));
+        assertEquals(ELEVATION, rowFill(bar).getColor().getDefaultColor());
+        assertEquals(1f, bar.getAlpha(), 0f);
+    }
+
+    /** Every see-through and black bar switch on but paused changes nothing either. */
+    @Test @Config(sdk = {30, 36}, qualifiers = "night")
+    public void pausedNothingOfTheBarsChanges() {
+        Settings.BLACK_BOTTOM_BAR.save(true);
+        Settings.BLACK_GESTURE_STRIP.save(true);
+        Settings.TRANSPARENT_GESTURE_BAR.save(true);
+        Settings.TRANSPARENT_STATUS_BAR.save(true);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        AmoledBlack.gestureStrip = STRIP;
+        AmoledBlack.statusStrip = STATUS_STRIP;
+        MainActivity main = starting(MainActivity.class);
+        statusStrip(main);
+        Window window = main.getWindow();
+        window.setNavigationBarColor(ELEVATION);
+        window.setStatusBarColor(PAGE);
+        String before = bars(main);
+        AmoledBlack.mainScreenStarting(main);
+        AmoledBlack.windowStarting(main);
+        FloatingBottomNavBar bar = floatingBar(main);
+        nextFrame(main);
+        AmoledBlack.bottomBar(bar);
+        for (int frame = 0; frame < 3; frame++) nextFrame(main);
+        assertEquals(before, bars(main));
+        assertEquals(ELEVATION, rowFill(bar).getColor().getDefaultColor());
+    }
+
+    /** status_bar_background's id in 14.46.0, the band Pinterest draws under the status bar on some pages. */
+    private static final int STATUS_STRIP = 0x7f0a152f;
+
+    /** Pinterest's band under the status bar, in the page's gray, added behind the rest of the screen. */
+    private static View statusStrip(Activity activity) {
+        View band = new View(activity);
+        band.setId(STATUS_STRIP);
+        band.setBackgroundColor(PAGE);
+        ((FrameLayout) root(activity).findViewById(STRIP).getParent()).addView(band, 0);
+        return band;
+    }
+
+    /**
+     * #59, item 3 (Android 11) and #56: Transparent gesture bar answers Pinterest's own experiment,
+     * yet on Android 14 and older Pinterest still gives the window an opaque navigation bar color,
+     * and some pages draw their own strip behind the buttons. With the switch on, before each frame
+     * the window's band is clear, Android's contrast scrim is off and Pinterest's strip is
+     * see-through. Off or paused, each goes back as Pinterest last set it. Android 15 and up ignore
+     * the window's color, so it's left as it is there.
+     */
+    @Test @Config(sdk = {30, 36})
+    public void transparentGestureBarClearsTheBandBehindTheButtons() {
+        Settings.TRANSPARENT_GESTURE_BAR.save(true);
+        AmoledBlack.gestureStrip = STRIP;
+        MainActivity main = starting(MainActivity.class);
+        Window window = main.getWindow();
+        window.setNavigationBarColor(ELEVATION);
+        window.setNavigationBarContrastEnforced(true);
+        int first = window.getNavigationBarColor();
+        boolean colored = Build.VERSION.SDK_INT < 35;
+        View strip = root(main).findViewById(STRIP);
+        AmoledBlack.windowStarting(main);
+        nextFrame(main);
+        assertEquals(colored ? Color.TRANSPARENT : first, window.getNavigationBarColor());
+        assertFalse(window.isNavigationBarContrastEnforced());
+        assertEquals(0f, strip.getAlpha(), 0f);
+        assertEquals("the strip keeps its color", PAGE, color(strip));
+        // Pinterest colors the window again as pages change.
+        window.setNavigationBarColor(SECONDARY);
+        int latest = window.getNavigationBarColor();
+        window.setNavigationBarContrastEnforced(true);
+        nextFrame(main);
+        assertEquals(colored ? Color.TRANSPARENT : latest, window.getNavigationBarColor());
+        assertFalse(window.isNavigationBarContrastEnforced());
+        Settings.TRANSPARENT_GESTURE_BAR.save(false);
+        nextFrame(main);
+        assertEquals("Pinterest's latest color", latest, window.getNavigationBarColor());
+        assertTrue(window.isNavigationBarContrastEnforced());
+        assertEquals(1f, strip.getAlpha(), 0f);
+        Settings.TRANSPARENT_GESTURE_BAR.save(true);
+        nextFrame(main);
+        assertEquals(0f, strip.getAlpha(), 0f);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        nextFrame(main);
+        assertEquals("paused", latest, window.getNavigationBarColor());
+        assertTrue("paused", window.isNavigationBarContrastEnforced());
+        assertEquals("paused", 1f, strip.getAlpha(), 0f);
+    }
+
+    /**
+     * #59, item 3: on Android 11 with Transparent gesture bar on and Black Save to sheet on, the
+     * report shows the strip behind the buttons painted black ("Gesture strip #ff18181b painted
+     * black"). A black sheet left the page no room to show through. A black sheet leaves the strip
+     * and the window's band to Transparent gesture bar, and the sheet itself still turns black.
+     */
+    @Test @Config(qualifiers = "night")
+    public void aBlackSheetLeavesTheStripToTransparentGestureBar() {
+        Settings.TRANSPARENT_GESTURE_BAR.save(true);
+        Settings.BLACK_PIN_MENU.save(true);
+        AmoledBlack.gestureStrip = STRIP;
+        LinearLayout bar = bar(true);
+        FrameLayout window = window(bar);
+        View strip = window.findViewById(STRIP);
+        View band = new View(bar.getContext());
+        band.setId(android.R.id.navigationBarBackground);
+        band.setBackgroundColor(STARTING_BAND);
+        window.addView(band);
+        FrameLayout menu = sheet(true, "modal_header", "modal_container");
+        View list = fill(menu, 2, new ColorDrawable(ELEVATION));
+        AmoledBlack.pinMenu(menu);
+        window.addView(menu);
+        menu.layout(0, 0, 320, 480);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("the menu itself", Color.BLACK, color(list));
+        assertEquals(PAGE, color(strip));
+        assertEquals(STARTING_BAND, color(band));
+        AmoledBlack.bottomBar(bar);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(PAGE, color(strip));
+        assertEquals(STARTING_BAND, color(band));
+    }
+
+    /**
+     * #56: Transparent status bar lets the page show under the clock. With it on, before each frame
+     * the window's status band is clear on Android 14 and older, Android's contrast scrim is off and
+     * Pinterest's own band under the status bar is see-through, with the icons light over a dark
+     * page. Headers keep their top inset, and the gesture bar keeps its own switch. Off or paused,
+     * each goes back as Pinterest last set it.
+     */
+    @Test @Config(sdk = {30, 36}, qualifiers = "night")
+    public void transparentStatusBarClearsTheBandUnderTheClock() {
+        Settings.TRANSPARENT_STATUS_BAR.save(true);
+        AmoledBlack.gestureStrip = STRIP;
+        AmoledBlack.statusStrip = STATUS_STRIP;
+        MainActivity main = starting(MainActivity.class);
+        Window window = main.getWindow();
+        window.setStatusBarColor(ELEVATION);
+        window.setStatusBarContrastEnforced(true);
+        int pinterest = window.getStatusBarColor();
+        WindowInsetsController insets = window.getInsetsController();
+        int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+        insets.setSystemBarsAppearance(light, light);
+        boolean colored = Build.VERSION.SDK_INT < 35;
+        View band = statusStrip(main);
+        View header = new View(main);
+        header.setPadding(0, 63, 0, 0);
+        ((FrameLayout) band.getParent()).addView(header);
+        AmoledBlack.windowStarting(main);
+        nextFrame(main);
+        assertEquals(colored ? Color.TRANSPARENT : pinterest, window.getStatusBarColor());
+        assertFalse(window.isStatusBarContrastEnforced());
+        assertEquals(0f, band.getAlpha(), 0f);
+        assertEquals("light icons over the dark page", 0, insets.getSystemBarsAppearance() & light);
+        assertEquals("the header keeps its inset", 63, header.getPaddingTop());
+        assertEquals("the gesture bar has its own switch", 1f, root(main).findViewById(STRIP).getAlpha(), 0f);
+        Settings.TRANSPARENT_STATUS_BAR.save(false);
+        nextFrame(main);
+        assertEquals(pinterest, window.getStatusBarColor());
+        assertTrue(window.isStatusBarContrastEnforced());
+        assertEquals(1f, band.getAlpha(), 0f);
+        assertEquals("Pinterest's icons back", light, insets.getSystemBarsAppearance() & light);
+        Settings.TRANSPARENT_STATUS_BAR.save(true);
+        nextFrame(main);
+        assertEquals(0f, band.getAlpha(), 0f);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        nextFrame(main);
+        assertEquals("paused", 1f, band.getAlpha(), 0f);
+        assertTrue("paused", window.isStatusBarContrastEnforced());
+        assertEquals("paused", pinterest, window.getStatusBarColor());
+    }
+
+    /** Over a light page the icons are dark, and off gives Pinterest's back. */
+    @Test @Config(sdk = {30, 36})
+    public void transparentStatusBarKeepsDarkIconsOverALightPage() {
+        Settings.TRANSPARENT_STATUS_BAR.save(true);
+        AmoledBlack.gestureStrip = STRIP;
+        AmoledBlack.statusStrip = STATUS_STRIP;
+        MainActivity main = starting(MainActivity.class);
+        WindowInsetsController insets = main.getWindow().getInsetsController();
+        int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+        insets.setSystemBarsAppearance(0, light);
+        AmoledBlack.windowStarting(main);
+        nextFrame(main);
+        assertEquals(light, insets.getSystemBarsAppearance() & light);
+        Settings.TRANSPARENT_STATUS_BAR.save(false);
+        nextFrame(main);
+        assertEquals(0, insets.getSystemBarsAppearance() & light);
+    }
+
+    /**
+     * Android 10 has no insets controller, so the icons' look is the decor's flag: light over a dark
+     * page, and off or paused gives Pinterest's back. The decor's other flags are left as they were.
+     */
+    @SuppressWarnings("deprecation") // The decor's light-icon flag is what Android 10 reads.
+    @Test @Config(sdk = 29, qualifiers = "night")
+    public void transparentStatusBarSetsTheIconsThroughTheDecorOnAndroid10() {
+        Settings.TRANSPARENT_STATUS_BAR.save(true);
+        AmoledBlack.gestureStrip = STRIP;
+        AmoledBlack.statusStrip = STATUS_STRIP;
+        MainActivity main = starting(MainActivity.class);
+        View decor = root(main);
+        int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        int other = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decor.setSystemUiVisibility(light | other);
+        AmoledBlack.windowStarting(main);
+        nextFrame(main);
+        assertEquals("light icons over the dark page", other, decor.getSystemUiVisibility() & (light | other));
+        Settings.TRANSPARENT_STATUS_BAR.save(false);
+        nextFrame(main);
+        assertEquals("Pinterest's icons back", light | other, decor.getSystemUiVisibility() & (light | other));
+        Settings.TRANSPARENT_STATUS_BAR.save(true);
+        nextFrame(main);
+        assertEquals(other, decor.getSystemUiVisibility() & (light | other));
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        nextFrame(main);
+        assertEquals("paused", light | other, decor.getSystemUiVisibility() & (light | other));
     }
 
     /** Android's launch screen, which Android 12 and up hands to the main screen's window as Pinterest starts. */
@@ -1113,6 +1531,72 @@ public class AmoledBlackTest {
         AmoledBlack.saveSheet(light);
         light.layout(0, 0, 320, 480);
         assertEquals("light mode stays as it is", ELEVATION, layer(lightSheet, 0));
+    }
+
+    /** A light red Pinterest tints with, as its search field's clear button and its Create board icon use. */
+    private static final int LIGHT_RED = 0xFFFF5A5F;
+
+    /**
+     * #48, item 1 (Android 15): the Save to sheet Pinterest opens as a list, and the one for picking
+     * a board's section, stayed gray with Black Save to sheet on. Their background, header, search
+     * field, list, empty-state footer and loading frame turn black when the sheet is built, its
+     * search field's gray parts with them, while a light red tint inside the search field and the
+     * red Create board button keep their reds (painting them black was the trap with the grays
+     * as Pinterest tints them). Off gives each its color back, and light mode is left alone.
+     */
+    @Test public void theListSaveSheetTurnsBlackAndKeepsItsReds() {
+        Settings.BLACK_SAVE_SHEET.save(true);
+        FrameLayout root = sheet(true, "board_picker_bottom_sheet_view", "bottom_sheet_view", "header_view",
+                "fl_empty_state_footer_text", "p_recycler_view", "loading_container", "board_picker_search_bar");
+        View outer = fill(root, 1, new ColorDrawable(ELEVATION));
+        GradientDrawable rounded = solid();
+        rounded.setCornerRadius(32f);
+        View inner = fill(root, 2, rounded);
+        View header = fill(root, 3, new ColorDrawable(ELEVATION));
+        View footer = fill(root, 4, new ColorDrawable(REACTIONS));
+        View list = fill(root, 5, new ColorDrawable(ELEVATION));
+        View loading = fill(root, 6, new ColorDrawable(ELEVATION));
+        FrameLayout search = new FrameLayout(root.getContext());
+        search.setId(7);
+        search.setBackground(solid());
+        View field = new View(root.getContext());
+        field.setBackground(solid());
+        field.setBackgroundTintList(ColorStateList.valueOf(SECONDARY));
+        View clear = new View(root.getContext());
+        clear.setBackground(solid());
+        ColorStateList red = ColorStateList.valueOf(LIGHT_RED);
+        clear.setBackgroundTintList(red);
+        search.addView(field);
+        search.addView(clear);
+        root.addView(search);
+        View button = fill(root, View.NO_ID, new ColorDrawable(0xFFE60023));
+        AmoledBlack.listSaveSheet(root);
+        for (View view : new View[] {outer, header, list, loading}) assertEquals(Color.BLACK, color(view));
+        assertEquals("the empty-state footer", Color.BLACK, color(footer));
+        assertEquals("the rounded card", Color.BLACK, ((GradientDrawable) inner.getBackground()).getColor().getDefaultColor());
+        assertEquals("still rounded", 32f, ((GradientDrawable) inner.getBackground()).getCornerRadius(), 0f);
+        assertEquals("the search field", Color.BLACK, ((GradientDrawable) search.getBackground()).getColor().getDefaultColor());
+        assertEquals("its gray part", Color.BLACK, field.getBackgroundTintList().getDefaultColor());
+        assertSame("a light red tint stays", red, clear.getBackgroundTintList());
+        assertEquals("the Create board button keeps its red", 0xFFE60023, color(button));
+        // The fills come back on a layout pass and keep their black.
+        root.layout(0, 0, 320, 480);
+        assertEquals(Color.BLACK, color(outer));
+        assertSame(red, clear.getBackgroundTintList());
+        Settings.BLACK_SAVE_SHEET.save(false);
+        root.layout(0, 0, 320, 520);
+        assertEquals(ELEVATION, color(outer));
+        assertEquals(REACTIONS, color(footer));
+        assertEquals(ELEVATION, ((GradientDrawable) inner.getBackground()).getColor().getDefaultColor());
+        assertEquals(ELEVATION, ((GradientDrawable) search.getBackground()).getColor().getDefaultColor());
+        assertEquals(SECONDARY, field.getBackgroundTintList().getDefaultColor());
+        assertSame(red, clear.getBackgroundTintList());
+
+        Settings.BLACK_SAVE_SHEET.save(true);
+        FrameLayout light = sheet(false, "board_picker_bottom_sheet_view");
+        View lightSheet = fill(light, 1, new ColorDrawable(0xFFFFFFFF));
+        AmoledBlack.listSaveSheet(light);
+        assertEquals("light mode stays as it is", 0xFFFFFFFF, color(lightSheet));
     }
 
     /** The color of [view]'s background layer [index], a solid shape. */

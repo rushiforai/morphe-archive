@@ -1,3 +1,181 @@
+## [1.6.0](https://github.com/RyuuseiAkira/locket-patches/compare/v1.5.0...v1.6.0) (2026-12-08)
+
+### ⚠ BREAKING CHANGES
+
+* **locket:** fix project-wide review bugs and consolidate overlapping patches
+
+### refactor
+
+* **locket:** fix project-wide review bugs and consolidate overlapping patches ([6206cff](https://github.com/RyuuseiAkira/locket-patches/commit/6206cff4c53f7cc8b3ac1d07bafa2eb89db52055))
+
+### ✨ New Features
+
+* **cover-screen,settings:** crescent stacked avatars, post-capture draft pill, swipe-down top bar & author spotlight credits ([087a533](https://github.com/RyuuseiAkira/locket-patches/commit/087a533f56c39e21c9e0496fabc62302775305a8))
+* **locket:** add Cover screen & Z Flip layout patch ([#87](https://github.com/RyuuseiAkira/locket-patches/issues/87)) ([4576358](https://github.com/RyuuseiAkira/locket-patches/commit/4576358b130b44bb5e3008657c0c3957fbcf56e6))
+* **locket:** add live Now Playing sync, weather SWR, widget privacy blur, and history search ([23d3751](https://github.com/RyuuseiAkira/locket-patches/commit/23d3751b03e6635e9f5cb829b9ae6cba6605b34d))
+* **locket:** add Moment drafts patch with post-capture DRAFT button, preview badge & Saved Drafts sheet ([a877315](https://github.com/RyuuseiAkira/locket-patches/commit/a877315e119ba30232a00bad616dde331c5765cd))
+* **locket:** add Tier 1 & Tier 2 patches (10 new, 2 upgrades; 85 total) ([6a9b94b](https://github.com/RyuuseiAkira/locket-patches/commit/6a9b94b520c3ae30d60389c1f14335d59ce40e6c))
+* **locket:** harden Media3 video transcoding for 10 MiB limit with adaptive resolution, overshoot retry & 120s recording ([d5da5d0](https://github.com/RyuuseiAkira/locket-patches/commit/d5da5d05be94e48a67fe93c42da226a5d5204c80))
+* **locket:** implement Wave A — Keep reaction animations, History Speed Boost V2 & Unlock Groups/Rollcall/Birthday ([65eb278](https://github.com/RyuuseiAkira/locket-patches/commit/65eb278adf2c11a26aab525c09a0a0a994632fe0))
+* **locket:** upgrade Custom Caption Studio with HSV color picker and live overlay hot-reload ([9180a96](https://github.com/RyuuseiAkira/locket-patches/commit/9180a964a4af6b5edc9210c24bdf0aa42ae27c9d))
+
+### 🐛 Bug Fixes
+
+* **camera:** match collapsed viewfinder drawer fill to native Flash/Zoom BLACK20 ([759fdb3](https://github.com/RyuuseiAkira/locket-patches/commit/759fdb38cbf31aa412c1701798696c679394692c))
+* **ci:** use testDebugUnitTest for :extensions:extension under AGP 9 ([a06ba72](https://github.com/RyuuseiAkira/locket-patches/commit/a06ba72c7d8930fa4df7c5f673250455e13135bb))
+* **cover-screen,drafts,settings:** dismiss cover top bar on horizontal swipe, deduplicate drafts config check, and clean up credits UI ([22b896f](https://github.com/RyuuseiAkira/locket-patches/commit/22b896fd381c0309757a2e07c704fc59c86e148b))
+* **cover-screen:** stack ActivityPill avatars vertically at 1.0x with 90-degree crescent cutout ([7b8caaa](https://github.com/RyuuseiAkira/locket-patches/commit/7b8caaaa8e8f3983f983bd5c9c10a8bfe143a486))
+* **layout:** move cover-screen History reaction and activity bar to vertical right rail ([52d1503](https://github.com/RyuuseiAkira/locket-patches/commit/52d15032de36f9461e6ebcfda2196b65be7154dc))
+* **layout:** optimize cover-screen History photo, caption, metadata, and reaction bar ([e184047](https://github.com/RyuuseiAkira/locket-patches/commit/e18404706fda6ae303aa85f6ada733b5670aeeab))
+* **layout:** polish Z Flip cover History reaction rail, stacked avatars, and live fold/unfold remount ([19de950](https://github.com/RyuuseiAkira/locket-patches/commit/19de9508b1152891642e3e70581b27f241d85d57))
+* **locket:** bound cover shutter vertically and add compact nav headroom ([497d168](https://github.com/RyuuseiAkira/locket-patches/commit/497d168758b8d766285595be1580e8186a0872aa))
+* **locket:** enlarge cover shutter/send buttons and polish cover screen UX ([f316264](https://github.com/RyuuseiAkira/locket-patches/commit/f3162645890d6185f94cf90833e629cd1ab991df))
+* **locket:** fix HistorySpeedBoost 0-local hook, Muted Friends clipped toggles & add 1.247.2 minSdk=27 ([1ef0e37](https://github.com/RyuuseiAkira/locket-patches/commit/1ef0e3709d23c435f325ef41302e4e22392ccfb3))
+* **locket:** GUI overhaul (F1-F10) and full-codebase security, HBC & DEX hardening ([ac17954](https://github.com/RyuuseiAkira/locket-patches/commit/ac17954438338757550fc058b55279d039197646))
+* **locket:** harden CoverScreenRewriter and address code review findings ([ca15745](https://github.com/RyuuseiAkira/locket-patches/commit/ca15745c2b228525adc494cb1676d2b368130664))
+* **locket:** hide cover top bar, expand viewfinder, and fix live unfold layout ([15608c8](https://github.com/RyuuseiAkira/locket-patches/commit/15608c82249b0a05ef49c42b006d41b80341f889))
+* **locket:** remove unreleased LiveReloadCaptionOverlays references from HbcMutations ([abdfbd7](https://github.com/RyuuseiAkira/locket-patches/commit/abdfbd775c123c59fdafba42dec071223f3c99a5))
+* **locket:** rename Camera roll home preview to Force camera roll home preview ([15ca895](https://github.com/RyuuseiAkira/locket-patches/commit/15ca8951cfb0806deee23e2e5490aceea22adf53))
+* **locket:** scope CopyTextPatch away from interactive OverlayItem caption pills ([9bc355c](https://github.com/RyuuseiAkira/locket-patches/commit/9bc355c5529594bb303c2b7e97e818644657d5bc))
+* **widget:** use square monochrome heart icon for Quick Settings tiles ([5c8df47](https://github.com/RyuuseiAkira/locket-patches/commit/5c8df474aa2d9bcdbc4b5405698de318a1772bca))
+
+## [1.6.0-dev.17](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.16...v1.6.0-dev.17) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **cover-screen:** stack ActivityPill avatars vertically at 1.0x with 90-degree crescent cutout ([7b8caaa](https://github.com/RyuuseiAkira/locket-patches/commit/7b8caaaa8e8f3983f983bd5c9c10a8bfe143a486))
+
+## [1.6.0-dev.16](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.15...v1.6.0-dev.16) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **cover-screen,drafts,settings:** dismiss cover top bar on horizontal swipe, deduplicate drafts config check, and clean up credits UI ([22b896f](https://github.com/RyuuseiAkira/locket-patches/commit/22b896fd381c0309757a2e07c704fc59c86e148b))
+
+## [1.6.0-dev.15](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.14...v1.6.0-dev.15) (2026-12-08)
+
+### ✨ New Features
+
+* **cover-screen,settings:** crescent stacked avatars, post-capture draft pill, swipe-down top bar & author spotlight credits ([087a533](https://github.com/RyuuseiAkira/locket-patches/commit/087a533f56c39e21c9e0496fabc62302775305a8))
+
+## [1.6.0-dev.14](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.13...v1.6.0-dev.14) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **layout:** polish Z Flip cover History reaction rail, stacked avatars, and live fold/unfold remount ([19de950](https://github.com/RyuuseiAkira/locket-patches/commit/19de9508b1152891642e3e70581b27f241d85d57))
+
+## [1.6.0-dev.13](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.12...v1.6.0-dev.13) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **layout:** move cover-screen History reaction and activity bar to vertical right rail ([52d1503](https://github.com/RyuuseiAkira/locket-patches/commit/52d15032de36f9461e6ebcfda2196b65be7154dc))
+
+## [1.6.0-dev.12](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.11...v1.6.0-dev.12) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **layout:** optimize cover-screen History photo, caption, metadata, and reaction bar ([e184047](https://github.com/RyuuseiAkira/locket-patches/commit/e18404706fda6ae303aa85f6ada733b5670aeeab))
+
+## [1.6.0-dev.11](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.10...v1.6.0-dev.11) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **camera:** match collapsed viewfinder drawer fill to native Flash/Zoom BLACK20 ([759fdb3](https://github.com/RyuuseiAkira/locket-patches/commit/759fdb38cbf31aa412c1701798696c679394692c))
+
+## [1.6.0-dev.10](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.9...v1.6.0-dev.10) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **widget:** use square monochrome heart icon for Quick Settings tiles ([5c8df47](https://github.com/RyuuseiAkira/locket-patches/commit/5c8df474aa2d9bcdbc4b5405698de318a1772bca))
+
+## [1.6.0-dev.9](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.8...v1.6.0-dev.9) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **ci:** use testDebugUnitTest for :extensions:extension under AGP 9 ([a06ba72](https://github.com/RyuuseiAkira/locket-patches/commit/a06ba72c7d8930fa4df7c5f673250455e13135bb))
+* **locket:** GUI overhaul (F1-F10) and full-codebase security, HBC & DEX hardening ([ac17954](https://github.com/RyuuseiAkira/locket-patches/commit/ac17954438338757550fc058b55279d039197646))
+
+## [1.6.0-dev.8](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.7...v1.6.0-dev.8) (2026-12-08)
+
+### ⚠ BREAKING CHANGES
+
+* **locket:** fix project-wide review bugs and consolidate overlapping patches
+
+### refactor
+
+* **locket:** fix project-wide review bugs and consolidate overlapping patches ([6206cff](https://github.com/RyuuseiAkira/locket-patches/commit/6206cff4c53f7cc8b3ac1d07bafa2eb89db52055))
+
+### ✨ New Features
+
+* **locket:** implement Wave A — Keep reaction animations, History Speed Boost V2 & Unlock Groups/Rollcall/Birthday ([65eb278](https://github.com/RyuuseiAkira/locket-patches/commit/65eb278adf2c11a26aab525c09a0a0a994632fe0))
+
+## [1.6.0-dev.7](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.6...v1.6.0-dev.7) (2026-12-07)
+
+### ✨ New Features
+
+* **locket:** add live Now Playing sync, weather SWR, widget privacy blur, and history search ([23d3751](https://github.com/RyuuseiAkira/locket-patches/commit/23d3751b03e6635e9f5cb829b9ae6cba6605b34d))
+
+### 🐛 Bug Fixes
+
+* **locket:** bound cover shutter vertically and add compact nav headroom ([497d168](https://github.com/RyuuseiAkira/locket-patches/commit/497d168758b8d766285595be1580e8186a0872aa))
+* **locket:** enlarge cover shutter/send buttons and polish cover screen UX ([f316264](https://github.com/RyuuseiAkira/locket-patches/commit/f3162645890d6185f94cf90833e629cd1ab991df))
+
+## [1.6.0-dev.6](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.5...v1.6.0-dev.6) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **locket:** hide cover top bar, expand viewfinder, and fix live unfold layout ([15608c8](https://github.com/RyuuseiAkira/locket-patches/commit/15608c82249b0a05ef49c42b006d41b80341f889))
+
+## [1.6.0-dev.5](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.4...v1.6.0-dev.5) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **locket:** scope CopyTextPatch away from interactive OverlayItem caption pills ([9bc355c](https://github.com/RyuuseiAkira/locket-patches/commit/9bc355c5529594bb303c2b7e97e818644657d5bc))
+
+## [1.6.0-dev.4](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.3...v1.6.0-dev.4) (2026-12-07)
+
+### ✨ New Features
+
+* **locket:** upgrade Custom Caption Studio with HSV color picker and live overlay hot-reload ([9180a96](https://github.com/RyuuseiAkira/locket-patches/commit/9180a964a4af6b5edc9210c24bdf0aa42ae27c9d))
+
+## [1.6.0-dev.3](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2026-12-07)
+
+### ✨ New Features
+
+* **locket:** add Cover screen & Z Flip layout patch ([#87](https://github.com/RyuuseiAkira/locket-patches/issues/87)) ([4576358](https://github.com/RyuuseiAkira/locket-patches/commit/4576358b130b44bb5e3008657c0c3957fbcf56e6))
+
+### 🐛 Bug Fixes
+
+* **locket:** harden CoverScreenRewriter and address code review findings ([ca15745](https://github.com/RyuuseiAkira/locket-patches/commit/ca15745c2b228525adc494cb1676d2b368130664))
+* **locket:** remove unreleased LiveReloadCaptionOverlays references from HbcMutations ([abdfbd7](https://github.com/RyuuseiAkira/locket-patches/commit/abdfbd775c123c59fdafba42dec071223f3c99a5))
+
+## [1.6.0-dev.2](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **locket:** fix HistorySpeedBoost 0-local hook, Muted Friends clipped toggles & add 1.247.2 minSdk=27 ([1ef0e37](https://github.com/RyuuseiAkira/locket-patches/commit/1ef0e3709d23c435f325ef41302e4e22392ccfb3))
+
+## [1.6.0-dev.1](https://github.com/RyuuseiAkira/locket-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **locket:** add Moment drafts patch with post-capture DRAFT button, preview badge & Saved Drafts sheet ([a877315](https://github.com/RyuuseiAkira/locket-patches/commit/a877315e119ba30232a00bad616dde331c5765cd))
+* **locket:** add Tier 1 & Tier 2 patches (10 new, 2 upgrades; 85 total) ([6a9b94b](https://github.com/RyuuseiAkira/locket-patches/commit/6a9b94b520c3ae30d60389c1f14335d59ce40e6c))
+* **locket:** harden Media3 video transcoding for 10 MiB limit with adaptive resolution, overshoot retry & 120s recording ([d5da5d0](https://github.com/RyuuseiAkira/locket-patches/commit/d5da5d05be94e48a67fe93c42da226a5d5204c80))
+
+### 🐛 Bug Fixes
+
+* **locket:** rename Camera roll home preview to Force camera roll home preview ([15ca895](https://github.com/RyuuseiAkira/locket-patches/commit/15ca8951cfb0806deee23e2e5490aceea22adf53))
+
+## [1.5.0-dev.15](https://github.com/RyuuseiAkira/locket-patches/compare/v1.5.0-dev.14...v1.5.0-dev.15) (2026-12-07)
+
+### ✨ New Features
+
+* **locket:** add Tier 1 & Tier 2 patches (10 new, 2 upgrades; 85 total) ([6a9b94b](https://github.com/RyuuseiAkira/locket-patches/commit/6a9b94b520c3ae30d60389c1f14335d59ce40e6c))
+
+### 🐛 Bug Fixes
+
+* **locket:** rename Camera roll home preview to Force camera roll home preview ([15ca895](https://github.com/RyuuseiAkira/locket-patches/commit/15ca8951cfb0806deee23e2e5490aceea22adf53))
+
 ## [1.5.0](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0...v1.5.0) (2026-12-07)
 
 ### ✨ New Features

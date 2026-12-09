@@ -585,6 +585,15 @@ final class RamblerWaveformDialogs {
             boolean isProcessingPicker) {
         RamblerWaveformSettings.SettingsSnapshot resolved =
                 base == null ? RamblerWaveformSettings.defaultSnapshot() : base;
+        String currentColor = isProcessingPicker
+                ? resolved.getProcessingColorValue()
+                : resolved.getListeningColorValue();
+        String brandColor = RamblerWaveformSettings.brandColorForStyle(value);
+        if (brandColor != null
+                && (RamblerWaveformSettings.isHexDefault(currentColor)
+                        || RamblerWaveformSettings.isBrandColor(currentColor))) {
+            resolved = resolved.withColor(brandColor, isProcessingPicker);
+        }
         if (isProcessingPicker) {
             if (resolved.isGboardDefault()) {
                 resolved = resolved.withListeningStyle(RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE);
@@ -643,6 +652,41 @@ final class RamblerWaveformDialogs {
             swatchView.setText("A");
             swatchView.setTextColor(pal.primary);
             swatchView.setBackground(swatchDrawable(context, null, selected));
+        } else if (RamblerWaveformSettings.COLOR_BRAND_GEMINI.equals(value)) {
+            swatchView.setText("\u2726");
+            swatchView.setTextColor(Color.WHITE);
+            swatchView.setBackground(brandSwatchDrawable(context, new int[]{
+                    RamblerAiBrandWaveformRenderer.GEMINI_BLUE,
+                    RamblerAiBrandWaveformRenderer.GEMINI_VIOLET,
+                    RamblerAiBrandWaveformRenderer.GEMINI_ROSE,
+                    RamblerAiBrandWaveformRenderer.GEMINI_CYAN
+            }, selected));
+        } else if (RamblerWaveformSettings.COLOR_BRAND_CLAUDE.equals(value)) {
+            swatchView.setText("\u2733");
+            swatchView.setTextColor(Color.WHITE);
+            swatchView.setBackground(brandSwatchDrawable(context, new int[]{
+                    RamblerAiBrandWaveformRenderer.CLAUDE_DEEP_ARGB,
+                    RamblerAiBrandWaveformRenderer.CLAUDE_TERRA_ARGB,
+                    RamblerAiBrandWaveformRenderer.CLAUDE_AMBER_ARGB,
+                    RamblerAiBrandWaveformRenderer.CLAUDE_CREAM_ARGB
+            }, selected));
+        } else if (RamblerWaveformSettings.COLOR_BRAND_PERPLEXITY.equals(value)) {
+            swatchView.setText("\u25ce");
+            swatchView.setTextColor(Color.WHITE);
+            swatchView.setBackground(brandSwatchDrawable(context, new int[]{
+                    RamblerAiBrandWaveformRenderer.PERPLEXITY_DEEP_ARGB,
+                    RamblerAiBrandWaveformRenderer.PERPLEXITY_CYAN_ARGB,
+                    RamblerAiBrandWaveformRenderer.PERPLEXITY_MINT_ARGB
+            }, selected));
+        } else if (RamblerWaveformSettings.COLOR_BRAND_SIRI.equals(value)) {
+            swatchView.setText("\u25c8");
+            swatchView.setTextColor(Color.WHITE);
+            swatchView.setBackground(brandSwatchDrawable(context, new int[]{
+                    RamblerAiBrandWaveformRenderer.SIRI_PERIWINKLE_ARGB,
+                    RamblerAiBrandWaveformRenderer.SIRI_AMETHYST_ARGB,
+                    RamblerAiBrandWaveformRenderer.SIRI_ROSE_ARGB,
+                    RamblerAiBrandWaveformRenderer.SIRI_APRICOT_ARGB
+            }, selected));
         } else {
             swatchView.setBackground(swatchDrawable(context, custom ? summary : value, selected));
         }
@@ -700,6 +744,14 @@ final class RamblerWaveformDialogs {
         drawable.setShape(GradientDrawable.OVAL);
         Integer parsed = hexValue == null ? null : RamblerWaveformSettings.tryParseArgb(hexValue);
         drawable.setColor(parsed == null ? pal.surfaceAlt : parsed.intValue());
+        drawable.setStroke(dp(context, selected ? 3 : 1), selected ? pal.accent : pal.stroke);
+        return drawable;
+    }
+
+    private static Drawable brandSwatchDrawable(Context context, int[] colors, boolean selected) {
+        Palette pal = palette(context);
+        GradientDrawable drawable = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+        drawable.setShape(GradientDrawable.OVAL);
         drawable.setStroke(dp(context, selected ? 3 : 1), selected ? pal.accent : pal.stroke);
         return drawable;
     }

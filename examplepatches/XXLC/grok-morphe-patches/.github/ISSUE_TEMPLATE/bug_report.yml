@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Kiểm tra [các báo lỗi hiện có](https://github.com/XXLC/grok-morphe-patches/issues?q=label%3A%22Bug+report%22) trước khi tạo báo lỗi mới.
-        Chỉ hỗ trợ Grok 1.2.53-release.00, versionCode 11253200, đầu vào APKM.
+        Chỉ hỗ trợ Grok 1.2.62-release.00, versionCode 11262200, đầu vào APKM.
   - type: textarea
     attributes:
       label: Mô tả và cách tái hiện lỗi

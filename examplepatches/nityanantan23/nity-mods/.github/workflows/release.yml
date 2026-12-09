@@ -1,0 +1,49 @@
+name: Verify combined Nity Mods source
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, dev]
+    tags: ['v0.4.*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install pinned Android build tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;37.0.0' 'platforms;android-36'
+      - name: Build Shopee in-app source
+        run: python3 apps/shopee/scripts/build_mpp.py
+      - name: Verify in-app Farm state handling
+        run: node apps/shopee/tests/farm-runner.test.cjs
+      - name: Verify joined campaign state handling
+        run: node apps/shopee/tests/draw-runner.test.cjs
+      - name: Verify in-app Java policies
+        run: |
+          mkdir -p apps/shopee/.local/policy-tests
+          javac -d apps/shopee/.local/policy-tests apps/shopee/extensions/companion/src/main/java/app/nity/companion/InAppPolicy.java apps/shopee/extensions/companion/src/main/java/app/nity/companion/DailyPolicy.java apps/shopee/tests/PolicyTest.java
+          java -cp apps/shopee/.local/policy-tests app.nity.companion.PolicyTest
+      - name: Build combined bundle
+        run: python3 scripts/combine_bundles.py --shopee-bundle apps/shopee/build/shopee-0.4.0-beta.2.mpp --desktop-jar apps/shopee/.local/morphe-desktop-2.6.3-all.jar
+      - name: Verify package filtering
+        run: |
+          java -jar apps/shopee/.local/morphe-desktop-2.6.3-all.jar list-patches --patches dist/nity-mods-0.4.0-beta.2.mpp -f com.aizztech.belanje --out dist/belanje.txt
+          java -jar apps/shopee/.local/morphe-desktop-2.6.3-all.jar list-patches --patches dist/nity-mods-0.4.0-beta.2.mpp -f com.shopee.my --out dist/shopee.txt
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          assert Path('dist/belanje.txt').read_text().count('Name: ') == 7
+          assert Path('dist/shopee.txt').read_text().count('Name: ') == 14
+          PYCODE
+      - name: Check Belanje UI behavior
+        working-directory: apps/belanje
+        run: node tests/ui.test.cjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: nity-mods-two-apps
+          path: dist/

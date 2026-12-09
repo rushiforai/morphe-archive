@@ -44,6 +44,9 @@
   "com.cbs.app": [
     "a7520085336e50053de6b8b92e5ab89b6f62b5c22653e5684870586d02fb014e"
   ],
+  "com.channelnewsasia": [
+    "10de06026fcedfd0a54e86b64cc29aed2750a8bedf36652c3c6b8aea5210c684"
+  ],
   "com.cnbc.client": [
     "fd048298e3a5f042bc9617e348c951ccab0c896969b8162c553f7d85a1c66f31"
   ],
@@ -73,6 +76,9 @@
   ],
   "com.dramafever.shudder": [
     "d1be9525bc34acb208ca170fd2f7fdb65aa6652d3faa62030f49cc70ffb35fd4"
+  ],
+  "com.economist.lamarr": [
+    "bbf5d11c909bf51d79aa2534be6013eaf666d0133ac78a90b51cf4bc88d5e7a4"
   ],
   "com.eet.settings.launcher": [
     "d2db67ab40a45649956ecb49dc326252e74ce0589a91e1201e53b4c893ba22ac"
@@ -106,6 +112,9 @@
   "com.gotv.nflgamecenter.us.lite": [
     "1d985b3aad0684cf25ea1725f8c73d7b70939ce294122cc18fd0be9be6118870"
   ],
+  "com.gowish.app": [
+    "98eaf18ce4aa6f2c382d38691620b44115355cf505f34d094a6b2fce38e91f23"
+  ],
   "com.hulu.plus": [
     "cfbdf8dcd96469243dde618ad6a12fa37685ba98f5c6f4c778ba9fbf75a8b145"
   ],
@@ -120,6 +129,12 @@
   ],
   "com.lowes.android": [
     "19ff963156e7914501c6f87b9281ac85d7ede06b6953abbf45fdc396103adc08"
+  ],
+  "com.medscape.android": [
+    "6a6669d6a9a79392ecb32ddd45646b5fe087e49e69bf3a3704d337cd0e1abab9"
+  ],
+  "com.meetrixonline.drawnames": [
+    "feb79a637cb8b606e318f9f7e2329bef18d8185a46ae9b034ce6ca2d7e6e3a54"
   ],
   "com.moviebase": [
     "5c6a17a64d884f8bd810a6464ae4a19428d4b76b86455967e6d14777ee05a607"
@@ -146,6 +161,12 @@
   "com.nytimes.android": [
     "4ddc7c55449e05f2518961fcd5f219763a0160c4c04c6e443f9b864c10e2fb26"
   ],
+  "com.nytimes.cooking": [
+    "4ddc7c55449e05f2518961fcd5f219763a0160c4c04c6e443f9b864c10e2fb26"
+  ],
+  "com.nytimes.crossword": [
+    "4ddc7c55449e05f2518961fcd5f219763a0160c4c04c6e443f9b864c10e2fb26"
+  ],
   "com.particlenews.newsbreak": [
     "80fc7e5afec3477a7a5679090506ae4a0926bfc0249df321dd5a3a731093808c"
   ],
@@ -170,6 +191,9 @@
   ],
   "com.target.ui": [
     "c20f71d425625357f0c0523ae1c220c59e22e49a94bc9f266f9c97773689a09b"
+  ],
+  "com.theathletic": [
+    "2aaca7aae6104210ef340bad3f0dfca0a52eec07469507f0cde2f93cc4748d05"
   ],
   "com.thehomedepot": [
     "18f52d1c50614cab099daf3503b4fd574aa35acf976c5767a23f7abb5cb2dea1"
@@ -201,6 +225,9 @@
   "com.uvnv.mintsim": [
     "b1fcc01c13bf7cbf5169da2d4aa1828696dacd51d5d4c70a622f4cf1cf5f453c"
   ],
+  "com.viki.android": [
+    "3a9eff4188ba62bbb6ffb598e386968c40145de630cb1131c8028246d6167b42"
+  ],
   "com.visiblemobile.flagship": [
     "d8efe020e48aec0a21e67efc8fafc2e674a05c74970381d99175e23c084b7bf0"
   ],
@@ -219,6 +246,12 @@
   "com.wbd.stream": [
     "619cbb027b715560b843d15a5599f900485af1cd4294097811a77609bc8273a8"
   ],
+  "com.weather.Weather": [
+    "8fba0e8f45fc7a9e89cc4210d05052fb066a239173e933e2a1739f45800cef27"
+  ],
+  "com.webmd.android": [
+    "6a6669d6a9a79392ecb32ddd45646b5fe087e49e69bf3a3704d337cd0e1abab9"
+  ],
   "com.whaleshark.retailmenot": [
     "3d2aeb0dc1ad392fa508d3f6f09168e26101c978edcbd8daa8837b4b1077dcbb"
   ],
@@ -227,6 +260,9 @@
   ],
   "com.xfinity.digitalhome": [
     "953f5a4c22e7fd16adc3f12eb038682aad377fef9a18b9d12c1abea78911c749"
+  ],
+  "com.xinhuamm.xinhuanews": [
+    "8c3a967b7198589dfa6a88a05550e441d7c3cedfb7cb27986058363afca540d1"
   ],
   "com.xumo.xumo": [
     "e15ba6a1defa71a45ff0f43e18af98d0ef5605f535214848c452449f67d175a4"
@@ -269,6 +305,9 @@
   ],
   "org.npr.android.news": [
     "54a9cfe972f113a855b41c658096d0c58eea2fd7971381eb5e43d81e01e74f40"
+  ],
+  "org.watchduty.app": [
+    "f68e7ee8e738de39035c213c5b57bc8a798bd7efbd0562b74050133c0bd640de"
   ],
   "tv.pluto.android": [
     "29946c49261522d69e4daf1110b400d9341736be25517700a81ccbfde130e96c"

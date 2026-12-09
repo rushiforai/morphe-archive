@@ -47,5 +47,8 @@ _Avoid_: reading mode, full-screen player.
 **Playback position**: where the listener is in the audiobook's audio: which audio file, and how far into it. It's the position the listener continues from on another device.
 _Avoid_: listening position (that is a document word), progress (too vague: it could also mean transcription progress or statistics).
 
-**Other device's position**: a playback position that another device (phone, tablet or PC) saved in the book folder, more recent than this device's and more than 30 seconds away from it. When two other devices saved one, it's the more recently played. eppy offers to jump to it, and never jumps without asking.
+**Other device's position**: a playback position another device (phone, tablet or PC) saved in the book folder, played more recently than this device's by each device's own clock, and more than 30 seconds away from it. Each device saves its own, so when two other devices qualify, it's the more recently played. eppy offers to jump to it, naming the device, and never jumps without asking.
 _Avoid_: synced progress, remote position.
+
+**Check other devices**: eppy's button, in the player's More menu and on the Sync page, that looks right away for an other device's position and offers it, or says why there's none.
+_Avoid_: check the other device (seen from the phone, the tablet and the PC are both other devices).

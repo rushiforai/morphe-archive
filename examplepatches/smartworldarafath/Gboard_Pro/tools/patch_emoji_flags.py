@@ -1,4 +1,4 @@
-path = r'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/writingtools/GboardAiWritingToolsRuntime.java'
+path = r'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/writingtools/GboardAiWritingToolsRuntime.java'
 with open(path, 'r', encoding='utf-8') as f:
     text = f.read()
 

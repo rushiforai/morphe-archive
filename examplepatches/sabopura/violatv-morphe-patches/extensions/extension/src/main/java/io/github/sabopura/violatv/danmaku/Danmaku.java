@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.sabopura.violatv.chat.ChatVerdicts;
+import io.github.sabopura.violatv.chat.Layers;
 import io.github.sabopura.violatv.chat.SentClock;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
@@ -97,7 +98,7 @@ public final class Danmaku {
         } catch (ClassCastException notALiveMessage) {
             return;
         }
-        if (!fresh(tagsOf(message), System.currentTimeMillis())) return;
+        if (!layersLetFly(message) || !fresh(tagsOf(message), System.currentTimeMillis())) return;
         send(layer, lineOf(tokens), ChatVerdicts.matched(tokens), sender == null ? null : username(sender), sender == null ? null : displayName(sender));
     }
 
@@ -114,6 +115,22 @@ public final class Danmaku {
         synchronized (FLOWN) {
             return FLOWN.put(String.valueOf(id), Boolean.TRUE) == null;
         }
+    }
+
+    /** Whether chat.layers lets [message] fly; a failure of it (its class failing to load) stops it alone, and the message flies. */
+    private static boolean layersLetFly(Object message) {
+        try {
+            return Layers.flies(message);
+        } catch (Throwable error) {
+            Guard.failed(Features.CHAT_LAYERS, error);
+            return true;
+        }
+    }
+
+    /** Whether live messages fly now: danmaku is on, over a player on screen; for chat.layers. */
+    public static boolean flying() {
+        Layer layer = current;
+        return on() && layer != null && layer.shown();
     }
 
     /**

@@ -40,7 +40,7 @@ public class HomeReelsSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -49,7 +49,7 @@ public class HomeReelsSettingsTest {
         Settings.HOME_REELS_BELOW_NAME.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -82,8 +82,8 @@ public class HomeReelsSettingsTest {
         PreferenceGroup feed = row.getParent();
         assertEquals("Feed", feed.getTitle().toString());
         assertSame(feed, line.getParent());
-        SwitchPreference place = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.KEEP_FEED_HEADER_PLACE.key);
-        assertEquals("right under Keep the place, which goes with the line", place.getOrder() + 1, row.getOrder());
+        android.preference.Preference pick = page.getPreferenceScreen().findPreference(Settings.FEED_HEADER_LINE_HIDDEN.key);
+        assertEquals("right under the line's pick, which goes with the line (#771)", pick.getOrder() + 1, row.getOrder());
         assertEquals(line.getOrder() + 2, row.getOrder());
         assertFalse(row.isChecked());
         assertFalse(Settings.HOME_REELS_BELOW_NAME.get());

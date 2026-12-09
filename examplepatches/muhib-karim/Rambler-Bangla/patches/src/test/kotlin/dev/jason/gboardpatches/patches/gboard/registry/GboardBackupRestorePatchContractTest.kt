@@ -103,11 +103,11 @@ class GboardBackupRestorePatchContractTest {
         }
         assertTrue(text.contains(">Backup &amp; Restore</string>"))
         assertTrue(text.contains(
-            ">One-tap full backup, or export and restore Patches settings and Gboard data separately</string>",
+            ">Export or restore Patches settings &amp; Gboard data.</string>",
         ))
         assertTrue(text.contains(">備份與還原</string>"))
         assertTrue(text.contains(
-            ">一鍵完整備份，或分別匯出與還原 Patches 設定與 Gboard 資料</string>",
+            ">匯出或還原 Patches 設定與 Gboard 資料。</string>",
         ))
     }
 

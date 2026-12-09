@@ -176,6 +176,13 @@ final class FeedCategory {
                             L10n.t("Hide posts from business and creator accounts"), professional));
                 }
                 feed.addPreference(page.hiddenAccountsRow(context));
+                feed.addPreference(toggle(context, Settings.HIDDEN_KEEP_REELS, L10n.t("Keep hidden accounts' reels"),
+                        L10n.t("Reels and videos from your hidden accounts still show in Home, and their photos and "
+                                + "carousels stay hidden. Pull down on Home to refresh after changing it.")));
+                feed.addPreference(toggle(context, Settings.HIDDEN_KEEP_POSTS,
+                        L10n.t("Keep hidden accounts' photos and carousels"),
+                        L10n.t("Photos and carousels from your hidden accounts still show in Home, and their reels "
+                                + "and videos stay hidden. Pull down on Home to refresh after changing it.")));
                 if (PatchFamily.favoritesSourceInBuild()) {
                     feed.addPreference(toggle(context, Settings.HIDDEN_IN_FAVORITES,
                             L10n.t("Keep hidden accounts in Favorites"),
@@ -283,8 +290,8 @@ final class FeedCategory {
                             + "it. A tap anywhere else opens it in Reels, unless Taps on feed videos stay in the feed is on.")));
             feed.addPreference(toggle(context, Settings.FEED_TAP_BUTTON_FIRST, L10n.t("Show the pause button first"),
                     L10n.t("A tap on the playing video shows a pause button and the video keeps playing. Tap the button "
-                            + "to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on "
-                            + "feed videos stay in the feed is on.")));
+                            + "to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on "
+                            + "feed videos stay in the feed on.")));
         }
         if (watchAgain) {
             feed.addPreference(toggle(context, Settings.WATCH_AGAIN_IN_FEED, L10n.t("Watch again in the feed"),
@@ -397,6 +404,8 @@ final class FeedCategory {
             feed.addPreference(onFlip(toggle(context, Settings.CAROUSEL_HIDE_NUMBER, L10n.t("Hide page number"),
                     L10n.t("Takes the number like 3/5 off the corner of a carousel post's photo or video.")),
                     CarouselArrows::switchChanged));
+            feed.addPreference(toggle(context, Settings.CAROUSEL_ENDLESS, L10n.t("Endless carousel"),
+                    L10n.t("Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.")));
         }
         if (ambientLight) {
             feed.addPreference(onFlip(toggle(context, Settings.AMBIENT_LIGHT, L10n.t("Ambient light"),
@@ -432,9 +441,7 @@ final class FeedCategory {
                     L10n.t("Takes the song, the place and the other labels off the line under the "
                             + "name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen "
                             + "change when they load again.")));
-            feed.addPreference(toggle(context, Settings.KEEP_FEED_HEADER_PLACE, L10n.t("Keep the place"),
-                    L10n.t("Leaves the place on the line under names, on its own, so it stays put instead of "
-                            + "taking turns with the song.")));
+            feed.addPreference(page.headerLineRow(context, false));
         }
         if (homeReels) {
             feed.addPreference(toggle(context, Settings.HOME_REELS_BELOW_NAME, L10n.t("Reels on Home below the name"),
@@ -456,7 +463,10 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.HIDE_LIKED_BY, L10n.t("Hide Liked by"),
                     L10n.t("Takes the \"Liked by\" line off posts in your feed.")));
         }
-        if (menuItems) feed.addPreference(page.menuItemsRow(context));
+        if (menuItems) {
+            feed.addPreference(page.menuItemsRow(context));
+            feed.addPreference(page.menuOrderRow(context));
+        }
         if (menuItems && PatchFamily.interestedEverywhereInBuild()) {
             feed.addPreference(toggle(context, Settings.INTERESTED_EVERYWHERE, L10n.t("Interested on every post and reel"),
                     L10n.t("Adds Interested to the three-dot menu of posts and reels that leave it out, like reels from accounts you follow.")));
@@ -477,6 +487,9 @@ final class FeedCategory {
                     L10n.t("Shows more of a post's caption in your feed before \"more\", the whole caption to start. "
                             + "Reels and stories stay as they are.")));
             feed.addPreference(captionLinesRow(context));
+            feed.addPreference(toggle(context, Settings.HIDE_FEED_HASHTAGS, L10n.t("Hide hashtags in captions"),
+                    L10n.t("Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying "
+                            + "or sharing a post gives its whole caption.")));
         }
         if (homeTopBar) {
             feed.addPreference(toggle(context, Settings.KEEP_HOME_TOP_BAR, L10n.t("Keep Home's top bar"),

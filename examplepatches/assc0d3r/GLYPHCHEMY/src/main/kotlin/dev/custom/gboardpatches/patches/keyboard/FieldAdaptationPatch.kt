@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import dev.custom.gboardpatches.patches.extras.injectStaticCallOnParamType
 
 /** Gboard's InputMethodService subclass: the only class extending InputMethodService in the APK. */
-private const val IME_SERVICE = "Lpbk;"
+private const val IME_SERVICE = "Lpki;"
 private const val INPUT_METHOD_SERVICE = "Landroid/inputmethodservice/InputMethodService;"
 private const val EDITOR_INFO = "Landroid/view/inputmethod/EditorInfo;"
 private const val HELPER_CLASS = "Ldev/custom/gboardpatches/keyboard/FieldProfileRuntime;"
@@ -38,10 +38,10 @@ val fieldAdaptationPatch = bytecodePatch(
             ),
         ),
     )
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
 
     execute {
-        // The service class is renumbered every release (18.6.3 Lpbk;, 18.8 Lafae;), but it is the
+        // The service class is renumbered every release (18.6.3 Lpbk;, 18.8.3 Lpki;), but it is the
         // only InputMethodService subclass Gboard ships, so find it by superclass and callbacks.
         var serviceType: String? = null
         classDefForEach { classDef ->

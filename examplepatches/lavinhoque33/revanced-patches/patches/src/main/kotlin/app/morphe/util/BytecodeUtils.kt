@@ -862,6 +862,19 @@ fun Method.indexOfFirstInstructionReversed(
     return instructions.indexOfLast(filter)
 }
 
+/**
+ * @param startIndex Index of the first instruction to check.
+ * @param endIndex Index after the last instruction to check.
+ * @return If an instruction from [startIndex] up to [endIndex] sets the register, alone or as half of a pair.
+ */
+fun Method.isRegisterWritten(register: Int, startIndex: Int, endIndex: Int): Boolean =
+    implementation!!.instructions.drop(startIndex).take(endIndex - startIndex).any {
+        val written = (it as? OneRegisterInstruction)?.registerA
+
+        (it.opcode.setsRegister() && written == register) ||
+                (it.opcode.setsWideRegister() && written != null && written + 1 == register)
+    }
+
 fun Method.indexOfFirstInstructionReversedOrThrow(opcode: Opcode): Int =
     indexOfFirstInstructionReversedOrThrow(null, opcode)
 

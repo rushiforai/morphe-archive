@@ -832,6 +832,118 @@ class HideContactsTabFixtureTest {
         }
     }
 
+    @Test fun `Keep the search field showing asks the runtime at the top of the chat list's offset setter`() {
+        val pinned = mutableListOf<String>()
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val found = context.resolveSearchFieldPin()
+            assertNull("$name: ${found.missing}", found.missing)
+            assertNull("$name: ${found.againMissing}", found.againMissing)
+            val setter = found.setter!!
+            val stockMethod = ImmutableMethod.of(setter)
+            val stock = stockMethod.controlBody()
+            val self = setter.localRegisterCount()
+            val screen = context.tgMutableClassDefBy(setter.definingClass)
+            // Telegram's setScrollY: it keeps the offset it's handed, off this, in a float field of the chat list's.
+            val puts = stock.indices.filter { stock[it].opcode == Opcode.IPUT && stock[it].controlField()?.definingClass == setter.definingClass }
+            assertEquals("$name: one offset kept", 1, puts.size)
+            val offsetField = stock[puts.single()].controlField()!!
+            assertEquals(name, "F", offsetField.type)
+            assertEquals("$name: the offset and this", listOf(self + 1, self), stock[puts.single()].namedRegisters())
+            assertTrue("$name: nothing jumps to the first instruction", onlyFallsInto(stockMethod, 0))
+            // Then it fades the search field by the new offset (checkUi_searchFieldVisibility).
+            val fades = stock.mapNotNull { it.call() }.filter { c ->
+                c.definingClass == setter.definingClass && c.parameterTypes.isEmpty() && c.returnType == "V"
+            }.mapNotNull { c -> screen.methods.singleOrNull { it.name == c.name && it.parameterTypes.isEmpty() && it.returnType == "V" } }
+                .filter { m -> m.controlBody().any { it.controlField()?.toString() == offsetField.toString() } &&
+                    m.controlBody().any { it.call()?.name == "setAlpha" } }
+            assertEquals("$name: the setter fades the search field once", 1, fades.size)
+            // The stories row's height: 81 dp while there are stories (getMaxScrollYOffsetWithoutSearch).
+            val limit = screen.methods.single { "${it.definingClass}->${it.name}()I" == found.limit }
+            assertTrue("$name: 81 dp", limit.controlBody().any { it.opcode == Opcode.CONST_HIGH16 &&
+                (it as NarrowLiteralInstruction).narrowLiteral == 0x42a20000 })
+            assertTrue("$name: the fade asks it", fades.single().controlBody().any { it.call()?.toString() == found.limit })
+            assertEquals(name, compactWarnings(build), PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
+
+            val after = setter.controlBody()
+            assertEquals("$name: two calls and their answers", stock.count { it.opcode != Opcode.NOP } + 4, after.count { it.opcode != Opcode.NOP })
+            val asked = if (found.limitCall == Opcode.INVOKE_DIRECT) Opcode.INVOKE_DIRECT_RANGE else Opcode.INVOKE_VIRTUAL_RANGE
+            assertEquals(name, asked, after[0].opcode)
+            assertEquals(name, found.limit, (after[0] as ReferenceInstruction).reference.toString())
+            assertEquals("$name: off this", listOf(self), after[0].namedRegisters())
+            assertEquals(name, Opcode.MOVE_RESULT, after[1].opcode)
+            assertEquals("$name: into the last local", listOf(self - 1), after[1].namedRegisters())
+            assertEquals(name, Opcode.INVOKE_STATIC_RANGE, after[2].opcode)
+            assertEquals(name, PINNED_OFFSET, after[2].controlRef())
+            assertEquals("$name: the height, the chat list and the offset", listOf(self - 1, self, self + 1), after[2].namedRegisters())
+            assertEquals(name, Opcode.MOVE_RESULT, after[3].opcode)
+            assertEquals("$name: the answer takes the offset's place", listOf(self + 1), after[3].namedRegisters())
+            val moved = { index: Int -> index + 4 }
+            assertStock(name, stock, after, moved = moved)
+            assertBranchesKept(name, stockMethod, setter, moved)
+            // The runtime's stub runs the same setter on the chat list it was handed.
+            val stub = context.tgMutableClassDefBy(PINNED_SEARCH).methods.single { it.origName == "scrollAgain" }.controlBody()
+            assertEquals(name, listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), stub.map { it.opcode })
+            assertEquals("$name: the chat list", setter.definingClass, (stub[0] as ReferenceInstruction).reference.toString())
+            assertEquals("$name: its offset setter", "${setter.definingClass}->${setter.name}(F)V", (stub[1] as ReferenceInstruction).reference.toString())
+            assertEquals(name, listOf(0, 1), stub[1].namedRegisters())
+            for ((flag, value) in listOf("hideContactsTab" to 1L, "hideDownloadsButton" to 1L, "alwaysShowDownloadsButton" to 1L, "keepSearchField" to 1L)) {
+                val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.controlBody()
+                assertEquals("$name: $flag", value, (status.first() as WideLiteralInstruction).wideLiteral)
+            }
+            pinned += name
+        }
+        assertTrue("$pinned", listOf("telegram-web-13.4.4-", "telegram-play-13.4.4-", "plus-").all { build -> pinned.any { it.startsWith(build) } })
+    }
+
+    @Test fun `an offset setter something jumps back into leaves only Keep the search field showing out`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val found = context.resolveSearchFieldPin()
+            assertNull("$name: ${found.missing}", found.missing)
+            val setter = found.setter!!
+            // A way back to the top: the hook there would run again on whatever the registers hold.
+            setter.addInstructionsWithLabels(setter.controlBody().lastIndex, """
+                const/4 v0, 0x0
+                if-eqz v0, :top
+            """, ExternalLabel("top", setter.getInstruction(0)))
+            assertTrue(name, !onlyFallsInto(setter, 0))
+            val before = setter.controlBody().map(::operands)
+            assertEquals(name, compactWarnings(build) + listOf("Hide Contacts tab: the chat list's setter jumps back to its first instruction. " +
+                "The patch goes on without Keep the search field showing."), PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
+            assertEquals("$name: the setter stays as it was", before, setter.controlBody().map(::operands))
+            assertEquals("$name: the settings closing has nothing to move", listOf(Opcode.RETURN_VOID),
+                context.tgMutableClassDefBy(PINNED_SEARCH).methods.single { it.origName == "scrollAgain" }.controlBody().map { it.opcode })
+            for ((flag, value) in listOf("hideContactsTab" to 1L, "hideDownloadsButton" to 1L, "alwaysShowDownloadsButton" to 1L, "keepSearchField" to 0L)) {
+                val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.controlBody()
+                assertEquals("$name: $flag", value, (status.first() as WideLiteralInstruction).wideLiteral)
+            }
+        }
+    }
+
+    @Test fun `a second writer of the top bar's offset leaves only Keep the search field showing out`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val found = context.resolveSearchFieldPin()
+            assertNull("$name: ${found.missing}", found.missing)
+            val setter = found.setter!!
+            val field = setter.controlBody().first { it.opcode == Opcode.IPUT && it.controlField()?.definingClass == setter.definingClass }.controlField()
+            // Something else now moves the bar without asking the setter, so the hook there wouldn't see every move.
+            setter.addInstruction(setter.controlBody().lastIndex, "iput p1, p0, $field")
+            val before = setter.controlBody().map(::operands)
+            assertEquals(name, compactWarnings(build) + listOf("Hide Contacts tab: the chat list's top bar offset is no longer written in one " +
+                "place of its own (2). The patch goes on without Keep the search field showing."), PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
+            assertEquals("$name: the setter stays as it was", before, setter.controlBody().map(::operands))
+            for ((flag, value) in listOf("hideContactsTab" to 1L, "alwaysShowDownloadsButton" to 1L, "keepSearchField" to 0L)) {
+                val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.controlBody()
+                assertEquals("$name: $flag", value, (status.first() as WideLiteralInstruction).wideLiteral)
+            }
+        }
+    }
+
     @Test fun `a build with no chat list keeps the other three switches`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
@@ -839,9 +951,11 @@ class HideContactsTabFixtureTest {
             assertEquals(name, compactWarnings(build) + listOf("Hide Contacts tab: the chat list no longer sets its new message button in one place (0). " +
                 "The patch goes on without the new message switch.", "Hide Contacts tab: the chat list no longer labels one Downloads button (0). " +
                 "The patch goes on without the Downloads switch.", "Hide Contacts tab: the chat list no longer labels one Downloads button (0). " +
-                "The patch goes on without Always show Downloads button."), PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
+                "The patch goes on without Always show Downloads button.", "Hide Contacts tab: the chat list no longer hints its search field " +
+                "with Search Chats (0). The patch goes on without Keep the search field showing."),
+                PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
             for ((flag, value) in listOf("hideContactsTab" to 1L, "compactTabBar" to compactStatus(build), "sideMenu" to 1L, "hideNewMessage" to 0L,
-                "hideDownloadsButton" to 0L, "alwaysShowDownloadsButton" to 0L)) {
+                "hideDownloadsButton" to 0L, "alwaysShowDownloadsButton" to 0L, "keepSearchField" to 0L)) {
                 val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.controlBody()
                 assertEquals("$name: $flag", value, (status.first() as WideLiteralInstruction).wideLiteral)
             }

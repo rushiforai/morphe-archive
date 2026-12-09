@@ -5,6 +5,7 @@ package app.zaxor.patches.discord.privacy
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.zaxor.patches.discord.settings.discordSettingsMenuPatch
@@ -101,7 +102,22 @@ val discordBlockCrashReportingPatch = patch(
             NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "captureEnvelope", listOf("Ljava/lang/String;", READABLE_MAP_DESC, PROMISE_DESC), "V", NativeStubKind.PROMISE_TRUE),
             NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "captureReplay", listOf("Z", PROMISE_DESC), "V", NativeStubKind.PROMISE_NULL),
             NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "captureScreenshot", listOf(PROMISE_DESC), "V", NativeStubKind.PROMISE_NULL),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "fetchViewHierarchy", listOf(PROMISE_DESC), "V", NativeStubKind.PROMISE_NULL),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "fetchNativeDeviceContexts", listOf(PROMISE_DESC), "V", NativeStubKind.PROMISE_NULL),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "fetchNativeAppStart", listOf(PROMISE_DESC), "V", NativeStubKind.PROMISE_NULL),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "fetchNativeFrames", listOf(PROMISE_DESC), "V", NativeStubKind.PROMISE_NULL),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "fetchNativeLogAttributes", listOf(PROMISE_DESC), "V", NativeStubKind.PROMISE_NULL),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "initNativeReactNavigationNewFrameTracking", listOf(PROMISE_DESC), "V", NativeStubKind.PROMISE_NULL),
             NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "addBreadcrumb", listOf(READABLE_MAP_DESC), "V", NativeStubKind.VOID),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "setContext", listOf("Ljava/lang/String;", READABLE_MAP_DESC), "V", NativeStubKind.VOID),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "setExtra", listOf("Ljava/lang/String;", "Ljava/lang/String;"), "V", NativeStubKind.VOID),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "setTag", listOf("Ljava/lang/String;", "Ljava/lang/String;"), "V", NativeStubKind.VOID),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "setUser", listOf(READABLE_MAP_DESC, READABLE_MAP_DESC), "V", NativeStubKind.VOID),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "enableNativeFramesTracking", emptyList(), "V", NativeStubKind.VOID),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "startProfiling", listOf("Z"), "Lcom/facebook/react/bridge/WritableMap;", NativeStubKind.PROFILE_START),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "stopProfiling", emptyList(), "Lcom/facebook/react/bridge/WritableMap;", NativeStubKind.EMPTY_MAP),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "getCurrentReplayId", emptyList(), "Ljava/lang/String;", NativeStubKind.RETURN_NULL),
+            NativeTargetSpec("Lio/sentry/react/RNSentryModule;", "setActiveSpanId", listOf("Ljava/lang/String;"), "Z", NativeStubKind.RETURN_FALSE),
         )
         val count = patchTargets(targets, "shouldBlockCrashReporting")
         if (count < 5) {
@@ -129,6 +145,7 @@ val discordBlockJankTtiPatch = patch(
             NativeTargetSpec("Lcom/discord/jank_stats/JankStatsModule;", "requestReport", emptyList(), "Lcom/facebook/react/bridge/WritableMap;", NativeStubKind.RETURN_NULL),
             NativeTargetSpec("Lcom/discord/jank_stats/JankStatsModule;", "startTracking", emptyList(), "V", NativeStubKind.VOID),
             NativeTargetSpec("Lcom/discord/jank_stats/JankStatsModule;", "stopTracking", emptyList(), "V", NativeStubKind.VOID),
+            NativeTargetSpec("Lcom/discord/jank_stats/JankStatsModule;", "setJankHeuristicMultiplier", listOf("D"), "V", NativeStubKind.VOID),
             NativeTargetSpec("Lcom/discord/jank_stats/JankSessionModule;", "beginScreenTransition", emptyList(), "V", NativeStubKind.VOID),
             NativeTargetSpec("Lcom/discord/jank_stats/JankSessionModule;", "nameCurrentScreen", listOf("Ljava/lang/String;", "Ljava/lang/String;"), "V", NativeStubKind.VOID),
             NativeTargetSpec("Lcom/discord/jank_stats/JankSessionModule;", "setScreenContext", listOf("Ljava/lang/String;", "Ljava/lang/String;"), "V", NativeStubKind.VOID),
@@ -140,6 +157,8 @@ val discordBlockJankTtiPatch = patch(
             NativeTargetSpec("Lcom/discord/tti_manager/TTIModule;", "getAndroidArtProfileTelemetry", listOf(PROMISE_DESC), "V", NativeStubKind.PROMISE_NULL),
             NativeTargetSpec("Lcom/discord/tti_manager/TTIManagerModule;", "getAllNativeTimestamps", listOf(PROMISE_DESC), "V", NativeStubKind.PROMISE_EMPTY_ARRAY),
             NativeTargetSpec("Lcom/discord/tti_manager/TTIManagerModule;", "trackTTILogged", emptyList(), "V", NativeStubKind.VOID),
+            NativeTargetSpec("Lcom/discord/tti_manager/TTIManagerModule;", "initialize", emptyList(), "V", NativeStubKind.VOID),
+            NativeTargetSpec("Lcom/discord/tti_manager/TTIManagerModule;", "invalidate", emptyList(), "V", NativeStubKind.VOID),
             NativeTargetSpec("Lcom/discord/tti_manager/TTIManagerModule;", "logToDevice", listOf("Ljava/lang/String;"), "V", NativeStubKind.VOID),
         )
         val count = patchTargets(targets, "shouldBlockJankTti")
@@ -192,6 +211,40 @@ val discordBlockAdsAttributionPatch = patch(
                     ) && m.returnType == "V" -> NativeStubKind.VOID
                     m.name in setOf("getAppsFlyerUID", "getAttributionId") && m.returnType == "Ljava/lang/String;" ->
                         NativeStubKind.RETURN_EMPTY_STRING
+                    else -> null
+                }
+                if (kind != null && injectGuardedStub(m, "shouldBlockAdsAttribution", kind)) {
+                    count++
+                }
+            }
+        }
+        // Dynamic AppsFlyer GAID helper neutralization (structural, zero hardcoded R8 class names!)
+        val afGaidClasses = mutableListOf<String>()
+        classDefForEach { cls ->
+            if (!cls.type.startsWith("Lcom/appsflyer/internal/")) return@classDefForEach
+            val hasGaidCode = cls.methods.any { m ->
+                m.name == "getMonetizationNetwork" &&
+                    m.returnType == "I" &&
+                    m.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;")
+            }
+            val hasGaidFlag = cls.methods.any { m ->
+                (m.name == "getCurrencyIso4217Code" || m.name == "getRevenue") &&
+                    m.returnType == "Z" &&
+                    m.parameterTypes.size == 2 &&
+                    m.parameterTypes[0].toString() == "Landroid/content/Context;"
+            }
+            if (hasGaidCode && hasGaidFlag) afGaidClasses.add(cls.type)
+        }
+        for (gaidType in afGaidClasses) {
+            val mutGaid = mutableClassDefBy(gaidType)
+            for (m in mutGaid.methods) {
+                val params = m.parameterTypes.map { it.toString() }
+                val kind = when {
+                    m.name == "getMonetizationNetwork" && m.returnType == "I" &&
+                        params == listOf("Landroid/content/Context;") -> NativeStubKind.RETURN_ZERO_INT
+                    (m.name == "getCurrencyIso4217Code" || m.name == "getRevenue") &&
+                        m.returnType == "Z" && params.size == 2 && params[0] == "Landroid/content/Context;" ->
+                        NativeStubKind.RETURN_FALSE
                     else -> null
                 }
                 if (kind != null && injectGuardedStub(m, "shouldBlockAdsAttribution", kind)) {

@@ -86,8 +86,11 @@ final class ShareImage {
                     try {
                         handed = publish(app, done);
                     } finally {
-                        // Deleting is disk work, so it goes back to a worker, and the next share waits for it.
+                        // How it went is noted in memory now. Deleting is disk work, so it goes back
+                        // to a worker, and the next share waits for it. With every worker busy the
+                        // sweep is owed: it's tried again later, and the next share runs it first.
                         boolean settled = handed;
+                        CopiedImages.ended(done.file, settled);
                         if (!Utils.runOnBackgroundThread(() -> {
                             try {
                                 settle(done, settled);
@@ -96,6 +99,7 @@ final class ShareImage {
                             }
                         })) {
                             RUNNING.set(false);
+                            CopiedImages.owe(done.file);
                         }
                     }
                 });
@@ -143,18 +147,15 @@ final class ShareImage {
 
     /**
      * Worker threads only, after {@link #publish}. A picture handed to the share menu joins the newest
-     * {@link #KEEP} in the folder and older ones go; one that never went out is deleted itself.
+     * {@link #KEEP} in the folder and older ones go; one that never went out is deleted itself, and
+     * never counts as one of the newest. A fetch underway into the folder keeps its part.
      */
     static void settle(CopyImage.Fetch fetched, boolean handed) {
         File file = fetched.file;
         if (file == null) return;
         try {
-            File dir = file.getParentFile();
-            if (handed) {
-                if (dir != null) CopiedImages.keepNewest(dir, file.getName(), KEEP);
-            } else if (file.exists() && !file.delete()) {
-                file.deleteOnExit();
-            }
+            CopiedImages.ended(file, handed);
+            CopiedImages.sweep(file.getParentFile());
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DOWNLOAD_PINS, "tidy shared images", failure);
         }

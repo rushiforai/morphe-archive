@@ -171,6 +171,7 @@ internal object CameraEnhancementsRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = mutation.label,
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         )
     }
 
@@ -363,6 +364,7 @@ internal object CameraEnhancementsRewriter {
             newHighestReadCacheIndex = fn.highestReadCacheIndex,
             siteLabel = mutation.label,
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         )
     }
 

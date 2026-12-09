@@ -36,7 +36,7 @@ val startPagePatch = patch(
 
         MainActivityCreateFingerprint.method.addInstructions(
             0,
-            "invoke-static { p0, p1 }, Lapp/fakh/extension/github/StartPage;->open(Landroid/app/Activity;Landroid/os/Bundle;)V",
+            "invoke-static/range { p0 .. p1 }, Lapp/fakh/extension/github/StartPage;->open(Landroid/app/Activity;Landroid/os/Bundle;)V",
         )
     }
 }

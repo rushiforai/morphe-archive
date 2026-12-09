@@ -1,0 +1,53 @@
+name: Bangla / Mixed Voice Correction Report
+description: Report a misheard Bengali word, wrong Banglish/English code-switch, or punctuation/ITN error
+title: "[Bangla Voice]: "
+labels: ["bug", "bangla-voice"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Help improve our offline **150k BD Lexicon**, **RBLM v5**, **RBLR v2**, and **RBCS v2** code-switch models!
+        Real user examples go directly into our regression benchmarks.
+  - type: dropdown
+    id: keyboard_mode
+    attributes:
+      label: Active keyboard layout
+      options:
+        - "বাংলা (বাংলাদেশ) · বাংলা (Pure Bangla mode)"
+        - "বাংলা (বাংলাদেশ) · abc → বাংলা (Mixed Bangla + English mode)"
+        - "English (US) · QWERTY (Untouched bypass)"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Rambler Bangla version
+      placeholder: e.g. v40.4.0
+    validations:
+      required: true
+  - type: textarea
+    id: spoken
+    attributes:
+      label: What you spoke
+      placeholder: e.g. "Ajke 3ta 30 minite office er GitHub update test korbo"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What Rambler Bangla outputted
+      placeholder: Paste the exact text that appeared in the app.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+      placeholder: Paste the exact Bengali / Mixed text you wanted.
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: App / context (optional)
+      placeholder: e.g. WhatsApp chat, Google Search bar, formal email

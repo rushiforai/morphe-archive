@@ -151,7 +151,10 @@ public final class RamblerRowSwipeTest {
         assertEquals(RamblerRowSwipeRuntime.ROW_NONE, RamblerRowSwipeRuntime.classifyKeyName("B13"));
         assertEquals(RamblerRowSwipeRuntime.ROW_NONE, RamblerRowSwipeRuntime.classifyKeyName("key_pos_shift"));
         assertEquals(RamblerRowSwipeRuntime.ROW_NONE, RamblerRowSwipeRuntime.classifyKeyName("key_pos_del"));
-        assertEquals(RamblerRowSwipeRuntime.ROW_NONE, RamblerRowSwipeRuntime.classifyKeyName("key_pos_space"));
+        assertEquals(RamblerRowSwipeRuntime.ROW_SPACEBAR, RamblerRowSwipeRuntime.classifyKeyName("key_pos_space"));
+        assertFalse(RamblerRowSwipeRuntime.isRowAllowed(
+                RamblerRowSwipeRuntime.ROW_SPACEBAR,
+                RamblerEnhancementsSettings.ROW_SWIPE_ROWS_BOTH));
         assertEquals(RamblerRowSwipeRuntime.ROW_NONE, RamblerRowSwipeRuntime.classifyKeyName("key_pos_number_line1_1"));
         assertEquals(RamblerRowSwipeRuntime.ROW_NONE, RamblerRowSwipeRuntime.classifyKeyName(null));
         assertEquals(RamblerRowSwipeRuntime.ROW_NONE, RamblerRowSwipeRuntime.classifyKeyName(""));

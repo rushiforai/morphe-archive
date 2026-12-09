@@ -9,16 +9,21 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patches.telegram.misc.apps.SECRET_HELPER
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
+import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.util.namedRegisters
+import app.morphe.util.names.addInstructions
 import app.morphe.util.names.origName
 import app.morphe.util.names.tgMutableClassDefBy
+import app.morphe.util.names.tgMutableClassDefByOrNull
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -28,7 +33,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Keep self-destructing secret chat messages (#82): the self-destruct timer's two lists, handed over. */
+/** The same lookup by random ID Telegram's deleting of a secret chat's messages runs on the storage queue. */
+private const val RANDOMS_LOOKUP = "SELECT mid, uid FROM randoms_v2 WHERE random_id IN("
+
+/**
+ * Keep self-destructing secret chat messages (#82): the self-destruct timer's two lists, handed over.
+ * And the other person's deletes in a secret chat, handed over before Telegram carries them out (#120).
+ */
 class KeepSecretTimedFixtureTest {
     private fun shape(i: Instruction) = listOf(i.opcode, i.namedRegisters(), i.controlRef())
 
@@ -109,6 +120,75 @@ class KeepSecretTimedFixtureTest {
                 assertEquals("${build.name}: $change hooks nothing", emptyList<Any>(), hooked)
             }
         }
+    }
+
+    @Test fun `a secret chat's deletes go over right after they're read, and the rest runs as it was`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = secretContext(build)
+            val plan = context.resolveKeepSecretDeletes()
+            assertEquals("$name: ${plan.missing}", null, plan.missing)
+            val run = plan.method!!
+            val before = run.controlBody()
+            // Read independently of the patch: the list it starts with, and the lookup by random ID it posts.
+            assertEquals(name, Opcode.IGET_OBJECT, before[0].opcode)
+            assertEquals(name, SECRET_PENDING, before[0].controlRef())
+            val lookups = before.filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.controlRef() }.distinct()
+                .mapNotNull { context.tgMutableClassDefByOrNull(it) }
+                .filter { type -> type.methods.any { m -> m.name == "run" && m.controlBody().any { it.controlString() == RANDOMS_LOOKUP } } }
+            assertEquals("$name: the storage queue's lookup by random ID", 1, lookups.size)
+
+            applyKeepSecretDeletes(plan)
+
+            val after = run.controlBody()
+            assertEquals(name, before.size + 1, after.size)
+            assertEquals(name, Opcode.INVOKE_STATIC, after[1].opcode)
+            assertEquals(name, SECRET_DELETES, after[1].controlRef())
+            val call = after[1] as FiveRegisterInstruction
+            assertEquals(name, 2, call.registerCount)
+            assertEquals("$name: the list just read", (before[0] as TwoRegisterInstruction).registerA, call.registerC)
+            assertEquals("$name: and the helper", run.implementation!!.registerCount - 1, call.registerD)
+            assertEquals("$name: the rest stays", before.map(::shape), after.filterIndexed { at, _ -> at != 1 }.map(::shape))
+        }
+    }
+
+    @Test fun `a moved secret chat delete leaves it to Telegram before any edit`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val changes = linkedMapOf<String, (BytecodePatchContext) -> Unit>(
+                "no processPendingEncMessages" to { context ->
+                    context.tgMutableClassDefBy(SECRET_HELPER).methods.removeAll { it.origName == "processPendingEncMessages" }
+                },
+                "nothing adds a delete to the list" to { context ->
+                    context.tgMutableClassDefBy(SECRET_HELPER).methods.removeAll { m -> m.controlBody().any { it.controlRef() == SECRET_DELETE_ACTION } }
+                },
+                "the list isn't read first" to { context ->
+                    context.tgMutableClassDefBy(SECRET_HELPER).methods.single { it.origName == "processPendingEncMessages" }.addInstructions(0, "nop")
+                },
+            )
+            for ((change, mutate) in changes) {
+                val context = secretContext(build)
+                mutate(context)
+                val plan = context.resolveKeepSecretDeletes()
+                assertNotNull("${build.name}: $change", plan.missing)
+                assertEquals("${build.name}: $change", null, plan.method)
+                val hooked = context.tgMutableClassDefBy(SECRET_HELPER).methods
+                    .filter { m -> m.controlBody().any { it.controlRef()?.startsWith(KEEP_SECRET_TIMED) == true } }
+                assertEquals("${build.name}: $change hooks nothing", emptyList<Any>(), hooked)
+            }
+        }
+    }
+
+    /** SecretChatHelper and what processPendingEncMessages posts, read independently of the patch. */
+    private fun secretContext(build: File): BytecodePatchContext {
+        val helper = FixtureDex.classes(build, setOf(SECRET_HELPER))
+        assertEquals("${build.name}: SecretChatHelper", setOf(SECRET_HELPER), helper.keys)
+        val made = helper.getValue(SECRET_HELPER).methods.filter { it.origName == "processPendingEncMessages" }
+            .flatMap { it.implementation?.instructions?.toList() ?: emptyList() }
+            .filter { it.opcode == Opcode.NEW_INSTANCE }
+            .mapNotNull { ((it as ReferenceInstruction).reference as? TypeReference)?.type }.toSet()
+        val posted = FixtureDex.classes(build, made).values.map(ImmutableClassDef::of)
+        assertEquals("${build.name}: the main thread's marking and the storage queue's deleting", 2, posted.size)
+        return PatchContexts.of(ExtensionDex.classes() + helper.values + posted)
     }
 
     private fun context(build: File): BytecodePatchContext {

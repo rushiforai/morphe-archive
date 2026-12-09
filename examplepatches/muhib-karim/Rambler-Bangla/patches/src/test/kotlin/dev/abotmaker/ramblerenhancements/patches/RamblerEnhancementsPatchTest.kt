@@ -102,28 +102,56 @@ class RamblerEnhancementsPatchTest {
         injectExhaustiveJetsonVoicePreferences(screen, allFeatures)
         injectExhaustiveJetsonVoicePreferences(screen, allFeatures)
 
-        // Single crisp Rambler Enhancements category sits above Help & feedback with zero Hub duplicates.
+        // Dead Google Play Services Help & feedback preference + its empty trailing category are
+        // stripped cleanly; single crisp Rambler Enhancements category remains with zero duplicates.
         val topChildren = screen.documentElement.childElements()
-        assertEquals(3, topChildren.size)
+        assertEquals(2, topChildren.size)
         assertEquals("rambler_dictionary", topChildren[0].androidAttr("key"))
         assertEquals("rambler_enh_cat_enhancements", topChildren[1].androidAttr("key"))
-        assertEquals(
-            "pref_key_jetson_feedback",
-            topChildren[2].childElements("Preference").single().androidAttr("key"),
-        )
+        val remainingKeys = (0 until screen.getElementsByTagName("*").length)
+            .mapNotNull { (screen.getElementsByTagName("*").item(it) as? org.w3c.dom.Element)?.androidAttr("key") }
+        assertTrue("pref_key_jetson_feedback must be stripped", "pref_key_jetson_feedback" !in remainingKeys)
         assertEquals(0, screen.getElementsByTagName("EditTextPreference").length)
         assertEquals(0, screen.getElementsByTagName("SwitchPreferenceCompat").length)
         val injectedPrefs = topChildren[1].childElements("Preference")
         assertEquals(
-            listOf("rambler_enh_hub_entry"),
+            listOf("rambler_enh_custom_instructions_entry", "rambler_enh_hub_entry"),
             injectedPrefs.map { it.androidAttr("key") },
         )
-        assertEquals(0, screen.getElementsByTagName("extra").length)
-        val hubIntent = injectedPrefs.single().childElements("intent").single()
+        val ciIntent = injectedPrefs[0].childElements("intent").single()
+        assertEquals(OPEN_SETTINGS_ACTION, ciIntent.androidAttr("action"))
+        val ciExtra = ciIntent.childElements("extra").single()
+        assertEquals("section", ciExtra.androidAttr("name"))
+        assertEquals("custom_instructions", ciExtra.androidAttr("value"))
+        val hubIntent = injectedPrefs[1].childElements("intent").single()
         assertEquals(OPEN_SETTINGS_ACTION, hubIntent.androidAttr("action"))
         assertEquals(0, hubIntent.childElements("extra").size)
 
-        // Partial selection without Bangla or Custom Instructions injects only the single Hub entry.
+        // Mixed category containing a real preference + feedback keeps the real preference and
+        // strips only the dead feedback preference.
+        val mixedCategoryScreen = parseXml(
+            """
+            <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+                <androidx.preference.PreferenceCategory android:key="cat_voice_misc">
+                    <Preference android:key="pref_key_voice_haptic_feedback" />
+                    <Preference android:key="pref_key_jetson_feedback" />
+                    <Preference android:key="pref_key_help_and_feedback" />
+                </androidx.preference.PreferenceCategory>
+            </PreferenceScreen>
+            """.trimIndent(),
+        )
+        injectExhaustiveJetsonVoicePreferences(mixedCategoryScreen, allFeatures)
+        val mixedTop = mixedCategoryScreen.documentElement.childElements()
+        assertEquals(2, mixedTop.size)
+        assertEquals("cat_voice_misc", mixedTop[0].androidAttr("key"))
+        assertEquals(
+            listOf("pref_key_voice_haptic_feedback"),
+            mixedTop[0].childElements("Preference").map { it.androidAttr("key") },
+        )
+        assertEquals("rambler_enh_cat_enhancements", mixedTop[1].androidAttr("key"))
+
+        // Partial selection without Bangla or Custom Instructions injects only the single Hub entry
+        // and still strips the dead feedback category cleanly.
         val waveformOnlyScreen = parseXml(
             """
             <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
@@ -136,7 +164,8 @@ class RamblerEnhancementsPatchTest {
         injectExhaustiveJetsonVoicePreferences(waveformOnlyScreen, setOf(RamblerFeature.WAVEFORM))
         assertEquals(0, waveformOnlyScreen.getElementsByTagName("EditTextPreference").length)
         assertEquals(0, waveformOnlyScreen.getElementsByTagName("SwitchPreferenceCompat").length)
-        val waveformCat = waveformOnlyScreen.documentElement.childElements().first()
+        assertEquals(1, waveformOnlyScreen.documentElement.childElements().size)
+        val waveformCat = waveformOnlyScreen.documentElement.childElements().single()
         assertEquals("rambler_enh_cat_enhancements", waveformCat.androidAttr("key"))
         assertEquals(
             listOf("rambler_enh_hub_entry"),
@@ -155,9 +184,10 @@ class RamblerEnhancementsPatchTest {
             """.trimIndent(),
         )
         injectExhaustiveJetsonVoicePreferences(amoledOnlyScreen, setOf(RamblerFeature.AMOLED_DARK_KEYBOARD))
+        assertEquals(1, amoledOnlyScreen.documentElement.childElements().size)
         assertEquals(
             listOf("rambler_enh_hub_entry"),
-            amoledOnlyScreen.documentElement.childElements().first()
+            amoledOnlyScreen.documentElement.childElements().single()
                 .childElements("Preference")
                 .map { it.androidAttr("key") },
         )
@@ -3563,6 +3593,34 @@ class RamblerEnhancementsPatchTest {
                 listOf(
                     makeVoidMethod("Lphr;", "onStartInputView", listOf("Landroid/view/inputmethod/EditorInfo;", "Z"), 24),
                     makeVoidMethod("Lphr;", "onUpdateSelection", listOf("I", "I", "I", "I", "I", "I"), 8),
+                    makeVoidMethod("Lphr;", "onViewClicked", listOf("Z"), 3),
+                    app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+                        com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                            "Lphr;",
+                            "onShowInputRequested",
+                            listOf(
+                                com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter("I", emptySet(), null),
+                                com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter("Z", emptySet(), null),
+                            ),
+                            "Z",
+                            com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                            emptySet(),
+                            emptySet(),
+                            com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                                7,
+                                listOf(
+                                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                                        com.android.tools.smali.dexlib2.Opcode.CONST_4, 0, 1,
+                                    ),
+                                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x(
+                                        com.android.tools.smali.dexlib2.Opcode.RETURN, 0,
+                                    ),
+                                ),
+                                emptyList(),
+                                emptyList(),
+                            ),
+                        ),
+                    ),
                     makeVoidMethod("Lphr;", "onWindowHidden", emptyList(), 4),
                     makeVoidMethod("Lphr;", "onFinishInputView", listOf("Z"), 13),
                 ),
@@ -3575,9 +3633,16 @@ class RamblerEnhancementsPatchTest {
         )
         installInputViewLifecycleHooksOnClass(imeClass)
         val onStart = imeClass.methods.single { it.name == "onStartInputView" }
+        val onUpdate = imeClass.methods.single { it.name == "onUpdateSelection" }
+        val onViewClicked = imeClass.methods.single { it.name == "onViewClicked" }
+        val onShowRequested = imeClass.methods.single { it.name == "onShowInputRequested" }
         val onHidden = imeClass.methods.single { it.name == "onWindowHidden" }
         val onFinish = imeClass.methods.single { it.name == "onFinishInputView" }
         assertEquals(1, countCalls(onStart, AT_MENTION_STRIP_RUNTIME_TYPE, "onInputViewStarted"))
+        assertEquals(1, countCalls(onUpdate, "Lphr;", "ramblerBanglaVoiceOrbSelection"))
+        assertEquals(1, countCalls(onUpdate, "Lphr;", "ramblerBanglaAtMentionSelection"))
+        assertEquals(1, countCalls(onViewClicked, "Lphr;", "ramblerBanglaVoiceOrbViewClicked"))
+        assertEquals(1, countCalls(onShowRequested, "Lphr;", "ramblerBanglaVoiceOrbShowRequested"))
         assertEquals(1, countCalls(onHidden, AT_MENTION_STRIP_RUNTIME_TYPE, "onInputWindowHidden"))
         assertEquals(1, countCalls(onFinish, AT_MENTION_STRIP_RUNTIME_TYPE, "onInputViewFinished"))
 
@@ -4633,6 +4698,316 @@ class RamblerEnhancementsPatchTest {
         assertTrue("Expected isUnlimitedTranslateEnabled guard", "isUnlimitedTranslateEnabled" in calledMethods)
         assertTrue("Expected TextView.setFilters clear", "setFilters" in calledMethods)
         assertFalse("Hook should be idempotent", installTranslateKeyboardFilterHook(method))
+    }
+
+    @Test
+    fun bluetoothAudioHooksPatchAllFourTargetsIdempotently() {
+        val startRecordingRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+            "Landroid/media/AudioRecord;",
+            "startRecording",
+            emptyList(),
+            "V",
+        )
+        val postDelayedRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+            "Landroid/os/Handler;",
+            "postDelayed",
+            listOf("Ljava/lang/Runnable;", "J"),
+            "Z",
+        )
+        val clearCommOutlineRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+            "Lps\$\$ExternalSyntheticApiModelOutline6;",
+            "m",
+            listOf("Landroid/media/AudioManager;"),
+            "V",
+        )
+
+        val micCtor = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Laaxf;",
+                "<init>",
+                emptyList(),
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                    com.android.tools.smali.dexlib2.AccessFlags.CONSTRUCTOR.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    4,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c(
+                            com.android.tools.smali.dexlib2.Opcode.INVOKE_VIRTUAL,
+                            1,
+                            1,
+                            0,
+                            0,
+                            0,
+                            0,
+                            startRecordingRef,
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        val isBtMicMethod = com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+            "Ltgq;",
+            "b",
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
+                    "Landroid/content/Context;",
+                    emptySet(),
+                    null,
+                ),
+            ),
+            "Z",
+            com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                com.android.tools.smali.dexlib2.AccessFlags.STATIC.value,
+            emptySet(),
+            emptySet(),
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                2,
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                        com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                        0,
+                        0,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x(
+                        com.android.tools.smali.dexlib2.Opcode.RETURN,
+                        0,
+                    ),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val voiceUtilsClass = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Ltgq;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                    com.android.tools.smali.dexlib2.AccessFlags.FINAL.value,
+                "Ljava/lang/Object;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(isBtMicMethod),
+            ),
+        )
+
+        val requestFocusMethod = com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+            "Ltfq;",
+            "d",
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
+                    "Ljava/lang/Runnable;",
+                    emptySet(),
+                    null,
+                ),
+            ),
+            "Z",
+            com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+            emptySet(),
+            emptySet(),
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                12,
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21s(
+                        com.android.tools.smali.dexlib2.Opcode.CONST_WIDE_16,
+                        8,
+                        2000,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c(
+                        com.android.tools.smali.dexlib2.Opcode.INVOKE_VIRTUAL,
+                        4,
+                        2,
+                        3,
+                        8,
+                        9,
+                        0,
+                        postDelayedRef,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                        com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                        0,
+                        1,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x(
+                        com.android.tools.smali.dexlib2.Opcode.RETURN,
+                        0,
+                    ),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val releaseFocusMethod = com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+            "Ltfq;",
+            "a",
+            emptyList(),
+            "V",
+            com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+            emptySet(),
+            emptySet(),
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                4,
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c(
+                        com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC,
+                        1,
+                        1,
+                        0,
+                        0,
+                        0,
+                        0,
+                        clearCommOutlineRef,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                        com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                    ),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val focusClass = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Ltfq;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                "Ljava/lang/Object;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(requestFocusMethod, releaseFocusMethod),
+            ),
+        )
+
+        val targets = BluetoothAudioTargets(
+            micStreamCtor = micCtor,
+            micStreamStartRecordingIndex = 0,
+            micStreamAudioRecordRegister = 1,
+            voiceInputUtilsClass = voiceUtilsClass,
+            isBluetoothMicEnabledMethod = voiceUtilsClass.methods.single { it.name == "b" },
+            audioFocusHandlerClass = focusClass,
+            requestFocusMethod = focusClass.methods.single { it.name == "d" },
+            requestFocusTimeoutConstIndex = 0,
+            requestFocusTimeoutRegister = 8,
+            releaseFocusMethod = focusClass.methods.single { it.name == "a" },
+            releaseFocusClearCallIndex = 0,
+            releaseFocusAudioManagerRegister = 1,
+        )
+        assertTrue(targets.hasAnyHook())
+
+        installBluetoothAudioHooks(targets)
+        // Second call must be strictly idempotent.
+        installBluetoothAudioHooks(targets)
+
+        fun calledNames(m: com.android.tools.smali.dexlib2.iface.Method): List<String> =
+            m.implementation!!.instructions.mapNotNull {
+                ((it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                    ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)?.name
+            }
+
+        assertEquals(listOf("configureAudioRecordBeforeStart", "startRecording"), calledNames(micCtor))
+        assertEquals(1, voiceUtilsClass.methods.count { it.name == "morpheRamblerStockUseBtMic" })
+        assertEquals(
+            listOf("morpheRamblerStockUseBtMic", "overrideUseBluetoothMic"),
+            calledNames(voiceUtilsClass.methods.single { it.name == "b" }),
+        )
+        assertEquals(1, focusClass.methods.count { it.name == "morpheRamblerStockRequestFocus" })
+        assertEquals(
+            listOf("onAudioFocusRequested", "morpheRamblerStockRequestFocus"),
+            calledNames(focusClass.methods.single { it.name == "d" }),
+        )
+        assertEquals(
+            listOf("resolveScoTimeoutMs", "postDelayed"),
+            calledNames(focusClass.methods.single { it.name == "morpheRamblerStockRequestFocus" }),
+        )
+        assertEquals(
+            listOf("handleClearCommunicationDevice"),
+            calledNames(focusClass.methods.single { it.name == "a" }),
+        )
+    }
+
+    @Test
+    fun perAppAutocorrectHookWrapsLatinImeIdempotently() {
+        val latinImeType = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;"
+        val params = listOf(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
+                "Landroid/view/inputmethod/EditorInfo;",
+                emptySet(),
+                null,
+            ),
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
+                "Lypu;",
+                emptySet(),
+                null,
+            ),
+        )
+        val stockImpl = com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+            4,
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                    com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                    0,
+                    1,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN,
+                    0,
+                ),
+            ),
+            emptyList(),
+            emptyList(),
+        )
+        val latinImeClass = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                latinImeType,
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                "Lcom/google/android/libraries/inputmethod/ime/AbstractIme;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                        latinImeType,
+                        "y",
+                        params,
+                        "Z",
+                        com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                        emptySet(),
+                        emptySet(),
+                        stockImpl,
+                    ),
+                ),
+            ),
+        )
+
+        val targets = PerAppAutocorrectTargets(
+            latinImeClass = latinImeClass,
+            shouldAutoCorrectMethod = latinImeClass.methods.single { it.name == "y" },
+        )
+        installPerAppAutocorrectHooks(targets)
+        // Second call must be strictly idempotent.
+        installPerAppAutocorrectHooks(targets)
+
+        assertEquals(1, latinImeClass.methods.count { it.name == "morpheRamblerStockShouldAutoCorrect" })
+        val wrapper = latinImeClass.methods.single { it.name == "y" }
+        val called = wrapper.implementation!!.instructions.mapNotNull {
+            ((it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)?.name
+        }
+        assertEquals(
+            listOf("shouldDisableAutocorrect", "morpheRamblerStockShouldAutoCorrect"),
+            called,
+        )
     }
 
     private fun parseXml(xml: String) = DocumentBuilderFactory.newInstance().apply {

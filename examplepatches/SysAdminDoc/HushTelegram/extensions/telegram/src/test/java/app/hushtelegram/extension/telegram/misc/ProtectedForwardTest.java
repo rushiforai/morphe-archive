@@ -135,11 +135,13 @@ public class ProtectedForwardTest {
         }
 
         @Override public boolean sendPhoto(int account, long dialog, String path, String caption) {
+            sending();
             sent.add("photo " + new File(path).getName() + " " + caption + " " + new File(path).isFile());
             return true;
         }
 
         @Override public boolean sendVideo(int account, long dialog, String path, String caption) {
+            sending();
             sent.add("video " + new File(path).getName() + " " + caption);
             videoSent.countDown();
             return true;
@@ -162,6 +164,25 @@ public class ProtectedForwardTest {
 
         @Override public long album(Object message) { return albums.getOrDefault((Message) message, 0L); }
 
+        /** Each message's chat; the channel when it isn't listed. */
+        final Map<Message, Long> sources = new HashMap<>();
+        /** How many times fresh file references were asked for, and whether they come. */
+        int refreshes;
+        boolean refreshWorks = true;
+        /** How many downloads had started when the first photo, video or file went out. */
+        int startedAtFirstSend = -1;
+
+        @Override public long source(Object message) { return sources.getOrDefault((Message) message, CHANNEL); }
+
+        @Override public boolean refresh(int account, List<Object> messages) {
+            refreshes++;
+            return refreshWorks;
+        }
+
+        void sending() {
+            if (startedAtFirstSend < 0) startedAtFirstSend = starts.size();
+        }
+
         @Override public String sendByReference(int account, long dialog, List<Object> messages) {
             byReference.add(new ArrayList<>(messages));
             String answer = answers.isEmpty() ? null : answers.remove(0);
@@ -179,16 +200,19 @@ public class ProtectedForwardTest {
     private Executor realWork;
     private long realWait;
     private long realPoll;
+    private long realSecond;
 
     @Before public void setUp() {
         realTelegram = ProtectedForward.telegram;
         realWork = ProtectedForward.work;
         realWait = ProtectedForward.waitMs;
         realPoll = ProtectedForward.pollMs;
+        realSecond = ProtectedForward.secondMs;
         telegram = new FakeTelegram();
         ProtectedForward.telegram = telegram;
         ProtectedForward.work = Runnable::run;
         ProtectedForward.pollMs = 0;
+        ProtectedForward.secondMs = 0;
         Settings.BYPASS_CHANNEL_RESTRICTIONS.resetToDefault();
         HookStatus.clear();
     }
@@ -199,6 +223,7 @@ public class ProtectedForwardTest {
         ProtectedForward.work = realWork;
         ProtectedForward.waitMs = realWait;
         ProtectedForward.pollMs = realPoll;
+        ProtectedForward.secondMs = realSecond;
         Settings.BYPASS_CHANNEL_RESTRICTIONS.resetToDefault();
         HookStatus.clear();
         ShadowToast.reset();
@@ -445,7 +470,7 @@ public class ProtectedForwardTest {
         assertEquals(Arrays.asList(ProtectedForward.ALBUM_MAX, 1), sizes);
     }
 
-    /** When the server won't take a protected chat's file by reference, it and the rest go the download route. */
+    /** When the server won't take a protected chat's file by reference, it and that chat's other files go the download route. */
     @Test public void aRefusalByReferenceSendsItAndTheRestByDownload() throws IOException {
         Settings.BYPASS_CHANNEL_RESTRICTIONS.save(true);
         Message photo = new Message(1, true, "first");
@@ -460,7 +485,132 @@ public class ProtectedForwardTest {
         assertEquals("asked once, then straight to the download", 1, telegram.byReference.size());
         assertEquals(Arrays.asList("photo photo.jpg first true", "video clip.mp4 second"), telegram.sent);
         String report = String.join("\n", HookStatus.report());
-        assertTrue(report, report.contains("protected media downloaded after a refusal by reference 1"));
+        assertTrue(report, report.contains("protected media downloaded, the server answered CHAT_FORWARDS_RESTRICTED 1"));
+        assertTrue(report, report.contains("protected media downloaded, its chat refused it earlier 1"));
+    }
+
+    /**
+     * #84 bulk forwards: an older post's file reference has gone stale on the phone. Fresh ones are
+     * fetched and it goes by reference again, with nothing downloaded.
+     */
+    @Test public void aStaleFileReferenceIsRefreshedAndSentByReferenceAgain() throws IOException {
+        Settings.BYPASS_CHANNEL_RESTRICTIONS.save(true);
+        Message video = new Message(3, true, "old post");
+        video.document = true;
+        telegram.afterLoad.put(video, file("clip.mp4"));
+        telegram.answers.addAll(Arrays.asList("FILE_REFERENCE_EXPIRED", ""));
+
+        assertNull(ProtectedForward.held(new ArrayList<>(Arrays.asList(video)), CHANNEL));
+
+        assertEquals(1, telegram.refreshes);
+        assertEquals(Arrays.asList("reference old post"), telegram.sent);
+        assertTrue("nothing downloaded", telegram.starts.isEmpty());
+    }
+
+    @Test public void anAlbumWithAStaleReferenceIsRefreshedAndStaysOneAlbum() throws IOException {
+        Settings.BYPASS_CHANNEL_RESTRICTIONS.save(true);
+        Message first = new Message(1, true, "one");
+        first.file = file("one.jpg");
+        Message second = new Message(1, true, "two");
+        second.file = file("two.jpg");
+        telegram.albums.put(first, 9L);
+        telegram.albums.put(second, 9L);
+        telegram.answers.addAll(Arrays.asList("FILE_REFERENCE_1_EXPIRED", ""));
+
+        assertNull(ProtectedForward.held(new ArrayList<>(Arrays.asList(first, second)), CHANNEL));
+
+        assertEquals(Arrays.asList("reference one,two"), telegram.sent);
+    }
+
+    /** A post whose reference can't be refreshed goes the download route alone; the next still goes by reference. */
+    @Test public void aReferenceThatCantBeRefreshedDownloadsOnlyThatPost() throws IOException {
+        Settings.BYPASS_CHANNEL_RESTRICTIONS.save(true);
+        telegram.refreshWorks = false;
+        Message first = new Message(1, true, "first");
+        first.file = file("first.jpg");
+        Message second = new Message(1, true, "second");
+        second.file = file("second.jpg");
+        telegram.answers.addAll(Arrays.asList("FILE_REFERENCE_EXPIRED", ""));
+
+        assertNull(ProtectedForward.held(new ArrayList<>(Arrays.asList(first, second)), CHANNEL));
+
+        assertEquals(Arrays.asList("photo first.jpg first true", "reference second"), telegram.sent);
+    }
+
+    /** One file the server won't take by reference used to send every later post of the forward the download route (#84). */
+    @Test public void oneFileTheServerWontTakeLeavesTheRestByReference() throws IOException {
+        Settings.BYPASS_CHANNEL_RESTRICTIONS.save(true);
+        Message first = new Message(1, true, "first");
+        first.file = file("first.jpg");
+        Message second = new Message(1, true, "second");
+        second.file = file("second.jpg");
+        Message third = new Message(1, true, "third");
+        third.file = file("third.jpg");
+        telegram.answers.addAll(Arrays.asList("MEDIA_EMPTY", "", ""));
+
+        assertNull(ProtectedForward.held(new ArrayList<>(Arrays.asList(first, second, third)), CHANNEL));
+
+        assertEquals(3, telegram.byReference.size());
+        assertEquals(Arrays.asList("photo first.jpg first true", "reference second", "reference third"), telegram.sent);
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("protected media downloaded, the server answered MEDIA_EMPTY 1"));
+    }
+
+    /**
+     * Telegram's server keeps a protected chat's files from going out by reference, so after its first
+     * refusal that chat's other posts go straight to the download, which starts early for the next
+     * few. A post from another chat in the same forward still goes by reference.
+     */
+    @Test public void aProtectedChatIsAskedOnceAndAnotherChatStillGoesByReference() throws IOException {
+        Settings.BYPASS_CHANNEL_RESTRICTIONS.save(true);
+        Message first = new Message(3, true, "first");
+        first.document = true;
+        telegram.afterLoad.put(first, file("first.mp4"));
+        Message second = new Message(3, true, "second");
+        second.document = true;
+        telegram.afterLoad.put(second, file("second.mp4"));
+        Message elsewhere = new Message(1, true, "elsewhere");
+        elsewhere.file = file("elsewhere.jpg");
+        telegram.sources.put(elsewhere, -100777L);
+        telegram.answers.addAll(Arrays.asList("CHAT_FORWARDS_RESTRICTED", ""));
+
+        assertNull(ProtectedForward.held(new ArrayList<>(Arrays.asList(first, second, elsewhere)), CHANNEL));
+
+        assertEquals("the protected chat once, the other chat once", 2, telegram.byReference.size());
+        assertSame(elsewhere, telegram.byReference.get(1).get(0));
+        assertEquals(Arrays.asList("video first.mp4 first", "video second.mp4 second", "reference elsewhere"), telegram.sent);
+        assertEquals("the second download had started before the first post went out", 2, telegram.startedAtFirstSend);
+    }
+
+    /** A short flood wait used to drop the post with a toast; it's waited out and sent. */
+    @Test public void aShortFloodWaitIsWaitedOutThenSent() {
+        Settings.BYPASS_CHANNEL_RESTRICTIONS.save(true);
+        Message video = new Message(3, true, "video");
+        video.document = true;
+        telegram.answers.addAll(Arrays.asList("FLOOD_WAIT_1", ""));
+
+        assertNull(ProtectedForward.held(new ArrayList<>(Arrays.asList(video)), CHANNEL));
+
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(Arrays.asList("reference video"), telegram.sent);
+        assertEquals(0, ShadowToast.shownToastCount());
+    }
+
+    /** A long wait ends the forward there, instead of asking again for every post after it. */
+    @Test public void aLongWaitEndsTheForwardWithoutAskingAgain() throws IOException {
+        Settings.BYPASS_CHANNEL_RESTRICTIONS.save(true);
+        Message first = new Message(1, true, "first");
+        first.file = file("first.jpg");
+        Message second = new Message(1, true, "second");
+        second.file = file("second.jpg");
+        telegram.answers.add("FLOOD_WAIT_3600");
+
+        assertNull(ProtectedForward.held(new ArrayList<>(Arrays.asList(first, second)), CHANNEL));
+
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, telegram.byReference.size());
+        assertTrue(telegram.sent.isEmpty());
+        assertEquals("Couldn't complete that action. Try again.", ShadowToast.getTextOfLatestToast());
     }
 
     /** A refusal from the chat it goes to comes back the same whichever way it's sent, so nothing goes again. */
@@ -482,7 +632,7 @@ public class ProtectedForwardTest {
         Settings.BYPASS_CHANNEL_RESTRICTIONS.save(true);
         Message video = new Message(3, true, "video");
         video.document = true;
-        telegram.answers.add("FLOOD_WAIT_30");
+        telegram.answers.add("FLOOD_WAIT_3600");
 
         assertNull(ProtectedForward.held(new ArrayList<>(Arrays.asList(video)), CHANNEL));
 
@@ -598,6 +748,84 @@ public class ProtectedForwardTest {
             assertNull(ProtectedForward.Reference.request(peer, Arrays.asList(owner)));
         }
         assertNull("one such item keeps the album back", ProtectedForward.Reference.request(peer, Arrays.asList(photoMessage(4, null), none)));
+    }
+
+    @Test public void aMessagesChatIsReadAsTelegramsDialogId() {
+        TLRPC.Message channelPost = new TLRPC.Message();
+        channelPost.peer_id = new TLRPC.TL_peerChannel();
+        channelPost.peer_id.channel_id = 1234;
+        TLRPC.Message groupPost = new TLRPC.Message();
+        groupPost.peer_id = new TLRPC.TL_peerChat();
+        groupPost.peer_id.chat_id = 55;
+        TLRPC.Message userPost = new TLRPC.Message();
+        userPost.peer_id = new TLRPC.TL_peerUser();
+        userPost.peer_id.user_id = 77;
+
+        assertEquals(-1234, ProtectedForward.Reference.source(channelPost));
+        assertEquals(-55, ProtectedForward.Reference.source(groupPost));
+        assertEquals(77, ProtectedForward.Reference.source(userPost));
+        assertEquals(0, ProtectedForward.Reference.source(new TLRPC.Message()));
+        assertEquals(0, ProtectedForward.Reference.source(null));
+    }
+
+    /** Fresh file references are asked for the way Telegram's FileRefController asks: by message id, in the channel when there is one. */
+    @Test public void freshReferencesAreAskedForByMessageId() throws ReflectiveOperationException {
+        TLRPC.Message first = photoMessage(5, null);
+        first.id = 41;
+        TLRPC.Message second = photoMessage(6, null);
+        second.id = 42;
+        TLRPC.TL_inputPeerChannel channel = new TLRPC.TL_inputPeerChannel();
+        channel.channel_id = 1234;
+        channel.access_hash = 99;
+
+        TLRPC.TL_channels_getMessages inChannel = (TLRPC.TL_channels_getMessages) ProtectedForward.Reference.refreshRequest(channel, Arrays.asList(first, second));
+        assertTrue(inChannel.channel instanceof TLRPC.TL_inputChannel);
+        assertEquals(1234, inChannel.channel.channel_id);
+        assertEquals(99, inChannel.channel.access_hash);
+        assertEquals(Arrays.asList(41, 42), inChannel.id);
+
+        TLRPC.TL_messages_getMessages elsewhere = (TLRPC.TL_messages_getMessages) ProtectedForward.Reference.refreshRequest(null, Arrays.asList(first));
+        assertEquals(Arrays.asList(41), elsewhere.id);
+    }
+
+    @Test public void freshReferencesGoOnTheSameFilesOnly() throws ReflectiveOperationException {
+        TLRPC.Message owner = photoMessage(5, null);
+        owner.id = 41;
+        TLRPC.Message fresh = photoMessage(5, null);
+        fresh.id = 41;
+        fresh.media.photo.file_reference = new byte[] {9, 9};
+        TLRPC.TL_messages_messages response = new TLRPC.TL_messages_messages();
+        response.messages = new ArrayList<>(Arrays.asList(fresh));
+
+        assertTrue(ProtectedForward.Reference.applyFresh(Arrays.asList(owner), response));
+        assertArrayEquals(new byte[] {9, 9}, owner.media.photo.file_reference);
+
+        TLRPC.Message replaced = photoMessage(5, null);
+        replaced.id = 41;
+        TLRPC.Message otherFile = photoMessage(6, null);
+        otherFile.id = 41;
+        response.messages = new ArrayList<>(Arrays.asList(otherFile));
+        assertFalse("another file under the same id", ProtectedForward.Reference.applyFresh(Arrays.asList(replaced), response));
+        assertArrayEquals(new byte[] {5}, replaced.media.photo.file_reference);
+
+        TLRPC.Message gone = photoMessage(7, null);
+        gone.id = 43;
+        assertFalse("not sent back", ProtectedForward.Reference.applyFresh(Arrays.asList(gone), response));
+        assertFalse(ProtectedForward.Reference.applyFresh(Arrays.asList(gone), null));
+    }
+
+    @Test public void theServersErrorsAreReadForTheLogWithoutAnythingElse() {
+        assertEquals(1, ProtectedForward.waitSeconds("FLOOD_WAIT_1"));
+        assertEquals(3600, ProtectedForward.waitSeconds("FLOOD_PREMIUM_WAIT_3600"));
+        assertEquals(20, ProtectedForward.waitSeconds("SLOWMODE_WAIT_20"));
+        assertTrue("unreadable waits count as long", ProtectedForward.waitSeconds("FLOOD_WAIT_X") > ProtectedForward.LONGEST_WAIT_S);
+        assertEquals(-1, ProtectedForward.waitSeconds("MEDIA_EMPTY"));
+        assertTrue(ProtectedForward.staleReference("FILE_REFERENCE_EXPIRED"));
+        assertTrue(ProtectedForward.staleReference("FILE_REFERENCE_2_EXPIRED"));
+        assertFalse(ProtectedForward.staleReference("CHAT_FORWARDS_RESTRICTED"));
+        assertEquals("MEDIA_EMPTY", ProtectedForward.reason("MEDIA_EMPTY: see https://x/1?a=b"));
+        assertEquals("UNKNOWN", ProtectedForward.reason("?!"));
+        assertEquals("FILE_REFERENCE_N_EXPIRED", ProtectedForward.label("FILE_REFERENCE_12_EXPIRED"));
     }
 
     @Test public void theServersAnswerIsReadAndItsUpdatesGoToTelegram() throws InterruptedException {

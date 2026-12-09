@@ -185,7 +185,7 @@ val disableAnalyticsPatch = bytecodePatch(
         " and ad measurement once it restarts. LiveRamp's identity tracker doesn't start when Tumblr launches," +
         " and Crashlytics crash reports stay off while the switch is on." +
         " The Firebase and Google analytics part stays until you patch again without it. On by default. Turn it off in" +
-        " Tumblr settings > HushTumblr > Privacy.",
+        " Tumblr settings > HushTumblr > Privacy. Tumblr can see this one.",
     default = true,
 ) {
     category("Privacy")

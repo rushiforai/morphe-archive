@@ -8,7 +8,10 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.oraimohealth.shared.COMPATIBILITY_ORAIMO_HEALTH
 
 /**
- * Fingerprint matching obfuscated Transsion NetworkUtil.isConnected in v2.0.7 (w1.z).
+ * Fingerprint matching obfuscated Transsion NetworkUtil.isConnected.
+ * Note: In v2.0.7 the method w1;->z(Landroid/content/Context;)Z was removed/renamed.
+ * The fingerprint may return null if the method signature changes; the Universal
+ * fallback below provides resilience across version changes.
  */
 object TranssionNetworkUtilIsConnectedFingerprint : Fingerprint(
     definingClass = "Lcom/android/billingclient/api/w1;",
@@ -19,6 +22,13 @@ object TranssionNetworkUtilIsConnectedFingerprint : Fingerprint(
 
 /**
  * Universal fingerprint matching Transsion isConnected by framework constants.
+ * This matches the pattern NetworkInfo.getState() checking for CONNECTED state,
+ * which is stable across Transsion app versions and does not depend on obfuscated
+ * method names in the billing client API.
+ * 
+ * Strategy: Instead of matching a specific obfuscated method name, we match the
+ * actual usage pattern (getState() + CONNECTED constant) found in the app's code.
+ * This makes the patch resilient to version-to-version obfuscation changes.
  */
 object UniversalNetworkUtilIsConnectedFingerprint : Fingerprint(
     returnType = "Z",

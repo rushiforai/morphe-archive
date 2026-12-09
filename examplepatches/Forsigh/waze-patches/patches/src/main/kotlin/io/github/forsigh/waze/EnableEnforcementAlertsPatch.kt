@@ -23,6 +23,7 @@ val enableEnforcementAlertsPatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("enable-police-enforcement-alerts")
         recordBoolean(
                 "enf", true,
                 "CONFIG_VALUE_ALERTS_ENABLE_ENFORCEMENT_ALERTS",

@@ -58,6 +58,7 @@ val highRefreshRatePatch = bytecodePatch(
     )
 
     execute {
+    markPresent("allow-high-refresh-rate")
         val method = DisplayModeCeilingFingerprint.method
         val rate = targetRefreshRate ?: 120
         val replacement = java.lang.Double.doubleToRawLongBits(rate.toDouble())

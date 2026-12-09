@@ -118,6 +118,12 @@ final class MessageLogSheet {
     private long messageLogFaceGeneration;
     /** Faces held open at a time, about three pages of rows. Each is 64 KB. */
     private static final int MESSAGE_LOG_FACES = 64;
+    /** The line under the log's buttons saying how much room kept media takes, and the button that deletes it (#338). */
+    private TextView keptMedia;
+    private Button keptMediaDelete;
+    private View keptMediaRow;
+    /** A Delete kept media is running, so a size measured before it can't turn the button back on. */
+    private boolean keptMediaBusy;
 
     MessageLogSheet(SettingsActivity page) {
         this.page = page;
@@ -205,6 +211,23 @@ final class MessageLogSheet {
         actions.addView(clear, clearParams);
         page.ui.add(content, actions, 8);
 
+        // How much room the photos, videos and voice messages take, with one tap to free it. Measured off the main
+        // thread, so the line shows once that's done.
+        keptMedia = page.ui.text("", 13, page.ui.muted, false);
+        keptMedia.setTag("message_log_space");
+        keptMedia.setVisibility(View.GONE);
+        page.ui.add(content, keptMedia, 10);
+        LinearLayout spaceRow = page.ui.row();
+        keptMediaDelete = page.ui.destructiveButton(page.text.get("message_log_space_delete"));
+        keptMediaDelete.setTag("message_log_space_delete");
+        keptMediaDelete.setVisibility(View.GONE);
+        keptMediaDelete.setOnClickListener(clicked -> deleteKeptMedia());
+        spaceRow.addView(keptMediaDelete);
+        spaceRow.setVisibility(View.GONE);
+        keptMediaRow = spaceRow;
+        page.ui.add(content, spaceRow, 6);
+        showKeptMedia();
+
         TextView keepTitle = page.ui.text(page.text.get("message_log_keep"), 14, page.ui.text, true);
         page.ui.add(content, keepTitle, 12);
         RadioGroup keep = new RadioGroup(page);
@@ -218,6 +241,64 @@ final class MessageLogSheet {
             keep.addView(choice, new RadioGroup.LayoutParams(-1, -2));
         }
         page.ui.add(content, keep, 4);
+    }
+
+    /** Measures the kept media off the main thread and shows its size, with Delete while there's any. */
+    void showKeptMedia() {
+        TextView line = keptMedia;
+        if (line == null) return;
+        Context context = page.getApplicationContext();
+        MESSAGE_LOG_WORK.execute(() -> {
+            long bytes = MessageLogMedia.bytes(context);
+            page.runOnUiThread(() -> {
+                if (page.isFinishing() || page.isDestroyed() || keptMedia != line) return;
+                line.setText(bytes > 0 ? page.text.get("message_log_space", page.text.megabytes(bytes))
+                    : page.text.get("message_log_space_none"));
+                line.setVisibility(View.VISIBLE);
+                int shown = bytes > 0 ? View.VISIBLE : View.GONE;
+                keptMediaRow.setVisibility(shown);
+                keptMediaDelete.setVisibility(shown);
+                keptMediaDelete.setEnabled(!keptMediaBusy);
+            });
+        });
+    }
+
+    /** Deletes every kept photo, video and voice message at once. The messages stay, and Undo puts the files back. */
+    private void deleteKeptMedia() {
+        if (keptMediaBusy) return;
+        keptMediaBusy = true;
+        keptMediaDelete.setEnabled(false);
+        Context context = page.getApplicationContext();
+        MESSAGE_LOG_WORK.execute(() -> {
+            MessageLog.DroppedAll dropped = MessageLog.dropAllMedia(context);
+            page.runOnUiThread(() -> {
+                keptMediaBusy = false;
+                if (page.isFinishing() || page.isDestroyed()) return;
+                if (dropped == null) {
+                    page.feedback(page.text.get("message_log_media_delete_failed"), Toast.LENGTH_LONG);
+                } else {
+                    page.feedback(page.text.get("message_log_space_freed", page.text.megabytes(dropped.freed)), Toast.LENGTH_LONG);
+                    boolean undoable = false;
+                    for (MessageLog.DroppedMedia media : dropped.media) undoable |= media.bytes != null;
+                    // Undo holds the files' contents, the way Clear's does, until it's tapped or gone.
+                    if (page.started && undoable) page.offerUndo(page.text.format("message_log_space_delete"), () -> restoreKeptMedia(dropped));
+                }
+                showKeptMedia();
+            });
+        });
+    }
+
+    /** Undo for Delete kept media: seals the files again off the main thread and points their messages back at them. */
+    private void restoreKeptMedia(MessageLog.DroppedAll dropped) {
+        Context context = page.getApplicationContext();
+        MESSAGE_LOG_WORK.execute(() -> {
+            boolean restored = MessageLog.restoreAllMedia(context, dropped.media);
+            page.runOnUiThread(() -> {
+                if (page.isFinishing() || page.isDestroyed()) return;
+                page.feedback(page.text.get(restored ? "message_log_space_restored" : "message_log_media_restore_failed"), Toast.LENGTH_LONG);
+                showKeptMedia();
+            });
+        });
     }
 
     /** A keep choice was tapped. A shorter time says older messages wait a few minutes, in case it was a slip. */
@@ -275,6 +356,8 @@ final class MessageLogSheet {
                 messageLogSaveText = null;
                 messageLogSaveCsv = null;
                 messageLogGeneration++;
+                // A photo or clip deleted from its card changed the room kept media takes.
+                showKeptMedia();
                 // Opened just for the log, closing it goes back to Messenger rather than to settings (#248). A
                 // rotation takes the log down too, and the screen it comes back on shows it again.
                 if (page.onlyForTheLog() && !page.isChangingConfigurations() && !page.isFinishing()) page.finish();
@@ -1368,6 +1451,7 @@ final class MessageLogSheet {
             }
         }
         if (messageLogList != null) loadMessageLog();
+        showKeptMedia();
     }
 
     /** Undo for Clear log: writes back the copy the clear kept, off the main thread, ahead of anything logged since. */
@@ -1378,6 +1462,7 @@ final class MessageLogSheet {
                 if (page.isFinishing() || page.isDestroyed()) return;
                 page.feedback(page.text.get(restored ? "message_log_restored" : "message_log_restore_failed"), Toast.LENGTH_LONG);
                 if (messageLogList != null) loadMessageLog();
+                showKeptMedia();
             });
         });
     }

@@ -22,6 +22,12 @@ the label is removed when an edit fills them in. Labeled issues close after 7
 days, like "status: untargeted version". The version checks run for bug reports and the
 version or build form only.
 
+A bug report or an enhancement request also gets a priority label from its Kind of
+problem or Kind of change field: "priority: high" for problems that stop a patch or the
+app from working and for privacy or security, "priority: low" for cosmetic ones, and
+"priority: medium" for the rest. A priority is set only when the issue has none, so one
+changed by hand stays. Forms without the field, such as tv-morphe-patches', get none.
+
 Run from the repository root with GITHUB_EVENT_PATH set. DRY_RUN=true prints
 what it would do instead of doing it.
 """
@@ -41,6 +47,22 @@ DEV_LABEL = "status: dev pre-release"
 TESTING_LABEL = "status: testing on dev"
 APP_UPDATE_PREFIX = "App update: "
 INCOMPLETE_LABEL = "status: needs info"
+PRIORITY_LABELS = ("priority: high", "priority: medium", "priority: low")
+# The answer to each form's Kind of problem or Kind of change field, mapped to a priority.
+# test_issue_triage.py checks that every option in the forms is listed here.
+PRIORITY_FIELDS = ("Kind of problem", "Kind of change")
+PRIORITIES = {
+    "A patch fails to apply, or Morphe Manager does not accept the app": "priority: high",
+    "The patched app will not install, open, play, or sign in, or it crashes": "priority: high",
+    "A privacy or security problem": "priority: high",
+    "A feature of the app or a patch does not work": "priority: medium",
+    "An ad, prompt, or tracker still shows": "priority: medium",
+    "An empty space or another cosmetic problem": "priority: low",
+    "Privacy or security": "priority: high",
+    "Usability, such as something that is hard to use or reach": "priority: medium",
+    "A new option or a change to how a patch behaves": "priority: medium",
+    "Layout, spacing, or another cosmetic change": "priority: low",
+}
 # tv-morphe-patches runs this script from a checkout of this repository, with
 # its own forms, which have no "Phone or Android TV build" field.
 FORMS_DIR = os.environ.get("TRIAGE_FORMS_DIR", ".github/ISSUE_TEMPLATE")
@@ -334,8 +356,10 @@ def required_fields(form, forms_dir=FORMS_DIR):
 def missing(body, fields, form, forms_dir=FORMS_DIR):
     """What the report still needs: empty required fields, and for a bug report, evidence."""
     # GitHub writes "None" for a dropdown left empty.
+    # A report filed before the Kind field existed has no heading for it, and is not asked for it.
     gaps = [label for label, kind in required_fields(form, forms_dir)
-            if not fields.get(label) or (kind == "dropdown" and fields[label] == "None")]
+            if not (label in PRIORITY_FIELDS and label not in fields)
+            and (not fields.get(label) or (kind == "dropdown" and fields[label] == "None"))]
     if form == "1-bug-report.yml" and not has_evidence(body, fields):
         gaps.append("a screenshot, video, or crash log")
     if form == "0-version-or-build.yml" and not ATTACHMENT.search(body or ""):
@@ -349,6 +373,15 @@ def incomplete_comment(gaps):
             "Please edit this issue and fill them in. A screenshot or video can be attached by dragging it "
             "into the issue, and a crash log can be pasted in the Crash log field. The `status: needs info` label is "
             "removed when nothing is missing. An issue with this label closes after 7 days without an update.\n")
+
+
+def priority_of(fields):
+    """The priority label for an issue's Kind of problem or Kind of change answer, or None."""
+    for field in PRIORITY_FIELDS:
+        answer = fields.get(field)
+        if answer:
+            return PRIORITIES.get(answer)
+    return None
 
 
 def ensure_label(name):
@@ -387,6 +420,11 @@ def main():
     elif not gaps and INCOMPLETE_LABEL in labels:
         print(f"#{number}: no longer incomplete")
         gh("issue", "edit", number, "--remove-label", INCOMPLETE_LABEL)
+    priority = priority_of(fields)
+    if priority and not labels.intersection(PRIORITY_LABELS):
+        print(f"#{number}: {priority}")
+        ensure_label(priority)
+        gh("issue", "edit", number, "--add-label", priority)
     if form not in ("0-version-or-build.yml", "1-bug-report.yml"):
         return
     if form == "1-bug-report.yml" and is_dev_report(fields) and DEV_LABEL not in labels:

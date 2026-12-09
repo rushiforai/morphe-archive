@@ -2328,7 +2328,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             Activity activity = owner.get();
             Utils.setContext(activity);
             PreferenceGroup screen = menuGroup(attachSection(activity, "PLAYBACK"), "section_playback");
-            for (String title : new String[]{"Stay on the video in full screen"}) {
+            for (String title : new String[]{"Stay on the video in full screen", "Stop video looping"}) {
                 String heading = null;
                 for (int index = 0; index < screen.getPreferenceCount(); index++) {
                     Preference row = screen.getPreference(index);

@@ -36,7 +36,11 @@ val hotelContactPatch = bytecodePatch(
         val instructions = toDto.implementation!!.instructions.toList()
         instructions.indices.reversed().filter { instructions[it].opcode == Opcode.RETURN_OBJECT }.forEach { index ->
             val register = (instructions[index] as OneRegisterInstruction).registerA
-            toDto.addInstruction(index, "invoke-static { v$register }, $EXTENSION_CLASS->onPropertyInfo(Ljava/lang/Object;)V")
+            // /range: the result can be in a register above v15, which a plain invoke can't name.
+            toDto.addInstruction(
+                index,
+                "invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->onPropertyInfo(Ljava/lang/Object;)V"
+            )
         }
     }
 }

@@ -4,7 +4,9 @@ plugins {
 
 android {
     namespace = "app.hushtumblr.extension"
-    compileSdk = 35
+    // The SDK the app.morphe.patches plugin compiles the extensions against (37 since 2.2.0).
+    // Move it with the plugin. What the payload may call is minSdk's business, which lint checks.
+    compileSdk = 37
 
     defaultConfig {
         // Tumblr 47.4.1.100 declares minSdk 26, and this library only ever runs inside it.

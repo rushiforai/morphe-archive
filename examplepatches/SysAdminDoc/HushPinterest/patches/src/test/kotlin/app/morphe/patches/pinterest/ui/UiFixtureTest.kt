@@ -77,7 +77,7 @@ class UiFixtureTest {
         "amoledBlack" to "blackSheets", "amoledBlack" to "blackBoards", "amoledBlack" to "blackToasts",
         "amoledBlack" to "blackButtons", "amoledBlack" to "blackSearchGuides",
         "amoledBlack" to "blackSettingsCard", "amoledBlack" to "blackSearchBubbles",
-        "amoledBlack" to "transparentGestureBar",
+        "amoledBlack" to "transparentGestureBar", "amoledBlack" to "transparentStatusBar",
         "hideSearchHistory" to "recentSearchRows", "hideSearchHistory" to "recentSearchHeading",
         "hideComments" to "suggestedReplies", "hideComments" to "commentPreviews",
         "hideNavigationButtons" to "homeTabs", "hideSearchHistory" to "searchLanding",
@@ -118,6 +118,29 @@ class UiFixtureTest {
             assertEquals("${build.name}: the sheet's view", created.registerCount - 2, (handOver as RegisterRangeInstruction).startRegister)
             assertEquals(build.name, 1, handOver.registerCount)
             assertEquals(build.name, saveSheet.instructions().map { it.opcode }, created.instructions.drop(1).map { it.opcode })
+            // #48: the list Save to sheet and the sheet for picking a board's section hand their whole
+            // view over as their onCreateView answers it, before each return, every branch onto a
+            // return landing on the hand-over.
+            for (listSheet in listOf(unpatched.legacyBoardSheetView("test"), unpatched.sectionPickerView("test"))) {
+                val what = "${build.name}: ${listSheet.definingClass}"
+                val body = context.mutable(listSheet).implementation!!.instructions.toList()
+                val returns = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }
+                assertEquals(what, listSheet.instructions().count { it.opcode == Opcode.RETURN_OBJECT }, returns.size)
+                for (at in returns) {
+                    val view = (body[at] as OneRegisterInstruction).registerA
+                    val call = body[at - 1]
+                    assertEquals("$what @$at", Opcode.INVOKE_STATIC_RANGE, call.opcode)
+                    assertEquals("$what @$at", LIST_SAVE_SHEET_HOOK, (call as ReferenceInstruction).reference.toString())
+                    assertEquals("$what @$at: the view answered", view, (call as RegisterRangeInstruction).startRegister)
+                    assertEquals("$what @$at", 1, call.registerCount)
+                }
+                for (branch in body.filterIsInstance<BuilderOffsetInstruction>()) {
+                    assertTrue("$what: a branch skips the hand-over", body[branch.target.location.index].opcode != Opcode.RETURN_OBJECT)
+                }
+                fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+                assertEquals(what, listSheet.instructions().map { kind(it.opcode) },
+                    body.filterIndexed { index, _ -> index + 1 !in returns }.map { kind(it.opcode) })
+            }
             // Every Gestalt sheet is handed over whole before Pinterest sets it up: the view is the
             // setup's only parameter.
             val setUp = context.mutable(sheetSetup).implementation!!
@@ -588,6 +611,8 @@ class UiFixtureTest {
             assertEquals("$reason: $warnings", 1, warnings.size)
             assertTrue("$reason: ${warnings.single()}", warnings.single().contains("gesture bar"))
             assertFlag(context, "transparentGestureBar", false)
+            // The status bar needs only the window watch, not Pinterest's experiment (#56).
+            assertFlag(context, "transparentStatusBar", true)
             assertFlag(context, "blackBottomBar", true)
             assertFlag(context, "amoledBlack", true)
         }
@@ -1152,7 +1177,7 @@ class UiFixtureTest {
         val anchors = setOf("sg_android_new_screenshot_api_14", "ai_fwd_android_assistant_ask_mode", "BottomNavTabModel(type=",
             "BottomNavBar tab insertion out of range", "confirmEmailButton", "inAppUpdateManager", PLAY_CORE_UPDATE_CHECK,
             "unifiedCommentsModulePresenterFactory", "CommentsZone(isVisible=", INBOX_UPDATES_FEED, ONE_BAR_MODULES,
-            TRANSPARENT_NAV_EXPERIMENT, EXPERIMENT_ACTIVATED)
+            TRANSPARENT_NAV_EXPERIMENT, EXPERIMENT_ACTIVATED, SECTION_PICKER_STATE)
         val required = (SEARCH_HISTORY_VIEWS + TYPEAHEAD_ROW + COMMENT_PREVIEW + COMMENTS_IMAGES + COMMENTS_QUICK_REPLIES + HEADER_BAR + BOTTOM_BAR +
             BLUR_VIEW + PIN_MENU + "Lcom/pinterest/activity/pin/view/modules/PinCloseupVideoModule;" +
             BOARD_TOOL_BAR + PROFILE_PILL + PROFILE_FILTER_BAR + BOARD_HEADER_IMAGE + TOAST_CONTAINER + TAB_LAYOUT +

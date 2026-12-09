@@ -1,0 +1,90 @@
+{
+  "generated_at": "2026-12-09T03:47:00Z",
+  "wave": "Wave V Ultimate Portfolio Integration (Post-Audit Final)",
+  "permanent_regressions": [
+    {
+      "id": "REG-DISCORD-26",
+      "app": "Discord",
+      "issue": "#26",
+      "status": "PASS",
+      "evidence": "scripts/test_discord_bootstrap.mjs + real Discord 356.11 patched 119/119 + dual-device 0 fatals; user confirmed fixed"
+    },
+    {
+      "id": "REG-ZALO-22-D8",
+      "app": "Zalo",
+      "issue": "#22",
+      "status": "PASS",
+      "evidence": "ReturnVoidSafetyTest + ChatDrawerButton/MinimalTopBar/QuickCommentView.R6 zero D8 p0-clobber + dex2oat64 0 VerifyError + user confirmed fixed"
+    },
+    {
+      "id": "REG-MINICHAT-BOUNDS",
+      "app": "Zalo & Messenger",
+      "issue": "Section 23",
+      "status": "PASS",
+      "evidence": "ChatHeadActionTest + MessengerExtensionTest gravity-aware clamping, TAG_SAVED_PROXY_SIZE save/restore, detach cleanup in add & update, live unintended_modal_overlay_blockers=0"
+    },
+    {
+      "id": "REG-CHESS-FAIRPLAY",
+      "app": "Chess.com",
+      "issue": "SEC-H2",
+      "status": "PASS",
+      "evidence": "ChessWaveVStudioTest unconditional fail-closed GameReview.isLiveMatch on null/blank/whitespace/live/puzzle + Utils.hasActiveLiveGameplayActivity"
+    },
+    {
+      "id": "REG-EXIF-ALLOWLIST",
+      "app": "Messenger, Threads, WhatsApp, Tinder, Photos",
+      "issue": "SEC-H1/H3/M1",
+      "status": "PASS",
+      "evidence": "Strict ITU-T T.81 allowlist, 32 MiB cap, unsigned-long TIFF IFD0 overflow test (0x7FFFFFFF), Orientation 0x0112 dedup, JFIF thumb zeroing, multi-scan SOS, post-EOI drop, symlink-safe atomic move"
+    },
+    {
+      "id": "REG-WA-HEADPHONE-PAUSE",
+      "app": "WhatsApp",
+      "issue": "CR-B1-WA",
+      "status": "PASS",
+      "evidence": "WhatsAppWaveVLogicTest non-null ContextWrapper spy asserts 0 AudioManager touches on onVoiceNotePlaybackStarted and 1 touch strictly on onAudioBecomingNoisy"
+    },
+    {
+      "id": "REG-ZALO-DRAFT-ISOLATION",
+      "app": "Zalo",
+      "issue": "SEC-M2/M3",
+      "status": "PASS",
+      "evidence": "WaveVZaloSuiteTest per-conversation fail-closed draft key isolation + API 33 EXTRA_IS_SENSITIVE + PatchTest ownerLookup"
+    },
+    {
+      "id": "REG-GBOARD-CLIP-HASH",
+      "app": "Gboard",
+      "issue": "SEC-M3/CR-H4",
+      "status": "PASS",
+      "evidence": "GboardWaveVLogicTest non-sensitive reset + primary-clip hash match verification before clearPrimaryClip + background daemon cache trim"
+    },
+    {
+      "id": "REG-FB-BOOKMARK-URI",
+      "app": "Facebook",
+      "issue": "SEC-L1",
+      "status": "PASS",
+      "evidence": "FacebookWaveVHooksTest strict ^[A-Za-z0-9_.:-]{1,96}$ + dot-traversal rejection + Uri.encode"
+    },
+    {
+      "id": "REG-SPOTIFY-NPV-SCRIM",
+      "app": "Spotify",
+      "issue": "CR-B4",
+      "status": "PASS",
+      "evidence": "SpotifyWaveVHelpersTest Now Playing container-scoped reversible background restoration (0 decor veil)"
+    },
+    {
+      "id": "REG-RETURNVOID-FAILCLOSED",
+      "app": "Shared Patcher",
+      "issue": "CR-H6",
+      "status": "PASS",
+      "evidence": "ReturnVoidSafetyTest failsClosedWhenAnyParamIndexIsOutOfRange + verify_return_hooks_audit.py --strict (0 unguarded)"
+    },
+    {
+      "id": "REG-YT-DOM-REVERSIBLE",
+      "app": "YouTube Family (5 apps)",
+      "issue": "CR-H2/H4/B1",
+      "status": "PASS",
+      "evidence": "5 YouTube module unit test suites + live Cobalt DOM teardown on OFF + invoke-static/range + Api29 outlining + WeakReference<Window.Callback>"
+    }
+  ]
+}

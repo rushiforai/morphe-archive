@@ -43,6 +43,7 @@ import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Logger;
 import app.hushtelegram.extension.shared.ui.ShimmerTitle;
 import app.hushtelegram.extension.telegram.misc.MainTabs;
+import app.hushtelegram.extension.telegram.misc.PinnedSearch;
 import app.hushtelegram.extension.telegram.misc.TranslateBar;
 
 /**
@@ -433,6 +434,7 @@ public final class SettingsDialog extends DialogFragment {
         super.onDismiss(dialog);
         TranslateBar.settingsClosed();
         MainTabs.settingsClosed();
+        PinnedSearch.settingsClosed();
     }
 
     @Override

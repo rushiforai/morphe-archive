@@ -30,7 +30,7 @@ public class DiscordExtensionLogicTest {
 
     @Test
     public void testFeatureCountAndUniqueIds() {
-        assertEquals(73, DiscordPatchFeature.values().length);
+        assertEquals(218, DiscordPatchFeature.values().length);
         Set<String> ids = new HashSet<>();
         for (DiscordPatchFeature f : DiscordPatchFeature.values()) {
             assertTrue("Duplicate id: " + f.id, ids.add(f.id));
@@ -43,6 +43,7 @@ public class DiscordExtensionLogicTest {
             assertFalse("Prohibited Stream unlock: " + f.id, low.contains("unlockstream"));
             assertFalse("Prohibited Soundboard unlock: " + f.id, low.contains("unlocksoundboard"));
             assertFalse("Prohibited Platform spoof: " + f.id, low.contains("platformspoof"));
+            assertFalse("Prohibited Outgoing typing suppression: " + f.id, low.contains("notyping") || low.contains("block_outgoing_typing"));
         }
     }
 
@@ -90,6 +91,39 @@ public class DiscordExtensionLogicTest {
         String jsCfg = DiscordSettings.buildJsConfigJson();
         assertTrue(jsCfg.contains("\"block_analytics\":true"));
         assertTrue(jsCfg.contains("\"amoled_dark_theme\":false"));
+        assertTrue(jsCfg.contains("\"animSpeedPct\":50"));
+        assertTrue(jsCfg.contains("\"metered\":"));
+        assertTrue(jsCfg.contains("\"batteryPct\":"));
+        assertTrue(jsCfg.contains("\"thermalStatus\":"));
+    }
+
+    @Test
+    public void testWaveONativeColorTableHighlightGutterAndVault() {
+        // 1. Binary-search native color table remap preserves alpha channel and rejects unsorted/malformed tables
+        assertNull(DiscordNativeWaveO.parseColorTable("bad"));
+        assertNull(DiscordNativeWaveO.parseColorTable("222222aaaaaa111111bbbbbb")); // unsorted keys rejected
+        assertEquals("on", DiscordNativeWaveO.handleMonetBridge("map", "111111aa00bb222222cc33dd"));
+        assertEquals(0x80AA00BB, DiscordNativeWaveO.remapNativeThemeColor(0x80111111));
+        assertEquals(0xFFCC33DD, DiscordNativeWaveO.remapNativeThemeColor(0xFF222222));
+        assertEquals(0xFF333333, DiscordNativeWaveO.remapNativeThemeColor(0xFF333333));
+        assertEquals("off", DiscordNativeWaveO.handleMonetBridge("off", ""));
+        assertEquals(0x80111111, DiscordNativeWaveO.remapNativeThemeColor(0x80111111));
+
+        // 2. Highlight gutter alpha-encoded multiplier decode & alpha strip
+        DiscordSettings.setFeatureToggledOn(DiscordPatchFeature.MESSAGE_HIGHLIGHT_GUTTER, true);
+        int encoded4x = ((256 - 4) << 24) | 0x005865F2;
+        assertEquals(4, DiscordNativeWaveO.decodeHighlightMultiplier(encoded4x));
+        assertEquals(Integer.valueOf(0xFF5865F2), DiscordNativeWaveO.stripHighlightAlphaCode(encoded4x));
+        assertEquals(1, DiscordNativeWaveO.decodeHighlightMultiplier(0xFF5865F2));
+        assertEquals(16, DiscordNativeWaveO.computeHighlightGutterPx(null, 4)); // default density=2.0 -> 4px * 4 = 16px
+
+        // 3. AES-256-GCM / PBKDF2-100k local metadata vault round-trip & wrong-passphrase rejection
+        String secretDoc = "{\"pinnedDms\":[\"12345\"],\"notes\":{\"u1\":\"hello\"}}";
+        String envelope = DiscordNativeWaveO.encryptVaultPayload("kaze-vault-pass-2026", secretDoc);
+        assertTrue(envelope.startsWith("v1:"));
+        assertFalse(envelope.contains("pinnedDms"));
+        assertEquals(secretDoc, DiscordNativeWaveO.decryptVaultPayload("kaze-vault-pass-2026", envelope));
+        assertEquals("", DiscordNativeWaveO.decryptVaultPayload("wrong-passphrase-999", envelope));
     }
 
     @Test
@@ -107,6 +141,30 @@ public class DiscordExtensionLogicTest {
         assertTrue(DiscordGifGridPause.isCandidate("https://media.tenor.com/abc/demo.gif"));
         assertTrue(DiscordGifGridPause.isCandidate("https://cdn.discordapp.com/attachments/1/2/cat.gif"));
         assertFalse(DiscordGifGridPause.isCandidate("https://cdn.discordapp.com/emojis/12345.gif"));
+
+        // Wave P helpers: Token Leak Shield, Markdown table -> CSV, and typing avatars cap normalization
+        assertTrue(DiscordNativeWaveO.containsDiscordSecretToken("https://discord" + ".com/api/webhooks/123456789012345678/" + "abcdefghijklmnopqrstuvwxyz1234"));
+        assertTrue(DiscordNativeWaveO.containsDiscordSecretToken("mfa." + "abcdefghijklmnopqrstuvwxyz123456"));
+        assertFalse(DiscordNativeWaveO.containsDiscordSecretToken("Hello world! No secrets here."));
+
+        String mdTable = "| App | Patches |\n| --- | --- |\n| CapCut | 52 |\n| Discord | 206 |";
+        assertEquals("App,Patches\nCapCut,52\nDiscord,206", DiscordNativeWaveO.markdownTableToCsv(mdTable));
+        assertEquals("", DiscordNativeWaveO.markdownTableToCsv("Just a normal sentence"));
+
+        assertEquals(3, DiscordNativeWaveO.normalizeTypingAvatarsCap(Boolean.TRUE));
+        assertEquals(0, DiscordNativeWaveO.normalizeTypingAvatarsCap(Boolean.FALSE));
+        assertEquals(6, DiscordNativeWaveO.normalizeTypingAvatarsCap(99));
+        assertEquals(0, DiscordNativeWaveO.normalizeTypingAvatarsCap(0));
+
+        // Wave V local KV persistence allowlist & bounds
+        assertEquals("saved", DiscordHooks.handleWaveVKvSet("voice_ledger", "{\"totalSeconds\":420}"));
+        assertEquals("{\"totalSeconds\":420}", DiscordHooks.handleWaveVKvGet("voice_ledger"));
+        assertEquals("saved", DiscordHooks.handleWaveVKvSet("channel_notes", "{\"ch1\":\"Rules\"}"));
+        assertEquals("{\"ch1\":\"Rules\"}", DiscordHooks.handleWaveVKvGet("channel_notes"));
+        assertEquals("rejected", DiscordHooks.handleWaveVKvSet("discord_pin_hash", "evil"));
+        assertEquals("", DiscordHooks.handleWaveVKvGet("discord_pin_hash"));
+        assertEquals("saved", DiscordHooks.handleWaveVKvSet("voice_ledger", ""));
+        assertEquals("", DiscordHooks.handleWaveVKvGet("voice_ledger"));
     }
 
     private static final class InMemoryPrefs implements SharedPreferences {

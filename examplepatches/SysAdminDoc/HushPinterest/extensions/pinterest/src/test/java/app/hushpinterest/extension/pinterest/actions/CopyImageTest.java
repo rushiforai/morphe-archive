@@ -52,10 +52,13 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
@@ -63,6 +66,7 @@ import app.hushpinterest.extension.pinterest.settings.PatchFamilyForTests;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.Utils;
+import app.hushpinterest.extension.shared.WorkerPoolForTests;
 import app.hushpinterest.extension.shared.settings.HushPinterestPause;
 import app.hushpinterest.extension.shared.settings.PauseForTests;
 
@@ -114,6 +118,7 @@ public class CopyImageTest {
         File dir = CopiedImages.dir(app);
         File[] left = dir == null ? null : dir.listFiles();
         if (left != null) for (File file : left) file.delete();
+        CopiedImages.forgetForTests();
         // A tap happens on a Pinterest screen that has focus, the only time Android lets it read
         // the clipboard.
         screen = Robolectric.buildActivity(Activity.class).setup().windowFocusChanged(true);
@@ -130,6 +135,7 @@ public class CopyImageTest {
         Settings.DOWNLOAD_PINS.save(false);
         PatchFamilyForTests.capabilities(null);
         PauseForTests.resume();
+        CopiedImages.forgetForTests();
     }
 
     @Test public void anImageIsFetchedWholeKeptInTheOwnedFolderAndPutOnTheClipboardAsAPicture() throws Exception {
@@ -458,6 +464,90 @@ public class CopyImageTest {
         assertEquals(1, ownedFiles());
     }
 
+    @Test public void aTidyUpTheBusyWorkersRefusedRunsLaterAndKeepsTheClip() throws Exception {
+        clipboard().setPrimaryClip(ClipData.newPlainText("before", "kept text"));
+        copyWhile(() -> { });
+        assertCopiedPicture();
+        Uri clip = clipboard().getPrimaryClip().getItemAt(0).getUri();
+        Set<String> kept = owned();
+        assertEquals(Set.of(clip.getLastPathSegment()), kept);
+
+        String dropped = fetchThenPauseWithEveryWorkerBusy();
+        assertEquals("over the cap until the owed sweep runs", 2, ownedFiles());
+
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(CopiedImages.RETRY_MS));
+        Utils.awaitBackgroundTasksForTests();
+        assertFalse("the picture that never went out is gone", new File(CopiedImages.dir(app), dropped).exists());
+        assertEquals("the clip's picture stays", kept, owned());
+        try (InputStream in = resolver.openInputStream(clip)) {
+            assertTrue(in.readAllBytes().length > 0);
+        }
+    }
+
+    @Test public void aCopyStartedBeforeTheOwedSweepKeepsItsPartAndTheClip() throws Exception {
+        File dir = CopiedImages.dir(app);
+        clipboard().setPrimaryClip(ClipData.newPlainText("before", "kept text"));
+        copyWhile(() -> { });
+        File clip = new File(dir, clipboard().getPrimaryClip().getItemAt(0).getUri().getLastPathSegment());
+        String dropped = fetchThenPauseWithEveryWorkerBusy();
+
+        // The next copy starts before the owed sweep is tried again, and stops partway.
+        byte[] png = FileHostForTests.picture(40, 30, Bitmap.CompressFormat.PNG);
+        CountDownLatch reading = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        table.answer(ORIGINAL, url -> new FileHostForTests.Answer(url, 200, FileHostForTests.heldPartway(png, reading, release))
+                .header("Content-Type", "image/png").header("Content-Length", String.valueOf(png.length)));
+        assertTrue(CopyImage.start(IMAGE_PIN, app));
+        File part;
+        try {
+            assertTrue("the download started", reading.await(10, TimeUnit.SECONDS));
+            assertFalse("its fetch swept first", new File(dir, dropped).exists());
+            part = onlyPart(dir);
+            File dead = new File(dir, "0123456789abcdef0123456789abcdef.part");
+            Files.write(dead.toPath(), new byte[]{1});
+
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(CopiedImages.RETRY_MS));
+            waitUntil("the owed sweep takes a part no download is writing", () -> !dead.exists());
+            assertTrue("the copy underway keeps its part", part.isFile());
+            assertTrue("the clip keeps its picture", clip.isFile());
+        } finally {
+            release.countDown();
+        }
+        Utils.awaitBackgroundTasksForTests();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Utils.awaitBackgroundTasksForTests();
+        assertCopiedPicture();
+        assertFalse("the replaced clip's picture goes", clip.exists());
+        assertFalse(part.exists());
+    }
+
+    @Test public void afterARestartTheLeftPicturesStayUntilACopyReplacesTheClip() throws Exception {
+        File dir = CopiedImages.dir(app);
+        // Left by the last run, which may have ended before its tidy-up: either picture may still be
+        // on the clipboard.
+        File older = new File(dir, "00000000000000000000000000000001.png");
+        File newer = new File(dir, "00000000000000000000000000000002.jpg");
+        File dead = new File(dir, "00000000000000000000000000000003.part");
+        for (File file : new File[]{older, newer, dead}) Files.write(file.toPath(), new byte[]{1});
+        assertTrue(older.setLastModified(1_700_000_000_000L));
+
+        table.answer(ORIGINAL, url -> new FileHostForTests.Answer(url, 404, new FileHostForTests.Body(new byte[0])));
+        assertTrue(CopyImage.start(IMAGE_PIN, app));
+        Utils.awaitBackgroundTasksForTests();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(TOAST_FAILED, ShadowToast.getTextOfLatestToast());
+        assertFalse("a part no download is writing goes", dead.exists());
+        assertTrue("a failed copy leaves the clipboard's possible pictures", older.isFile());
+        assertTrue(newer.isFile());
+
+        clipboard().setPrimaryClip(ClipData.newPlainText("before", "kept text"));
+        copyWhile(() -> { });
+        assertCopiedPicture();
+        assertFalse("a copy that went out replaced the clip", older.exists());
+        assertFalse(newer.exists());
+    }
+
     @Test public void aCopyMadeWhileThePictureLoadsIsKeptAndThePictureDropped() throws Exception {
         ClipData text = ClipData.newPlainText("note", "copied while it loaded");
         ClipData picture = new ClipData(new ClipDescription("Photo", new String[]{"image/jpeg"}),
@@ -629,6 +719,62 @@ public class CopyImageTest {
     private int ownedFiles() {
         File dir = CopiedImages.dir(app);
         return dir == null ? 0 : CopiedImages.count(dir);
+    }
+
+    /** The names of Copy image's own files, parts included. */
+    private Set<String> owned() {
+        Set<String> names = new TreeSet<>();
+        File[] files = CopiedImages.dir(app).listFiles();
+        if (files != null) {
+            for (File file : files) {
+                String name = file.getName();
+                if (CopiedImages.mime(name) != null || CopiedImages.isPart(name)) names.add(name);
+            }
+        }
+        return names;
+    }
+
+    /**
+     * Taps Copy image and lets the picture arrive, then keeps every worker busy while Copy image is
+     * paused, so the picture never goes out and the tidy-up after it can't be queued. The name of
+     * the picture it leaves behind.
+     */
+    private String fetchThenPauseWithEveryWorkerBusy() throws Exception {
+        Set<String> before = owned();
+        table.picture(ORIGINAL, "image/png", FileHostForTests.picture(8, 8, Bitmap.CompressFormat.PNG));
+        assertTrue(CopyImage.start(IMAGE_PIN, app));
+        Utils.awaitBackgroundTasksForTests();
+        Set<String> made = owned();
+        made.removeAll(before);
+        assertEquals("the picture arrived", 1, made.size());
+        try (WorkerPoolForTests full = WorkerPoolForTests.fill()) {
+            PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            PauseForTests.resume();
+        }
+        return made.iterator().next();
+    }
+
+    private static File onlyPart(File dir) {
+        File found = null;
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (!CopiedImages.isPart(file.getName())) continue;
+                assertNull("one part at a time", found);
+                found = file;
+            }
+        }
+        assertNotNull("the download has a part", found);
+        return found;
+    }
+
+    private static void waitUntil(String what, BooleanSupplier done) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!done.getAsBoolean()) {
+            if (System.nanoTime() > deadline) fail(what);
+            Thread.sleep(5);
+        }
     }
 
     /** Answers the fetch from a table. An address with no answer gets a 404. */

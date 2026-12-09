@@ -41,6 +41,21 @@ final class SettingsIcons {
         return icon;
     }
 
+    /**
+     * [encoded] turned [degrees] clockwise, for an arrow none of the icons points: Back at 90 points up. Never mirrored,
+     * so up stays up in right-to-left languages.
+     */
+    static Drawable turned(Context context, String encoded, int color, float degrees) {
+        Bitmap source = bitmap(encoded);
+        android.graphics.Matrix turn = new android.graphics.Matrix();
+        turn.setRotate(degrees);
+        Bitmap bitmap = Bitmap.createBitmap(source, 0, 0, source.getWidth(), source.getHeight(), turn, true);
+        bitmap.setDensity(source.getDensity());
+        BitmapDrawable icon = new BitmapDrawable(context.getResources(), bitmap);
+        icon.setTintList(SettingsUi.dimmedWhenDisabled(color));
+        return icon;
+    }
+
     static Bitmap bitmap(String encoded) {
         synchronized (DECODED) {
             Bitmap found = DECODED.get(encoded);

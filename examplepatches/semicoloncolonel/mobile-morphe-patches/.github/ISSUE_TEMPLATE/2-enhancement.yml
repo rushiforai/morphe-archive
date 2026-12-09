@@ -19,7 +19,7 @@ body:
 
         To ask for a new app, a new patch, or another app version, use the [New app or patch request](https://github.com/semicoloncolonel/mobile-morphe-patches/issues/new?template=3-new-app-or-patch.yml) form.
 
-        Thank you for helping improve a patch. I maintain these patches as a volunteer, so complete requests are the quickest to act on. A screenshot of the part of the app you would like changed helps the most. Before you submit, remove or cover any private information, such as your email address, account name, phone number, or location, in text and screenshots.
+        Thank you for helping improve a patch. I maintain these patches as a volunteer, so complete requests are the quickest to act on. A screenshot of the part of the app you would like changed helps the most. Before you submit, remove or cover any private information, such as your email address, account name, phone number, or location, in text and screenshots. If the patches are useful to you and you would like to support the work, you can [buy me a coffee](https://buymeacoffee.com/steven). It is optional.
 
         Required fields are marked with an asterisk. A request that is incomplete, or that does not say what should change, may be closed without a change.
   - type: checkboxes
@@ -36,6 +36,8 @@ body:
           required: true
         - label: "The patch works. This request asks it to do more, and it is not a report of something that does not work."
           required: true
+        - label: "I understand that cosmetic changes and small tweaks are low priority, and that usability, stability, security, and other critical features come first."
+          required: true
   - type: dropdown
     id: app
     attributes:
@@ -50,6 +52,10 @@ body:
         - "Apple TV"
         - "BBC: World News & Stories"
         - "Best Buy"
+        - "Beta Maniac"
+        - "BJ's Wholesale Club"
+        - "Bumble"
+        - "Bumble For Friends"
         - "C-SPAN Now"
         - "CBS News"
         - "Checkout 51"
@@ -62,6 +68,7 @@ body:
         - "DealNews"
         - "DealSeek"
         - "Disney+"
+        - "DrawNames"
         - "eBay"
         - "ESPN"
         - "Fandango at Home"
@@ -71,13 +78,17 @@ body:
         - "Fox Local"
         - "Fox News"
         - "Fox One"
+        - "FreeDrama"
+        - "GoWish"
         - "HBO Max"
+        - "Hinge"
         - "Hulu"
         - "JustWatch"
         - "Kanopy"
         - "Koupon"
         - "Libby"
         - "Lowe's"
+        - "Medscape"
         - "MGM+"
         - "Mint Mobile"
         - "MLB"
@@ -98,6 +109,8 @@ body:
         - "Nikkei Asia"
         - "NPR"
         - "NPS"
+        - "NYT Cooking"
+        - "NYT Games"
         - "Paramount+"
         - "PBS"
         - "Peacock"
@@ -107,6 +120,7 @@ body:
         - "Recreation.gov"
         - "RetailMeNot"
         - "Reuters"
+        - "Sam's Club"
         - "Settings Home"
         - "Shudder"
         - "SiriusXM"
@@ -118,12 +132,16 @@ body:
         - "T-Life"
         - "T-Mobile Play"
         - "Target"
+        - "The Athletic"
+        - "The Business Times"
         - "The Daily Wire"
+        - "The Economist"
         - "The Home Depot"
         - "The New York Times"
         - "The Straits Times"
         - "The Wall Street Journal"
         - "The Washington Post"
+        - "The Weather Channel"
         - "theScore"
         - "Truth Social"
         - "Tubi"
@@ -132,6 +150,8 @@ body:
         - "Visible"
         - "Walgreens"
         - "Walmart"
+        - "Watch Duty"
+        - "WebMD"
         - "White House"
         - "Xfinity"
         - "Xinhua News"
@@ -140,6 +160,7 @@ body:
         - "Yahoo News"
         - "Yonhap News English"
         - "YouTube TV"
+        - "Zedge Wallpapers & Ringtones"
         - "Other (name it in the description)"
     validations:
       required: true
@@ -225,6 +246,18 @@ body:
         - "Android 10"
         - "Android 9 or older"
         - "Not sure"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of change
+      description: Pick the one that fits best. Privacy, security, and usability come first, and cosmetic changes are handled when time allows.
+      options:
+        - "Privacy or security"
+        - "Usability, such as something that is hard to use or reach"
+        - "A new option or a change to how a patch behaves"
+        - "Layout, spacing, or another cosmetic change"
     validations:
       required: true
   - type: textarea

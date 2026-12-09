@@ -84,7 +84,7 @@ public final class ChatHiding {
     }
 
     /**
-     * The chat menu's finished rows, which also carry Special contacts' Track this person and the Message log row. Messenger pads the list with
+     * The chat menu's finished rows, which also carry Special contacts' Track this person, Remove contact and the Message log row. Messenger pads the list with
      * empty slots up to the count it expected, but its menu reads every entry and usually gets a full list, so each row
      * takes the first empty slot when there is one and goes on the end otherwise.
      */
@@ -116,6 +116,7 @@ public final class ChatHiding {
             }
         }
         SpecialContacts.menuRow(target, summary, rows);
+        RemoveContact.chatMenuRow(target, menu, summary, rows);
         MessageLogButton.chatRow(target, summary, rows);
         PreviewTaps.menuRow(target, rows);
         ScheduledMessages.menuRow(target, rows);
@@ -154,6 +155,11 @@ public final class ChatHiding {
             } catch (Throwable error) {
                 Settings.hookFailed(ScheduledMessages.KEY, "Can't open Schedule a message", error);
             }
+            return true;
+        }
+        if (id == RemoveContact.ROW_ID) {
+            // Our id, so Messenger never gets it, even when the switch went off with the menu open.
+            RemoveContact.contactTapped(menu, id);
             return true;
         }
         if (id == MessageLogButton.CHAT_ROW_ID) {

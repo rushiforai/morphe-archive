@@ -17,6 +17,9 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.hasResourceId
+import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -33,6 +36,10 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.SETTINGS_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.TIGON_SERVICE_LAYER
 import app.zaxor.patches.instagram.shared.InstagramConstants.USER_CLASS_IG
 import app.zaxor.patches.instagram.shared.InstagramConstants.USER_SESSION
+import app.zaxor.patches.instagram.shared.InstagramConstants.WAVE_O_DM_PROFILE_CLASS
+import app.zaxor.patches.instagram.shared.InstagramConstants.WAVE_O_FEED_COMMENTS_CLASS
+import app.zaxor.patches.instagram.shared.InstagramConstants.WAVE_O_PLAYBACK_STORIES_CLASS
+import app.zaxor.patches.instagram.shared.InstagramConstants.WAVE_O_SYSTEM_INNOVATIONS_CLASS
 import app.zaxor.patches.threads.util.ControlFlow
 import app.zaxor.patches.threads.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -83,6 +90,21 @@ internal class InstagramRunState {
     var paidAndAiBridgesHooked = false
     var storiesTrayHooked = false
     var touchDispatchHooked = false
+    var waveOPlayerHooked = false
+    var waveODirectThreadHooked = false
+    var waveOAbrQualityHooked = false
+    var waveOFullResPhotoHooked = false
+    var waveOUniversalMcHooked = false
+    var waveOMediaExtraBridgesHooked = false
+    var waveOStoryLikeHooked = false
+    var waveOBackPressHooked = false
+    var waveONotificationHooked = false
+    var inboxSectionsHooked = false
+    var reelsFollowButtonFlagHooked = false
+    var waveTIgdsBannerHooked = false
+    var waveTUrlHandlerHooked = false
+    var waveTShareHandlerHooked = false
+    var waveTSavedCollectionHooked = false
     var appOnCreateMethod: MutableMethod? = null
     val markedFeatures = LinkedHashSet<String>()
     val appliedDefaults = LinkedHashSet<String>()
@@ -212,6 +234,19 @@ internal fun igMakeFieldPublic(ref: FieldReference, clearFinal: Boolean = false)
     mut.accessFlags = flags
 }
 
+internal fun igMakeFieldPublic(definingClass: String, fieldName: String, clearFinal: Boolean = false) {
+    igMakeClassPublic(definingClass)
+    val cls = classDefByOrNull(definingClass) ?: return
+    val f = cls.fields.firstOrNull { it.name == fieldName } ?: return
+    val needsPub = !AccessFlags.PUBLIC.isSet(f.accessFlags)
+    val needsUnfinal = clearFinal && AccessFlags.FINAL.isSet(f.accessFlags)
+    if (!needsPub && !needsUnfinal) return
+    val mut = mutableClassDefBy(cls).fields.firstOrNull { it.name == fieldName } ?: return
+    var flags = (mut.accessFlags and (AccessFlags.PRIVATE.value or AccessFlags.PROTECTED.value).inv()) or AccessFlags.PUBLIC.value
+    if (clearFinal) flags = flags and AccessFlags.FINAL.value.inv()
+    mut.accessFlags = flags
+}
+
 /**
  * Widens package-private/protected methods (and PRIVATE STATIC or <init> constructors, which are always
  * invoked via invoke-static / invoke-direct and never suffer virtual-dispatch collisions) to PUBLIC so
@@ -229,6 +264,31 @@ internal fun igMakeMethodPublic(ref: MethodReference): Boolean {
     if (!AccessFlags.PUBLIC.isSet(m.accessFlags)) {
         val mut = mutableClassDefBy(cls).methods.firstOrNull {
             it.name == ref.name && it.returnType == ref.returnType && it.parameterTypes.map(Any::toString) == params
+        }
+        if (mut != null) {
+            mut.accessFlags = (mut.accessFlags and (AccessFlags.PRIVATE.value or AccessFlags.PROTECTED.value).inv()) or
+                AccessFlags.PUBLIC.value
+        }
+    }
+    return true
+}
+
+internal fun igMakeMethodPublic(
+    definingClass: String,
+    name: String,
+    params: List<String>,
+    returnType: String,
+): Boolean {
+    igMakeClassPublic(definingClass)
+    val cls = classDefByOrNull(definingClass) ?: return false
+    val m = cls.methods.firstOrNull {
+        it.name == name && it.returnType == returnType && it.parameterTypes.map(Any::toString) == params
+    } ?: return false
+    val isPrivate = AccessFlags.PRIVATE.isSet(m.accessFlags)
+    if (isPrivate && !AccessFlags.STATIC.isSet(m.accessFlags) && m.name != "<init>") return false
+    if (!AccessFlags.PUBLIC.isSet(m.accessFlags)) {
+        val mut = mutableClassDefBy(cls).methods.firstOrNull {
+            it.name == name && it.returnType == returnType && it.parameterTypes.map(Any::toString) == params
         }
         if (mut != null) {
             mut.accessFlags = (mut.accessFlags and (AccessFlags.PRIVATE.value or AccessFlags.PROTECTED.value).inv()) or
@@ -444,6 +504,9 @@ internal const val IG_MEDIA_EXT = "Lcom/instagram/feed/media/MediaExtKt;"
 internal fun Instruction.igLoadsLiteral(value: Int): Boolean =
     (opcode == Opcode.CONST || opcode == Opcode.CONST_16 || opcode == Opcode.CONST_HIGH16 || opcode == Opcode.CONST_4) &&
         (this as? NarrowLiteralInstruction)?.narrowLiteral == value
+
+internal fun Method.igLoadsLiteral(value: Int): Boolean =
+    implementation?.instructions?.any { it.igLoadsLiteral(value) } == true
 
 internal fun igPandoGetter(type: String, field: String, returns: String): Method? {
     val cls = classDefByOrNull(type) ?: return null
@@ -2455,5 +2518,590 @@ internal fun igSkipProfileHeaderItemType(enumName: String, keepHelperMethod: Str
             )
             break
         }
+    }
+}
+
+// ── Wave O Dynamic Resource Resolver & Idempotent Shared Hooks ───────────────
+
+/**
+ * Resolves an Instagram APK resource ID dynamically by [ResourceType] and entry [name]
+ * without ever hardcoding resource hex literals. Returns null if absent in a build.
+ */
+internal fun igResourceIdOrNull(type: ResourceType, name: String): Int? =
+    if (hasResourceId(type, name)) resourceId(type, name).toInt() else null
+
+/**
+ * Idempotent shared hook on IgVideoPlayerImpl pause/stop/play/started/completed/leaveHint
+ * powering Background Play, Resume Long Videos, Screen Sleep on Pause, and Reels Gesture Studio.
+ */
+internal fun ensureWaveOPlayerHooks() {
+    val state = igRunState()
+    if (state.waveOPlayerHooked) return
+    state.waveOPlayerHooked = true
+
+    val playInternalPair = igFindPlayInternal()
+    if (playInternalPair != null) {
+        val (playerCls, mutPlayInternal) = playInternalPair
+        val playerType = playerCls.type
+        val mutPlayer = mutableClassDefBy(playerType)
+        val instanceMethods = mutPlayer.methods.filterIsInstance<MutableMethod>().filter {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+        }
+
+        // 1. playInternal start notification
+        mutPlayInternal.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, $WAVE_O_PLAYBACK_STORIES_CLASS->onPlayerStarted(Ljava/lang/Object;)V",
+        )
+
+        // 1b. Rewrite replayPlayer(Object)V stub to invoke playInternal(player, "user_replay", true, false) safely
+        igMakeClassPublic(playerType)
+        igMakeMethodPublic(playerType, mutPlayInternal.name, listOf(playerType, "Ljava/lang/String;", "Z", "Z"), "V")
+        igRewriteStaticStub(
+            WAVE_O_PLAYBACK_STORIES_CLASS, "replayPlayer", listOf("Ljava/lang/Object;"), "V", 4,
+            """
+                if-nez p0, :wavep_replay_chk
+                return-void
+                :wavep_replay_chk
+                instance-of v0, p0, $playerType
+                if-eqz v0, :wavep_replay_ret
+                check-cast p0, $playerType
+                const-string v1, "user_replay"
+                const/4 v2, 0x1
+                const/4 v3, 0x0
+                invoke-static { p0, v1, v2, v3 }, $playerType->${mutPlayInternal.name}(${playerType}Ljava/lang/String;ZZ)V
+                :wavep_replay_ret
+                return-void
+            """.trimIndent(),
+        )
+
+        // 2. pause(String)V loading "fragment_paused" and "single_tap_paused"
+        val pauseMethod = instanceMethods.singleOrNull { m ->
+            m.returnType == "V" && m.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") &&
+                m.igLoadsString("fragment_paused") && m.igLoadsString("single_tap_paused")
+        }
+        if (pauseMethod != null && pauseMethod.igLocalCount() >= 1 && 0 !in pauseMethod.igJumpTargets()) {
+            val first = pauseMethod.getInstruction(0)
+            pauseMethod.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p0 .. p1 }, $WAVE_O_PLAYBACK_STORIES_CLASS->onPlayerPause(Ljava/lang/Object;Ljava/lang/String;)Z
+                    move-result v0
+                    if-eqz v0, :waveo_pause_orig
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("waveo_pause_orig", first),
+            )
+        }
+
+        // 3. stop(String, Z)V loading "This operation must be run on UI thread." and "fragment_paused"
+        val stopMethod = instanceMethods.singleOrNull { m ->
+            m.returnType == "V" && m.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;", "Z") &&
+                m.igLoadsString("This operation must be run on UI thread.") && m.igLoadsString("fragment_paused")
+        }
+        if (stopMethod != null && stopMethod.igLocalCount() >= 1 && 0 !in stopMethod.igJumpTargets()) {
+            val first = stopMethod.getInstruction(0)
+            stopMethod.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p0 .. p1 }, $WAVE_O_PLAYBACK_STORIES_CLASS->onPlayerStop(Ljava/lang/Object;Ljava/lang/String;)Z
+                    move-result v0
+                    if-eqz v0, :waveo_stop_orig
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("waveo_stop_orig", first),
+            )
+        }
+
+        // 4. Playback started/completed/looping callbacks for Resume Long Videos & Auto-Scroll
+        instanceMethods.singleOrNull { m ->
+            m.returnType == "V" && m.parameterTypes.map(Any::toString) == listOf("J", "J") &&
+                m.igLoadsString("Playback started ")
+        }?.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, $WAVE_O_PLAYBACK_STORIES_CLASS->onVideoPlaybackStarted(Ljava/lang/Object;)V",
+        )
+        instanceMethods.singleOrNull { m ->
+            m.returnType == "V" && m.parameterTypes.size == 1 && m.igLoadsString("Playback completed ")
+        }?.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, $WAVE_O_PLAYBACK_STORIES_CLASS->onVideoPlaybackEnded(Ljava/lang/Object;)V",
+        )
+        instanceMethods.singleOrNull { m ->
+            m.returnType == "V" && m.parameterTypes.isEmpty() && m.igLoadsString("Playback looping ")
+        }?.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, $WAVE_O_PLAYBACK_STORIES_CLASS->onVideoPlaybackEnded(Ljava/lang/Object;)V",
+        )
+    }
+
+    // 5. IgFragmentActivity.onUserLeaveHint for Background Play & PiP
+    mutableClassDefByOrNull("Lcom/instagram/base/activity/IgFragmentActivity;")?.methods?.singleOrNull {
+        it.name == "onUserLeaveHint" && it.returnType == "V" && it.parameterTypes.isEmpty() && it.implementation != null
+    }?.addInstructions(
+        0,
+        "invoke-static/range { p0 .. p0 }, $WAVE_O_PLAYBACK_STORIES_CLASS->onActivityUserLeaveHint(Landroid/app/Activity;)V",
+    )
+}
+
+/**
+ * Idempotent shared hook on DirectThreadController.onResume / onPause powering
+ * Per-Chat Biometric Lock, Chat History Tools, Glass Chat, and DM Quick Templates.
+ */
+internal fun ensureWaveODirectThreadHooks() {
+    val state = igRunState()
+    if (state.waveODirectThreadHooked) return
+    state.waveODirectThreadHooked = true
+
+    val resumeHits = mutableListOf<Method>()
+    val pauseHits = mutableListOf<Method>()
+    classDefForEach { cd ->
+        if (cd.type.startsWith(EXTENSION_PREFIX) || cd.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+        for (m in cd.methods) {
+            if (AccessFlags.STATIC.isSet(m.accessFlags) || m.implementation == null) continue
+            if (m.returnType == "V" && m.parameterTypes.isEmpty()) {
+                if (m.igLoadsString("DirectThreadController.onResume")) resumeHits += m
+                if (m.igLoadsString("DirectThreadController.onPause")) pauseHits += m
+            }
+        }
+    }
+    resumeHits.firstOrNull()?.let { rm ->
+        val mut = mutableClassDefBy(rm.definingClass).methods.single {
+            it.name == rm.name && it.returnType == "V" && it.parameterTypes.isEmpty()
+        }
+        mut.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, $WAVE_O_DM_PROFILE_CLASS->onDirectThreadResumed(Ljava/lang/Object;)V",
+        )
+    }
+    pauseHits.firstOrNull()?.let { pm ->
+        val mut = mutableClassDefBy(pm.definingClass).methods.single {
+            it.name == pm.name && it.returnType == "V" && it.parameterTypes.isEmpty()
+        }
+        mut.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, $WAVE_O_DM_PROFILE_CLASS->onDirectThreadPaused(Ljava/lang/Object;)V",
+        )
+    }
+}
+
+/**
+ * Idempotent shared hook on HeroServicePlayer DASH ABR format evaluator powering
+ * Default Playback Quality, Mobile Data Saver, and Thermal/Battery Media Guard.
+ */
+internal fun ensureWaveOAbrQualityHook() {
+    val state = igRunState()
+    if (state.waveOAbrQualityHooked) return
+    state.waveOAbrQualityHooked = true
+
+    val marker = "HeroServicePlayer.setCustomQualityInternal"
+    val abrCfg = "Lcom/facebook/exoplayer/formatevaluator/configuration/AbrContextAwareConfiguration;"
+    val holders = mutableListOf<Method>()
+    classDefForEach { cd ->
+        if (cd.type.startsWith(EXTENSION_PREFIX) || cd.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+        for (m in cd.methods) {
+            if (m.implementation != null && marker in m.igDirectStrings()) holders += m
+        }
+    }
+    val hero = holders.singleOrNull() ?: return
+    val calls = hero.implementation!!.instructions
+        .filter { it.opcode == Opcode.INVOKE_VIRTUAL }
+        .mapNotNull { it.igMethodRef() }
+        .filter { it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") }
+    val setterRef = calls.singleOrNull() ?: return
+    val evalCls = classDefByOrNull(setterRef.definingClass) ?: return
+    val hasAbrCtor = evalCls.methods.any { m ->
+        m.name == "<init>" && m.parameterTypes.any { it.toString() == abrCfg }
+    }
+    if (!hasAbrCtor) return
+
+    val setter = evalCls.methods.singleOrNull {
+        it.name == setterRef.name && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;")
+    } ?: return
+    val formatsField = setter.implementation!!.instructions
+        .filter { it.opcode == Opcode.IGET_OBJECT }
+        .mapNotNull { it.igFieldRef() }
+        .filter { it.definingClass == evalCls.type && it.type.startsWith("[L") }
+        .distinctBy { it.toString() }
+        .singleOrNull() ?: return
+    val customTrackField = setter.implementation!!.instructions
+        .filter { it.opcode == Opcode.IPUT_OBJECT }
+        .mapNotNull { it.igFieldRef() }
+        .filter { it.definingClass == evalCls.type && it.type == "Ljava/lang/String;" }
+        .distinctBy { it.toString() }
+        .singleOrNull() ?: return
+
+    val writes = evalCls.methods.flatMap { m ->
+        val c = m.implementation?.instructions?.toList().orEmpty()
+        c.indices.filter { c[it].opcode == Opcode.IPUT_OBJECT && c[it].igFieldRef()?.toString() == formatsField.toString() }
+            .map { m to it }
+    }
+    val (choiceMethod, writeIdx) = writes.singleOrNull() ?: return
+    if (choiceMethod.name == "<init>" || AccessFlags.STATIC.isSet(choiceMethod.accessFlags)) return
+
+    // Make evaluator, formats, customTrack, and setter public for safe runtime invocation
+    igMakeClassPublic(evalCls.type)
+    igMakeFieldPublic(evalCls.type, formatsField.name)
+    igMakeFieldPublic(evalCls.type, customTrackField.name)
+    igMakeMethodPublic(evalCls.type, setter.name, listOf("Ljava/lang/String;"), "V")
+
+    val formatType = formatsField.type.removePrefix("[")
+    val setterCode = setter.implementation!!.instructions.toList()
+    val labelPair = setterCode.indices.mapNotNull { idx ->
+        val call = setterCode[idx].igMethodRef()?.takeIf {
+            setterCode[idx].opcode == Opcode.INVOKE_STATIC &&
+                it.parameterTypes.map(Any::toString) == listOf(formatType) && it.returnType.startsWith("L")
+        } ?: return@mapNotNull null
+        val fld = setterCode.drop(idx + 1).take(3).firstOrNull { it.opcode == Opcode.IGET_OBJECT }?.igFieldRef()
+            ?.takeIf { it.definingClass == call.returnType && it.type == "Ljava/lang/String;" } ?: return@mapNotNull null
+        call to fld
+    }.distinctBy { it.toString() }.singleOrNull()
+
+    if (labelPair != null) {
+        val (labelCall, labelField) = labelPair
+        igMakeClassPublic(formatType)
+        igMakeClassPublic(labelCall.definingClass)
+        igMakeClassPublic(labelField.definingClass)
+        igMakeFieldPublic(labelField.definingClass, labelField.name)
+        igMakeMethodPublic(labelCall.definingClass, labelCall.name, listOf(formatType), labelCall.returnType)
+
+        igRewriteStaticStub(
+            WAVE_O_PLAYBACK_STORIES_CLASS, "abrFormatLabel", listOf("Ljava/lang/Object;"), "Ljava/lang/String;", 1,
+            """
+                check-cast p0, $formatType
+                invoke-static { p0 }, $labelCall
+                move-result-object p0
+                if-nez p0, :waveo_lbl_ok
+                const/4 p0, 0x0
+                return-object p0
+                :waveo_lbl_ok
+                iget-object p0, p0, $labelField
+                return-object p0
+            """.trimIndent(),
+        )
+    }
+
+    igRewriteStaticStub(
+        WAVE_O_PLAYBACK_STORIES_CLASS, "abrTrackFormats", listOf("Ljava/lang/Object;"), "[Ljava/lang/Object;", 1,
+        """
+            check-cast p0, ${evalCls.type}
+            iget-object p0, p0, $formatsField
+            return-object p0
+        """.trimIndent(),
+    )
+    igRewriteStaticStub(
+        WAVE_O_PLAYBACK_STORIES_CLASS, "abrCustomTrack", listOf("Ljava/lang/Object;"), "Ljava/lang/String;", 1,
+        """
+            check-cast p0, ${evalCls.type}
+            iget-object p0, p0, $customTrackField
+            return-object p0
+        """.trimIndent(),
+    )
+    igRewriteStaticStub(
+        WAVE_O_PLAYBACK_STORIES_CLASS, "abrSetCustomQuality", listOf("Ljava/lang/Object;", "Ljava/lang/String;"), "V", 2,
+        """
+            check-cast p0, ${evalCls.type}
+            invoke-virtual { p0, p1 }, ${evalCls.type}->${setter.name}(Ljava/lang/String;)V
+            return-void
+        """.trimIndent(),
+    )
+
+    if ((writeIdx + 1) in choiceMethod.igJumpTargets()) return
+    val evalReg = (choiceMethod.implementation!!.instructions.elementAt(writeIdx) as TwoRegisterInstruction).registerB
+    val mutChoice = mutableClassDefBy(evalCls.type).methods.single {
+        it.name == choiceMethod.name && it.returnType == choiceMethod.returnType &&
+            it.parameterTypes.map(Any::toString) == choiceMethod.parameterTypes.map(Any::toString)
+    }
+    mutChoice.addInstructions(
+        writeIdx + 1,
+        "invoke-static/range { v$evalReg .. v$evalReg }, $WAVE_O_PLAYBACK_STORIES_CLASS->onAbrFirstChoice(Ljava/lang/Object;)V",
+    )
+}
+
+/**
+ * Idempotent shared hook on FeedImageUseCase#getImageSource() powering
+ * Full-Resolution Photo Loader and Mobile Data Saver photo downscaling.
+ */
+internal fun ensureWaveOFullResPhotoHook() {
+    val state = igRunState()
+    if (state.waveOFullResPhotoHooked) return
+    state.waveOFullResPhotoHooked = true
+    ensureMediaBridges()
+
+    val mediaExt = "Lcom/instagram/feed/media/MediaExtKt;"
+    val extImgUrl = "Lcom/instagram/model/mediasize/ExtendedImageUrl;"
+    val markers = listOf(
+        "instagram.features.feed.ui.rows.image.FeedImageUseCase#getImageSource() Could not generate imageUrl for mediaId= ",
+        "instagram.features.feed.ui.rows.image.FeedImageUseCase#getImageSource() Could not generate imageUrl ",
+    )
+    val candidates = mutableListOf<Method>()
+    classDefForEach { cd ->
+        if (cd.type.startsWith(EXTENSION_PREFIX) || cd.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+        for (m in cd.methods) {
+            if (m.implementation == null || m.parameterTypes.size != 3) continue
+            if (m.parameterTypes[0].toString() != "Landroid/content/Context;" ||
+                m.parameterTypes[2].toString() != MEDIA_CLASS_IG
+            ) continue
+            if (markers.any { m.igLoadsString(it) }) candidates += m
+        }
+    }
+    val target = candidates.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }.singleOrNull() ?: return
+    val code = target.implementation!!.instructions.toList()
+    val forCtx = code.indices.filter { at ->
+        val r = code[at].igMethodRef()
+        (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            r != null && r.definingClass == mediaExt && r.returnType == extImgUrl &&
+            r.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;", MEDIA_CLASS_IG)
+    }
+    val forWidth = code.indices.filter { at ->
+        val r = code[at].igMethodRef()
+        (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            r != null && r.definingClass == mediaExt && r.returnType == extImgUrl &&
+            r.parameterTypes.map(Any::toString) == listOf(MEDIA_CLASS_IG, "I")
+    }
+    val callIdx = forCtx.ifEmpty { forWidth }.singleOrNull() ?: return
+    val moveRes = code.getOrNull(callIdx + 1) ?: return
+    if (moveRes.opcode != Opcode.MOVE_RESULT_OBJECT) return
+    val sizeReg = (moveRes as OneRegisterInstruction).registerA
+    val mediaReg = code[callIdx].igArgRegs().getOrNull(if (forCtx.isEmpty()) 0 else 1) ?: return
+    if (sizeReg == mediaReg || sizeReg > 15 || mediaReg > 15 || (callIdx + 2) in target.igJumpTargets()) return
+
+    val mutTarget = mutableClassDefBy(target.definingClass).methods.single {
+        it.name == target.name && it.returnType == target.returnType &&
+            it.parameterTypes.map(Any::toString) == target.parameterTypes.map(Any::toString)
+    }
+    mutTarget.addInstructions(
+        callIdx + 2,
+        """
+            invoke-static { v$mediaReg, v$sizeReg }, $WAVE_O_PLAYBACK_STORIES_CLASS->selectPhotoCandidate(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v$sizeReg
+            check-cast v$sizeReg, $extImgUrl
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Idempotent Pando extra field bridges on Media (taken_at, play_count, like_count, comment_count,
+ * video_duration, accessibility_caption) powering Metric Filters, Exact Reel Times, and Alt-Text Reader.
+ */
+internal fun ensureWaveOMediaExtraBridges() {
+    val state = igRunState()
+    if (state.waveOMediaExtraBridgesHooked) return
+    state.waveOMediaExtraBridgesHooked = true
+    ensureMediaBridges()
+
+    fun wireMediaGetter(field: String, retDesc: String, stubName: String) {
+        val m = igPandoGetter(MEDIA_CLASS_IG, field, retDesc) ?: return
+        igMakeMethodPublic(MEDIA_CLASS_IG, m.name, emptyList(), retDesc)
+        igRewriteStaticStub(
+            WAVE_O_PLAYBACK_STORIES_CLASS, stubName, listOf("Ljava/lang/Object;"), retDesc, 2,
+            """
+                instance-of v0, p0, $MEDIA_CLASS_IG
+                if-eqz v0, :waveo_m_null
+                check-cast p0, $MEDIA_CLASS_IG
+                invoke-virtual { p0 }, $MEDIA_CLASS_IG->${m.name}()$retDesc
+                move-result-object v0
+                return-object v0
+                :waveo_m_null
+                const/4 v0, 0x0
+                return-object v0
+            """.trimIndent(),
+        )
+    }
+
+    wireMediaGetter("taken_at", "Ljava/lang/Long;", "mediaTakenAt")
+    wireMediaGetter("play_count", "Ljava/lang/Integer;", "mediaPlayCount")
+    wireMediaGetter("ig_play_count", "Ljava/lang/Integer;", "mediaIgPlayCount")
+    wireMediaGetter("like_count", "Ljava/lang/Integer;", "mediaLikeCount")
+    wireMediaGetter("comment_count", "Ljava/lang/Integer;", "mediaCommentCount")
+    wireMediaGetter("video_duration", "Ljava/lang/Double;", "mediaVideoDuration")
+    wireMediaGetter("accessibility_caption", "Ljava/lang/String;", "mediaAccessibilityCaption")
+}
+
+/**
+ * Idempotent hook on Jellyfinsta's Universal MobileConfig ID resolver (J)I (0xffff + NEW_ARRAY)
+ * enabling version-resilient curated MobileConfig preset packs.
+ */
+internal fun ensureWaveOUniversalMcHook() {
+    val state = igRunState()
+    if (state.waveOUniversalMcHooked) return
+    state.waveOUniversalMcHooked = true
+
+    var universalResolver: Method? = null
+    classDefForEach { cd ->
+        if (universalResolver != null || cd.type.startsWith(EXTENSION_PREFIX) || cd.type.startsWith("Lapp/zaxor/")) {
+            return@classDefForEach
+        }
+        for (m in cd.methods) {
+            if (!AccessFlags.PUBLIC.isSet(m.accessFlags) || !AccessFlags.STATIC.isSet(m.accessFlags)) continue
+            if (m.returnType != "I" || m.parameterTypes.map(Any::toString) != listOf("J")) continue
+            val code = m.implementation?.instructions?.toList() ?: continue
+            val hasMask = code.any { it is NarrowLiteralInstruction && it.narrowLiteral == 0xffff }
+            val hasNewArr = code.any { it.opcode == Opcode.NEW_ARRAY }
+            if (hasMask && hasNewArr) {
+                universalResolver = m
+                break
+            }
+        }
+    }
+    val resolver = universalResolver ?: return
+    igMakeClassPublic(resolver.definingClass)
+    igRewriteStaticStub(
+        WAVE_O_SYSTEM_INNOVATIONS_CLASS,
+        "resolveUniversalMcId",
+        listOf("J"),
+        "I",
+        2,
+        """
+            invoke-static/range { p0 .. p1 }, ${resolver.definingClass}->${resolver.name}(J)I
+            move-result v0
+            return v0
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Idempotent shared hook on story_like_button_tapped click listener powering
+ * Own Story Like History (zero-Redex) and Ghost Action Guard.
+ */
+internal fun ensureWaveOStoryLikeHook() {
+    val state = igRunState()
+    if (state.waveOStoryLikeHooked) return
+    state.waveOStoryLikeHooked = true
+
+    val targets = mutableListOf<Method>()
+    classDefForEach { cd ->
+        if (cd.type.startsWith(EXTENSION_PREFIX) || cd.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+        for (m in cd.methods) {
+            if (m.implementation == null || m.returnType != "V") continue
+            if (m.igLoadsString("story_viewer_like_button") && m.igLoadsString("story_unlike_button_tapped") &&
+                !AccessFlags.STATIC.isSet(m.accessFlags) && m.parameterTypes.isEmpty()
+            ) {
+                targets += m
+            }
+        }
+    }
+    targets.singleOrNull()?.let { tm ->
+        val mut = mutableClassDefBy(tm.definingClass).methods.single {
+            it.name == tm.name && it.returnType == "V" && it.parameterTypes.isEmpty()
+        }
+        if (mut.igLocalCount() >= 1 && 0 !in mut.igJumpTargets()) {
+            val first = mut.getInstruction(0)
+            mut.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p0 .. p0 }, $WAVE_O_DM_PROFILE_CLASS->onStoryLikeAction(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-eqz v0, :waveo_story_like_orig
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("waveo_story_like_orig", first),
+            )
+        }
+    }
+}
+
+/**
+ * Idempotent hook on IgFragmentActivity.onBackPressed powering Comment Photo Back-Closes-Photo
+ * and Hidden Home / Focus navigation helpers.
+ */
+internal fun ensureWaveOBackPressHook() {
+    val state = igRunState()
+    if (state.waveOBackPressHooked) return
+    state.waveOBackPressHooked = true
+
+    mutableClassDefByOrNull("Lcom/instagram/base/activity/IgFragmentActivity;")?.methods?.singleOrNull {
+        it.name == "onBackPressed" && it.returnType == "V" && it.parameterTypes.isEmpty() && it.implementation != null
+    }?.let { m ->
+        if (m.igLocalCount() >= 1 && 0 !in m.igJumpTargets()) {
+            val first = m.getInstruction(0)
+            m.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p0 .. p0 }, $WAVE_O_FEED_COMMENTS_CLASS->onActivityBackPressed(Landroid/app/Activity;)Z
+                    move-result v0
+                    if-eqz v0, :waveo_back_orig
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("waveo_back_orig", first),
+            )
+        }
+    }
+}
+
+/**
+ * Shared branch-safe hook on Direct Inbox section enum-set construction
+ * (InboxViewModelGenerator.calculateAndApplyDiffUpdate or its 452+ static factory).
+ * Uses igAddInstructionsAtControlFlowLabel so every switch/branch jumping directly to the
+ * section-set construction instruction passes through filterInboxSections (powering both
+ * HIDE_NOTES_TRAY and HIDE_INBOX_SEARCH_AND_COMPOSE).
+ */
+internal fun ensureInboxSectionsFilterHooked() {
+    val state = igRunState()
+    if (state.inboxSectionsHooked) return
+    state.inboxSectionsHooked = true
+
+    val diffMethod = Fingerprint(
+        strings = listOf("InboxViewModelGenerator.calculateAndApplyDiffUpdate"),
+    ).methodOrNull ?: return
+
+    fun tryHookSectionInit(m: MutableMethod): Boolean {
+        val code = m.instructions.toList()
+        val initIdx = code.indices.firstOrNull { i ->
+            val ins = code[i]
+            (ins.opcode == Opcode.INVOKE_DIRECT || ins.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                ins.igMethodRef()?.let { r ->
+                    r.name == "<init>" && r.returnType == "V" && r.parameterTypes.size == 1 &&
+                        r.parameterTypes[0].toString().startsWith("[L") &&
+                        classDefByOrNull(r.parameterTypes[0].toString().removePrefix("["))?.let { ec ->
+                            ec.superclass == "Ljava/lang/Enum;" &&
+                                ec.methods.any { cm -> cm.name == "<clinit>" && cm.igLoadsString("TRAY") }
+                        } == true
+                } == true
+        } ?: return false
+        val initInsn = code[initIdx]
+        val arrType = initInsn.igMethodRef()!!.parameterTypes[0].toString()
+        val arrReg = when (initInsn) {
+            is FiveRegisterInstruction -> if (initInsn.registerCount >= 2) initInsn.registerD else -1
+            is RegisterRangeInstruction -> if (initInsn.registerCount >= 2) initInsn.startRegister + 1 else -1
+            else -> -1
+        }
+        if (arrReg < 0) return false
+        m.igAddInstructionsAtControlFlowLabel(
+            initIdx,
+            """
+                invoke-static/range { v$arrReg .. v$arrReg }, $PRIVACY_DM_CLASS->filterInboxSections([Ljava/lang/Object;)[Ljava/lang/Object;
+                move-result-object v$arrReg
+                check-cast v$arrReg, $arrType
+            """.trimIndent(),
+        )
+        return true
+    }
+
+    if (!tryHookSectionInit(diffMethod)) {
+        val staticCalls = diffMethod.instructions.mapNotNull { ins ->
+            if (ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) ins.igMethodRef() else null
+        }
+        for (ref in staticCalls) {
+            val helperCls = mutableClassDefByOrNull(ref.definingClass) ?: continue
+            val helperM = helperCls.methods.firstOrNull {
+                it.name == ref.name && it.parameterTypes.map(Any::toString) == ref.parameterTypes.map(Any::toString) &&
+                    it.returnType == ref.returnType
+            } ?: continue
+            if (tryHookSectionInit(helperM)) break
+        }
+    }
+}
+
+private const val REELS_FOLLOW_BTN_FLAG_SHARED = 0x81126f00006726L
+
+internal fun ensureReelsFollowButtonFlagHook() {
+    val state = igRunState()
+    if (state.reelsFollowButtonFlagHooked) return
+    state.reelsFollowButtonFlagHooked = true
+    val followLoads = igFindFlagLoads("Hide Reels Follow button", REELS_FOLLOW_BTN_FLAG_SHARED, setOf("Z"), strict = false)
+    if (followLoads.isNotEmpty()) {
+        igAnswerFlagLoads(followLoads.map { it to "$WAVE_O_PLAYBACK_STORIES_CLASS->hideReelFollowButtonFlag(I)Z" })
     }
 }

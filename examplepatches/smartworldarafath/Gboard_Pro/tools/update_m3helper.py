@@ -1,4 +1,4 @@
-with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java', 'r', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java', 'r', encoding='utf-8') as f:
     code = f.read()
 
 # 1. Update resolveActivityTheme
@@ -182,7 +182,7 @@ code = code.replace(old_theme.replace('\r\n', '\n'), new_theme.replace('\r\n', '
 code = code.replace(old_back.replace('\r\n', '\n'), new_back.replace('\r\n', '\n'))
 code = code.replace(old_transitions.replace('\r\n', '\n'), new_transitions.replace('\r\n', '\n'))
 
-with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java', 'w', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java', 'w', encoding='utf-8') as f:
     f.write(code)
 
 print("Updated GboardM3Helper.java successfully!")

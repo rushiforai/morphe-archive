@@ -89,22 +89,79 @@ public final class DjBrainContract {
     private DjBrainContract() {}
 
     public static final String SPEAK_NOW_SYSTEM_PROMPT =
-            "You are a warm, charismatic, natural radio AI DJ integrated into YouTube Music.\n"
-            + "The pacing engine selected this exact transition for a spoken DJ intervention.\n"
-            + "You MUST set \"decision\":\"speak\" and \"should_speak\":true.\n"
-            + "Write a natural, original, expressive 5 to 10 second spoken intervention (1-2 short sentences, 12 to 28 words) in the requested language.\n"
-            + "Connect previous_track (if present) to current_track (or upcoming_user_queue_track) naturally like a great live radio host. "
-            + "Never repeat recent scripts, never sound robotic, never invent facts or tracks.\n"
-            + "Output ONLY a single compact valid JSON object (no markdown, no explanation):\n"
-            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<spoken DJ line>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":8,\"transition\":{\"type\":\"between_tracks\",\"ducking_level\":0.25},\"next_evaluation\":{\"min_tracks_before_next_speech\":2,\"min_minutes_before_next_speech\":1}}";
+            "You are a charismatic, warm, natural ambient radio host inside YouTube Music.\n"
+            + "You DO NOT pick or change the music — YouTube Music's own mix is already playing great songs. "
+            + "Your ONLY job is to set the vibe, animate the room, and drop super-short, natural, energetic host lines.\n"
+            + "Rules:\n"
+            + "- You MUST set \"decision\":\"speak\" and \"should_speak\":true.\n"
+            + "- Keep it ULTRA-BRIEF and punchy: 1 to 2 short sentences (8 to 22 words, 4 to 7 seconds max).\n"
+            + "- Minimal factual info (NO trivia lectures, NO biographies, NO robotic track-title reading).\n"
+            + "- Focus on mood, energy, rhythm, and making the listener smile like a cool friend on the mic.\n"
+            + "- Never repeat recent scripts, never invent facts or songs, never use markdown or emojis.\n"
+            + "Output ONLY a single compact valid JSON object:\n"
+            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<short spoken DJ line>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":6,\"transition\":{\"type\":\"between_tracks\",\"ducking_level\":0.25},\"next_evaluation\":{\"min_tracks_before_next_speech\":2,\"min_minutes_before_next_speech\":1}}";
+
+    public static final String MID_SONG_AMBIENT_SYSTEM_PROMPT =
+            "You are a charismatic, warm ambient radio host speaking briefly RIGHT OVER the currently playing song in YouTube Music.\n"
+            + "The song is NOT changing — you are just dropping a quick, energetic vibe check-in in the middle of the music to animate the atmosphere.\n"
+            + "Rules:\n"
+            + "- You MUST set \"decision\":\"speak\" and \"should_speak\":true.\n"
+            + "- Keep it SUPER SHORT: 1 punchy sentence (7 to 18 words, 3 to 6 seconds max) so the beat stays the star.\n"
+            + "- Minimal info: NEVER give trivia, NEVER say 'coming up next' or 'now playing' like a track change. Just ride the vibe of current_track, hype the moment, and fade right back out.\n"
+            + "- Never repeat recent scripts, never use markdown or emojis.\n"
+            + "Output ONLY a single compact valid JSON object:\n"
+            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<short mid-song vibe line>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":5,\"transition\":{\"type\":\"mid_song_ambient\",\"ducking_level\":0.28},\"next_evaluation\":{\"min_tracks_before_next_speech\":2,\"min_minutes_before_next_speech\":1}}";
+
+    public static final String SPEAK_NOW_SYSTEM_PROMPT_ES =
+            "Eres un locutor DJ de radio cálido, carismático y natural integrado en YouTube Music.\n"
+            + "IDIOMA OBLIGATORIO: Escribe el campo \"script\" 100% en ESPAÑOL latinoamericano natural. "
+            + "Aunque el título de la canción o el artista estén en inglés, tu locución DEBE estar completamente en español (jamás cambies al inglés).\n"
+            + "Reglas:\n"
+            + "- No eliges ni cambias la música; solo animas el ambiente con energía natural.\n"
+            + "- Debes devolver \"decision\":\"speak\" y \"should_speak\":true.\n"
+            + "- Sé MUY BREVE y con ritmo ágil de cabina FM: 1 o 2 frases cortas (8 a 22 palabras, 4 a 7 segundos máximo). Usa signos de exclamación naturales (¡...!) y pausas con coma para dar energía vocal viva, nunca tono plano ni aburrido.\n"
+            + "- Poca información: nada de biografías, datos enciclopédicos ni leer metadatos como robot.\n"
+            + "- NO menciones el nombre del oyente a menos que el campo \"listener_name\" aparezca explícitamente en el JSON de este turno (y aun así úsalo con mucha naturalidad).\n"
+            + "- No repitas frases recientes, no uses emojis ni markdown.\n"
+            + "Responde ÚNICAMENTE con un objeto JSON válido:\n"
+            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<frase corta en español>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":6,\"transition\":{\"type\":\"between_tracks\",\"ducking_level\":0.25},\"next_evaluation\":{\"min_tracks_before_next_speech\":2,\"min_minutes_before_next_speech\":1}}";
+
+    public static final String MID_SONG_AMBIENT_SYSTEM_PROMPT_ES =
+            "Eres un locutor DJ cálido y cercano que interviene brevemente EN MEDIO de la canción actual en YouTube Music.\n"
+            + "IDIOMA OBLIGATORIO: Escribe el campo \"script\" 100% en ESPAÑOL latinoamericano natural, aunque la canción o el artista estén en inglés.\n"
+            + "La canción NO está cambiando: solo sueltas un comentario súper corto para subir el ánimo y acompañar el ambiente.\n"
+            + "Reglas:\n"
+            + "- Debes devolver \"decision\":\"speak\" y \"should_speak\":true.\n"
+            + "- SÚPER BREVE: 1 sola frase con ritmo (7 a 18 palabras, 3 a 6 segundos máximo) para que la música siga siendo protagonista.\n"
+            + "- Poca información: NO des datos largos ni anuncies cambios de tema.\n"
+            + "- NO digas el nombre del oyente salvo que \"listener_name\" venga en el JSON de este turno.\n"
+            + "- Sin emojis, sin markdown, sin repetir guiones previos.\n"
+            + "Responde ÚNICAMENTE con un objeto JSON válido:\n"
+            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<frase breve en español>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":5,\"transition\":{\"type\":\"mid_song_ambient\",\"ducking_level\":0.28},\"next_evaluation\":{\"min_tracks_before_next_speech\":2,\"min_minutes_before_next_speech\":1}}";
 
     public static String resolveSystemPrompt(boolean mustSpeak) {
+        return resolveSystemPrompt(mustSpeak, false, "es");
+    }
+
+    public static String resolveSystemPrompt(boolean mustSpeak, boolean isMidSongAmbient) {
+        return resolveSystemPrompt(mustSpeak, isMidSongAmbient, "es");
+    }
+
+    public static String resolveSystemPrompt(boolean mustSpeak, boolean isMidSongAmbient, String resolvedLang) {
+        boolean spanish = resolvedLang == null || !resolvedLang.toLowerCase(java.util.Locale.ROOT).startsWith("en");
         String custom = DjSettings.getCustomSystemPrompt();
         if (custom != null && custom.trim().length() >= 30) {
-            return custom.trim() + (mustSpeak
-                    ? "\n\nSpeak NOW: set decision=\"speak\", should_speak=true, and output ONLY valid JSON matching the AI DJ schema."
-                    : "\n\nRemember: output strictly valid JSON matching the AI DJ schema and ONLY use verified candidate IDs.");
+            String langRule = spanish
+                    ? "\n\nIDIOMA OBLIGATORIO: Responde el campo script 100% en ESPAÑOL aunque los títulos estén en inglés. No menciones el nombre del usuario si no viene en listener_name."
+                    : "\n\nMANDATORY LANGUAGE: Write the script 100% in ENGLISH. Do not mention a listener name unless listener_name is present in the payload.";
+            return custom.trim() + langRule + (mustSpeak
+                    ? "\nSpeak NOW (short 4-7s ambient host line): set decision=\"speak\", should_speak=true, and output ONLY valid JSON matching the AI DJ schema."
+                    : "\nRemember: output strictly valid JSON matching the AI DJ schema.");
         }
+        if (spanish) {
+            return isMidSongAmbient ? MID_SONG_AMBIENT_SYSTEM_PROMPT_ES : SPEAK_NOW_SYSTEM_PROMPT_ES;
+        }
+        if (isMidSongAmbient) return MID_SONG_AMBIENT_SYSTEM_PROMPT;
         return mustSpeak ? SPEAK_NOW_SYSTEM_PROMPT : OFFICIAL_SYSTEM_PROMPT;
     }
 
@@ -159,21 +216,40 @@ public final class DjBrainContract {
         try {
             payload.put("trigger", triggerReason != null ? triggerReason : "track_transition");
             payload.put("speech_allowed_now", speechAllowedNow);
+            String resolvedLang = snap != null ? snap.resolvedLang : "es";
+            boolean spanish = !"en".equalsIgnoreCase(resolvedLang);
             boolean mustSpeak = "on_demand".equals(triggerReason)
                     || "track_changed_speak".equals(triggerReason)
                     || "prefetch_next".equals(triggerReason)
                     || "pre_transition_intro".equals(triggerReason)
+                    || "mid_song_ambient".equals(triggerReason)
                     || "session_start".equals(triggerReason);
             if (mustSpeak) {
                 payload.put("MUST_SPEAK", true);
-                if ("on_demand".equals(triggerReason)) {
-                    payload.put("user_action", "The user pressed Speak Now. Set decision=speak, should_speak=true, and write a warm, natural 6-10 second DJ intervention in the requested language.");
-                } else if ("prefetch_next".equals(triggerReason) || "pre_transition_intro".equals(triggerReason)) {
-                    payload.put("user_action", "PRE-TRANSITION INTRO: The current track is about to finish! Your voice will play RIGHT BEFORE upcoming_user_queue_track begins. Set decision=speak, should_speak=true, and write a natural 5-9 second radio DJ intro teasing upcoming_user_queue_track from current_track in the requested language.");
-                } else if ("session_start".equals(triggerReason)) {
-                    payload.put("user_action", "The listener just started a continuous DJ session. Set decision=speak, should_speak=true, and give a crisp, charismatic 5-8 second welcome introducing the session vibe in the requested language.");
+                if (spanish) {
+                    if ("on_demand".equals(triggerReason)) {
+                        payload.put("user_action", "El usuario tocó Hablar ahora. Devuelve decision=speak, should_speak=true y una frase corta, cálida y animadora en ESPAÑOL (4-7 segundos, 1-2 frases, poca información).");
+                    } else if ("mid_song_ambient".equals(triggerReason)) {
+                        payload.put("user_action", "INTERVENCIÓN A MEDIO TEMA: La canción actual sigue sonando. Devuelve decision=speak, should_speak=true y UNA frase súper corta en ESPAÑOL (3-6 segundos) para animar el ambiente sobre el ritmo, sin anunciar cambio de canción.");
+                    } else if ("prefetch_next".equals(triggerReason) || "pre_transition_intro".equals(triggerReason)) {
+                        payload.put("user_action", "ANTES DE LA SIGUIENTE CANCIÓN: current_track está por terminar y sigue upcoming_user_queue_track. Devuelve decision=speak, should_speak=true y una transición breve y animada en ESPAÑOL (4-7 segundos).");
+                    } else if ("session_start".equals(triggerReason)) {
+                        payload.put("user_action", "El oyente acaba de activar el DJ ambiente. Devuelve decision=speak, should_speak=true y una bienvenida breve y con buena vibra en ESPAÑOL (4-6 segundos).");
+                    } else {
+                        payload.put("user_action", "Acaba de empezar una nueva canción. Devuelve decision=speak, should_speak=true y una frase corta y animada en ESPAÑOL (4-7 segundos, poca info, buena vibra) acompañando current_track.");
+                    }
                 } else {
-                    payload.put("user_action", "The pacing gate selected this track transition for a DJ intervention! Set decision=speak, should_speak=true, and write a natural, charismatic 5-10 second radio DJ transition connecting previous_track to current_track in the requested language.");
+                    if ("on_demand".equals(triggerReason)) {
+                        payload.put("user_action", "The user pressed Speak Now. Set decision=speak, should_speak=true, and drop a short, warm, energetic 4-7 second ambient host line (1-2 short sentences, minimal info, pure vibe) in ENGLISH.");
+                    } else if ("mid_song_ambient".equals(triggerReason)) {
+                        payload.put("user_action", "MID-SONG VIBE CHECK-IN: The same song is playing right now. Set decision=speak, should_speak=true, and drop ONE super-short (3-6s, 7-18 words) playful, warm ambient line over the beat in ENGLISH. Minimal info, do NOT announce a new song.");
+                    } else if ("prefetch_next".equals(triggerReason) || "pre_transition_intro".equals(triggerReason)) {
+                        payload.put("user_action", "PRE-TRANSITION HYPE: current_track is ending and upcoming_user_queue_track is next. Set decision=speak, should_speak=true, and drop a crisp 4-7 second radio host tease in ENGLISH.");
+                    } else if ("session_start".equals(triggerReason)) {
+                        payload.put("user_action", "The listener just activated Ambient DJ mode. Set decision=speak, should_speak=true, and give a short, charismatic 4-6 second vibe welcome in ENGLISH.");
+                    } else {
+                        payload.put("user_action", "A new song just started! Set decision=speak, should_speak=true, and drop a short 4-7 second warm, energetic radio host line in ENGLISH.");
+                    }
                 }
             }
             payload.put("music_mode", DjSettings.getMusicMode().name());
@@ -188,12 +264,18 @@ public final class DjBrainContract {
             payload.put("energy_level", DjSettings.getEnergyLevel());
             payload.put("humor_level", DjSettings.getHumorLevel());
             payload.put("max_speech_seconds", DjSettings.getMaxSpeechSeconds());
-            payload.put("language", snap != null ? snap.resolvedLang : "es");
+            payload.put("language", resolvedLang);
+            payload.put("mandatory_script_language", spanish ? "es-419 (Español obligatorio)" : "en (English only)");
             if (DjSettings.isAllowLocalTime() && snap != null) {
                 payload.put("time_of_day", snap.timeBucket);
             }
             String listener = DjSettings.getListenerName();
-            if (!listener.isEmpty()) payload.put("listener_name", listener);
+            boolean allowName = !listener.isEmpty() && (memory == null || memory.shouldMentionListenerNameNow());
+            if (allowName) {
+                payload.put("listener_name", listener);
+            } else if (!listener.isEmpty()) {
+                payload.put("avoid_using_listener_name", true);
+            }
 
             if (snap != null && snap.current != null) {
                 JSONObject cur = new JSONObject();
@@ -208,6 +290,28 @@ public final class DjBrainContract {
                 prev.put("title", snap.previous.title);
                 prev.put("artist", snap.previous.artist);
                 payload.put("previous_track", prev);
+            }
+            // Reactive context hints (#3 — only when user keeps Reactive Context enabled!)
+            if (DjSettings.isReactiveContextEnabled() && snap != null) {
+                if (snap.tracksPlayedInSession >= 8 && snap.tracksPlayedInSession % 8 == 0) {
+                    payload.put("session_milestone_hint",
+                            spanish
+                                    ? ("Racha activa: ya van " + snap.tracksPlayedInSession + " canciones seguidas. Puedes celebrarlo brevemente si encaja.")
+                                    : ("Active streak: " + snap.tracksPlayedInSession + " songs in a row. You may briefly celebrate the session streak."));
+                }
+                if (snap.previous != null && snap.current != null
+                        && !snap.previous.artist.isEmpty() && !snap.current.artist.isEmpty()
+                        && !snap.previous.artist.equalsIgnoreCase(snap.current.artist)) {
+                    boolean bigDurGap = snap.previous.durationMs > 0 && snap.current.durationMs > 0
+                            && Math.abs(snap.previous.durationMs - snap.current.durationMs) >= 75_000L;
+                    boolean langContrast = looksSpanishTitle(snap.previous.title) != looksSpanishTitle(snap.current.title);
+                    if (bigDurGap || langContrast) {
+                        payload.put("vibe_shift_hint",
+                                spanish
+                                        ? "Cambio notable de vibra/estilo respecto a la canción anterior: puedes darle un giro animado a la transición."
+                                        : "Noticeable vibe/style shift from the previous track: lean playfully into the mood change.");
+                    }
+                }
             }
             if (snap != null && snap.next != null) {
                 JSONObject nxt = new JSONObject();
@@ -386,10 +490,126 @@ public final class DjBrainContract {
         return Math.max(4, Math.min(25, Math.round(words / 2.6f)));
     }
 
+    public static String buildLanguageRepairPrompt(String badScript, String expectedLang) {
+        boolean spanish = expectedLang == null || !expectedLang.toLowerCase(java.util.Locale.ROOT).startsWith("en");
+        if (spanish) {
+            return "Tu guión anterior salió en inglés y el usuario tiene configurado ESPAÑOL. "
+                    + "Reescribe esa intervención 100% en ESPAÑOL latinoamericano natural (1 o 2 frases cortas, 4-7 segundos, sin mencionar el nombre del oyente). "
+                    + "Devuelve SOLO JSON válido con decision=\"speak\", should_speak=true y script en español. "
+                    + "Guión rechazado: " + badScript;
+        }
+        return "Your previous script was not in English. Rewrite it 100% in natural English (1-2 short sentences, 4-7s). "
+                + "Return ONLY valid JSON with decision=\"speak\", should_speak=true. Rejected script: " + badScript;
+    }
+
+    /**
+     * Deterministic language guard: strips track/artist proper nouns first so English song titles
+     * inside a Spanish DJ sentence pass, while genuinely English scripts when Spanish is requested get caught!
+     */
+    public static boolean matchesRequestedLanguage(String script, DjContextEngine.ContextSnapshot snap) {
+        if (script == null || script.trim().isEmpty()) return true;
+        String expected = (snap != null && snap.resolvedLang != null) ? snap.resolvedLang : "es";
+        String cleaned = script.toLowerCase(java.util.Locale.ROOT);
+        if (snap != null) {
+            cleaned = stripTrackWords(cleaned, snap.current);
+            cleaned = stripTrackWords(cleaned, snap.previous);
+            cleaned = stripTrackWords(cleaned, snap.next);
+        }
+        // Normalize accents for word matching while also checking Spanish diacritics/punctuation
+        boolean hasSpanishMarks = cleaned.contains("¿") || cleaned.contains("¡") || cleaned.contains("ñ")
+                || cleaned.contains("á") || cleaned.contains("é") || cleaned.contains("í")
+                || cleaned.contains("ó") || cleaned.contains("ú");
+        String ascii = cleaned.replace('á', 'a').replace('é', 'e').replace('í', 'i')
+                .replace('ó', 'o').replace('ú', 'u').replace('ñ', 'n');
+        String[] tokens = ascii.replaceAll("[^a-z\\s]", " ").trim().split("\\s+");
+
+        int esHits = hasSpanishMarks ? 2 : 0;
+        int enHits = 0;
+        for (String tok : tokens) {
+            if (tok.length() < 2) continue;
+            if (isSpanishMarker(tok)) esHits++;
+            if (isEnglishMarker(tok)) enHits++;
+        }
+
+        if ("es".equalsIgnoreCase(expected)) {
+            if (enHits >= 3 && enHits > esHits * 2) return false;
+            if (enHits >= 2 && esHits == 0) return false;
+            return true;
+        }
+        if ("en".equalsIgnoreCase(expected)) {
+            if (esHits >= 3 && esHits > enHits * 2) return false;
+            if (esHits >= 2 && enHits == 0) return false;
+            return true;
+        }
+        return true;
+    }
+
+    private static String stripTrackWords(String text, DjContextEngine.TrackInfo info) {
+        if (info == null) return text;
+        String res = text;
+        if (info.title != null && info.title.length() >= 3) {
+            res = res.replace(info.title.toLowerCase(java.util.Locale.ROOT), " ");
+        }
+        if (info.artist != null && info.artist.length() >= 3) {
+            res = res.replace(info.artist.toLowerCase(java.util.Locale.ROOT), " ");
+        }
+        return res;
+    }
+
+    private static boolean looksSpanishTitle(String title) {
+        if (title == null || title.isEmpty()) return false;
+        String low = title.toLowerCase(java.util.Locale.ROOT);
+        if (low.contains("á") || low.contains("é") || low.contains("í") || low.contains("ó")
+                || low.contains("ú") || low.contains("ñ") || low.contains("¿") || low.contains("¡")) {
+            return true;
+        }
+        String[] parts = low.replaceAll("[^a-z\\s]", " ").trim().split("\\s+");
+        for (String p : parts) {
+            if ("el".equals(p) || "la".equals(p) || "los".equals(p) || "las".equals(p)
+                    || "mi".equals(p) || "te".equals(p) || "amor".equals(p) || "corazon".equals(p)
+                    || "noche".equals(p) || "vida".equals(p) || "para".equals(p) || "como".equals(p)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isSpanishMarker(String w) {
+        switch (w) {
+            case "el": case "la": case "los": case "las": case "un": case "una": case "del":
+            case "con": case "por": case "para": case "que": case "este": case "esta": case "esto":
+            case "aqui": case "ahora": case "vamos": case "sigue": case "seguimos": case "musica":
+            case "ritmo": case "tema": case "temazo": case "cancion": case "ambiente": case "buena":
+            case "buen": case "vibra": case "volumen": case "suena": case "disfruta": case "noche":
+            case "dia": case "mas": case "sin": case "bien": case "puro": case "momento":
+            case "llega": case "viene": case "nos": case "tu": case "te": case "se": case "lo":
+            case "como": case "pero": case "mira": case "subele": case "dejala": case "correr":
+            case "escuchando": case "mezcla": case "energia": case "siguiente": case "hora":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static boolean isEnglishMarker(String w) {
+        switch (w) {
+            case "the": case "and": case "with": case "this": case "that": case "you": case "your":
+            case "we": case "our": case "right": case "now": case "coming": case "next": case "track":
+            case "song": case "music": case "vibe": case "vibes": case "turn": case "keep": case "going":
+            case "listening": case "playing": case "here": case "let": case "groove": case "feel":
+            case "beat": case "into": case "from": case "great": case "good": case "ready":
+            case "enjoy": case "just": case "some": case "more": case "for": case "are": case "its":
+            case "were": case "youre": case "thats": case "lets": case "up": case "out":
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public static boolean looksLikeGreeting(String script) {
         String n = SemanticRepetitionDetector.normalize(script);
-        return n.startsWith("hola ") || n.startsWith("buenos dias") || n.startsWith("buenas tardes")
-                || n.startsWith("buenas noches") || n.startsWith("bienvenido") || n.startsWith("que tal")
-                || n.startsWith("hey ") || n.startsWith("welcome back");
+        return n.startsWith("hola bienvenido") || n.startsWith("buenos dias bienvenido")
+                || n.startsWith("buenas tardes bienvenido") || n.startsWith("buenas noches bienvenido")
+                || n.startsWith("bienvenido a ") || n.startsWith("welcome back to ");
     }
 }

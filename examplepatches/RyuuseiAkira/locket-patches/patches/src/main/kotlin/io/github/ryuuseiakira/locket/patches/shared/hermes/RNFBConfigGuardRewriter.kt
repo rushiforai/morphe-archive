@@ -7,6 +7,8 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.MAX_SMALL_FRAME_SIZE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_NULL
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_UNDEFINED
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_START_GENERATOR
 
 /**
  * Emits a cached synchronous runtime toggle check against `LocketPatchesRuntime`'s published
@@ -261,6 +263,23 @@ internal object RNFBConfigGuardRewriter {
         siteLabel: String,
         minFrameSize: Int = 3 + CALL2_OUTGOING_SLOTS,
         emitStub: (HbcAssembler) -> Unit,
+    ): RelocationResult = guardFunctionBodyWithFallback(
+        doc = doc,
+        stringIds = stringIds,
+        orig = orig,
+        configKey = configKey,
+        siteLabel = siteLabel,
+        minFrameSize = minFrameSize,
+    ) { asm, _, _ -> emitStub(asm) }
+
+    internal fun guardFunctionBodyWithFallback(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        orig: FunctionMeta,
+        configKey: String,
+        siteLabel: String,
+        minFrameSize: Int = 3 + CALL2_OUTGOING_SLOTS,
+        emitStub: (asm: HbcAssembler, lblOrig: HbcAssembler.Label, extraExceptionHandlers: MutableList<Triple<Int, Int, Int>>) -> Unit,
     ): RelocationResult {
         require(!orig.overflowed) {
             "fn#${orig.index} ($siteLabel) unexpectedly uses overflowed header."
@@ -270,17 +289,28 @@ internal object RNFBConfigGuardRewriter {
         }
 
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
+        require(origCode.isEmpty() || origCode[0] != OP_START_GENERATOR) {
+            "Refusing to prepend prologue guard before StartGenerator in fn#${orig.index} ($siteLabel)."
+        }
         val keyStrId = stringIds.getValue(configKey)
 
-        // r0..r2 (3 locals) + Call2 (8 outgoing slots) = frameSize >= 11.
-        // Functions with orig.frameSize >= minFrameSize keep their exact frameSize (preserving stack-top ops).
+        val maxOrigFixedOutgoing = HbcOpcodes.maxFixedCallOutgoingSlots(origCode)
+        val stubLocalRegs = (minFrameSize - CALL2_OUTGOING_SLOTS).coerceAtLeast(3)
         val newFrameSize = maxOf(orig.frameSize, minFrameSize)
         require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
             "Guarded fn#${orig.index} ($siteLabel) frameSize ($newFrameSize) exceeds SmallFuncHeader max."
         }
+        if (orig.frameSize < newFrameSize) {
+            require(!HbcDecoder.containsStackTopCallOp(origCode)) {
+                "Cannot grow frameSize (${orig.frameSize} -> $newFrameSize) on fn#${orig.index} ($siteLabel) containing stack-top call ops."
+            }
+        }
+        require(newFrameSize >= maxOrigFixedOutgoing) {
+            "Guarded fn#${orig.index} ($siteLabel) frameSize ($newFrameSize) < required call outgoing slots ($maxOrigFixedOutgoing)."
+        }
 
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 160)
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 320)
         val lblStub = asm.createLabel("stub")
         val lblOrig = asm.createLabel("orig")
 
@@ -296,12 +326,23 @@ internal object RNFBConfigGuardRewriter {
             onFalse = lblOrig,
         )
 
+        // Reset clobbered stub registers back to `undefined` on fallthrough so original code (including
+        // lazy-arguments opcodes 0x81..0x83 and uninitialized register reads) sees a pristine frame.
         asm.bind(lblOrig)
+        val resetCount = minOf(stubLocalRegs, newFrameSize)
+        for (r in 0 until resetCount) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
+        val extraHandlers = ArrayList<Triple<Int, Int, Int>>(2)
         asm.bind(lblStub)
-        emitStub(asm)
+        emitStub(asm, lblOrig, extraHandlers)
+
+        val explicitHandlers = if (extraHandlers.isNotEmpty()) {
+            HbcRelocator.remapExceptionHandlers(doc, orig, delta = prefixLen) + extraHandlers
+        } else null
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -311,6 +352,7 @@ internal object RNFBConfigGuardRewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = siteLabel,
             exceptionHandlerDelta = prefixLen,
+            explicitExceptionHandlers = explicitHandlers,
         )
     }
 }

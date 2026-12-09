@@ -6,9 +6,12 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitche
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackersAtDns
 
-// Xinhua News 5.4.2. The app bundles many SDKs, but its network calls go
-// through OkHttp and Retrofit, which keep OkHttp's public API, so the shared
-// OkHttp interceptor and the URL/DNS layers attach.
+// Xinhua News 5.4.2 and 5.4.3. The app bundles many SDKs, and its network
+// calls go through OkHttp 3 and Retrofit. OkHttp 3's OkHttpClient(Builder)
+// is not public, so the shared interceptor does not attach. The DNS layer
+// covers OkHttp anyway: OkHttp's default Dns resolves through
+// InetAddress.getAllByName, which the patch routes through the blocklist.
+// The URL.openConnection layer attaches as well.
 //
 // Covered: AppsFlyer, Firebase Analytics, Segment, Amplitude, and mParticle.
 //

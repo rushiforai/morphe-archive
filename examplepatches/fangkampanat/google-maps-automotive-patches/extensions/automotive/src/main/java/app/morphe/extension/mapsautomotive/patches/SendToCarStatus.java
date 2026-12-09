@@ -80,6 +80,12 @@ final class SendToCarStatus {
         boolean microgInstalled;
         /** Null: unreadable. */
         Boolean microgExempt;
+        /**
+         * The report server's MicroG-RE notice when it lists the installed MicroG-RE (MicroGNotice), else null; and
+         * MicroG-RE's version as the notice reads it.
+         */
+        UpdateCheck.State microgNotice;
+        String microgNoticeVersion;
         /** A BYD: after a restart Maps' MicroG-RE dialog offers Do it now (GmsCoreSupportPatch). */
         boolean byd;
         /** -1: unreadable. */
@@ -126,6 +132,12 @@ final class SendToCarStatus {
         if (snapshot.microgInstalled) {
             Object exempt = ReportDiagnostics.batteryOptimizationExempt(context, MICROG);
             snapshot.microgExempt = exempt instanceof Boolean ? (Boolean) exempt : null;
+            String version = MicroGNotice.installedVersion(context);
+            UpdateCheck.State update = version == null ? null : UpdateCheck.read(context);
+            if (update != null && MicroGNotice.applies(update, version)) {
+                snapshot.microgNotice = update;
+                snapshot.microgNoticeVersion = version;
+            }
         }
         long[] tokens = ReportDiagnostics.pushTokens(context);
         if (tokens != null) {
@@ -246,6 +258,7 @@ final class SendToCarStatus {
         int problems = 0;
         if (!snapshot.microgInstalled) problems++;
         else if (Boolean.FALSE.equals(snapshot.microgExempt)) problems++;
+        if (snapshot.microgInstalled && snapshot.microgNotice != null) problems++;
         if (snapshot.tokens == 0) problems++;
         if (snapshot.networkType != null && (isAbsent(snapshot.networkType) || !snapshot.networkValidated)) problems++;
         return problems;
@@ -296,7 +309,8 @@ final class SendToCarStatus {
         if (!s.microgInstalled) {
             fixes.add(thai ? "ยังไม่ได้ติดตั้ง MicroG-RE" : "MicroG-RE is not installed");
         } else {
-            passed.add(("MicroG-RE " + (s.microgVersion == null ? "" : s.microgVersion)).trim());
+            if (s.microgNotice != null) fixes.add(MicroGNotice.fixLine(s.microgNotice, s.microgNoticeVersion, thai));
+            else passed.add(("MicroG-RE " + (s.microgVersion == null ? "" : s.microgVersion)).trim());
             if (s.microgExempt == null) {
                 unknown.add(thai ? "อ่าน whitelist แบตของ MicroG-RE ไม่ได้" : "MicroG-RE's battery whitelist unreadable");
             } else if (s.microgExempt) {

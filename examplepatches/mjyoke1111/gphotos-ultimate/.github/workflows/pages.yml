@@ -1,0 +1,80 @@
+name: GitHub Pages
+
+# Builds and publishes the static product site from docs/site/ + docs/assets/
+# plus the live patches-bundle.json metadata to GitHub Pages.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/site/**'
+      - 'docs/assets/**'
+      - 'patches-bundle.json'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Assemble Pages artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Stage static site into _site
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site/assets
+
+          cp -R docs/site/. _site/
+          cp -R docs/assets/. _site/assets/
+          cp patches-bundle.json _site/patches-bundle.json
+          touch _site/.nojekyll
+
+          for required in \
+            _site/index.html \
+            _site/patches-bundle.json \
+            _site/.nojekyll \
+            _site/assets/brand/logo.svg \
+            _site/assets/brand/poster.png \
+            _site/assets/screenshots/emu-02-settings-top.png \
+            _site/assets/screenshots/emu-03-schedule-dialog.png \
+            _site/assets/screenshots/emu-04-settings-active.png \
+            _site/assets/screenshots/emu-05-pipeline-ledger.png \
+            _site/assets/screenshots/emu-06-comfort.png \
+            _site/assets/screenshots/emu-07-flag-snapshots.png
+          do
+            test -f "$required" || { echo "::error::Missing staged Pages asset: $required"; exit 1; }
+          done
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

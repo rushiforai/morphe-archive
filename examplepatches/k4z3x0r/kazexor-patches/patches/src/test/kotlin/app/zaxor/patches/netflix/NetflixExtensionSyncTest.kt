@@ -17,14 +17,22 @@ import app.zaxor.patches.netflix.appearance.amoledDarkThemePatch
 import app.zaxor.patches.netflix.appearance.appRefreshRatePatch
 import app.zaxor.patches.netflix.appearance.autoSelectProfilePatch
 import app.zaxor.patches.netflix.appearance.customAppNamePatch
+import app.zaxor.patches.netflix.appearance.customBrowseFontScalePatch
 import app.zaxor.patches.netflix.appearance.disableHapticFeedbackPatch
 import app.zaxor.patches.netflix.appearance.doubleBackExitPatch
 import app.zaxor.patches.netflix.appearance.enableSplitScreenPatch
+import app.zaxor.patches.netflix.appearance.grayscaleBrowseModePatch
 import app.zaxor.patches.netflix.appearance.hiddenCategoriesPatch
 import app.zaxor.patches.netflix.appearance.skipStartupSplashPatch
+import app.zaxor.patches.netflix.appearance.storageArtworkCleanerPatch
 import app.zaxor.patches.netflix.appearance.unlockCatalogLanguagesPatch
 import app.zaxor.patches.netflix.appearance.watchTimeGuardPatch
 import app.zaxor.patches.netflix.appearance.watchlistNotesPatch
+import app.zaxor.patches.netflix.appearance.bingeSessionBreakGuardPatch
+import app.zaxor.patches.netflix.appearance.thermalPlaybackGovernorPatch
+import app.zaxor.patches.netflix.appearance.localWatchNotesVaultPatch
+import app.zaxor.patches.netflix.playback.nightDialogueLevelerPatch
+import app.zaxor.patches.netflix.playback.highContrastSubtitleBoxPatch
 import app.zaxor.patches.netflix.playback.audioChannelBalancePatch
 import app.zaxor.patches.netflix.playback.audioVolumeBoostPatch
 import app.zaxor.patches.netflix.playback.autoPauseNoisyPatch
@@ -149,6 +157,15 @@ class NetflixExtensionSyncTest {
         sceneBookmarksPatch,
         audioChannelBalancePatch,
         watchlistNotesPatch,
+        grayscaleBrowseModePatch,
+        customBrowseFontScalePatch,
+        storageArtworkCleanerPatch,
+        // Wave V Original Non-Root Innovations (5)
+        nightDialogueLevelerPatch,
+        bingeSessionBreakGuardPatch,
+        highContrastSubtitleBoxPatch,
+        thermalPlaybackGovernorPatch,
+        localWatchNotesVaultPatch,
     )
 
     private fun resolveRepoRoot(): File {
@@ -161,8 +178,8 @@ class NetflixExtensionSyncTest {
     }
 
     @Test
-    fun `all 68 Netflix patches have unique names and target com_netflix_mediaclient`() {
-        assertEquals(68, allPatches.size)
+    fun `all 76 Netflix patches have unique names and target com_netflix_mediaclient`() {
+        assertEquals(76, allPatches.size)
         val names = allPatches.mapNotNull { it.name }
         assertEquals(allPatches.size, names.size)
         assertEquals(allPatches.size, names.toSet().size)
@@ -243,8 +260,16 @@ class NetflixExtensionSyncTest {
             NetflixFeatureId.SCENE_BOOKMARKS,
             NetflixFeatureId.AUDIO_CHANNEL_BALANCE,
             NetflixFeatureId.WATCHLIST_NOTES,
+            NetflixFeatureId.GRAYSCALE_BROWSE_MODE,
+            NetflixFeatureId.CUSTOM_BROWSE_FONT_SCALE,
+            NetflixFeatureId.STORAGE_ARTWORK_CLEANER,
+            NetflixFeatureId.NF_NIGHT_DIALOGUE_LEVELER,
+            NetflixFeatureId.NF_BINGE_SESSION_BREAK_GUARD,
+            NetflixFeatureId.NF_HIGH_CONTRAST_SUBTITLE_BOX,
+            NetflixFeatureId.NF_THERMAL_PLAYBACK_GOVERNOR,
+            NetflixFeatureId.NF_LOCAL_WATCH_NOTES_VAULT,
         )
-        assertEquals(67, kotlinIds.size)
+        assertEquals(75, kotlinIds.size)
 
         val root = resolveRepoRoot()
         val featureFile = File(root, "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPatchFeature.java")
@@ -270,6 +295,8 @@ class NetflixExtensionSyncTest {
             "NetflixDeviceAudioProfile.java",
             "NetflixSceneBookmarks.java",
             "NetflixWatchlistNotes.java",
+            "NetflixWaveRStudio.java",
+            "NetflixWaveVController.java",
             "NetflixProxyRouter.java",
             "NetflixAppLock.java",
             "NetflixDoubleBackExit.java",

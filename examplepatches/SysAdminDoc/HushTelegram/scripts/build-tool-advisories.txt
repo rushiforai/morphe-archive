@@ -1,7 +1,8 @@
 # Advisories against the tools that run the build. scripts/build-advisories.ps1 holds the Gradle
 # version the dependency report names to this list before it asks OSV about any library. Gradle is
 # the build tool and not something the build resolves, so no library scan covers it: OSV answered {}
-# when it was asked about the three advisories below.
+# when it was asked about the advisories below, last on 2026-12-08 for gradle-core 9.8.1, and has no
+# record of GHSA-3cfg-jpcr-gfp3 at all.
 #
 # One per line:
 #
@@ -18,6 +19,18 @@
 # exceptions here: the way out is a fixed Gradle. Nothing is fetched when the gate runs, so this
 # list is all it knows. An advisory published after the newest date below is not in it until
 # somebody reads Gradle's advisories again and adds the line.
-GHSA-mvvg-497x-hmj8 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-10-13
-GHSA-xwqc-3h47-hg64 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-10-13
-GHSA-j5m7-59rp-24f5 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-10-13
+#
+# GHSA-3cfg-jpcr-gfp3 names ">= 7.0, <= 8.14.6" for its older line, so its range starts at 7.0.
+# GHSA-57jm-8cq8-3rhh is moderate and ends below 6.7, so it refuses nothing; it is here because it
+# was read with the rest.
+GHSA-mvvg-497x-hmj8 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-12-08
+GHSA-xwqc-3h47-hg64 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-12-08
+GHSA-j5m7-59rp-24f5 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-12-08
+GHSA-3cfg-jpcr-gfp3 gradle CRITICAL 7.0..8.14.6,9.0.0..9.9.0 8.14.7,9.9.1 2026-12-08
+GHSA-gqrr-4j89-5267 gradle HIGH <8.14.7,9.0.0..9.9.0 8.14.7,9.9.1 2026-12-08
+GHSA-pcp8-98xm-c6pr gradle HIGH <8.14.7,9.0.0..9.9.0 8.14.7,9.9.1 2026-12-08
+GHSA-7f7r-77ff-fr6f gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-08
+GHSA-35pj-rg5r-8rpv gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-08
+GHSA-99wf-vhq9-wm2x gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-08
+GHSA-4mf6-7pm2-6wm8 gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-08
+GHSA-57jm-8cq8-3rhh gradle MODERATE <6.7 6.7 2026-12-08

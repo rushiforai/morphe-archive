@@ -1,4 +1,4 @@
-with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java', 'r', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java', 'r', encoding='utf-8') as f:
     text = f.read()
 
 old_block = '''            if ("blush_lilac".equals(selectedTheme)) {
@@ -103,7 +103,7 @@ new_block = '''            if ("blush_lilac".equals(selectedTheme)) {
 
 if old_block in text:
     text = text.replace(old_block, new_block)
-    with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java', 'w', encoding='utf-8') as f:
+    with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java', 'w', encoding='utf-8') as f:
         f.write(text)
     print("Updated GboardPatchesSettingsActivity Palette successfully!")
 else:

@@ -32,6 +32,7 @@ packages=(
   linkedin:com.linkedin.android
   muslimpro:com.bitsmedia.android.muslimpro
   radio:com.appmind.radios.id
+  rbtv:com.rblive.app
   smartlife:com.tuya.smartlife
   todaii:mobi.eup.jpnews
   tuya:com.tuya.smart

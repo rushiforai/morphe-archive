@@ -5,7 +5,7 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.applyFeature
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardTopRowSwipeFeatureMarkerPatch = resourcePatch(
-    description = "Mark the Swipeable Custom Top Row feature as applied to the target APK for settings UI filtering."
+    description = "Mark the Snippets & Scripts feature as applied to the target APK for settings UI filtering."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

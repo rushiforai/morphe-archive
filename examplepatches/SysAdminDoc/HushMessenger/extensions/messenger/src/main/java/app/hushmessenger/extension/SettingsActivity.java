@@ -85,6 +85,7 @@ public final class SettingsActivity extends Activity {
     private final StoryRowSizeRow storyRowSizes = new StoryRowSizeRow(this);
     private final ThinStoryRingsRow thinRingWidths = new ThinStoryRingsRow(this);
     private final AutoReplyWaitRow autoReplyWaits = new AutoReplyWaitRow(this);
+    private final AutoReplyPickRow autoReplyPicks = new AutoReplyPickRow(this);
     private final EmojiFontRow emojiFont = new EmojiFontRow(this);
     private final CallRecordingRow callRecording = new CallRecordingRow(this);
     private final SpecialContactsRow specialContacts = new SpecialContactsRow(this);
@@ -105,6 +106,9 @@ public final class SettingsActivity extends Activity {
     private final List<Switch> quietCallerSwitches = new ArrayList<>();
     private LinearLayout recordCallers;
     private final List<Switch> recordCallerSwitches = new ArrayList<>();
+    /** The switch for each chat that wrote lately under Auto reply, or null while the page isn't built (#332). */
+    private LinearLayout autoReplyChats;
+    private final List<Switch> autoReplyChatSwitches = new ArrayList<>();
     private final List<String[]> installedControls = new ArrayList<>();
     private final List<LinearLayout> groups = new ArrayList<>();
     private final List<Button> tabs = new ArrayList<>();
@@ -190,7 +194,7 @@ public final class SettingsActivity extends Activity {
         {"scheduled_messages", "Scheduled messages", "Adds Schedule a message to the menu you get when you press and hold a chat. Write the message and pick a day and time, and HushMessenger sends it from this phone then, through Messenger's own notification reply, so encrypted chats work too. The phone has to be on, and you can see or cancel what's waiting in HushMessenger settings.", "chat_menu"},
         {"chat_menu_items", "Hide chat menu items", "Hides the items you pick from the menu you get when you press and hold a chat in your chat list. Press and hold any chat once, and that menu's items show up under this switch for you to pick.", "chat_menu"},
         {"profile_menu_items", "Hide profile menu items", "Hides the items you pick from the menu you get when you tap someone's picture beside their message in a chat. Tap one picture once, and that menu's items show up under this switch for you to pick.", "chat_menu"},
-        {"remove_contact", "Show Remove contact", "Adds Remove contact back to the menu you get when you press and hold someone in People, your contacts or search, for people you aren't friends with. It takes them out of your Messenger contacts without blocking them.", "chat_menu"},
+        {"remove_contact", "Show Remove contact", "Adds Remove contact back to the menu you get when you press and hold a chat with one person, or someone in search or the row of people above your chats, for people you aren't friends with. It takes them out of your Messenger contacts without blocking them.", "chat_menu"},
         {"hide_customize", "Hide Customize", "Takes the Customize button off the details page you get by tapping a chat's name, in group chats and in chats with one person.", "chat_menu"},
         {"select_all_chats", "Select all chats", "Adds a Select all button next to Delete, Archive and Hide when you pick chats with Select chats. It picks every chat your list has loaded, and once they're all picked it reads Unselect all.", "chat_menu"},
         {"unsend_more", "Unsend several messages", "Adds a Pick more button to the Unsend dialog you get by holding a message you sent. It lists your messages the chat has loaded, with Select all, and unsends the ones you pick one after another, the same way Unsend does for one. Scroll up in the chat first to reach older ones.", "chat_menu"},
@@ -238,7 +242,7 @@ public final class SettingsActivity extends Activity {
         {"quiet_mode", "Quiet mode", "A break from Messenger. Pick 15 minutes, an hour, two hours, eight hours or until you end it yourself, and nothing from Messenger makes a sound or vibrates for that long. Messages and calls still arrive and wait in the notification shade, so nothing goes missing while you're away from it. Every night, under it, does the same between two times you pick. Anyone on your Special contacts list still comes through, whether they message you or call.", "notifications"},
         {"restricted_notify", "Notify for restricted chats", "Chats with people you've restricted notify you like your other chats, unless they're end-to-end encrypted. A chat you've muted stays quiet. Restricted people still can't see when you're active or when you've read their messages.", "notifications"},
         {"open_chat_sound", "Sound in the open chat", "Plays Messenger's in-app message sound when a message comes into the chat you have open. Messenger already does that for likes and stickers. A silent phone or Messenger's own In-app sounds switch still keeps it quiet.", "notifications"},
-        {"own_chat_sounds", "Your own chat sounds", "Plays sound files you pick instead of Messenger's sounds as you send a message, once it has gone through, and for a new message while Messenger is open. Choose them below. Any you leave alone stay Messenger's own, and Messenger still decides when each one plays.", "notifications"},
+        {"own_chat_sounds", "Your own chat sounds", "Plays sound files you pick instead of Messenger's sounds as you send a message, once it has gone through, for a new message while Messenger is open, and when someone sees your message or starts typing in the chat you have open. Choose them below, or turn any of them off. Any you leave alone stay Messenger's own, and Messenger still decides when each one plays.", "notifications"},
         {"car_messages", "Android Auto messages", "Lets Android Auto read your messages out loud and send the replies you speak, on its own messaging screen. Android Auto only shows apps from the Play Store. Unknown sources in its developer settings opens that up on a desktop head unit, and a real car can still leave Messenger out. Playing a message aloud marks the chat read and shows Seen, even with Hide read receipts on.", "notifications"},
         {"quiet_calls", "Quiet incoming calls", "Calls still come in, but Messenger doesn't ring, vibrate or pop the call up over your screen. The call waits in the notification shade with Answer and Decline. A call you miss still shows in the chat. Only chosen chats keeps this to the chats you pick, and every other call rings. If the Facebook app is on your phone, it can still ring for the same call.", "calls"},
         {"call_recording", "Record calls", "Adds a Record button over Messenger during a call. The call goes into one sound file in Recordings/Messenger Calls on your phone (Music/Messenger Calls on Android 10 and 11). While it's on, calls use Android's regular audio path instead of Messenger's own, and Messenger needs a restart after you change it. Messenger doesn't tell the other people, and recording laws differ from place to place, so get everyone's OK first.", "calls"},
@@ -394,6 +398,11 @@ public final class SettingsActivity extends Activity {
             }
         };
         root.setOrientation(LinearLayout.VERTICAL);
+        // Every view here gets its id from View.generateViewId, whose count starts over in a new process. Android hands
+        // a page brought back after the process was stopped its views' saved state by id, so a text field's state could
+        // land on a switch that took its old id and crash the page (#314). The page keeps what it needs in
+        // onSaveInstanceState and the prefs, so the views save nothing of their own.
+        root.setSaveFromParentEnabled(false);
         root.setLayoutDirection(text.layoutDirection());
         // Mirrored text starts with an override mark, so first-strong detection would align it left.
         if (text.layoutDirection() == View.LAYOUT_DIRECTION_RTL) root.setTextDirection(View.TEXT_DIRECTION_RTL);
@@ -508,6 +517,8 @@ public final class SettingsActivity extends Activity {
         if (hiddenChats != null) fillHiddenChats();
         if (quietCallers != null) fillQuietCallers();
         fillRecordCallers();
+        if (autoReplyChats != null) fillAutoReplyChats();
+        messageLog.showKeptMedia();
         messageActions.fill(null);
         chatMenuItems.fill(null);
         profileMenuItems.fill(null);
@@ -927,12 +938,36 @@ public final class SettingsActivity extends Activity {
             tabs.add(button);
             navigation.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
         }
+        // #207: Page up and Page down for the long list, and Restart whether or not a change waits on one. They end the
+        // tabs' strip, or under large text and on screens under 360 dp (ui.largeText), where the tabs need the whole width,
+        // get a strip of their own under it.
+        LinearLayout pageTools = ui.row();
+        pageTools.setTag("page_tools");
+        pageTools.addView(headerIcon("page_up", text.get("page_up"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.heading, 90),
+            view -> pageBy(-1)));
+        pageTools.addView(headerIcon("page_down", text.get("page_down"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.heading, -90),
+            view -> pageBy(1)));
+        pageTools.addView(headerIcon("restart_icon", text.get("restart"), SettingsIcons.icon(this, SettingsIcons.TOOLS, ui.heading),
+            view -> HostScreens.restartInto(this, page)));
         // The bar keeps 16 dp for Back's arrow, and the tabs step in to the cards' 18 dp line under it.
         LinearLayout.LayoutParams navigationSpace = new LinearLayout.LayoutParams(-1, -2);
         navigationSpace.topMargin = ui.dp(8);
         navigationSpace.setMarginStart(ui.dp(2));
         navigationSpace.setMarginEnd(ui.dp(2));
         header.addView(navigation, navigationSpace);
+        if (ui.largeText) {
+            pageTools.setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3));
+            pageTools.setBackground(ui.shape(ui.surface, ui.line, 12));
+            LinearLayout.LayoutParams toolsSpace = new LinearLayout.LayoutParams(-2, -2);
+            toolsSpace.gravity = Gravity.END;
+            toolsSpace.topMargin = ui.dp(8);
+            toolsSpace.setMarginEnd(ui.dp(2));
+            header.addView(pageTools, toolsSpace);
+        } else {
+            LinearLayout.LayoutParams toolsSpace = new LinearLayout.LayoutParams(-2, -2);
+            toolsSpace.setMarginStart(ui.dp(3));
+            navigation.addView(pageTools, toolsSpace);
+        }
         // HushGram's restart bar: off until a change waits on a restart, then one tap target under the list on both pages
         // (placeHeader puts it there). The tools icon and the waiting line lead, and Restart says what a tap does.
         restartRow = ui.row();
@@ -993,6 +1028,29 @@ public final class SettingsActivity extends Activity {
             if (scrollHeader || oldBottom == oldTop || grew == 0 || scroll == null || !scroll.isShown()) return;
             scroll.scrollBy(0, grew);
         });
+    }
+
+    /** A 48 dp icon button on the tabs' surface, named for TalkBack and for a long press. */
+    private android.widget.ImageButton headerIcon(String tag, String name, android.graphics.drawable.Drawable icon, View.OnClickListener tap) {
+        android.widget.ImageButton button = new android.widget.ImageButton(this);
+        button.setTag(tag);
+        button.setImageDrawable(icon);
+        button.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        button.setPadding(0, 0, 0, 0);
+        button.setBackground(ui.interactive(ui.surface, 0, 10, ui.heading));
+        button.setContentDescription(name);
+        button.setTooltipText(name);
+        button.setOnClickListener(tap);
+        button.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)));
+        return button;
+    }
+
+    /** Scrolls the page showing by nine tenths of what fits, so the rows at the old edge stay on screen to read on from. */
+    private void pageBy(int direction) {
+        ScrollView scroll = "app".equals(page) ? appScroll : controlsScroll;
+        int viewport = scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom();
+        if (viewport <= 0) return;
+        scroll.smoothScrollBy(0, direction * viewport * 9 / 10);
     }
 
     /** Shows Undo for [what] until it's tapped, its time runs out, something else takes its place or settings close. */
@@ -1305,7 +1363,9 @@ public final class SettingsActivity extends Activity {
                 }
                 else if (AutoReply.KEY.equals(spec[0])) {
                     autoReplies.addAutoReplyActions(wrapper);
+                    autoReplyPicks.addTo(wrapper);
                     autoReplyWaits.addTo(wrapper);
+                    addAutoReplyChats(wrapper);
                 }
                 else {
                     messageLog.addMessageLogActions(wrapper);
@@ -1386,6 +1446,34 @@ public final class SettingsActivity extends Activity {
             int before = switches.size();
             ui.add(quietCallers, controlRow(QuietCalls.CHAT_PREFIX + chat[0], chat[1], "", false), 8);
             quietCallerSwitches.addAll(switches.subList(before, switches.size()));
+        }
+    }
+
+    /** The chats Auto reply may answer: a switch for each chat that wrote lately, under its name (#332). */
+    private void addAutoReplyChats(LinearLayout content) {
+        ui.add(content, ui.text(text.get("auto_reply_chats_title"), 14, ui.text, true), 4);
+        ui.add(content, ui.text(text.get("auto_reply_chats_help"), 13, ui.muted, false), 4);
+        autoReplyChats = ui.column();
+        autoReplyChats.setTag("auto_reply_chats_list");
+        ui.add(content, autoReplyChats, 0);
+        fillAutoReplyChats();
+    }
+
+    /** Filled again on every return, so a chat that wrote while settings sat behind Messenger shows up here too. */
+    private void fillAutoReplyChats() {
+        switches.removeAll(autoReplyChatSwitches);
+        autoReplyChatSwitches.clear();
+        autoReplyChats.removeAllViews();
+        List<String[]> chats = AutoReply.recent(Settings.preferences);
+        if (chats.isEmpty()) {
+            TextView none = ui.text(text.get("auto_reply_chats_empty"), 13, ui.muted, false);
+            none.setTag("auto_reply_chats_empty");
+            ui.add(autoReplyChats, none, 8);
+        }
+        for (String[] chat : chats) {
+            int before = switches.size();
+            ui.add(autoReplyChats, controlRow(AutoReply.CHAT_PREFIX + chat[0], chat[1], "", false), 8);
+            autoReplyChatSwitches.addAll(switches.subList(before, switches.size()));
         }
     }
 
@@ -1735,6 +1823,7 @@ public final class SettingsActivity extends Activity {
                 || MessageLog.SAVE_EXPIRING.equals(key)
                 || QuietChats.KEY.equals(key) ? MessageLog.KEY
             : QuietCalls.CHOSEN_ONLY.equals(key) || key.startsWith(QuietCalls.CHAT_PREFIX) ? QuietCalls.KEY
+            : key.startsWith(AutoReply.CHAT_PREFIX) ? AutoReply.KEY
             : QuietMode.DAILY.equals(key) ? QuietMode.KEY
             : HomeHeader.CENTER.equals(key) ? HomeHeader.KEY : key;
         String section = "";
@@ -2528,8 +2617,15 @@ public final class SettingsActivity extends Activity {
                     text.percent(Integer.parseInt(TabIcons.SIZES[0])), text.percent(Integer.parseInt(TabIcons.STANDARD)));
             }
             if (OwnChatSounds.KEY.equals(spec[0])) {
-                inside = text.get("own_chat_sounds_choose") + " " + text.get("own_chat_sounds_help", OwnChatSounds.MAX_MEGABYTES);
+                inside = text.get("own_chat_sounds_choose") + " " + text.get("own_chat_sounds_silent") + " "
+                    + text.get("own_chat_sounds_help", OwnChatSounds.MAX_MEGABYTES);
                 for (String sound : OwnChatSounds.SOUNDS) inside += " " + text.get("own_chat_sounds_sound_" + sound);
+            }
+            if (AutoReply.KEY.equals(spec[0])) {
+                inside = text.get("auto_reply_pick_title") + " " + text.get("auto_reply_pick_help");
+                for (String pick : AutoReply.PICKS) inside += " " + text.get(AutoReply.PICK + "_" + pick);
+                inside += " " + text.get("auto_reply_chats_title") + " " + text.get("auto_reply_chats_help");
+                for (String[] chat : AutoReply.recent(Settings.preferences)) inside += " " + chat[1];
             }
             if (QuietCalls.KEY.equals(spec[0])) {
                 inside = text.get(QuietCalls.CHOSEN_ONLY) + " " + text.get("quiet_calls_chosen_help");
@@ -2557,7 +2653,7 @@ public final class SettingsActivity extends Activity {
                 for (int minutes : QuietMode.BREAKS) inside += " " + QuietMode.breakChoice(text, minutes);
             }
             if (MessageLog.KEY.equals(spec[0])) {
-                inside = text.get("message_log_keep");
+                inside = text.get("message_log_keep") + " " + text.get("message_log_space_delete");
                 for (int days : MessageLog.KEEP_CHOICES) inside += " " + text.get("message_log_keep_" + days);
                 inside += " " + text.get(MessageLogButton.KEY) + " " + text.get("message_log_button_help");
                 if (Settings.installed.contains("menu_row"))

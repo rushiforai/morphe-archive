@@ -24,7 +24,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	配合影片的影格率
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	影片播放時告訴 Android 它的影格率，並要求一個是影格率整數倍的更新率，例如 30 fps 的 Reels 用 60 Hz。開啟「使用最高更新率」時，改要求符合的最高更新率。
 Back	返回
-Before you sign in	登入之前
 Cancel	取消
 Chat saved in Downloads/HushGram.	聊天已存到下載/HushGram。
 Chat saved in the app's Download folder.	聊天已存到應用程式的下載資料夾。
@@ -117,7 +116,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	正在合併影像與聲音
 Licenses	授權條款
 Link expired. Reopen the item and try again.	連結已過期。請重新開啟該項目後再試一次。
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	除了 Meta，沒有人知道哪些行為會導致帳號停權。修補過的 Instagram 無法通過 Google 對 Play 商店來源的檢查，也沒有任何修補程式能改變這點。若不想讓帳號承擔風險，可以先使用備用帳號。同一簽署金鑰的更新可直接覆蓋安裝，保留 Instagram 資料與登入狀態。已取得 Root 權限的手機可透過 Root Mount 安裝，保留既有登入狀態。
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	手機上沒有可開啟此連結的應用程式。
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -153,8 +151,6 @@ Hide Instagram Plus prompts	隱藏 Instagram Plus 推廣
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	移除聊天、限時動態和選單中 Instagram 邀你試用 Plus 的推廣。Plus 的功能都不會因此開啟。
 Stays in while paused	暫停時仍生效
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	移除複製或分享連結中的追蹤標記，並略過 Instagram 的點擊追蹤器開啟個人簡介連結。連結仍會開啟相同的貼文、Reel 或個人檔案。
-Tap to hide this.	點擊即可隱藏。
-Couldn't hide this notice. Try again.	無法隱藏此通知，請再試一次。
 Tap to turn it back on.	點擊即可重新啟用。
 The report isn't saved yet. Try again in a moment.	目前還無法儲存診斷報告，請稍後再試。
 Couldn't save the diagnostic report. Try again.	無法儲存診斷報告，請再試一次。
@@ -531,8 +527,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	以清單顯示個人檔案貼文
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	開啟他人個人檔案時，直接以可捲動的完整貼文清單顯示。返回即可查看網格。自己的個人檔案仍使用網格。
 Jump a profile's posts to a date	跳到個人檔案貼文的某個日期
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	在個人檔案頂端列加上日曆。選一天，貼文格狀畫面就會回到那天。往下拉可再看最新的。
-Open the profile's posts first	請先開啟個人檔案的貼文
 Still loading, try again	仍在載入，請再試一次
 Going to that date	正在前往該日期
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -822,7 +816,7 @@ Tap a category to show or hide its settings on this page.	點選分類即可在�
 Categories on their own page	分類各自一頁
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	開啟「可展開的分類」時，點選分類會在獨立頁面開啟。按返回即可回到清單。
 Descriptions behind an info button	說明收在資訊按鈕後
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	每個開關只顯示名稱。點一下名稱旁的 i 即可查看它的作用。
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	每個開關只顯示名稱。點一下名稱旁的 ? 即可查看它的作用。
 Expanded	已展開
 Collapsed	已收合
 Hide the HushGram row in Instagram's menu	隱藏 Instagram 選單中的 HushGram 項目
@@ -1011,9 +1005,9 @@ Turn on Show if a profile follows you to use this choice.	請啟用「顯示帳�
 Show it as an icon at the top	以圖示顯示在上方
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	對方有追蹤你時，在個人檔案上方的選單旁加綠色勾勾，沒有時加紅色叉叉，取代文字或標籤。點一下可查看 Instagram 提供的你們之間的其他資訊.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	隱藏從個人檔案轉發分頁開啟的 Reel 下方的「新增留言」列。仍可透過留言按鈕開啟留言。
+Hides the Add a comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	隱藏從個人檔案轉發分頁開啟的 Reel 下方的「新增留言」列。仍可透過留言按鈕開啟留言。
 Hide the comment bar on all reels	隱藏所有 Reels 的留言列
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	隱藏每則 Reel 下方的「新增留言」列，包括 Reels 分頁中的影片。仍可透過留言按鈕開啟留言。
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	隱藏每則 Reel 下方的「新增留言」列，包括 Reels 分頁中的影片。仍可透過留言按鈕開啟留言。
 Keep the comment bar's space	保留留言列的空間
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	在 Reels 分頁以外的 Reel 上，例如從探索或個人檔案開啟的，於隱藏的留言列原處留下一條黑色空白帶，讓 Reel、按鈕和進度列不會往下移。
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	在他人個人檔案的選單中新增「複製使用者名稱」、「複製全名」與「複製個人簡介」，依帳號原文完整複製。
@@ -1106,16 +1100,12 @@ Takes the pencil button for a new message off the top of your messages.	移除�
 # context: switch right after it; Suggested is the header Instagram puts over the people listed on the New message screen before you type, and new group is the screen for starting a group chat (#762)
 Hide suggestions in New message	隱藏新訊息中的建議
 Takes the Suggested people off the New message and new group screens. Search still finds anyone.	從新訊息和新群組畫面移除建議的人。搜尋仍然找得到任何人。
-A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	在點擊或滑動切換畫面時，標示每滑過一個分頁就會輕震一次，讓觸覺回饋跟隨分頁列。
 Blur behind the tab bar	模糊分頁列後方內容
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	在 Android 12 以上版本模糊膠囊後方的內容。關閉時，膠囊使用霧面色調。
-Slide across the tabs	滑動選擇分頁
-Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	將手指放在分頁列上左右滑動，標示會跟隨手指，放開後開啟下方的分頁。點擊與長按分頁的操作不變，無論是否啟用「玻璃分頁列」都可使用。變更後請重新啟動 Instagram。
 Liquid glass look	液態玻璃外觀
 Rounds the pill and its highlight and puts Search in a glass circle of its own. Scrolling a list down shrinks the bar to the tab you're on and Search, unless Hide the tab bar as you scroll is on. Restart Instagram after changing it.	將膠囊與標示變得更圓，並將搜尋放入獨立的玻璃圓圈。向下捲動清單時，分頁列會縮成目前分頁與搜尋，除非已啟用「捲動時隱藏分頁列」。變更後請重新啟動 Instagram。
 Draws Instagram's tab bar as a floating, rounded glass pill with a highlight on the tab you're on. Restart Instagram after changing it.	將 Instagram 分頁列改為浮動的圓角玻璃膠囊，並標示目前分頁。變更後請重新啟動 Instagram。
 Glass tab bar	玻璃分頁列
-Haptics on the tab bar	分頁列觸覺回饋
 Home, Reels and the other tabs run down behind the pill, so the glass has real content to blur.	首頁、Reels 與其他分頁的內容會延伸到膠囊後方，讓玻璃能模糊實際內容。
 Show content behind the tab bar	在分頁列後方顯示內容
 # context: Layout: Glass tab bar's switch that runs the Reels video behind the pill and lifts its caption, buttons and seek bar above it (#372)
@@ -1144,8 +1134,8 @@ Takes the Saved bookmark off the top of the Search tab. Restart Instagram after 
 Battery	電池
 Stop the background heartbeat	停用背景存活回報
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	Instagram 每隔一兩分鐘就會喚醒手機，即使螢幕關閉也一樣，目的只是記錄自己仍在執行。此選項會停止該行為。訊息、通知與畫面上的功能不受影響。
-Stop the analytics upload alarm	停用分析資料上傳鬧鐘
-Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	Instagram 會設定鬧鐘，在五分鐘後喚醒手機並傳送使用事件。此選項會停用該鬧鐘，事件改在下次使用應用程式時傳送。
+Skip the upload wake-up	略過上傳喚醒
+Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.	Instagram 會設定鬧鐘，在五分鐘後喚醒手機以傳送使用事件。此選項只略過這次喚醒，Instagram 仍會在下次使用應用程式時傳送相同的事件。
 Stop background feed refresh	停止背景動態更新
 About every half hour, Instagram wakes your phone to download your feed ahead of time. This stops that. The feed loads when you open the app instead, and messages and notifications still arrive.	Instagram 大約每半小時會喚醒手機，提前下載你的動態。此選項會停止該行為。動態改在開啟應用程式時載入，訊息與通知仍會照常送達。
 Stop background photo scans	停止背景相片掃描
@@ -1301,8 +1291,6 @@ Fully round	全圓角
 Space under the tab bar	分頁列下方間距
 A little more	稍多
 More	更多
-Hide the tab bar as you scroll	捲動時隱藏分頁列
-Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	向下捲動清單時，分頁列會滑出畫面；向上捲動、回到頂端或切換分頁時會重新出現。無論是否啟用「玻璃分頁列」都可使用。變更後請重新啟動 Instagram。
 Hide the tab bar on Reels	在 Reels 隱藏分頁列
 # context: a choice in the Hide the tab bar on Reels list; the bar is never hidden there
 Never	永不
@@ -1440,7 +1428,6 @@ Pinch for clear mode	雙指進入清爽模式
 Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.	在 Reel 上用雙指捏合即可開啟清爽模式，再捏合一次即可離開。開啟雙指縮放時，雙指會改為縮放。
 # context: Reels settings: a switch under Pinch for clear mode (#744). It hides the round exit button a reel shows in clear mode, the button that leaves clear mode; Pinch to zoom is the Reels switch of that name
 Hide the exit button in clear mode	清爽模式中隱藏離開按鈕
-Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	移除 Reel 在清爽模式中顯示的圓形按鈕，改用雙指捏合離開。開啟雙指縮放時會保留按鈕。
 Unlock with	解鎖方式
 Phone lock	手機鎖定
 HushGram PIN	HushGram PIN 碼
@@ -1504,7 +1491,7 @@ Turn it back on in HushGram settings.	請到 HushGram 設定重新開啟。
 Download failed. Check your connection and try again.	下載失敗，請檢查連線後再試一次。
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	下載未完成，請檢查連線與可用儲存空間後再試一次。
-Some changes apply when Instagram restarts. Tap to restart it now.	部分變更會在重新啟動 Instagram 後生效。點擊即可立即重新啟動。
+Tap to apply changes	點擊以套用變更
 Still saving or exporting. Restart once it's done.	仍有儲存或匯出作業進行中，請待完成後再重新啟動。
 Couldn't restart Instagram. Close it and open it again.	無法重新啟動 Instagram，請關閉後再次開啟。
 Already saved. Download again within 30 seconds for a copy.	已儲存過。若要另存副本，請在 30 秒內再次下載。
@@ -1547,7 +1534,7 @@ Hide AI-labeled reels	隱藏標示為 AI 的 Reels
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	略過帶有 Instagram 原生 AI 標籤的 Reels。沒有該標籤的 Reel 仍會保留，即使內容由 AI 製作。
 # context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
 Hide AI labels under names	隱藏名稱下方的 AI 標籤
-Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	移除 Reels 和貼文名稱下方那一行的 AI 資訊、AI 生成個人檔案標籤、「使用 AI 翻譯」和 Meta AI 標示。歌曲和地點會保留.
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts, and the Translate with AI offer off captions. The song and the place stay.	移除 Reels 和貼文名稱下方那一行的 AI 資訊、AI 生成個人檔案標籤、「使用 AI 翻譯」和 Meta AI 標示，並移除說明文字中的「用 AI 翻譯」提示。歌曲和地點會保留.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	直接儲存所有頁面
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	在輪播貼文點擊下載圖示時，直接儲存所有頁面，不再詢問。有音樂的照片會儲存為照片。
@@ -1945,8 +1932,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	限時動態的複製文字按鈕
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	在限時動態頂端的三個點旁加入智慧鏡頭圖示。點擊後，Google 智慧鏡頭會開啟目前的畫面，讓你選取並複製其中的文字。
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	限時動態按鈕移到下方
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	將標記為已讀和下載按鈕移到限時動態右下角，放在讚和分享旁邊，拇指就按得到。沒有讚和分享的限時動態仍會放在頂端。
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	複製文字
@@ -2041,7 +2026,7 @@ AMOLED black	AMOLED 純黑
 The glass takes Instagram's own colors, dark or light with its theme.	玻璃沿用 Instagram 自己的顏色，隨 Instagram 顯示深色或淺色。
 Frosted white glass whatever Instagram's theme, with the tab icons dark on it.	無論 Instagram 是深色還是淺色，都顯示磨砂白玻璃，上面的分頁圖示為深色。
 Dark gray glass whatever Instagram's theme, with the tab icons white on it.	無論 Instagram 是深色還是淺色，都顯示深灰色玻璃，上面的分頁圖示為白色。
-A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.	無光澤的黑色膠囊，適合 AMOLED 螢幕。調低「染色強度」可透出後方的內容。
+A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.	無光澤的黑色膠囊，適合 AMOLED 螢幕。Instagram 為淺色主題時會變成白色霧面玻璃。調低「染色強度」可透出後方的內容。
 The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. Older phones keep Instagram's colors.	玻璃採用 Android 從你的桌布選取的強調色。需要 Android 12 或更新版本。較舊的手機保留 Instagram 預設顏色。
 The glass takes the color you type under Custom tint color.	玻璃採用你在「自訂染色顏色」輸入的顏色。
 Custom tint color	自訂染色顏色
@@ -2455,9 +2440,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	隱藏名稱下方那一行
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	移除動態消息貼文名稱下方那一行的歌曲、地點和其他標籤。「贊助」和「付費合作」會保留。畫面上已有的貼文會在重新載入時改變。
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	保留地點
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	名稱下方那一行只留下地點，所以會固定不動，不再和歌曲輪流顯示。
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	隱藏 Reels 名稱下方那一行
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	移除 Reels 名稱下方那一行的歌曲、地點和其他標籤。「贊助」和「付費合作」會保留。畫面上已有的 Reels 會在重新載入時改變。
@@ -2781,8 +2763,6 @@ The bar sits in the space under the Send message box. Where there's no room unde
 Launch screen in the accent color	啟動畫面使用強調色
 Fills that screen with the accent color, or Instagram's blue while Accent color is off. A custom color shows as the closest one in the list. It shows from the next start.	以強調色填滿該畫面，關閉強調色時則使用 Instagram 的藍色。自訂顏色會以清單中最接近的顏色顯示。下次啟動時顯示。
 Haptic strength	觸覺回饋強度
-Tap sound on the tab bar	分頁列觸控音效
-A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	每當標示移到另一個分頁時發出點擊聲，即使手機的觸控音效已關閉也會播放。靜音和震動模式下不會發出聲音。
 Tap sound volume	觸控音效音量
 Auto scroll in Home	首頁自動捲動
 Moves Home on to the next post by itself. A video moves on when it ends, a photo or carousel after Time on each post. Touch the screen to hold it.	首頁會自動移到下一則貼文。影片播完就移動，相片或輪播貼文則在「每則貼文的時間」後移動。觸碰螢幕即可暫停。
@@ -2809,7 +2789,7 @@ With comments open on a landscape reel, the comments move up to meet the video, 
 # context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
 Keep the reel above other sheets	讓 Reel 保持在其他面板上方
 # context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
-Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	Reel 的讚和播放次數、分享和更多選單會像留言一樣只開到一半，Reel 仍在上方繼續播放。
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel above them. With Likes and plays or Share open, the reel keeps playing.	Reel 的讚和播放次數、分享和更多選單會像留言一樣只開到一半，Reel 留在上方。開啟讚和播放次數或分享時，Reel 會繼續播放。
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	隱藏速度鎖定訊息
 # context: Summary of Hide the speed lock message (#702)
@@ -2868,13 +2848,13 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 # context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
 Show the pause button first	先顯示暫停按鈕
 # context: Summary of Show the pause button first (#706)
-A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	點擊正在播放的影片會顯示暫停按鈕，影片繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會在 Reels 中開啟影片，除非已開啟點擊動態影片時留在動態.
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	點擊正在播放的影片會顯示暫停按鈕，影片繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會在 Reels 中開啟影片，即使已開啟點擊動態影片時留在動態。
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	點擊正在播放的 Reel 會顯示暫停按鈕，Reel 繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會讓按鈕消失。若點擊 Reel 的操作設為靜音，點擊會改為靜音.
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	長按時顯示浮動按鈕
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	長按 Reel 會在手指周圍顯示圓形按鈕，取代 Instagram 的選單。點擊其中一個即可使用。點擊其他地方或按返回鍵即可關閉。選單內容多於按鈕所能顯示時，會照常開啟選單.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	長按 Reel 會暫停播放，並在手指周圍顯示圓形按鈕，取代 Instagram 的選單。點擊其中一個即可使用，或按住不放、滑到其中一個再放開。點擊其他地方或按返回鍵即可關閉，也可以先滑離按鈕再放開。按鈕關閉後 Reel 會繼續播放，除非你之前已經暫停了它。選單內容多於按鈕所能顯示時，會照常開啟選單.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	檢舉
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3295,8 +3275,6 @@ Puts HushGram's logo and name back at the top of this page.	讓此頁頂端恢�
 Settings page header reset.	已重設設定頁面頂端。
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	已設定設定頁面標誌。
-# context: Settings entry > summary of Settings page name while no name is typed (#872)
-The top of HushGram's main page says HushGram.	HushGram 主頁頂端顯示 HushGram。
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
 The top of HushGram's main page says %1$s.	HushGram 主頁頂端顯示「%1$s」。
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
@@ -3512,9 +3490,8 @@ Turn on Move story controls off the story to use this choice.	請啟用「將控
 Vibrate when you tap Download	點按下載時震動
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	點按 HushGram 的下載圖示時短暫震動一下，包括貼文或 Reel 旁、限時動態上及歌曲頁面上的圖示。是否感覺得到仍由手機的觸控回饋設定決定。
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	這支手機上沒有表情符號檔案，所以顯示的是手機內建的表情符號。設定備份不包含該檔案，請在這裡重新選擇。
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	這支手機上沒有系統應用程式為 Instagram 提供表情符號字型，所以文字仍顯示手機內建的表情符號。在大多數手機上，這個應用程式是 Google Play 服務。
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	這不是圖片或影片。
 Android can't play that video.	Android 無法播放這段影片。
@@ -3603,21 +3580,304 @@ Open Saved with a tab long press	長按分頁開啟「已儲存」
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟你儲存的貼文和 Reels。
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
 Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	長按 %1$s 會開啟你儲存的貼文和 Reels，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案或「最愛」，會優先執行那些操作。
-# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Keep it short, like Instagram's own menu rows such as Hide chat
-Set as the shortcut chat	設為快捷聊天
-# context: The same chat menu row (#988) on the chat that is already the shortcut chat: tapping it clears the shortcut chat
-Remove the shortcut chat	移除快捷聊天
-# context: Toast (two short lines at most) after Set as the shortcut chat is tapped (#988)
+# context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	已設定快捷聊天
-# context: Toast (two short lines at most) after Remove the shortcut chat is tapped (#988)
+# context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
 Shortcut chat removed	已移除快捷聊天
 # context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
 Couldn't open the chat.	無法開啟聊天。
-# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with Set as the shortcut chat); matches the Open Saved with a tab long press row
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with the chat menu's Shortcut row); matches the Open Saved with a tab long press row
 Open the shortcut chat with a tab long press	長按分頁開啟快捷聊天
-# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Set as the shortcut chat is the chat menu row above, use its exact translation
-Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.	請先選一個聊天。在收件匣中長按該聊天，然後點按「設為快捷聊天」。
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟你的快捷聊天。
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
 Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	長按 %1$s 會開啟你的快捷聊天，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案、「最愛」或「已儲存」，會優先執行那些操作。
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+Shortcut	快捷聊天
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
+✓ Shortcut	✓ 快捷聊天
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Shortcut.	請先選一個聊天。在收件匣中長按該聊天，然後點按「快捷聊天」。
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	這支手機上沒有系統應用程式為 Instagram 提供表情符號字型，所以部分文字仍顯示手機內建的表情符號。在大多數手機上，這個應用程式是 Google Play 服務。
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Your account could get banned	你的帳號可能會被停權
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram 不允許使用像這樣修改過的應用程式，可能會將使用的帳號停權或封鎖，有時是永久的。標有紅色 ! 的開關會改變應用程式傳送給 Meta（Instagram 背後的公司）的內容，因此 Meta 看得到它們是否開啟。如果你擔心，就讓它們保持關閉。如果你的帳號真的很重要，請先用備用帳號試用 HushGram。
+If your account gets suspended	如果你的帳號遭到停權
+What to do and how to appeal	該怎麼做及如何申訴
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	在瀏覽器中開啟 Instagram 或 instagram.com，登入後依照停權畫面上的步驟操作。通知會說明你有多久時間可以申訴，通常是 180 天。
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	系統可能會要求你提供自拍影片或證件照片。這是 Meta 的一般檢查。
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	等待期間不要建立新帳號，也別理會任何聲稱可以收費幫你找回帳號的人。
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	恢復使用後，如果不想再冒險，請關閉標有紅色 ! 的開關。
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	若想從一開始就降低風險，可以先使用備用帳號。用同一簽署金鑰直接覆蓋安裝更新，可保留 Instagram 資料與登入狀態。已取得 Root 權限的手機可透過 Root Mount 安裝，保留既有登入狀態。
+Open Instagram's help page	開啟 Instagram 說明頁面
+Meta can see this. Using it can get your account suspended.	Meta 看得到這項操作。使用它可能導致你的帳號遭到停權。
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
+Got it	知道了
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+Reset to defaults	恢復預設值
+# context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
+Undo	復原
+# context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
+This page is back to its defaults.	此頁面已恢復預設值。
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+This page is already at its defaults.	此頁面已是預設值。
+# context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
+Restored. Your newer changes stay.	已還原。你較新的變更會保留。
+# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
+Read the warning from the top of these settings again	再次閱讀設定頂端的警告
+# context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
+Stop Instagram's background helpers	停止 Instagram 的背景協助程式
+# context: Settings, Battery: the line under Stop Instagram's background helpers (#341). Android may close an app sooner when nothing keeps it running; the first open after a while away may take a little longer. Notifications are unaffected.
+Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.	關閉 Instagram 用來在你離開後繼續執行的兩個協助程式。這樣 Android 就能更早關閉它。一段時間未使用後，Instagram 開啟時可能會稍慢一些，通知仍會照常送達。
+# context: Settings help sheet: the label under the second of two small phone pictures, the one with the setting turned on. Pairs with the existing Off.
+On	開啟
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	圖片：%1$s，%2$s，然後 %3$s
+# context: Reels settings: a switch under Speed button on reels; the speed icon then shows the speed as text, such as 1.5x (#990)
+Show the speed on the button	在按鈕上顯示速度
+# context: Summary of Show the speed on the button; the dial is the speed icon's own picture
+The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its dial.	速度圖示改為顯示 Reels 目前的播放速度，例如 1x 或 1.5x，而不是錶盤圖案。
+# context: Reels settings: a switch under Speed button on reels; a tap on the speed icon then goes to the next picked speed (#990)
+Tap to step through speeds	輕觸依序切換速度
+# context: Summary of Tap to step through speeds; below is the row Speeds to step through
+A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	輕觸速度圖示會切換到你在下方所選速度中的下一個。長按會開啟所有速度。
+# context: Reels settings: a row and its dialog title listing the speeds a tap on the speed icon goes through (#990)
+Speeds to step through	要依序切換的速度
+# context: Summary of Speeds to step through; %1$s is the picked speeds with commas between, such as 1x, 1.5x, 2x
+A tap goes through %1$s, then starts over.	輕觸會依序切換 %1$s，然後從頭開始。
+# context: Toast when someone unticks one of the last two speeds in Speeds to step through
+Keep at least two speeds.	至少保留兩個速度。
+# context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
+Play and pause button on reels	Reels 播放和暫停按鈕
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	在 Reels 旁放一個暫停圖示。輕觸可暫停 Reels 或繼續播放。開啟在 Reels 上顯示觀看次數後，觀看次數顯示在它下方。
+# context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
+Playback didn't change	播放狀態未變更
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	滑動以調整按住時的速度
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	按住 Reel 邊緣以 2 倍速播放時，向上滑動可加快，最高 3 倍速，再向下滑動可減慢，最低 1.25 倍速。先向下滑動則和以前一樣鎖定 2 倍速。放開即恢復正常速度。
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	名稱下方要隱藏的內容
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	歌曲
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	為你推薦及類似內容
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	其他標籤
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	未選擇任何內容。那一行只單獨保留一個標籤，「贊助」和「付費合作」也會保留。
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	移除：%1$s。你保留的標籤會單獨顯示，「贊助」和「付費合作」也會保留。
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	隱藏說明文字中的主題標籤
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	移除動態消息貼文說明文字裡的 #主題標籤。提及和連結會保留，複製或分享貼文時仍是完整的說明文字。
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	移除 Reels 說明文字裡的 #主題標籤。提及和連結會保留，複製或分享 Reels 時仍是完整的說明文字。
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	「更多」之前的行數
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	請啟用「展開 Reels 的說明文字」以使用此選項。
+# context: Feed settings: the Endless carousel switch, under Carousel arrows (#1009). On, a swipe past a carousel post's last page goes to its first page, and back from the first goes to the last.
+Endless carousel	無限輪播
+# context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
+Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	在輪播貼文的最後一頁繼續滑動可回到第一頁，在第一頁往回滑動可到最後一頁。
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	在搜尋中隱藏最近的限時動態
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	在你輸入前，從搜尋移除「最近」的限時動態圓圈列，連同標題。以清單顯示的最近搜尋會保留。
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	限時動態按鈕的位置
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	在標題列
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	在拇指旁
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	在限時動態選單中
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	標記為已讀和下載位於限時動態頂端，三個點旁邊。
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	標記為已讀和下載會離開限時動態，變成三個點選單中的項目，標記為已讀在最上方。
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	開啟「標記為已讀按鈕」或「限時動態的下載按鈕」即可使用這個選項。
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	取消標記為已讀
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	已標記為已讀
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	已取消標記為已讀
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	限時動態選單，@1 個提及
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	標籤會離開限時動態。數量會成為限時動態三個點選單的第一行，例如 @1 個提及，清單會從畫面底部開啟。沒有提及任何人的限時動態不會有這一行。
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	選單順序
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	依你自己的順序排列三點選單中的項目。目前每個選單都維持 Instagram 的順序.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	貼文和 Reels 以 %1$s 開頭.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	限時動態以 %1$s 開頭.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	貼文和 Reels
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	接著依 Instagram 的順序
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	上移 %1$s
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	下移 %1$s
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	將項目上移即可排在最前面。你沒有移動的項目會依 Instagram 的順序排在後面.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	請先開啟個人檔案的貼文或 Reels
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	在個人檔案頂端列加上日曆。選一天，貼文格狀畫面就會回到那天，或 Reels 分頁會往下捲到那天。在貼文上往下拉可再看最新的。
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	這個個人檔案沒有 Reels
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	這是對方最早的 Reel
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	花太久了，停在這裡
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
+Save chat photos and videos	儲存聊天室相片和影片
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	在聊天室長按相片或影片的選單內新增「儲存」。以只能看一次或可重播方式傳送的相片與影片不會提供此選項，即使開啟了「保留在聊天室」也一樣。
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	在搜尋中的 Reel 保留分頁列
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	從搜尋或探索開啟的 Reel 播放時下方保留分頁列，進度列位於分頁列上方.
+# context: Reels settings: a switch, a long press on a reel no longer opens Instagram's long press menu (#187)
+No menu on a long press	長按時不開啟選單
+# context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
+Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	長按 Reel 不再開啟 Instagram 的選單。按住邊緣仍會以 2 倍速播放，開啟「長按時顯示浮動按鈕」時仍會顯示其按鈕.
+# context: Layout page, title of the switch that plays reels and feed videos on a SurfaceView so frames are timed by the screen (#868)
+Smoother video playback	更流暢的影片播放
+# context: Layout page, description under Smoother video playback. Rounded corners on posts is the Feed page's switch of that name and Turn off HDR brightness boosts the Playback page's; use their translated titles
+Plays reels and feed videos on a layer the screen times itself, so fewer frames are dropped or shown twice. HDR videos may look brighter. Switches that change how the video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off HDR brightness boosts, need the usual view, so while one is on, videos stay on it.	在螢幕自己掌握時機的圖層上播放 Reels 和動態中的影片，丟掉或重複顯示的影格會更少。HDR 影片可能看起來更亮。改變影片外觀的開關，例如玻璃、模糊、環境光、「貼文圓角」和「停用 HDR 亮度提升」，需要平常的檢視，所以只要其中一個開著，影片就留在平常的檢視上。
+# context: Settings > Stories, switch right under Your story fonts (#275): its title
+Your font on stickers	貼圖使用你的字型
+# context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
+Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	你加入的地點、提及和主題標籤貼圖會使用「你的限時動態字型」中的第一個字型。手機會把貼圖畫進限時動態，所以觀看者也會看到這個字型.
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	隱藏精選動態的圓環
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	個人檔案上的精選動態不再顯示圓環，新動態加入後也不會為它上色。封面維持不變。
+# context: An item in the three-dot menu picker (#1017): Instagram's AI info row on posts and reels
+AI info	AI 資訊
+# context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
+Meta AI rows	Meta AI 選項
+# context: Stories: a slider under iOS look for shared posts (#968), shown with a percent, for how dark the soft shadows under a shared post's card and under its name are. 100 is the iPhone look, 0 is no shadow.
+Shadow strength	陰影強度
+# context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
+Your font on shared posts	分享的貼文使用你的字型
+# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	分享到限時動態的貼文上的名稱會使用「你的限時動態字型」中的第一個字型。手機會把名稱畫進限時動態，所以觀看者也會看到這個字型.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	搜尋結果先開啟「帳號」
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	搜尋結果會開在「帳號」分頁，而不是「為你推薦」。其他分頁點一下就能切換.
+# context: Playback switch title (#1089): a reel playing in Instagram's picture in picture window for reels keeps playing when the window opens full screen again
+Keep reels playing out of the window	離開小視窗時繼續播放 Reel
+# context: Description of the Keep reels playing out of the window switch (#1089)
+A reel playing in Instagram's small window keeps playing when you open it full screen again. One you paused in the window stays paused.	在 Instagram 小視窗中播放的 Reel，重新以全螢幕開啟時會繼續播放。你在小視窗中暫停的 Reel 會維持暫停。
+# context: Notifications settings row under Chat bubbles (#1072): opens Android's own page where Instagram is allowed to show bubbles
+Android bubble settings	Android 對話框設定
+# context: Description of the Android bubble settings row (#1072)
+Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	開啟 Android 中 Instagram 的對話框頁面。必須在那裡允許對話框，聊天的對話框才會顯示。
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	略過地圖介紹
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram 會把地圖介紹當成已看過，所以開啟私訊或地圖時不會再跳出來。地圖仍可正常開啟。
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	在首頁頂端列下方以霧面玻璃般的模糊效果顯示你的動態。私訊、探索和個人檔案的頂端列下方也會柔和地模糊。
+# context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
+See-through status bar on Reels	Reels 透明狀態列
+# context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
+A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides the status bar, that comes first.	Reels 影片會延伸到時鐘後方，而不是停在黑色橫條下方，頂端有淡淡的陰影讓時鐘保持清楚。Reels 的頂部列留在時鐘下方。當「全螢幕 Reels」隱藏狀態列時，以它為優先。
+# context: Liquid glass settings, chats: switch that draws a clear rim round a chat's glass message bar (discussion #966). Message bar is the row Message bar tint names
+Rim around the message bar	訊息列外框
+# context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
+Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	在聊天的訊息列周圍畫出清楚的線條，讓它在花俏的聊天主題或明亮的相片上也很顯眼。
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	玻璃選單邊框更亮
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	讓玻璃選單的邊框更亮、更寬，深色選單就不會融進黑色畫面裡。
+# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+Glass dialogs	玻璃對話框
+# context: Liquid glass settings: description of Glass dialogs (discussion #1075)
+HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	HushGram 自己的對話框，例如重新整理清單或開始通話前的詢問，會像選單一樣開在圓角玻璃上。
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
+Keep hidden accounts' reels	保留隱藏帳號的 Reels
+# context: Feed: help for Keep hidden accounts' reels (#1056)
+Reels and videos from your hidden accounts still show in Home, and their photos and carousels stay hidden. Pull down on Home to refresh after changing it.	隱藏帳號的 Reels 和影片仍會出現在首頁，它們的相片和輪播貼文仍保持隱藏。變更後請下拉重新整理首頁。
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's photos and carousels stay in Home
+Keep hidden accounts' photos and carousels	保留隱藏帳號的相片和輪播貼文
+# context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
+Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	隱藏帳號的相片和輪播貼文仍會出現在首頁，它們的 Reels 和影片仍保持隱藏。變更後請下拉重新整理首頁。
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	Reels 的感興趣按鈕
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	在 Reel 旁的不感興趣上方加入感興趣圖示，點擊即可執行與選單中「感興趣」相同的操作。
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	Reels 預設顯示追蹤中
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	Reels 分頁會開在追蹤中，就像 Instagram 記得你選過它時那樣。請先在那裡選一次追蹤中。你仍可在頂端切換回去。
+# context: Layout: switch under Accent color that paints a reel's author name and caption in the picked color (#1005)
+Reel names and captions in the accent color	Reels 名稱和說明使用強調色
+# context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Reels 上的作者名稱和說明會改用你選擇的顏色，不再是白色。在上方選擇「自訂」可使用任何顏色。請重新啟動 Instagram 以查看變更。
+# context: Explore > title of the switch below the To row that puts a calendar button on the top bar of search results (#898); search results are the posts Instagram shows for a search
+Date button on search results	搜尋結果中的日期按鈕
+# context: Explore > summary of Date button on search results (#898); From and To are the rows above it and Filter search results by date the switch above them, so use the same words as their titles; Any date is the calendar's button that turns the filter off, use the same words as that row
+Puts a calendar button at the top of search results. Pick the From and To days there to turn on Filter search results by date, or Any date to turn it off.	在搜尋結果頂端加入日曆按鈕。在那裡選擇開始和結束日期即可開啟「依日期篩選搜尋結果」，選擇「任何日期」則會關閉。
+# context: Explore > the From calendar's button, opened from the calendar button on search results, that turns Filter search results by date off so posts from every day show (#898)
+Any date	任何日期
+# context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
+Search again to see the change.	重新搜尋即可看到變更。
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	結束時顯示重播按鈕
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	停在最後一格畫面的動態影片或 Reels 會在中間顯示圓形重播按鈕。點一下即可從頭再看一次。
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	重播
+# context: Reels > title of the switch below Whole reel in the reel menu that adds a Don't suggest posts from this account row to the menu a reel's three dots open (#1077); use the same words as Speed in the reel menu and Whole reel in the reel menu for the reel menu
+Don't suggest in the reel menu	Reel 選單中的不要推薦
+# context: Reels > summary of Don't suggest in the reel menu (#1077); Don't suggest posts from this account is the menu row it adds and Not interested is Instagram's own menu row, so use the same words as those rows; the questions are the sheet Instagram shows after Not interested
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	在 Reel 三個點開啟的選單中，於「不感興趣」上方加入「不要推薦這個帳號的貼文」。點按後會執行「不感興趣」，接著在後續的問題中選擇 Instagram 本身的選項，停止推薦該帳號。
+# context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
+Don't suggest posts from this account	不要推薦這個帳號的貼文
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	這些設定已鎖定。點擊以指紋、臉孔或手機鎖定解鎖。
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	這些設定已鎖定。點擊以 PIN 碼解鎖。
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	解鎖 HushGram 設定
+# Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
+Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	模糊透過 Liquid Glass 膠囊可見的內容，包括 Reels。關閉後保持清晰。
+Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	選擇 Instagram 的 id_name_mapping JSON。上傳後重新啟動 Instagram，即可在 MetaConfig 中顯示名稱。
+Choose the Ghost mode button tint. Restart Instagram to see a change.	選擇幽靈模式按鈕的顏色。重新啟動 Instagram 後即可看到變更。
+Continue through liked Reels	繼續瀏覽說讚的 Reels
+Developer options	開發人員選項
+Directly open MetaConfig	直接開啟 MetaConfig
+Ghost mode button color	幽靈模式按鈕顏色
+Glass ring on the chat's avatar	聊天大頭貼的玻璃圓環
+Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	長按含有文字的訊息並輕觸「翻譯」。Google 翻譯彈出視窗會在聊天上方開啟；若沒有翻譯應用程式，網頁版 Google 翻譯會將其譯成坦米爾語。
+Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	已匯入 %1$d 筆對應。重新啟動 Instagram 即可在 MetaConfig 中顯示名稱。
+Instagram	Instagram
+Invisible Share touch area	隱形分享觸控區
+Liquid Glass navigation bar	Liquid Glass 導覽列
+No app can translate this	沒有可翻譯此內容的應用程式
+Open MetaConfig directly when long pressing Home.	長按「首頁」時直接開啟 MetaConfig。
+Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	從「你的活動 > 讚」開啟 reel 後，向上滑動會繼續瀏覽你說讚的 reel，而不是 Reels 動態。變更後請重新開啟 reel。
+Puts a ring of glass round the profile picture in a chat's top bar.	在聊天頂端列的大頭貼周圍加上一圈玻璃圓環。
+Takes away the round button a reel shows in clear mode. Leave clear mode from the reel's menu, or with a pinch when Pinch for clear mode is on.	移除 reel 在清爽模式下顯示的圓形按鈕。可從 reel 的選單離開清爽模式，或在開啟「雙指捏合進入清爽模式」時用捏合手勢離開。
+That mapping file couldn't be read. No changes were made.	無法讀取該對應檔案。未做任何變更。
+The name, status and icons in a chat's top bar turn white over a dark, colourful or photo theme, so they read on the glass. Over a light chat they keep Instagram's colour.	在深色、彩色或相片主題上，聊天頂端列的名稱、狀態和圖示會變成白色，以便在玻璃上看清楚。在淺色聊天上則保持 Instagram 的顏色。
+There's no file picker. Try again.	沒有檔案選擇器。請再試一次。
+Translate chat messages	翻譯聊天訊息
+Unlocks Instagram's developer options by long pressing the Home tab.	長按「首頁」分頁即可解鎖 Instagram 的開發人員選項。
+Upload developer names mapping	上傳開發人員名稱對應
+Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	使用捲動時會縮小、可拖曳選擇分頁的 Liquid Glass 導覽列。開啟你個人檔案上的滑桿按鈕，即可自訂樣式、玻璃、形狀和選取效果。
+White text over dark chat themes	深色聊天主題上的白色文字

@@ -5,7 +5,7 @@
 [![Total Downloads](https://img.shields.io/github/downloads/abotmaker/gboard-rambler-enhancements/total?style=for-the-badge&color=FBBC05&label=Downloads)](https://github.com/abotmaker/gboard-rambler-enhancements/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
 
-Standalone [Morphe](https://morphe.software) patches for **Gboard Rambler** — **[Hex](https://github.com/anomalyco/hex)** waveforms + voice productivity tools. Stacks cleanly with **[GboardWu](https://github.com/jasonwu1994/Gboard-patches)** (`v4.5.0+`).
+Standalone [Morphe](https://morphe.software) patches for **Gboard Rambler** — **[Hex](https://github.com/anomalyco/hex)** custom waveforms, procedural dictation sounds & voice productivity tools. Stacks cleanly with **[GboardWu](https://github.com/jasonwu1994/Gboard-patches)** (`v5.0.0+` on Gboard `18.8.3` & `v4.5.0+` on `18.5.4`).
 
 <p align="center">
   <img src="assets/rambler-hex-waveforms-demo.gif" alt="Hex waveform animations demo" width="840" />
@@ -14,7 +14,17 @@ Standalone [Morphe](https://morphe.software) patches for **Gboard Rambler** — 
 <details>
   <summary>Settings Hub, Smart Search Bars &amp; Spacebar Quick Access preview</summary>
   <p align="center">
-    <img src="assets/rambler-settings-and-rules-showcase.png" alt="Rambler Enhancements v1.3.4 settings showcase" width="840" />
+    <img src="assets/rambler-settings-and-rules-showcase.png" alt="Rambler Enhancements settings and rules showcase" width="840" />
+  </p>
+</details>
+
+<details>
+  <summary>v2.0.0 Showcase — Custom Waveforms, Dictation Sounds &amp; New Features</summary>
+  <p align="center">
+    <img src="assets/rambler-v2-waveforms-and-sounds.png" alt="Gboard Rambler Custom Waveforms and Dictation Sounds v2.0.0" width="840" />
+  </p>
+  <p align="center">
+    <img src="assets/rambler-v2-features-showcase.png" alt="Gboard Rambler Enhancements v2.0.0 feature overview" width="840" />
   </p>
 </details>
 
@@ -22,12 +32,12 @@ Standalone [Morphe](https://morphe.software) patches for **Gboard Rambler** — 
 
 | Patch | What it adds |
 |---|---|
-| **Waveform Animation** | Hex Dot Scope & Android Wave (listening), Flow / Pulse / Sweep (processing), custom colors & glow tuning |
-| **Productivity Tools** | Long-press Spacebar trigger *(Smart Hybrid / Hold / Toggle)*, Dictation Sounds *(5 styles, Start & Commit cues, opt-in)* & Haptics *(opt-in)*, Auto-Learn From Fixes *(opt-in Beta, with toast & review UI)*, Smart Search Bars *(auto-strip period & per-app Auto-Search)*, Rambler toolbar button, Voice Send/Search, Snippets, Find & Replace, private Stats & History with 1-Tap Fix & Learn, Auto Retry, Longer Sessions, JSON Backup |
-| **Custom Instructions** | Default, per-app & per-language (locale) prompts, named rules, searchable app picker, disabled apps & per-app behavior overrides |
-| **Personal Dictionary** | Live `MUSE_STATS` voice dictionary with add, `.txt` import/export, remove & clear, Strict name & word guard, and experimental Dual-stream phonetic arbitration |
+| **Waveform Animation** | Hex Dot Scope & Android Wave *(listening)*, Flow / Pulse / Sweep *(processing)*, Insert Text **Commit Sweep** animation, custom colors & glow tuning, plus opt-in **Dictation Sounds** *(5 procedural styles, Start & Commit cues, 3 volume tiers, headphones-only mode, Silent/Vibrate protection & stock beep preserved when OFF; requires Productivity Tools)* |
+| **Productivity Tools** | Long-press Spacebar trigger *(Smart Hybrid / Hold / Toggle)*, **Dictation Haptics** *(opt-in)*, **Auto-Learn From Fixes** *(opt-in Beta, with toast & review UI)*, **Smart Search Bars** *(auto-strip trailing period including CJK/Hindi/Urdu `。`, `．`, `｡`, `।`, `۔` & per-app Auto-Search)*, Rambler toolbar button, Voice Send/Search, Snippets, Find & Replace, private Stats & History with 1-Tap Fix & Learn, Auto Retry, Longer Sessions, JSON Backup |
+| **Custom Instructions** | Default, per-app & **per-language (BCP-47 locale)** prompts, named rules, searchable app picker, disabled apps & per-app behavior overrides |
+| **Personal Dictionary** | Live `MUSE_STATS` voice dictionary with add, `.txt` import/export, remove & clear, bidirectional sync with Gboard's native **"Remember corrected words"** switch, **Strict name & word guard**, and experimental **Dual-stream phonetic arbitration** |
 | **Contact Names** | Auto-seeds up to 1,000 phone contacts into `MUSE_STATS` *(requires Personal Dictionary)* |
-| **Cursor-Aware Editing** | Cursor/selection edits, Smart cursor after mid-text edits *(18.8+)*, Keep transcript on undo *(ping-pong "Full transcript" ↔ "Cleaned up")*, Re-select after edit *(off by default)*, and Append-only dictation |
+| **Cursor-Aware Editing** | Cursor/selection edits, **Smart cursor after mid-text edits** *(18.8+)*, **Keep transcript on undo** *(ping-pong "Full transcript" ↔ "Cleaned up")*, Re-select after edit *(off by default)*, and Append-only dictation |
 | **App Context** | Shares active app name, input type & field hint with Rambler |
 
 > Settings live in **Gboard Settings → Voice typing → Rambler voice typing** and via the **Rambler** toolbar icon.
@@ -41,6 +51,10 @@ Standalone [Morphe](https://morphe.software) patches for **Gboard Rambler** — 
 3. In **Gboard Rambler Enhancements**, select any of the 7 patches above *(don't also enable duplicate Rambler patches from another fork)*.
 
 **Compatibility:** Verified on Gboard **`18.8.3.1022711984-release-arm64-v8a`** (standalone & with GboardWu `v5.0.0+`) and **`18.5.4.993608717-release-arm64-v8a`** (standalone & with GboardWu `v4.5.0+–4.7.x`). Newer builds are best-effort via dynamic fingerprinting. **Android 13+** required for Hex waveforms.
+
+## Feedback & Issues
+
+If you find these patches useful, consider giving the repo a ⭐ — and feel free to open an [issue](https://github.com/abotmaker/gboard-rambler-enhancements/issues) anytime for bug reports, improvements, or feature requests.
 
 ## Credits & License
 

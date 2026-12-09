@@ -111,6 +111,18 @@ public enum PatchFamily {
     LOCAL_NOTES_VAULT(FamilyNames.LOCAL_NOTES_VAULT, "localNotesVault", null,
             Settings.LOCAL_NOTES_VAULT),
 
+    // Threads X0R Wave V (5 runtime-switchable families)
+    THREADS_ANTI_DOOMSCROLL_TIMER(FamilyNames.THREADS_ANTI_DOOMSCROLL_TIMER, "threadsAntiDoomscrollTimer", null,
+            Settings.THREADS_ANTI_DOOMSCROLL_TIMER),
+    THREADS_OFFLINE_POST_VAULT(FamilyNames.THREADS_OFFLINE_POST_VAULT, "threadsOfflinePostVault", null,
+            Settings.THREADS_OFFLINE_POST_VAULT),
+    THREADS_HIGH_CONTRAST_TIMESTAMPS(FamilyNames.THREADS_HIGH_CONTRAST_TIMESTAMPS, "threadsHighContrastTimestamps", null,
+            Settings.THREADS_HIGH_CONTRAST_TIMESTAMPS),
+    THREADS_METERED_MEDIA_GUARD(FamilyNames.THREADS_METERED_MEDIA_GUARD, "threadsMeteredMediaGuard", null,
+            Settings.THREADS_METERED_MEDIA_GUARD),
+    THREADS_PRE_UPLOAD_EXIF_STRIP(FamilyNames.THREADS_PRE_UPLOAD_EXIF_STRIP, "threadsPreUploadExifStrip", null,
+            Settings.THREADS_PRE_UPLOAD_EXIF_STRIP),
+
     // Patch-time manifest / resource families
     REMOVE_AD_ID(FamilyNames.REMOVE_AD_ID, "removeAdId", "the removed advertising ID permission"),
     REMOVE_INVASIVE_PERMISSIONS(FamilyNames.REMOVE_INVASIVE_PERMISSIONS, "removeInvasivePermissions",

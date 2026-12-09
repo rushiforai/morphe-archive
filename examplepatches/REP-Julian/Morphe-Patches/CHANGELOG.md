@@ -1,5 +1,109 @@
 # Changelog
 
+## [1.18.9](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.8...v1.18.9) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** remove non-working Free Auto Battle toggle from OverlayMenu ([162f855](https://github.com/REP-Julian/Morphe-Patches/commit/162f855201376c48f6c9f100d9ad6962899f666f))
+
+## [1.18.8](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.7...v1.18.8) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** remove non-working Auto Play toggle from OverlayMenu ([c93bcd8](https://github.com/REP-Julian/Morphe-Patches/commit/c93bcd8effc3498bd9214d7f05a00b11605b78ce))
+
+## [1.18.7](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.6...v1.18.7) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** patch AutoBattle.get_Price, LeftSubcribeSeconds, and OnSpendSubcribeTime for Auto Play ([1696a3e](https://github.com/REP-Julian/Morphe-Patches/commit/1696a3ef75c2ff885ba9a759013e9ad8827a957f))
+
+## [1.18.6](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.5...v1.18.6) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** harden risky toggles to safe 4/5+ values and auto-enable anti-cheat bypass ([7fbc8a5](https://github.com/REP-Julian/Morphe-Patches/commit/7fbc8a562269c1405f383b5c25b424087b6d601d))
+
+## [1.18.5](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.4...v1.18.5) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** remove Wave Skip +5/+10/+30 toggles to avoid server wave-jump flags ([e2ff3bf](https://github.com/REP-Julian/Morphe-Patches/commit/e2ff3bf7eaf533af9cce1ec890c7b6557c7a4e50))
+
+## [1.18.4](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.3...v1.18.4) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** use addInstructions at end of onCreate in HighFpsPatch and NoAdsPatch to avoid clobbering v0 ([490d302](https://github.com/REP-Julian/Morphe-Patches/commit/490d3024e87415b1d6372054eaebe85f8deabc45))
+
+## [1.18.3](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.2...v1.18.3) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** use actual move-result register and hook Android 11+ InstallSourceInfo getters in SpoofInstallSourcePatch ([91f0cb5](https://github.com/REP-Julian/Morphe-Patches/commit/91f0cb585f916f403763435b11d379650242ec7d))
+
+## [1.18.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.1...v1.18.2) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** statically link libstdc++ in libmodmenu.so to fix missing libc++_shared.so crash ([e098d66](https://github.com/REP-Julian/Morphe-Patches/commit/e098d663d82264df29958f28689b9c7478c5fda1))
+
+## [1.18.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.0...v1.18.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** inject growcastle/classes.dex, libmodmenu.so, and extractNativeLibs=true to prevent startup crash ([d7b0825](https://github.com/REP-Julian/Morphe-Patches/commit/d7b0825d549e2af9c6371042504edc8c435b3d33))
+
+## [1.18.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.17.6...v1.18.0) (2026-12-09)
+
+### ✨ New Features
+
+* **grow-castle:** replace Auto Skill with Auto Play (free auto battle + fast auto-skill) and add Wave Skip +5/+10/+30 ([c44d158](https://github.com/REP-Julian/Morphe-Patches/commit/c44d158c567efab8d810789397b016a3ff0c4009))
+
+## [1.17.6](https://github.com/REP-Julian/Morphe-Patches/compare/v1.17.5...v1.17.6) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** resize WindowManager overlay layout when expanding MORPHE HUD ([a1f5224](https://github.com/REP-Julian/Morphe-Patches/commit/a1f5224efbb9cb58da3554209e00a7a67bcf1f37))
+
+## [1.17.5](https://github.com/REP-Julian/Morphe-Patches/compare/v1.17.4...v1.17.5) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** balance symmetrical HUD columns, 2-line GAME title, and compact MORPHE pill ([2f5c0f7](https://github.com/REP-Julian/Morphe-Patches/commit/2f5c0f758087f3ff4d82e283ca3b1c539f07c662))
+
+## [1.17.4](https://github.com/REP-Julian/Morphe-Patches/compare/v1.17.3...v1.17.4) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** render real game app icon in HUD ring and widen RAM column spacing ([e88f1ee](https://github.com/REP-Julian/Morphe-Patches/commit/e88f1ee39b30124f18964d6f105e2b2134c22f07))
+
+## [1.17.3](https://github.com/REP-Julian/Morphe-Patches/compare/v1.17.2...v1.17.3) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **grow-castle:** redesign MORPHE overlay HUD with live CPU/FPS/RAM/TEMP telemetry and landscape scroll ([cc98916](https://github.com/REP-Julian/Morphe-Patches/commit/cc989169b3cc0f389942123ad3126f0916c494d0))
+
+## [1.17.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.17.1...v1.17.2) (2026-12-09)
+
+### 📦 Changes
+
+* **grow-castle:** mark Overlay menu experimental and default off ([c554941](https://github.com/REP-Julian/Morphe-Patches/commit/c554941c9f21e8f0f2a4a74e7a35bf4421f7f8a1))
+
+## [1.17.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.17.0...v1.17.1) (2026-12-09)
+
+### 📦 Changes
+
+* **grow-castle:** update Overlay menu count to 23 (remove duplicated toggles) ([091f54d](https://github.com/REP-Julian/Morphe-Patches/commit/091f54d4c35644696168112d8cfb3b7dc74b507d))
+
+## [1.17.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.16.0...v1.17.0) (2026-12-09)
+
+## [1.15.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.15.1...v1.15.2) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **punch-hero:** add Fix Skill Unlock Popup patch for stuck post-match popup ([4e9bfe5](https://github.com/REP-Julian/Morphe-Patches/commit/4e9bfe59c6a25f9c5e2edc9734728a106b3b8556))
+
 ## [1.15.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.15.0...v1.15.1) (2026-12-03)
 
 ### 🐛 Bug Fixes

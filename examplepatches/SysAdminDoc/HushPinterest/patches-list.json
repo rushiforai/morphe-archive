@@ -6,7 +6,7 @@
   "patches": [
     {
       "name": "AMOLED black",
-      "description": "Paints the bottom bar pure black in dark mode, so it matches Pinterest's black pages on OLED screens. The comments sheet, a pin's menu, the Save to sheet that lists your boards, the other menus and sheets, the buttons over boards and profiles, Pinterest's pop-up messages, its gray buttons and the strip behind the gesture bar can go black too, each with its own switch. Light mode stays as it is. Another switch lets pages show through behind the gesture bar, the way Pinterest already does for some accounts. Starts off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Paints the bottom bar pure black in dark mode, so it matches Pinterest's black pages on OLED screens. The comments sheet, a pin's menu, the Save to sheet that lists your boards, the other menus and sheets, the buttons over boards and profiles, Pinterest's pop-up messages, its gray buttons and the strip behind the gesture bar can go black too, each with its own switch. Light mode stays as it is. Another switch lets pages show through behind the gesture bar, the way Pinterest already does for some accounts, and one more does the same behind the status bar. Starts off. Turn them on in HushPinterest settings > Interface.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -206,7 +206,7 @@
     },
     {
       "name": "Custom save sound",
-      "description": "Plays a sound file you pick on your phone when you save a pin, in place of Pinterest's chime, and for a one-tap save on a board tab, where Pinterest plays nothing. A second sound for saves into a board and the volume are optional. Pinterest's other sounds stay. Starts off. Pick the sound with Pick a save sound in HushPinterest settings > Interface, which turns the switch on for you.",
+      "description": "Plays a sound file you pick on your phone when you save a pin, in place of Pinterest's chime, and for a one-tap save on a board tab, where Pinterest plays nothing. A second sound for saves into a board and the volume are optional, and the sounds follow your media or notification volume, whichever you pick. Each save plays one sound. Pinterest's other sounds stay. Starts off. Pick the sound with Pick a save sound in HushPinterest settings > Interface, which turns the switch on for you.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -242,7 +242,7 @@
     },
     {
       "name": "Custom splash logo",
-      "description": "Shows a logo you pick on the screen you see while Pinterest starts, in place of Pinterest's, on Android 13 and newer. Pick the picture in the patch's Logo option when you patch. Leave it empty for HushPinterest's logo. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Shows a logo you pick on the screen you see while Pinterest starts, in place of Pinterest's logo and its holiday animation. Pick the picture in the patch's Logo option when you patch. A picked picture is built into the launch screen, so Android 12 and older and the first start after a force stop show it even with the switch off. Leave it empty for HushPinterest's logo, shown on Android 13 and newer. Starts off. Turn it on in HushPinterest settings > Interface.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -471,7 +471,7 @@
     },
     {
       "name": "Expand board list",
-      "description": "Opens the Save to sheet all the way up when you save a pin, so more of your boards show without dragging it. Board list height picks full screen or just tall enough for your boards. The Save right away switch skips the short pause Pinterest takes after you tap a board. Both switches start off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Opens the Save to sheet all the way up when you save a pin, so more of your boards show without dragging it. Board list height picks full screen, just tall enough for your boards or Pinterest's own height. The Save right away switch skips the short pause Pinterest takes after you tap a board. Both switches start off. Turn them on in HushPinterest settings > Interface.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -507,7 +507,7 @@
     },
     {
       "name": "Filter feed",
-      "description": "Lets you take video pins (photos and GIFs stay) and pins that mention words you mute out of your home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More to explore, pins you've already seen out of your home feed and search, and Pinterest's suggestion rows out of your home feed. Starts off. Set it up in HushPinterest settings > Feed.",
+      "description": "Lets you take video pins (photos and GIFs stay), pins that mention words you mute and pins from people you've blocked out of your home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More to explore, pins you've already seen out of your home feed and search, and Pinterest's suggestion rows out of your home feed. Starts off. Set it up in HushPinterest settings > Feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -725,7 +725,7 @@
     },
     {
       "name": "Hide AI-labeled pins",
-      "description": "Removes pins that Pinterest labels as made or changed with AI from your home feed, search, related pins and other people's boards. A second switch also takes unlabeled pins whose title or description calls them AI art, or that come from an AI image site. Other AI images still show. Both start off. Turn them on in HushPinterest settings > Feed, where you can also have a labeled pin say just \"AI\" or show no label.",
+      "description": "Removes pins that Pinterest labels as made or changed with AI from your home feed, search, related pins and other people's boards. A second switch also takes unlabeled pins whose title or description calls them AI art, or that come from an AI image site. Other AI images still show. Both start off. Turn them on in HushPinterest settings > Feed, where you can also have a labeled pin say just \"AI\" or show no label, and have the label show as soon as a pin opens instead of after its likes load.",
       "category": "Feed",
       "use": true,
       "dependencies": [

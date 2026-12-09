@@ -21,4 +21,9 @@ public final class SpotifyHomeListBridge {
     public static boolean scrollToPositionWithOffset(View list, int position, int offset, Object scratch) {
         return false;
     }
+
+    /** Reorders Home shortcuts/sections putting user-pinned items first when pin_home_shortcuts is active. */
+    public static java.util.List<?> applyPinnedShortcuts(java.util.List<?> items) {
+        return SpotifyWaveVHelpers.reorderPinnedHomeItems(items);
+    }
 }

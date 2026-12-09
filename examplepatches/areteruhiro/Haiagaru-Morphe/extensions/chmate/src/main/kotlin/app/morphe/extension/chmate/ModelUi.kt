@@ -461,8 +461,9 @@ internal fun prepareNativeSurfaces(root: ViewGroup) {
     var localRevision by remember(root) { mutableIntStateOf(0) }
     val revision = rememberModelRevision(root) + localRevision
     val changed = { localRevision++; Unit }
-    val appearance = (root.getChildAt(0) as LinearLayout).getChildAt(1) as Button
-    val searchVisibility = (root.getChildAt(0) as LinearLayout).getChildAt(2) as Button
+    val appearance = root.getTag(EddiArchiveSearchUi.APPEARANCE_BUTTON_TAG) as Button
+    val theme = root.getTag(EddiArchiveSearchUi.THEME_BUTTON_TAG) as Button
+    val searchVisibility = root.getTag(EddiArchiveSearchUi.SEARCH_VISIBILITY_BUTTON_TAG) as Button
     val form = root.getChildAt(1) as LinearLayout
     val density = LocalDensity.current
     val controlScale = EddiArchiveSearchUi.clampTextScale(root.getTag(EddiArchiveSearchUi.CONTROL_SCALE_TAG) as? Int ?: 100)
@@ -497,6 +498,7 @@ internal fun prepareNativeSurfaces(root: ViewGroup) {
         TextButton(onClick = { searchVisibility.performClick(); changed() },
             modifier = Modifier.semantics { contentDescription = searchVisibility.text.toString() }) { Text("検索折/開") }
         TextButton(onClick = { appearance.performClick(); changed() }) { Text(appearance.text.toString()) }
+        TextButton(onClick = { theme.performClick(); changed() }) { Text(theme.text.toString()) }
     }) } }) { insets ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(insets).imePadding().padding(horizontal = 16.dp)) {
             val formHeight = (maxHeight * (panePercent / 100f))

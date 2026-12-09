@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.OverScroller;
 import android.widget.ScrollView;
@@ -741,6 +742,47 @@ public class SettingsReliabilityTest {
             assertTrue(node.isClickable());
             assertEquals("android.widget.Switch", node.getClassName().toString());
         }
+    }
+
+    /**
+     * #314: Android gives a page it brings back in a new process the view states it saved, matched by view id. This
+     * page's ids come from View.generateViewId, which counts again from wherever the new process has got to, so a saved
+     * state could land on another kind of view, and a field's state on a choice crashed in CompoundButton.
+     */
+    @Test @Config(sdk = {28, 36}) public void aPageBroughtBackInANewProcessNeverTakesAnotherViewsState() {
+        CrashGuard.resetForTests();
+        java.util.concurrent.atomic.AtomicInteger next = ReflectionHelpers.getStaticField(View.class, "sNextGeneratedId");
+        int was = next.get();
+        try {
+            next.set(5000);
+            Bundle saved = new Bundle();
+            java.util.Map<Integer, View> first = new java.util.TreeMap<>();
+            try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+                withIds(screen.get().getWindow().getDecorView(), first);
+                screen.saveInstanceState(saved);
+            }
+            int field = -1, choice = -1;
+            for (java.util.Map.Entry<Integer, View> entry : first.entrySet()) {
+                if (field < 0 && entry.getValue() instanceof EditText && entry.getValue().isSaveEnabled()) field = entry.getKey();
+                if (choice < 0 && entry.getValue() instanceof CompoundButton) choice = entry.getKey();
+            }
+            assertTrue("the page has a field and a choice with ids: " + first.keySet(), field >= 5000 && choice >= 5000);
+            boolean checked = ((CompoundButton) first.get(choice)).isChecked();
+            // The new process counts from another start, which here gives the choice the id the field had before.
+            next.set(5000 + field - choice);
+            try (var again = Robolectric.buildActivity(SettingsActivity.class).setup(saved)) {
+                View landed = again.get().getWindow().getDecorView().findViewById(field);
+                assertTrue("the choice has the field's old id", landed instanceof CompoundButton);
+                assertEquals("the choice shows the saved setting", checked, ((CompoundButton) landed).isChecked());
+            }
+        } finally {
+            next.set(was);
+        }
+    }
+
+    private static void withIds(View view, java.util.Map<Integer, View> found) {
+        if (view.getId() > 0 && view.getId() < 0x01000000) found.put(view.getId(), view);
+        if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) withIds(((ViewGroup) view).getChildAt(i), found);
     }
 
     private static void assertReachable(Activity activity, View target, int width, int height) {

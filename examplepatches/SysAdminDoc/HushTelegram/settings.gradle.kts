@@ -33,40 +33,39 @@ pluginManagement {
     }
 }
 
-// app.morphe:morphe-patches-gradle-plugin 1.3.4 brings kotlin-gradle-plugin 2.4.10 as a
-// runtimeElements dependency, and 2.4.10 is inside CVE-2026-53914 (GHSA-r937-wjx7-w2jp), a
-// deserialisation flaw in the Kotlin build cache. 2.4.20 is the first release outside it.
-// Nothing in this tree requests a Kotlin plugin by id, so pluginManagement's eachPlugin has
-// nothing to rewrite: the version has to be forced on the settings classpath itself. Take this
-// out when the plugin moves past 2.4.20 on its own; gradle/verification-metadata.xml is what
-// says which version actually resolved. It does not reach :patches:patcherProvidedClasspath,
-// where the patcher's own kotlin-stdlib and kotlin-reflect stay at 2.4.10.
+// app.morphe:morphe-patches-gradle-plugin 2.2.0 brings kotlin-gradle-plugin 2.4.21 (and AGP
+// 9.5.3) as runtimeElements dependencies, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp, the
+// Kotlin build cache's deserialisation flaw, fixed in 2.4.20), so this classpath no longer
+// forces a Kotlin version. 1.3.4 brought 2.4.10, inside it, and was forced to 2.4.20 here.
+// :patches:buildDependencyReport's build-dependencies.json says which version actually
+// resolved; gradle/verification-metadata.xml also keeps older versions' entries.
 //
-// The same classpath brings Bouncy Castle 1.79, by way of the patcher's 1.77 pin and the
-// Android build tools' own 1.79 request: 1.77 is inside all six advisories (CVE-2025-8916
-// 1.44 to 1.78, CVE-2026-5588 1.67 to 1.83, CVE-2025-14813, CVE-2026-0636 fixed in 1.84,
-// CVE-2026-8763, CVE-2026-13506 fixed in 1.85) and 1.79 is inside all but CVE-2025-8916.
+// The same classpath brings Bouncy Castle 1.80.2, by way of the patcher's 1.77 pin, the plugin's
+// own bcprov 1.77 request (its bundle signer, which this build never hands a key: see buildAndroid
+// in patches/build.gradle.kts) and the 1.80.2 that AGP 9.5.3's build tools ask for: 1.77 is
+// inside all six advisories (CVE-2025-8916 1.44 to 1.78, CVE-2026-5588 1.67 to 1.83,
+// CVE-2025-14813, CVE-2026-0636 fixed in 1.84, CVE-2026-8763, CVE-2026-13506 fixed in 1.85) and
+// 1.80.2 is inside CVE-2026-8763 and CVE-2026-13506.
 // :patches and :extensions:telegram each force their own graphs to
 // the reviewed release, but neither reaches this one: a force on a project configuration cannot
 // touch the classpath the plugins themselves resolve on, and that classpath is where the
-// signing code actually runs. 1.86 is spelled out here rather than read from
+// signing code actually runs. 1.87 is spelled out here rather than read from
 // gradle/libs.versions.toml because the version catalog does not exist yet at this point in the
 // build; the catalog pins the same value and says why it is that one. Move both together.
 buildscript {
     configurations.all {
         val isSettingsClasspath = name == "classpath"
         resolutionStrategy.eachDependency {
-            if (requested.group == "org.jetbrains.kotlin") {
-                useVersion("2.4.20")
-            }
             if (requested.group == "org.bouncycastle") {
-                useVersion("1.86")
+                useVersion("1.87")
             }
-            // Guava up to 33.7.1 has CVE-2026-102554. The Morphe plugin's patcher asks for 33.5.0 here;
-            // gradle/libs.versions.toml pins the same fixed release for the other graphs. Move both together.
+            // Guava up to 33.7.1 has CVE-2026-102554 and up to 33.7.2 CVE-2026-118042. The Morphe
+            // plugin 2.2.0 asks for 33.8.0-jre itself and its patcher for 33.5.0;
+            // gradle/libs.versions.toml pins the same fixed release for the other graphs. Move both
+            // together.
             if (requested.group == "com.google.guava" && requested.name == "guava") {
-                useVersion(if (requested.version?.endsWith("-android") == true) "33.7.2-android" else "33.7.2-jre")
-                because("The settings plugin must use the Guava release with the CVE-2026-102554 fix.")
+                useVersion(if (requested.version?.endsWith("-android") == true) "33.8.0-android" else "33.8.0-jre")
+                because("The settings plugin must use the Guava release with the CVE-2026-118042 fix.")
             }
             // AGP's settings-plugin dependencies are build inputs, not shipped libraries.
             // jose4j <=0.9.5 has GHSA-3677-xxcr-wjqv; JDOM <=2.0.6 has
@@ -98,7 +97,7 @@ val allowMavenLocal = providers.gradleProperty("allowMavenLocal")
     .getOrElse(false)
 
 plugins {
-    id("app.morphe.patches") version "1.3.4"
+    id("app.morphe.patches") version "2.2.0"
 }
 
 settings {

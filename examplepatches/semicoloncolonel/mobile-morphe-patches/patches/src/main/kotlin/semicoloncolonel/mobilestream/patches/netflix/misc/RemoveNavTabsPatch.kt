@@ -23,6 +23,10 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 // 9.92.0 BottomTab also has j()Z, a default method that only sets the nav-bar
 // scrim, so the gate is found as the abstract one rather than by name. The
 // tabs are matched by their Name field, not the obfuscated class name.
+//
+// Netflix removed the Games tab in 9.94.0, so its Name class is absent there;
+// the patch skips a tab whose Name class the build does not ship and still
+// removes the ones it does (Clips remains on 9.94.0).
 
 private const val BOTTOM_TAB = "Lcom/netflix/android/widgetry/widget/tabs/BottomTab;"
 private const val GAMES = "Lcom/netflix/android/widgetry/widget/tabs/BottomTab\$Name\$Games;"
@@ -77,17 +81,19 @@ val removeNavTabsPatch = bytecodePatch(
         val gate = gates.singleOrNull()?.name
             ?: throw PatchException("Expected one abstract boolean method on BottomTab, found ${gates.size}")
 
-        if (removeClips == true) {
-            val count = forEachMatchingMethod(isTabWithName(CLIPS), isVisibilityGate(gate)) {
+        // A tab the build does not ship (Netflix dropped the Games tab in
+        // 9.94.0) has no Name class, so there is nothing to hide: skip it
+        // quietly. A Name class that is present but whose gate cannot be found
+        // is a real break and still throws.
+        fun removeTab(nameType: String, label: String) {
+            if (classDefByOrNull(nameType) == null) return
+            val count = forEachMatchingMethod(isTabWithName(nameType), isVisibilityGate(gate)) {
                 it.returnEarly("const/4 v0, 0x0\nreturn v0")
             }
-            if (count == 0) throw PatchException("Clips (VerticalVideoFeed) tab not found")
+            if (count == 0) throw PatchException("$label tab present but its visibility gate was not found")
         }
-        if (removeGames == true) {
-            val count = forEachMatchingMethod(isTabWithName(GAMES), isVisibilityGate(gate)) {
-                it.returnEarly("const/4 v0, 0x0\nreturn v0")
-            }
-            if (count == 0) throw PatchException("Games tab not found")
-        }
+
+        if (removeClips == true) removeTab(CLIPS, "Clips (VerticalVideoFeed)")
+        if (removeGames == true) removeTab(GAMES, "Games")
     }
 }

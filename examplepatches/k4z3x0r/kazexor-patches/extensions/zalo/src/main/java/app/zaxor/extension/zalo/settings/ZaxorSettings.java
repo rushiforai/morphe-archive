@@ -460,4 +460,48 @@ public final class ZaxorSettings {
     public static void attachChatFocusReader(View root, View anchor) {
         ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_CHAT_FOCUS_READER);
     }
+
+    public static void attachWallCommentGooglePhotos(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_WALL_COMMENT_GOOGLE_PHOTOS);
+    }
+
+    public static void attachConfirmUnfriendLeave(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_CONFIRM_UNFRIEND_LEAVE);
+    }
+
+    public static void attachVoiceSpeedMemory(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_VOICE_SPEED_MEMORY);
+    }
+
+    public static void attachAutoSaveChatDrafts(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_AUTO_SAVE_CHAT_DRAFTS);
+    }
+
+    public static void attachCleanTextQuickCopy(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_CLEAN_TEXT_QUICK_COPY);
+    }
+
+    public static void attachQuickJumpPinned(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_QUICK_JUMP_PINNED);
+    }
+
+    public static void attachCompactStickerBar(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_COMPACT_STICKER_BAR);
+    }
+
+    public static void attachCallNetworkHud(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_CALL_NETWORK_HUD);
+    }
+
+    public static void attachChatMediaCacheBreakdown(View root, View anchor) {
+        ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_CHAT_MEDIA_CACHE_BREAKDOWN);
+    }
+
+    public static void attachHighContrastTimestamps(View root, View anchor) {
+        ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_HIGH_CONTRAST_TIMESTAMPS);
+    }
+
+    public static void attachMiniChatBoundsGuard(View root, View anchor) {
+        ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_MINICHAT_BOUNDS_GUARD);
+    }
 }

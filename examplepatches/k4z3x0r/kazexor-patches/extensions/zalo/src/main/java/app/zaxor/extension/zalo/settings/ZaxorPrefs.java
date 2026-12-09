@@ -412,6 +412,28 @@ public final class ZaxorPrefs {
     public static final String CHAT_FOCUS_HIDE_HEADER = "chat_focus_hide_header";
     /** Child of {@link #CHAT_FOCUS_READER}: show quick jump up/down buttons alongside Focus Reader; default on. */
     public static final String CHAT_QUICK_JUMP = "chat_quick_jump";
+    /** Show Google Photos / system photo picker button next to gallery in Wall/Timeline comments; default on. */
+    public static final String WALL_COMMENT_GOOGLE_PHOTOS = "wall_comment_google_photos";
+    /** Wave V: Require two-tap confirmation before unfriend, leave group, or chat wipe; default on. */
+    public static final String WAVE_V_CONFIRM_UNFRIEND_LEAVE = "wave_v_confirm_unfriend_leave";
+    /** Wave V: Remember last non-default voice message playback speed across notes; default on. */
+    public static final String WAVE_V_VOICE_SPEED_MEMORY = "wave_v_voice_speed_memory";
+    /** Wave V: Automatically save unsent composer drafts locally per conversation; default on. */
+    public static final String WAVE_V_AUTO_SAVE_DRAFTS = "wave_v_auto_save_drafts";
+    /** Wave V: Strip zero-width tracking chars and redundant blank lines on copy; default on. */
+    public static final String WAVE_V_CLEAN_TEXT_COPY = "wave_v_clean_text_copy";
+    /** Wave V: Enhance pinned message banner for faster pinned-thread jumps; default on. */
+    public static final String WAVE_V_QUICK_JUMP_PINNED = "wave_v_quick_jump_pinned";
+    /** Wave V: Cap oversized sticker suggestion tray height to save chat reading space; default off. */
+    public static final String WAVE_V_COMPACT_STICKER_BAR = "wave_v_compact_sticker_bar";
+    /** Wave V: Compact non-root network transport & bandwidth quality pill on call screens; default off. */
+    public static final String WAVE_V_CALL_NETWORK_HUD = "wave_v_call_network_hud";
+    /** Wave V: Categorized app-private chat media cache breakdown inside Zaxor Settings; default on. */
+    public static final String WAVE_V_CACHE_BREAKDOWN = "wave_v_cache_breakdown";
+    /** Wave V: Boost low-contrast chat timestamps & date dividers to WCAG AA contrast; default off. */
+    public static final String WAVE_V_HIGH_CONTRAST_TIMESTAMPS = "wave_v_high_contrast_timestamps";
+    /** Wave V: Clamp floating Mini Chat coordinates inside display bounds after rotation; default on. */
+    public static final String WAVE_V_MINICHAT_BOUNDS_GUARD = "wave_v_minichat_bounds_guard";
     /** Global Master Pause: temporarily pauses non-security Zalo X0R tweaks (Biometric Lock stays immune). */
     public static final String MASTER_PAUSE = "zaxor_master_pause";
     /** In-app UI language override for Zalo X0R: "" (Auto), "vi" (Tiếng Việt), "tr" (Türkçe), or "en" (English). */

@@ -3,6 +3,8 @@
 
 package app.zaxor.patches.photos.viewer
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
@@ -10,6 +12,8 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.photos.settings.photosSettingsMenuPatch
 import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_VIEWER
 import app.zaxor.patches.photos.shared.PhotosConstants.COMPATIBILITY_PHOTOS
@@ -17,9 +21,13 @@ import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_FILE
 import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_PREFIX
 import app.zaxor.patches.photos.shared.PhotosConstants.HOOKS_CLASS
 import app.zaxor.patches.photos.shared.PhotosFeatureId
+import app.zaxor.patches.photos.shared.applyPhotosDefault
 import app.zaxor.patches.photos.shared.isPhotosSubtypeOf
 import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
+import app.zaxor.patches.photos.shared.photosLocalRegisterCount
 import app.zaxor.patches.photos.shared.photosMethodRef
+import app.zaxor.patches.photos.shared.photosMethodsUsing
+import app.zaxor.patches.photos.shared.photosMutable
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -291,5 +299,186 @@ val photosDisableHapticsPatch = patch(
         if (sites == 0) {
             throw PatchException("Photos: Could not locate any View/Vibrator haptic call sites.")
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 7. Floating tab bar (Stock / Compact / Minimal)
+// ---------------------------------------------------------------------------
+private val photosFloatingTabBarStyleOption = stringOption(
+    key = "floatingBarStyle",
+    default = "compact",
+    values = mapOf(
+        "Stock" to "stock",
+        "Compact" to "compact",
+        "Minimal (Icons Only)" to "minimal",
+    ),
+    title = "Floating tab bar style",
+    description = "Initial Floating Menu Bar style (Stock / Compact / Minimal), also switchable live in Photos X0R.",
+    required = true,
+) { it in setOf("stock", "compact", "minimal") }
+
+@Suppress("unused")
+val photosFloatingTabBarPatch = patch(
+    name = "Floating tab bar",
+    description = "Enables Floating Menu Bar style switching (Stock / Compact / Minimal), adjustable both at patch time and inside Photos X0R.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+    photosFloatingTabBarStyleOption()
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.FLOATING_TAB_BAR)
+        applyPhotosDefault("photos_floating_tab_bar_style", photosFloatingTabBarStyleOption.value ?: "compact")
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 8. Story fonts & Memory carousel
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosStoryFontsCarouselPatch = patch(
+    name = "Story fonts & Memory carousel",
+    description = "Preloads Google Sans story fonts for Skottie rendering and enables the organic scrapbook Memory carousel styling and typography.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.STORY_FONTS_MEMORY_CAROUSEL)
+
+        val anchors = photosMethodsUsing(setOf("scrapbook", "skottie"))
+        val fontOrCarousel = (anchors["scrapbook"].orEmpty() + anchors["skottie"].orEmpty())
+            .filter { it.method.returnType == "Z" && it.method.parameterTypes.isEmpty() }
+            .distinctBy { it.type to it.method.name }
+        for (hit in fontOrCarousel.take(4)) {
+            val mut = photosMutable(hit)
+            if (mut.photosLocalRegisterCount() < 1) continue
+            val orig = mut.getInstruction(0)
+            mut.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $HOOKS_CLASS->shouldEnableStoryFontsAndCarousel()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_photos_stock_story_fonts
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+                ExternalLabel("zaxor_photos_stock_story_fonts", orig),
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 9. Exynos video encoder compatibility (non-storage hardware codec fix)
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosExynosVideoCompatPatch = patch(
+    name = "Exynos video encoder compatibility",
+    description = "Applies Exynos MediaCodec video encoder compatibility fixes for smoother playback and export without Google One storage spoofing.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.EXYNOS_VIDEO_COMPAT)
+
+        val anchors = photosMethodsUsing(setOf("OMX.Exynos.", "c2.exynos."))
+        val codecChecks = (anchors["OMX.Exynos."].orEmpty() + anchors["c2.exynos."].orEmpty())
+            .filter { it.method.returnType == "Z" && it.method.parameterTypes.isEmpty() }
+            .distinctBy { it.type to it.method.name }
+        for (hit in codecChecks.take(4)) {
+            val mut = photosMutable(hit)
+            if (mut.photosLocalRegisterCount() < 1) continue
+            val orig = mut.getInstruction(0)
+            mut.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $HOOKS_CLASS->shouldApplyExynosVideoCompat()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_photos_stock_exynos
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+                ExternalLabel("zaxor_photos_stock_exynos", orig),
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 10-14. Wave P Viewer Comfort & Studio Patches (100% policy-clean, local)
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosViewerDoubleBackGuardPatch = patch(
+    name = "Viewer double-back exit guard",
+    description = "Prevents accidental edge-swipe exits while inspecting full-screen photos and videos by requiring two back gestures within 2 seconds.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.VIEWER_DOUBLE_BACK_GUARD)
+    }
+}
+
+@Suppress("unused")
+val photosExifHudInspectorPatch = patch(
+    name = "Viewer EXIF & display HUD badge",
+    description = "Shows a compact non-blocking corner HUD badge in full-screen viewer with display Hz, brightness level, and 1-tap access to EXIF Privacy Lab.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.EXIF_HUD_INSPECTOR)
+    }
+}
+
+@Suppress("unused")
+val photosVideoLoudnessNormalizerPatch = patch(
+    name = "Video playback loudness normalizer",
+    description = "Applies session-local LoudnessEnhancer (+0 to +800 mB) during full-screen video playback so quiet home clips stay audible without modifying source files.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.VIDEO_LOUDNESS_NORMALIZER)
+    }
+}
+
+@Suppress("unused")
+val photosViewingSessionTimerPatch = patch(
+    name = "Viewing session eye-rest timer",
+    description = "Tracks active gallery viewing time locally and surfaces a gentle eye-rest reminder after your chosen interval (15–180 min).",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.VIEWING_SESSION_TIMER)
     }
 }

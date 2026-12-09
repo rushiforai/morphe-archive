@@ -40,8 +40,7 @@ private const val YOUCUT_VERSION_HINT = "This patch was written for YouCut 1.730
 @Suppress("unused")
 val youcutProPatch = patch(
     name = "Enable pro",
-    description = "Unlocks pro features, removes ads and the export watermark, and hides the " +
-        "Enhance and AI Trim entries that cannot work without the cloud backend.",
+    description = "Unlocks Pro features and removes ads and the export watermark.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_YOUCUT)

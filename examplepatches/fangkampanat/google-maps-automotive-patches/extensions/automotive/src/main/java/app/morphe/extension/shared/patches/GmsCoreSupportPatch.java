@@ -39,6 +39,7 @@ import java.util.Locale;
 import app.morphe.extension.mapsautomotive.patches.BydBatteryPatch;
 import app.morphe.extension.mapsautomotive.patches.CarAdb;
 import app.morphe.extension.mapsautomotive.patches.M3;
+import app.morphe.extension.mapsautomotive.patches.MicroGNotice;
 import app.morphe.extension.mapsautomotive.patches.MicroGReminders;
 import app.morphe.extension.mapsautomotive.patches.UiDensityPatch;
 import app.morphe.extension.shared.Logger;
@@ -235,6 +236,9 @@ public class GmsCoreSupportPatch {
             // Another GmsCore build under MicroG-RE's package name: warned once per build.
             if (warnOtherProvider(context)) return;
 
+            // A MicroG-RE version that the report server lists as breaking Maps: once per version and notice.
+            if (MicroGNotice.atStart(context)) return;
+
             // Check if GmsCore is whitelisted from battery optimizations.
             if (isAndroidAutomotive(context)) {
                 // Ignore Android Automotive devices (Google built-in),
@@ -302,8 +306,8 @@ public class GmsCoreSupportPatch {
         }
     }
 
-    /** SHA-256 of MicroG-RE's signing certificate (its releases 7.2.1 to 7.3.1). */
-    static final String MICROG_RE_SIGNER = "0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7";
+    /** SHA-256 of MicroG-RE's signing certificate (its releases 7.2.1 to 7.3.1, also 7.4.x and 7.5.0). */
+    public static final String MICROG_RE_SIGNER = "0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7";
     private static final String CHECKS = "morphe_gms_check", PROVIDER_WARNED = "provider_warned";
 
     /**
@@ -318,7 +322,7 @@ public class GmsCoreSupportPatch {
     }
 
     @Nullable
-    static String sha256(@Nullable Signature[] signatures) {
+    public static String sha256(@Nullable Signature[] signatures) {
         if (signatures == null || signatures.length == 0 || signatures[0] == null) return null;
         try {
             StringBuilder hex = new StringBuilder();
@@ -367,7 +371,15 @@ public class GmsCoreSupportPatch {
     private static void openGmsCoreDisableBatteryOptimizationsIntent(Activity activity) {
         Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
         intent.setData(Uri.fromParts("package", GMS_CORE_PACKAGE_NAME, null));
-        activity.startActivityForResult(intent, 0);
+        try {
+            activity.startActivityForResult(intent, 0);
+        } catch (RuntimeException ex) {
+            // A head unit's settings may lack this screen (ActivityNotFoundException); the dialog also shows the ADB
+            // command. Reached on cars other than BYD, e.g. Android 9 units where Maps runs without car services.
+            Logger.printInfo(() -> "battery optimization settings did not open", ex);
+            Utils.showToastLong(text(activity, "ระบบนี้เปิดหน้าตั้งค่านี้ไม่ได้ ใช้คำสั่ง ADB แทน",
+                    "This system can't open that setting. Use the ADB command instead."));
+        }
     }
 
     private static void checkIfDontKillMyAppSupportsManufacturer() {

@@ -75,6 +75,11 @@
     "Comment sort controls": [
       "COMMENT_SORT_CONTROLS"
     ],
+    "Confirm feed interactions": [
+      "CONFIRM_FOLLOW",
+      "CONFIRM_LIKE",
+      "CONFIRM_COMMENT_LIKE"
+    ],
     "Copy comments without username": [
       "COPY_COMMENTS_WITHOUT_USERNAME"
     ],
@@ -96,11 +101,22 @@
       "DEBUG_STACKTRACE",
       "DEBUG_TOAST_ON_ERROR"
     ],
+    "Disable telemetry": [
+      "DISABLE_ANALYTICS"
+    ],
     "Disable the long press quick share": [
       "DISABLE_LONG_PRESS_QUICK_SHARE"
     ],
     "Disable the long press repost": [
       "DISABLE_LONG_PRESS_REPOST"
+    ],
+    "Double-tap controls": [
+      "DOUBLE_TAP_SPLIT_ZONES",
+      "DOUBLE_TAP_ACTION",
+      "DOUBLE_TAP_TOP_LEFT_ACTION",
+      "DOUBLE_TAP_TOP_RIGHT_ACTION",
+      "DOUBLE_TAP_BOTTOM_LEFT_ACTION",
+      "DOUBLE_TAP_BOTTOM_RIGHT_ACTION"
     ],
     "Downloads": [
       "KEEP_PHOTOS_AS_SENT",
@@ -173,6 +189,7 @@
       "HIDE_PLAYLIST_BAR",
       "HIDE_EVENT_BADGE",
       "HIDE_INSERTED_CARDS",
+      "HIDE_SHARE_GUIDE",
       "HIDE_PLAYLIST_VIDEOS",
       "HIDE_SUBSCRIBER_ONLY",
       "LIVE_FEED_FILTER",
@@ -192,6 +209,9 @@
     "Ghost mode": [
       "GHOST_MODE",
       "GHOST_HIDE_ONLINE_STATUS"
+    ],
+    "Hide CAPTCHA popups": [
+      "HIDE_CAPTCHA_POPUPS"
     ],
     "Hide comment popup ads": [
       "HIDE_COMMENT_EGGS"
@@ -279,11 +299,21 @@
     "Keep the screen's refresh rate": [
       "UNCAP_REFRESH_RATE"
     ],
+    "Keep unsent messages": [
+      "KEEP_UNSENT_MESSAGES",
+      "MARK_KEPT_UNSENT_MESSAGES"
+    ],
     "Limit background traffic": [
       "LIMIT_BACKGROUND_TRAFFIC"
     ],
     "Location access governor": [
       "BLOCK_LOCATION"
+    ],
+    "Long-press controls": [
+      "LONG_PRESS_ACTION",
+      "LONG_PRESS_SIDES_ONLY",
+      "EDGE_SEEK",
+      "EDGE_SEEK_SECONDS"
     ],
     "Look like the store app": [
       "STORE_IDENTITY",
@@ -427,6 +457,9 @@
     "Stop search autoplay": [
       "STOP_SEARCH_AUTOPLAY"
     ],
+    "Stop video looping": [
+      "STOP_VIDEO_LOOPING"
+    ],
     "Translate comments": [
       "COMMENT_BATCH_TRANSLATION",
       "DONT_AUTO_TRANSLATE_LANGUAGES",
@@ -469,6 +502,9 @@
       "ORIGINAL_SOUND_TRACK",
       "HIDE_NO_PREFERRED_SUBTITLE",
       "HIDE_NO_PREFERRED_DUB"
+    ],
+    "Swipe-left controls": [
+      "SWIPE_LEFT_ACTION"
     ]
   },
   "excluded": {
@@ -514,17 +550,6 @@
     "COMMENT_SEARCH": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "COMMENT_SEARCH_FOLDED": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "COMPACT_COMMENT_HEADER": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "CONFIRM_COMMENT_LIKE": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "CONFIRM_FOLLOW": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "CONFIRM_LIKE": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "DOUBLE_TAP_ACTION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "DOUBLE_TAP_BOTTOM_LEFT_ACTION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "DOUBLE_TAP_BOTTOM_RIGHT_ACTION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "DOUBLE_TAP_SPLIT_ZONES": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "DOUBLE_TAP_TOP_LEFT_ACTION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "DOUBLE_TAP_TOP_RIGHT_ACTION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "EDGE_SEEK": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "EDGE_SEEK_SECONDS": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "FEED_AUTHOR_TEXT_SIZE": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "FEED_DESCRIPTION_TEXT_SIZE": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "FEED_LOCK": "No patch offers this on PineDrama. Only code that stays off reads it.",
@@ -553,8 +578,6 @@
     "LARGER_COMMENT_LIKE_TARGET": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "LEAVE_ON_REST_REMINDER": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "LOCAL_HIDE_BUTTON_POSITION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "LONG_PRESS_ACTION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "LONG_PRESS_SIDES_ONLY": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "NOT_INTERESTED_BUTTON": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "NOT_INTERESTED_BUTTON_POSITION": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "NO_RESUME_ON_FOREGROUND": "No patch offers this on PineDrama. Only code that stays off reads it.",

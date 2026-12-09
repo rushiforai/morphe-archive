@@ -53,7 +53,7 @@ val hideReadReceiptsPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -103,12 +103,16 @@ val hideReadReceiptsPatch = patch(
         check(ChatDrawerButtonFingerprint.matchAll(1..1).size == 1)
         val drawerRefresh = ChatDrawerButtonFingerprint.method
         check(drawerRefresh.implementation!!.registerCount >= 1)
-        val returns = drawerRefresh.implementation!!.instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
-        check(returns.isNotEmpty())
-        returns.asReversed().forEach { index ->
-            drawerRefresh.addInstructions(index, "invoke-static {p0}, $MARK_AS_READ->attach(Ljava/lang/Object;)V")
-        }
+        drawerRefresh.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $MARK_AS_READ->rememberAttachTarget(Ljava/lang/Object;)V",
+        )
+        val hookedDrawer = app.zaxor.patches.shared.insertSafeReturnVoidHook(
+            drawerRefresh,
+            "invoke-static {}, $MARK_AS_READ->attachPending()V",
+            "Zalo/ChatDrawerButton",
+        )
+        check(hookedDrawer > 0)
         registerHooks(PatchId.HIDE_READ_RECEIPTS, seenAck, drawerRefresh)
     }
 }

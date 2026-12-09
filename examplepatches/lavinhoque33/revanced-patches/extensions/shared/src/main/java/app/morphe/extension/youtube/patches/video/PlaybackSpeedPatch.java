@@ -21,6 +21,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavinhoque33, 2026-12-08.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -112,6 +113,67 @@ public class PlaybackSpeedPatch {
      */
     private static boolean userChangedSpeedForCurrentVideo = false;
 
+    /**
+     * If the regular video that is playing is a live stream that keeps its speed.
+     * Decided once when the video starts, see {@link Settings#KEEP_PLAYBACK_SPEED_ON_LIVE_STREAMS}.
+     */
+    private static boolean keepSpeedOnLiveStream = false;
+
+    /**
+     * The speed the user picked on the live stream that keeps its speed, or 0 if the user did not pick one.
+     * Unlike the last selected speed, it is not lost when the player is created again for the same live stream
+     * (reconnect or reload) with remembering speed changes disabled. A manual speed overrides
+     * the whitelist and music rules, as it does while the player that the user changed it in is playing.
+     */
+    private static float liveStreamUserSpeed = 0;
+
+    /**
+     * Counts the player controllers. What waits for the player to move is discarded
+     * when another controller is created, which also happens when another video starts.
+     */
+    private static int controllerGeneration = 0;
+
+    /**
+     * The speed of the live stream that keeps its speed, that the player may have lost because it was set while
+     * the player was not ready, or 0 if no speed waits for the player. Set again once the player moves forward.
+     * A speed above 1x waits for one more time, because the player does not play a live stream faster than
+     * normal at its live edge: it is set again when the stream was seeked back and moves forward.
+     * See {@link #armLiveStreamReadiness(float)} and {@link #videoTimeChanged(long)}.
+     */
+    private static float liveStreamReadinessSpeed = 0;
+
+    /**
+     * What the speed in {@link #liveStreamReadinessSpeed} belongs to.
+     */
+    private static int liveStreamReadinessGeneration = 0;
+    private static String liveStreamReadinessVideoId = "";
+    private static VideoInformation.PlaybackSpeedMenuInterface liveStreamReadinessMenu;
+
+    /**
+     * The first playback time reported after the speed was set, or -1 if there was none yet.
+     */
+    private static long liveStreamReadinessBaselineTime = -1;
+
+    /**
+     * If the speed was set when the player moved forward, and it waits for the stream to be seeked back.
+     */
+    private static boolean liveStreamStartupSpeedSet = false;
+
+    /**
+     * The latest playback time since the speed was set, or since the stream was seeked back.
+     */
+    private static long liveStreamNewestTime = -1;
+
+    /**
+     * The playback time after the stream was seeked back, or -1 if it was not seeked back.
+     */
+    private static long liveStreamSeekedBackTime = -1;
+
+    /**
+     * The playback time is not exact, this is the shortest move back that is a seek and not jitter.
+     */
+    private static final long LIVE_STREAM_SEEK_BACK_MINIMUM_MILLISECONDS = 2000;
+
     @GuardedBy("itself")
     private static final Map<String, Float> ignoredPlaybackSpeedVideoIds = new LinkedHashMap<>() {
         private static final int NUMBER_OF_LAST_VIDEO_IDS_TO_TRACK = 3;
@@ -123,10 +185,141 @@ public class PlaybackSpeedPatch {
     };
 
     /**
+     * Applies a speed to the active video.
+     */
+    private static void applyPlaybackSpeed(float speed) {
+        VideoInformation.setPlaybackSpeed(speed);
+        VideoInformation.overridePlaybackSpeed(speed);
+    }
+
+    /**
+     * The speed menu is initialized before the player is ready, and the player can lose a speed that
+     * is set that early. If the live stream keeps its speed, sets it once more when the player
+     * has moved forward, which does not depend on the state that the player controls report.
+     */
+    private static void armLiveStreamReadiness(float speed) {
+        if (!keepSpeedOnLiveStream || speed == 1.0f) {
+            return;
+        }
+
+        liveStreamReadinessGeneration = controllerGeneration;
+        liveStreamReadinessVideoId = videoId;
+        liveStreamReadinessMenu = VideoInformation.getPlaybackSpeedMenu();
+        liveStreamReadinessBaselineTime = -1;
+        liveStreamStartupSpeedSet = false;
+        liveStreamNewestTime = -1;
+        liveStreamSeekedBackTime = -1;
+        liveStreamReadinessSpeed = speed;
+
+        Logger.printDebug(() -> "Live stream speed waits for the player: " + speed);
+    }
+
+    private static boolean isLiveStreamReadinessCurrent() {
+        return liveStreamReadinessGeneration == controllerGeneration
+                && liveStreamReadinessVideoId.equals(videoId)
+                && liveStreamReadinessMenu == VideoInformation.getPlaybackSpeedMenu();
+    }
+
+    /**
+     * Injection point.
+     * Called on the main thread every 100ms with the playback time in milliseconds.
+     * A time that is not above 0 is a player that is not ready, and is ignored.
+     * <p>
+     * Sets the speed of {@link #armLiveStreamReadiness(float)} when the time moved forward from
+     * the first time that was reported after it was set. A time that stays or goes back does not set it.
+     * A speed above 1x is set once more after that, when the time went back and moves forward again.
+     */
+    public static void videoTimeChanged(long time) {
+        final float speed = liveStreamReadinessSpeed;
+        if (speed <= 0 || time <= 0) {
+            return;
+        }
+        if (!isLiveStreamReadinessCurrent()) {
+            liveStreamReadinessSpeed = 0;
+            return;
+        }
+        if (liveStreamStartupSpeedSet) {
+            onTimeAfterStartupSpeed(speed, time);
+            return;
+        }
+        if (liveStreamReadinessBaselineTime < 0 || time < liveStreamReadinessBaselineTime) {
+            liveStreamReadinessBaselineTime = time;
+            return;
+        }
+        if (time == liveStreamReadinessBaselineTime) {
+            return;
+        }
+
+        if (speed > 1.0f) {
+            liveStreamStartupSpeedSet = true;
+            liveStreamNewestTime = time;
+        } else {
+            liveStreamReadinessSpeed = 0;
+        }
+        setLiveStreamSpeed(speed, "Live stream player moved forward");
+    }
+
+    /**
+     * Waits for the stream to be seeked back, and then to move forward. The player decides what happens
+     * at the live edge: the speed is not set again when the stream is paused or plays back to the edge.
+     */
+    private static void onTimeAfterStartupSpeed(float speed, long time) {
+        if (liveStreamSeekedBackTime < 0) {
+            if (time >= liveStreamNewestTime) {
+                liveStreamNewestTime = time;
+            } else if (liveStreamNewestTime - time >= LIVE_STREAM_SEEK_BACK_MINIMUM_MILLISECONDS) {
+                liveStreamSeekedBackTime = time;
+                Logger.printDebug(() -> "Live stream was seeked back from " + liveStreamNewestTime + " to " + time);
+            }
+            return;
+        }
+        if (time < liveStreamSeekedBackTime) {
+            // Still seeking back.
+            liveStreamSeekedBackTime = time;
+            return;
+        }
+        if (time == liveStreamSeekedBackTime) {
+            return;
+        }
+
+        liveStreamReadinessSpeed = 0;
+        setLiveStreamSpeed(speed, "Live stream player moved forward after seeking back");
+    }
+
+    /**
+     * Sets the speed that waits for the player, if what it belongs to is still the active one.
+     * The time hook runs inside the player, so the speed is set from the main thread queue.
+     */
+    private static void setLiveStreamSpeed(final float speed, final String reason) {
+        final int generation = liveStreamReadinessGeneration;
+        final String armedVideoId = liveStreamReadinessVideoId;
+        final VideoInformation.PlaybackSpeedMenuInterface menu = liveStreamReadinessMenu;
+
+        Utils.runOnMainThread(() -> {
+            if (generation != controllerGeneration || !armedVideoId.equals(videoId)
+                    || userChangedSpeedForCurrentVideo || isShortsActive()
+                    || menu != VideoInformation.getPlaybackSpeedMenu()) {
+                Logger.printDebug(() -> "Live stream speed is outdated, not setting it again: " + speed);
+                return;
+            }
+
+            Logger.printDebug(() -> reason + ", setting the speed again: " + speed);
+            VideoInformation.overridePlaybackSpeed(speed);
+        });
+    }
+
+    /**
      * Applies default playback speed to the active video.
      */
     private static void applyDefaultPlaybackSpeed() {
         if (isShortsActive() || userChangedSpeedForCurrentVideo) {
+            return;
+        }
+
+        if (liveStreamUserSpeed > 0) {
+            Logger.printDebug(() -> "applyDefaultPlaybackSpeed: keeping live stream speed: " + liveStreamUserSpeed);
+            applyPlaybackSpeed(liveStreamUserSpeed);
+            armLiveStreamReadiness(liveStreamUserSpeed);
             return;
         }
 
@@ -158,8 +351,8 @@ public class PlaybackSpeedPatch {
         if (defaultPlaybackSpeed > 0) {
             final float speedToApply = defaultPlaybackSpeed;
             Logger.printDebug(() -> "applyDefaultPlaybackSpeed: applying default speed: " + speedToApply);
-            VideoInformation.setPlaybackSpeed(speedToApply);
-            VideoInformation.overridePlaybackSpeed(speedToApply);
+            applyPlaybackSpeed(speedToApply);
+            armLiveStreamReadiness(speedToApply);
         }
     }
 
@@ -188,6 +381,8 @@ public class PlaybackSpeedPatch {
         }
 
         userChangedSpeedForCurrentVideo = false;
+        controllerGeneration++;
+        liveStreamReadinessSpeed = 0;
         newAudioStarted = true;
         newVideoStarted = true;
     }
@@ -195,6 +390,7 @@ public class PlaybackSpeedPatch {
     /**
      * Injection point.
      * This method is used to reset the playback speed to 1.0 when a general video is started, whether it is a live stream, music, or whitelist.
+     * A live stream is not reset if {@link Settings#KEEP_PLAYBACK_SPEED_ON_LIVE_STREAMS} is on.
      */
     public static void newVideoStarted(@NonNull String newlyLoadedChannelId, @NonNull String newlyLoadedChannelName,
                                        @NonNull String newlyLoadedVideoId, @NonNull String newlyLoadedVideoTitle,
@@ -202,16 +398,24 @@ public class PlaybackSpeedPatch {
         if (isShortsActive()) {
             return;
         }
-        if (newlyLoadedVideoId.isEmpty() || newlyLoadedVideoId.equals(videoId)) {
+        if (newlyLoadedVideoId.isEmpty()) {
+            return;
+        }
+        if (newlyLoadedVideoId.equals(videoId)) {
+            Logger.printDebug(() -> "newVideoStarted: same video, isLiveStream: " + newlyLoadedLiveStreamValue
+                    + ", keeping live stream speed: " + keepSpeedOnLiveStream);
             return;
         }
         videoId = newlyLoadedVideoId;
+        keepSpeedOnLiveStream = newlyLoadedLiveStreamValue && Settings.KEEP_PLAYBACK_SPEED_ON_LIVE_STREAMS.get();
+        liveStreamUserSpeed = 0;
         newPlayerStarted();
 
         boolean isMusic = isMusic(newlyLoadedVideoId);
         boolean isWhitelisted = !newlyLoadedChannelId.isEmpty() && Whitelist.isChannelWhitelistedPlaybackSpeed(newlyLoadedChannelId);
+        boolean resetLiveStream = newlyLoadedLiveStreamValue && !keepSpeedOnLiveStream;
 
-        if (newlyLoadedLiveStreamValue || isMusic) {
+        if (resetLiveStream || isMusic) {
             synchronized (ignoredPlaybackSpeedVideoIds) {
                 if (!ignoredPlaybackSpeedVideoIds.containsKey(newlyLoadedVideoId)) {
                     ignoredPlaybackSpeedVideoIds.put(newlyLoadedVideoId, 1.0f);
@@ -223,10 +427,19 @@ public class PlaybackSpeedPatch {
                             ", isMusic: " + isMusic);
                 }
             }
-        } else if (isWhitelisted) {
-            VideoInformation.setPlaybackSpeed(1.0f);
-            VideoInformation.overridePlaybackSpeed(1.0f);
-            Logger.printDebug(() -> "changing playback speed to: 1.0, isWhitelisted: true");
+        } else {
+            if (keepSpeedOnLiveStream) {
+                // The live stream was reset to 1.0 while the setting was off, and is still in the map.
+                synchronized (ignoredPlaybackSpeedVideoIds) {
+                    ignoredPlaybackSpeedVideoIds.remove(newlyLoadedVideoId);
+                }
+            }
+
+            if (isWhitelisted) {
+                VideoInformation.setPlaybackSpeed(1.0f);
+                VideoInformation.overridePlaybackSpeed(1.0f);
+                Logger.printDebug(() -> "changing playback speed to: 1.0, isWhitelisted: true");
+            }
         }
     }
 
@@ -322,6 +535,12 @@ public class PlaybackSpeedPatch {
     public static float getPlaybackSpeed(float playbackSpeed) {
         boolean isShorts = isShortsActive();
 
+        if (!isShorts && liveStreamUserSpeed > 0) {
+            VideoInformation.setPlaybackSpeed(liveStreamUserSpeed);
+            Logger.printDebug(() -> "keeping live stream speed: " + liveStreamUserSpeed);
+            return liveStreamUserSpeed;
+        }
+
         if (!isShorts && !userChangedSpeedForCurrentVideo) {
             String currentChannelId = VideoInformation.getChannelId();
             boolean isWhitelisted = !currentChannelId.isEmpty() && Whitelist.isChannelWhitelistedPlaybackSpeed(currentChannelId);
@@ -372,6 +591,10 @@ public class PlaybackSpeedPatch {
             } else {
                 lastSelectedPlaybackSpeed = playbackSpeed;
                 userChangedSpeedForCurrentVideo = true;
+                liveStreamReadinessSpeed = 0;
+                if (keepSpeedOnLiveStream) {
+                    liveStreamUserSpeed = playbackSpeed;
+                }
                 VideoInformation.setPlaybackSpeed(playbackSpeed);
                 // If the user has manually changed the playback speed, the whitelist has already been applied.
                 // If there is a videoId on the map, it will be removed.
@@ -490,13 +713,15 @@ public class PlaybackSpeedPatch {
      */
     public static void musicRequestCompleted(String videoId) {
         Utils.runOnMainThread(() -> {
-            if (!videoId.equals(PlaybackSpeedPatch.videoId) || userChangedSpeedForCurrentVideo) {
+            if (!videoId.equals(PlaybackSpeedPatch.videoId)
+                    || userChangedSpeedForCurrentVideo || liveStreamUserSpeed > 0) {
                 return;
             }
 
             synchronized (ignoredPlaybackSpeedVideoIds) {
                 if (!ignoredPlaybackSpeedVideoIds.containsKey(videoId)) {
                     lastSelectedPlaybackSpeed = 1.0f;
+                    liveStreamReadinessSpeed = 0;
                     ignoredPlaybackSpeedVideoIds.put(videoId, lastSelectedPlaybackSpeed);
 
                     VideoInformation.setPlaybackSpeed(lastSelectedPlaybackSpeed);

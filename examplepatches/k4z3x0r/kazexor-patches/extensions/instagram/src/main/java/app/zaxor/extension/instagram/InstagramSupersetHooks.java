@@ -128,6 +128,12 @@ public final class InstagramSupersetHooks {
     public static String storyExactTimeLabel(long postedSeconds) {
         try {
             if (postedSeconds <= 0L || postedSeconds > LAST_VALID_SECOND) return null;
+            if (InstagramSettings.isActive(InstagramPatchFeature.CUSTOM_STORY_TIMESTAMP_FORMAT)) {
+                String custom = InstagramWaveTSupersetHelpers.formatCustomStoryTimestamp(postedSeconds);
+                if (custom != null && !custom.isEmpty()) {
+                    return custom;
+                }
+            }
             if (!InstagramSettings.isActive(InstagramPatchFeature.SHOW_STORY_EXACT_TIME)) return null;
             Context ctx = InstagramRuntime.getAppContext();
             if (ctx == null) return null;
@@ -139,7 +145,8 @@ public final class InstagramSupersetHooks {
 
     public static boolean storyRelativeHeaderFlag(int stock) {
         if (stock == 0) return false;
-        return !InstagramSettings.isActive(InstagramPatchFeature.SHOW_STORY_EXACT_TIME);
+        return !InstagramSettings.isActive(InstagramPatchFeature.SHOW_STORY_EXACT_TIME)
+                && !InstagramSettings.isActive(InstagramPatchFeature.CUSTOM_STORY_TIMESTAMP_FORMAT);
     }
 
     // ==================== 10. Pinch to Zoom on Reels ====================

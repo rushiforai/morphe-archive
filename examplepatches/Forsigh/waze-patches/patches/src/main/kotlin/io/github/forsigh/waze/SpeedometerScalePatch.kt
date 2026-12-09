@@ -143,6 +143,7 @@ val speedometerScalePatch = bytecodePatch(
     )
 
     execute {
+    markPresent("speedometer-limit-sign")
         if (always == true) {
             recordBoolean("spd", true, "CONFIG_VALUE_MAP_SHOW_SPEEDOMETER")
             recordLong("spd", "CONFIG_VALUE_MAP_SPEEDOMETER_MIN_SPEED_KPH" to 0L)

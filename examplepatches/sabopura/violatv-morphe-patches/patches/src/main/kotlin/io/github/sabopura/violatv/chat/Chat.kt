@@ -361,6 +361,53 @@ val chatPatch = bytecodePatch(name = Group.CHAT.patchName, description = Group.C
             // start), so they come back on the open stream once the switch is off.
         }
 
+        applyFeature(Registry.hideAlerts) {
+            // A private callout (watch streak reached, ...) has its kind in its one field of an enum that names
+            // WATCH_STREAK_REACHED. One lambda (R8 merged it with others) wraps each arriving callout in a
+            // PrivateCalloutReceived and queues that; the queueing call is replaced, so only that event is looked at.
+            val callout = find(privateCallout).method.definingClass
+            val calloutKind = classDefBy(callout).fields.singleOrNull { field ->
+                !AccessFlags.STATIC.isSet(field.accessFlags) && classDefByOrNull(field.type)?.fields?.any { it.name == "WATCH_STREAK_REACHED" } == true
+            } ?: throw PatchException("a private callout has no single kind")
+            val received = find(privateCalloutReceived).method.definingClass
+            val receivedCallout = classDefBy(received).fields.singleOrNull { it.type == callout } ?: throw PatchException("a received callout holds no single callout")
+            val (callouts, calloutQueue) = queueing(received)
+
+            // A celebration waits for its delay holding its event (a class whose name R8 keeps); one lambda wraps each
+            // in a CelebrationReceived and queues that to play.
+            val waiting = find(delayedCelebration).method.definingClass
+            if (classDefBy(waiting).fields.none { it.type == CELEBRATION_EVENT }) throw PatchException("a waiting celebration holds no event")
+            val celebrationEvent = find(celebrationReceived).method.definingClass
+            val receivedWaiting = classDefBy(celebrationEvent).fields.singleOrNull { it.type == waiting } ?: throw PatchException("a received celebration holds no single celebration")
+            val (celebrations, celebrationQueue) = queueing(celebrationEvent)
+
+            // Should R8 merge these lambdas so that one call queues both, or with a method another feature hooks
+            // there, the feature is left out here rather than refused later.
+            if (callouts == celebrations && calloutQueue == celebrationQueue) throw PatchException("one call queues both callouts and celebrations")
+            for ((lambda, call) in listOf(callouts to calloutQueue, celebrations to celebrationQueue)) {
+                Ledger.recorded.firstOrNull { it.place == lambda.describe() && (it.of == null || it.of == call) }
+                    ?.let { throw PatchException("${it.feature} already hooks ${it.place}") }
+            }
+            bridge(Ext(ALERTS, "calloutOf"), "$received->${receivedCallout.name}:$callout")
+            bridge(Ext(ALERTS, "calloutKindOf"), "$callout->${calloutKind.name}:${calloutKind.type}")
+            bridge(Ext(ALERTS, "queueCallout"), calloutQueue)
+            hook(callouts, Hook.ReplaceCalls(calloutQueue, Ext(ALERTS, "callout")))
+            bridge(Ext(ALERTS, "celebrationOf"), "$celebrationEvent->${receivedWaiting.name}:$waiting")
+            bridge(Ext(ALERTS, "queueCelebration"), celebrationQueue)
+            hook(celebrations, Hook.ReplaceCalls(celebrationQueue, Ext(ALERTS, "celebration")))
+        }
+
+        applyFeature(Registry.hideReplies) {
+            // A reply's "Replying to" line is the message's header, which one method makes from the live message's
+            // ReplyParentInfo (its one field of that type); made nothing, the row shows no header.
+            val maker = find(replyHeader).method
+            val message = maker.parameterTypes.single().toString()
+            val reply = classDefBy(message).fields.singleOrNull { it.type == REPLY_PARENT_INFO }
+                ?: throw PatchException("a live message has no single reply")
+            bridge(Ext(REPLIES, "replyOf"), "$message->${reply.name}:$REPLY_PARENT_INFO")
+            hook(maker, Hook.SkipIf(Ext(REPLIES, "header"), listOf(Arg.Param(0)), Result.Null))
+        }
+
         applyFeature(Registry.deletedMessages) {
             // A deleted line is redrawn by copying it up to the end of the name (getSpanEnd of the name's span)
             // and appending the placeholder; a chat clear reads the cleared user's tag, empty for everyone.
@@ -383,6 +430,42 @@ val chatPatch = bytecodePatch(name = Group.CHAT.patchName, description = Group.C
             bridge(Ext(FIRST_MESSAGE, "messageOf"), rows.messageOf)
             bridge(Ext(FIRST_MESSAGE, "tagsOf"), message.fieldAfter(", messageTags="))
             hook(rows.holderBind, Hook.ReplaceCalls(rows.shared.descriptor(), Ext(FIRST_MESSAGE, "bind")))
+        }
+
+        applyFeature(Registry.chatImageSize) {
+            // Twitch loads each image of a text (Twitch's chat image: an address and a size class) at the size one static
+            // method gives it, in chat messages and elsewhere alike; the size class is the image's one field of an enum
+            // with Emote and Badge. The chat line builder puts a line's badges, and a message's emotes and cheers,
+            // together with SpannableStringBuilder.append, where they are noted as a chat message's.
+            val imageSize = find(chatImageSize)
+            val image = classDefBy(imageSize.method.parameterTypes[1].toString())
+            val kind = image.fields.singleOrNull { field ->
+                classDefByOrNull(field.type)?.fields?.map { it.name }?.containsAll(listOf("Emote", "Badge")) == true
+            } ?: throw PatchException("a chat image has no single size class")
+            val lineMethod = lines.get().line()
+            val message = mutableMethod(lines.get().message())
+            for (method in listOf(lineMethod, message)) {
+                if (method.calls(APPEND) == 0) throw PatchException("${method.name} of the chat line builder appends nothing")
+            }
+            // The loader that size goes to keeps the image's room, and once the picture arrives fits it into the room
+            // with two Drawable.setBounds calls: the picture's, then the image's. Each loader is made with
+            // (Context, image, size) in the class of the size method.
+            val loaders = classDefBy(imageSize.method.definingClass).methods.flatMap { method ->
+                method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()
+            }.filter {
+                it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", image.type, "I")
+            }.map { it.definingClass }.toSet()
+            if (loaders.isEmpty()) throw PatchException("no loader takes a chat image's size")
+            val fits = loaders.map { loader ->
+                mutableClassDefBy(loader).methods.singleOrNull { method ->
+                    method.returnType == "V" && method.calls(INTRINSIC_WIDTH) == 1 && method.calls(SET_BOUNDS) == 2
+                } ?: throw PatchException("$loader fits no picture into a chat image")
+            }
+            bridge(Ext(CHAT_LOOK, "kindOf"), "${image.type}->${kind.name}:${kind.type}")
+            hook(imageSize.method, Hook.ReplaceReturn(Ext(CHAT_LOOK, "imageSize"), listOf(Arg.Value, Arg.Param(1))))
+            hook(lineMethod, Hook.ReplaceCalls(APPEND, Ext(CHAT_LOOK, "append")))
+            hook(message, Hook.ReplaceCalls(APPEND, Ext(CHAT_LOOK, "append")))
+            for (fit in fits) hook(fit, Hook.ReplaceCalls(SET_BOUNDS, Ext(CHAT_LOOK, "fit")))
         }
 
         applyFeature(Registry.timestamps) {
@@ -468,5 +551,273 @@ val chatPatch = bytecodePatch(name = Group.CHAT.patchName, description = Group.C
             hook(registry, Hook.ReplaceCalls(MAP_GET, Ext(CHAT_INFO, "badge")))
         }
 
+        applyFeature(Registry.recentMessages) {
+            // The chat connection's join of a channel: ViolaTV asks for the channel's last messages there.
+            val join = find(chatJoin).method
+            val event = find(chatMessagesEvent)
+            val eventType = event.method.definingClass
+            // Twitch asks its server for the channel's history at the same time, and starts the live messages once
+            // the answer is in. The answer leaves out the people the viewer blocked: it asks a keeper it holds in a
+            // field (String to Z) with the user ID of each message's sender (message, its info, its sender, the ID).
+            val question = blockedQuestion()
+            val history = question.history
+            val message = find(chatConnectionMessage)
+            val messageType = message.method.definingClass
+            // Twitch makes a message's info from its chat server's line with one method, which its reader of the
+            // server's events (the one that also reads deletions) calls on the maker it keeps in a field. The reader
+            // also takes each line apart (String to the line's parts), and reads the channel's restrictions from the
+            // channel's properties when the server sends the channel's state, once on joining.
+            val infoMatch = find(chatMessageInfo)
+            val infoType = infoMatch.method.definingClass
+            val events = find(chatModeration).method
+            val eventCode = events.implementation!!.instructions.toList()
+            val makers = eventCode.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                .filter { it.returnType == infoType }.distinctBy { it.descriptor() }
+            val maker = makers.singleOrNull() ?: throw PatchException("${makers.size} ways the chat makes a message's info")
+            val makerField = eventCode.indices.mapNotNull { i ->
+                val field = (eventCode[i] as? ReferenceInstruction)?.reference as? FieldReference
+                val cast = eventCode.getOrNull(i + 1)?.takeIf { it.opcode == Opcode.CHECK_CAST }?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
+                field?.takeIf { it.definingClass == events.definingClass && cast == maker.definingClass }
+            }.distinctBy { it.name }.singleOrNull() ?: throw PatchException("the chat's reader keeps no single maker of messages")
+            val lineType = find(chatServerLine).method.definingClass
+            val parses = Fingerprint(custom = { method, _ ->
+                inTwitch(method.definingClass) && method.returnType == lineType && method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+            }).matchAllOrNull().orEmpty().map { it.method }
+            val parse = parses.singleOrNull { it.definingClass == events.definingClass } ?: throw PatchException("the chat's reader takes no single line apart")
+            val properties = find(chatChannelProperties)
+            val restrictions = properties.fieldAfter(", restrictions=")
+            val restrictionsGetter = mutableClassDefBy(properties.method.definingClass).methods.singleOrNull {
+                it.parameterTypes.isEmpty() && it.returnType == restrictions.substringAfter(":") &&
+                    it.implementation?.instructions?.any { i -> ((i as? ReferenceInstruction)?.reference as? FieldReference)?.let { f -> "${f.definingClass}->${f.name}:${f.type}" } == restrictions } == true
+            } ?: throw PatchException("the channel's properties have no single read of their restrictions")
+            val flagsType = infoMatch.fieldAfter(", flags=").substringAfter(":")
+            val field = { it: FieldReference -> "${it.definingClass}->${it.name}:${it.type}" }
+            // Twitch tests each live message of one part of the screen's chat with a lambda that asks the same keeper
+            // about the sender's user ID, to leave out the blocked: a live repeat of a message ViolaTV added to that
+            // part's history is left out there too. The part pairs its source of live messages with its history's
+            // when it starts its chat. Without them the messages are still added: the part is noted as left out.
+            part("live_repeats") {
+                val repeats = liveRepeats(question)
+                bridge(Ext(RECENT, "historySourceOf"), field(repeats.mergeHistory))
+                bridge(Ext(RECENT, "liveSourceOf"), field(repeats.mergeLive))
+                bridge(Ext(RECENT, "testSourceOf"), field(repeats.testSource))
+                hook(repeats.merge, Hook.SkipIf(Ext(RECENT, "part"), listOf(Arg.This), Result.Null))
+                hook(repeats.test, Hook.ReplaceReturn(Ext(RECENT, "live"), listOf(Arg.Value, Arg.Param(0), Arg.This)))
+            }
+            bridge(Ext(RECENT, "tuidOf"), "$CHANNEL_INFO->getTuid()$TUID")
+            bridge(Ext(RECENT, "nameOf"), "$CHANNEL_INFO->getName()Ljava/lang/String;")
+            bridge(Ext(RECENT, "idOf"), message.fieldAfter("ChatLiveMessage(messageId="))
+            bridge(Ext(RECENT, "infoOf"), field(question.info))
+            bridge(Ext(RECENT, "userOf"), field(question.user))
+            bridge(Ext(RECENT, "userIdOf"), field(question.userId))
+            bridge(Ext(RECENT, "blockerOf"), field(question.keeper))
+            bridge(Ext(RECENT, "blocked"), question.ask.descriptor())
+            bridge(Ext(RECENT, "channelOf"), properties.fieldAfter(", channelInfo="))
+            bridge(Ext(RECENT, "channelNameOf"), find(chatChannelInfo).fieldAfter("ChatChannelInfo(name="))
+            bridge(Ext(RECENT, "makerOf"), field(makerField))
+            bridge(Ext(RECENT, "info"), maker.descriptor())
+            bridge(Ext(RECENT, "flags"), "$flagsType-><init>(ZZ)V")
+            bridge(Ext(RECENT, "message"), "$messageType-><init>(${infoType}Ljava/lang/String;)V")
+            bridge(Ext(RECENT, "event"), "$eventType-><init>(${TUID}Ljava/util/List;Z)V")
+            bridge(Ext(RECENT, "eventChannelOf"), event.fieldAfter("MessagesReceivedEvent(channelId="))
+            bridge(Ext(RECENT, "messagesOf"), event.fieldAfter(", messages="))
+            hook(join, Hook.SkipIf(Ext(RECENT, "join"), listOf(Arg.Param(0)), Result.Void))
+            hook(parse, Hook.SkipIf(Ext(RECENT, "read"), listOf(Arg.This), Result.Null))
+            hook(restrictionsGetter, Hook.ReplaceReturn(Ext(RECENT, "state"), listOf(Arg.Value, Arg.This)))
+            // Its parameters are cleared when it resumes: the event names its channel.
+            hook(history, Hook.ReplaceReturn(Ext(RECENT, "history"), listOf(Arg.Value, Arg.This)))
+        }
+
+        applyFeature(Registry.mentions) {
+            // The chat connection is told whom to sign in as (a LoggedInUser; an anonymous one signed out). The regular
+            // row's bind calls its own bind of the message once; after it, the row is marked.
+            val rows = liveRows.get()
+            val own = rows.ownBind()
+            val message = find(liveChatMessage)
+            val sender = find(chatUser)
+            val user = find(loggedInUser)
+            val setUser = find(chatActiveUser).method
+            if (setUser.parameterTypes.map(CharSequence::toString) != listOf(user.method.definingClass)) {
+                throw PatchException("the chat connection's setting of its user takes no single LoggedInUser")
+            }
+            val holderView = classDefBy(VIEW_HOLDER).fields.singleOrNull { it.type == "Landroid/view/View;" }
+                ?: throw PatchException("a ViewHolder has no single view")
+            bridge(Ext(MENTIONS, "present"), own.descriptor())
+            bridge(Ext(MENTIONS, "itemView"), "$VIEW_HOLDER->${holderView.name}:Landroid/view/View;")
+            bridge(Ext(MENTIONS, "makerOf"), rows.makerOf)
+            bridge(Ext(MENTIONS, "messageOf"), rows.messageOf)
+            bridge(Ext(MENTIONS, "idOf"), message.fieldAfter("LiveChatMessage(messageId="))
+            bridge(Ext(MENTIONS, "tagsOf"), message.fieldAfter(", messageTags="))
+            bridge(Ext(MENTIONS, "senderOf"), message.fieldAfter(", sender="))
+            bridge(Ext(MENTIONS, "tokensOf"), message.fieldAfter(", messageTokens="))
+            bridge(Ext(MENTIONS, "usernameOf"), sender.fieldAfter(", username="))
+            bridge(Ext(MENTIONS, "userIdOf"), user.fieldAfter("LoggedInUser(userId="))
+            bridge(Ext(MENTIONS, "loginOf"), user.fieldAfter(", username="))
+            bridge(Ext(MENTIONS, "displayNameOf"), user.fieldAfter(", displayName="))
+            hook(setUser, Hook.SkipIf(Ext(MENTIONS, "user"), listOf(Arg.Param(0)), Result.Void))
+            hook(rows.holderBind, Hook.ReplaceCalls(own.descriptor(), Ext(MENTIONS, "bind")))
+        }
+
+        applyFeature(Registry.streamerNotes) {
+            // The live chat's view gives its list a touch listener once, as it is made: the list is noted there. The
+            // method that adds new rows hands them to the chat adapter with one call of (List)V.
+            val rows = liveRows.get()
+            val message = find(liveChatMessage)
+            val sender = find(chatUser)
+            val view = find(liveChatView).method
+            val touches = view.callList().filter { it.substringAfter("->").startsWith("setOnTouchListener(") }.distinct()
+            val touch = touches.singleOrNull() ?: throw PatchException("the live chat's view sets ${touches.size} touch listeners")
+            val batch = rows.batches.singleOrNull() ?: throw PatchException("${rows.batches.size} methods add new chat rows to a list")
+            val adds = batch.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.filter {
+                inTwitch(it.definingClass) && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;")
+            }.map { it.descriptor() }.distinct()
+            val add = adds.singleOrNull() ?: throw PatchException("the chat hands its new rows over in ${adds.size} ways")
+            bridge(Ext(NOTES, "add"), add)
+            bridge(Ext(NOTES, "makerOf"), rows.makerOf)
+            bridge(Ext(NOTES, "messageOf"), rows.messageOf)
+            bridge(Ext(NOTES, "idOf"), message.fieldAfter("LiveChatMessage(messageId="))
+            bridge(Ext(NOTES, "tagsOf"), message.fieldAfter(", messageTags="))
+            bridge(Ext(NOTES, "senderOf"), message.fieldAfter(", sender="))
+            bridge(Ext(NOTES, "tokensOf"), message.fieldAfter(", messageTokens="))
+            bridge(Ext(NOTES, "usernameOf"), sender.fieldAfter(", username="))
+            bridge(Ext(NOTES, "displayNameOf"), sender.fieldAfter(", displayName="))
+            hook(view, Hook.ReplaceCalls(touch, Ext(NOTES, "list")))
+            hook(batch, Hook.ReplaceCalls(add, Ext(NOTES, "rows")))
+        }
+
+        applyFeature(Registry.fullReplies) {
+            // The regular row's own bind sets the reply's line to one line, cut at its end, or to all its lines when
+            // the row is selected: two calls each, and no other line's.
+            val own = mutableMethod(liveRows.get().ownBind())
+            for (call in listOf(SET_MAX_LINES, SET_ELLIPSIZE)) {
+                if (own.calls(call) != 2) throw PatchException("the regular row's own bind makes ${own.calls(call)} calls of $call")
+            }
+            hook(own, Hook.ReplaceCalls(SET_MAX_LINES, Ext(FULL_REPLIES, "lines")))
+            hook(own, Hook.ReplaceCalls(SET_ELLIPSIZE, Ext(FULL_REPLIES, "cut")))
+        }
+
+        applyFeature(Registry.keepKeyboard) {
+            // Sending resets the chat input with one (Z)V method, which hides the keyboard through the input's
+            // presenter: the one method outside the input's view that calls its hiding.
+            val send = find(chatSend).method
+            val hide = find(chatInputHide).method
+            val hiders = callersOf(hide.descriptor()).filter { it.definingClass != hide.definingClass }
+            val hider = hiders.singleOrNull() ?: throw PatchException("${hiders.size} methods outside the input hide the chat's keyboard")
+            val resets = send.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.filter {
+                it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
+            }.distinctBy { it.descriptor() }.filter { mutableMethod(it).calls(hider.descriptor()) == 1 }
+            val reset = resets.singleOrNull() ?: throw PatchException("sending resets the chat input in ${resets.size} ways")
+            bridge(Ext(KEEP_KEYBOARD, "reset"), reset.descriptor())
+            bridge(Ext(KEEP_KEYBOARD, "hideKeyboard"), hider.descriptor())
+            hook(send, Hook.ReplaceCalls(reset.descriptor(), Ext(KEEP_KEYBOARD, "sent")))
+            hook(mutableMethod(reset), Hook.ReplaceCalls(hider.descriptor(), Ext(KEEP_KEYBOARD, "hide")))
+        }
+
+        applyFeature(Registry.messageMenu) {
+            // Which message each row shows comes through chat.mentions' hook of the regular row's bind. A long press
+            // opens the row's menu (Reply, Copy) with the one PopupWindow.showAsDropDown of the regular row's holder;
+            // its rows are Twitch's ActionSheetTableRow, whose name and setters R8 keeps (the layout names the class).
+            usesSharedHooks(Registry.mentions.id)
+            val rows = liveRows.get()
+            val opens = mutableClassDefBy(rows.holderBind.definingClass).methods.filter { it.calls(SHOW_AS_DROP_DOWN) > 0 }
+            val open = opens.singleOrNull() ?: throw PatchException("${opens.size} methods of the regular row open a menu")
+            if (open.calls(SHOW_AS_DROP_DOWN) != 1) throw PatchException("the regular row opens its menu ${open.calls(SHOW_AS_DROP_DOWN)} times")
+            val message = find(liveChatMessage)
+            val sender = find(chatUser)
+            val holderView = classDefBy(VIEW_HOLDER).fields.singleOrNull { it.type == "Landroid/view/View;" }
+                ?: throw PatchException("a ViewHolder has no single view")
+            bridge(Ext(MESSAGE_MENU, "itemView"), "$VIEW_HOLDER->${holderView.name}:Landroid/view/View;")
+            bridge(Ext(MESSAGE_MENU, "makerOf"), rows.makerOf)
+            bridge(Ext(MESSAGE_MENU, "deletedOf"), find(chatRow).fieldAfter(", hasBeenDeleted="))
+            bridge(Ext(MESSAGE_MENU, "messageOf"), rows.messageOf)
+            bridge(Ext(MESSAGE_MENU, "idOf"), message.fieldAfter("LiveChatMessage(messageId="))
+            bridge(Ext(MESSAGE_MENU, "tagsOf"), message.fieldAfter(", messageTags="))
+            bridge(Ext(MESSAGE_MENU, "senderOf"), message.fieldAfter(", sender="))
+            bridge(Ext(MESSAGE_MENU, "tokensOf"), message.fieldAfter(", messageTokens="))
+            bridge(Ext(MESSAGE_MENU, "usernameOf"), sender.fieldAfter(", username="))
+            bridge(Ext(MESSAGE_MENU, "displayNameOf"), sender.fieldAfter(", displayName="))
+            bridge(Ext(MESSAGE_MENU, "tableRow"), "$ACTION_ROW-><init>(Landroid/content/Context;)V")
+            bridge(Ext(MESSAGE_MENU, "rowText"), "$ACTION_ROW->setText(Ljava/lang/String;)V")
+            bridge(Ext(MESSAGE_MENU, "rowIcon"), "$ACTION_ROW->setIcon(Landroid/graphics/drawable/Drawable;)V")
+            hook(open, Hook.ReplaceCalls(SHOW_AS_DROP_DOWN, Ext(MESSAGE_MENU, "show")))
+        }
+
+        applyFeature(Registry.translate) {
+            // The regular row's own bind sets its message's text once (the third-party emotes replace that call),
+            // then gives the text its key listener once: the line goes in there, after the text is final.
+            usesSharedHooks(Registry.messageMenu.id)
+            val own = mutableMethod(liveRows.get().ownBind())
+            val calls = own.callList()
+            val texts = calls.indices.filter { calls[it] == SET_TYPED_TEXT }
+            val keys = calls.indices.filter { calls[it].substringAfter("->").startsWith("setOnKeyListener(") }
+            if (texts.size != 1 || keys.size != 1 || keys.single() < texts.single()) {
+                throw PatchException("the regular row's own bind sets its text ${texts.size} times and its key listener ${keys.size} times")
+            }
+            bridge(Ext(TRANSLATE, "messageText"), "=${resourceId(ResourceType.ID, "chat_message_item")}")
+            bridge(Ext(TRANSLATE, "translateIcon"), "=${resourceId(ResourceType.DRAWABLE, "language")}")
+            hook(own, Hook.ReplaceCalls(calls[keys.single()], Ext(TRANSLATE, "keys")))
+        }
+
+        applyFeature(Registry.chatSearch) {
+            // The messages come through chat.streamer_notes' hook of the chat adapter's adding of new rows, and the
+            // search opens from a row of chat.message_menu, with Twitch's search and person icons. Each bound row's
+            // styled text (with Twitch's badges and emotes reloaded into fresh chat images) is kept so results match
+            // the live chat.
+            usesSharedHooks(Registry.streamerNotes.id)
+            usesSharedHooks(Registry.messageMenu.id)
+            val own = liveRows.get().ownBind()
+            val loaders = mutableMethod(own).callList().filter {
+                it.endsWith("(Landroid/content/Context;Landroid/text/Spanned;Landroid/widget/TextView;)Ljava/util/List;")
+            }.distinct()
+            val loader = loaders.singleOrNull() ?: throw PatchException("the regular row's own bind loads images in ${loaders.size} ways")
+            val loaderMethod = classDefBy(loader.substringBefore("->")).methods.single { it.descriptor() == loader }
+            val loaderInstructions = loaderMethod.implementation!!.instructions.toList()
+            val spanType = loaderInstructions.mapNotNull { i ->
+                if (i.opcode != Opcode.CONST_CLASS) null
+                else ((i as ReferenceInstruction).reference as? TypeReference)?.type
+            }.distinct().singleOrNull { type ->
+                classDefByOrNull(type)?.superclass == "Landroid/text/style/ImageSpan;"
+            } ?: throw PatchException("the chat image loader has no single ImageSpan class")
+            val imageType = loaderInstructions.mapNotNull { i ->
+                if (i.opcode != Opcode.INSTANCE_OF) null
+                else ((i as ReferenceInstruction).reference as? TypeReference)?.type
+            }.distinct().singleOrNull { type ->
+                classDefByOrNull(type)?.superclass == "Landroid/graphics/drawable/BitmapDrawable;"
+            } ?: throw PatchException("the chat image loader has no single chat image class")
+            val image = classDefBy(imageType)
+            val url = image.fields.singleOrNull { it.type == "Ljava/lang/String;" }
+                ?: throw PatchException("a chat image has no single address")
+            val kind = image.fields.singleOrNull { field ->
+                classDefByOrNull(field.type)?.fields?.map { it.name }?.containsAll(listOf("Emote", "Badge")) == true
+            } ?: throw PatchException("a chat image has no single size class")
+            val landscape = image.fields.singleOrNull { it.type == "Z" }
+                ?: throw PatchException("a chat image has no single landscape flag")
+            bridge(Ext(CHAT_SEARCH, "searchIcon"), "=${resourceId(ResourceType.DRAWABLE, "search")}")
+            bridge(Ext(CHAT_SEARCH, "personIcon"), "=${resourceId(ResourceType.DRAWABLE, "account")}")
+            bridge(Ext(CHAT_SEARCH, "messageText"), "=${resourceId(ResourceType.ID, "chat_message_item")}")
+            bridge(Ext(CHAT_SEARCH, "messageHeader"), "=${resourceId(ResourceType.ID, "chat_message_header")}")
+            bridge(Ext(CHAT_SEARCH, "loadTwitchImages"), loader)
+            bridge(Ext(CHAT_SEARCH, "imageUrlOf"), "${image.type}->${url.name}:${url.type}")
+            bridge(Ext(CHAT_SEARCH, "imageKindOf"), "${image.type}->${kind.name}:${kind.type}")
+            bridge(Ext(CHAT_SEARCH, "imageLandscapeOf"), "${image.type}->${landscape.name}:${landscape.type}")
+            bridge(Ext(CHAT_SEARCH, "makeTwitchImage"), "${image.type}-><init>(Ljava/lang/String;${kind.type}Z)V")
+            bridge(Ext(CHAT_SEARCH, "makeTwitchSpan"), "$spanType-><init>(Landroid/graphics/drawable/Drawable;)V")
+        }
+
+        applyFeature(Registry.chatLayers) {
+            // Each live message is decided, and its row left out, through chat.filters' hooks of the making of a row
+            // and of the adding of new rows (the same calls: two features don't replace one); the strip goes over the
+            // list that chat.streamer_notes' hook notes. The message's tags tell who sent it and when, through
+            // chat.filters' bridge (chat.layers is never in without chat.filters).
+            usesSharedHooks(Registry.chatFilters.id)
+            usesSharedHooks(Registry.streamerNotes.id)
+        }
+
+        applyFeature(Registry.userNotes) {
+            // Who each row is from comes through chat.message_menu's hooks, and the note's row goes in its menu, with
+            // Twitch's pencil icon. The dots are drawn in the rows' overlays, and the notes kept in the feature's list.
+            usesSharedHooks(Registry.messageMenu.id)
+            bridge(Ext(USER_NOTES, "noteIcon"), "=${resourceId(ResourceType.DRAWABLE, "edit")}")
+        }
     }
 }

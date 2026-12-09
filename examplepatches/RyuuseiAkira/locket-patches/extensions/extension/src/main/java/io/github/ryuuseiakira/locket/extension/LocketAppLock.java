@@ -53,6 +53,7 @@ public final class LocketAppLock {
 
     private static final int SHIELD_VIEW_ID = 0x4C504C4B; // "LPLK"
     private static final long CANCEL_NAVIGATE_SHIELD_FALLBACK_MS = 220L;
+    private static final long SYSTEM_PERMISSION_PROMPT_GRACE_MS = 15_000L;
 
     private static final Object LOCK = new Object();
     private static volatile Handler mainHandler;
@@ -221,8 +222,17 @@ public final class LocketAppLock {
             return;
         }
         long now = SystemClock.elapsedRealtime();
+        boolean withinPermissionGrace = false;
         synchronized (LOCK) {
+            long permStart = systemPermissionPromptRealtimeMs;
             systemPermissionPromptRealtimeMs = 0L;
+            if (permStart > 0L && now >= permStart && (now - permStart) <= SYSTEM_PERMISSION_PROMPT_GRACE_MS) {
+                withinPermissionGrace = true;
+                backgroundedAtRealtimeMs = 0L;
+            }
+        }
+        if (withinPermissionGrace) {
+            return;
         }
         if (!isFeatureActive() || !isDeviceSecure(activity)) {
             return;
@@ -276,8 +286,17 @@ public final class LocketAppLock {
             return;
         }
         long now = SystemClock.elapsedRealtime();
+        boolean withinPermissionGrace = false;
         synchronized (LOCK) {
+            long permStart = systemPermissionPromptRealtimeMs;
             systemPermissionPromptRealtimeMs = 0L;
+            if (permStart > 0L && now >= permStart && (now - permStart) <= SYSTEM_PERMISSION_PROMPT_GRACE_MS) {
+                withinPermissionGrace = true;
+                backgroundedAtRealtimeMs = 0L;
+            }
+        }
+        if (withinPermissionGrace) {
+            return;
         }
         int timeoutSec = getTimeoutSec();
         boolean needLock = false;
@@ -452,7 +471,7 @@ public final class LocketAppLock {
         });
     }
 
-    private static boolean isInChatArea() {
+    static boolean isInChatArea() {
         synchronized (LOCK) {
             return isInChatAreaLocked();
         }
@@ -534,7 +553,11 @@ public final class LocketAppLock {
         }
         Intent intent = km.createConfirmDeviceCredentialIntent(title, subtitle);
         if (intent == null) {
-            onSuccess.run();
+            synchronized (LOCK) {
+                actionPromptInFlight = false;
+                activeActionCancelSignal = null;
+            }
+            LocketPatchesLogger.warn("AppLock", "Action keyguard intent unavailable on secured device; failing closed");
             return;
         }
         LocketResultActivity.launchKeyguardConfirm(activity, intent, (resultCode, data) -> postMain(() -> {
@@ -734,6 +757,7 @@ public final class LocketAppLock {
         unlockBtn.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         unlockBtn.setOnClickListener(v -> {
+            cancelActivePrompt();
             boolean isChatOnly;
             synchronized (LOCK) {
                 isChatOnly = chatLocked && !appLocked;
@@ -859,7 +883,14 @@ public final class LocketAppLock {
         }
         Intent intent = km.createConfirmDeviceCredentialIntent(title, subtitle);
         if (intent == null) {
-            onUnlockSucceededOnUi(activity, chatOnly);
+            synchronized (LOCK) {
+                promptInFlight = false;
+                activeCancelSignal = null;
+            }
+            LocketPatchesLogger.warn("AppLock", "Unlock keyguard intent unavailable on secured device; failing closed");
+            if (chatOnly) {
+                onChatLockCancelledOnUi(activity);
+            }
             return;
         }
         LocketResultActivity.launchKeyguardConfirm(activity, intent, (resultCode, data) -> postMain(() -> {
@@ -1104,8 +1135,7 @@ public final class LocketAppLock {
                                         promptInFlight = false;
                                         activeCancelSignal = null;
                                     }
-                                    if (Build.VERSION.SDK_INT <= 30
-                                            && isDeviceSecure(activity)
+                                    if (isDeviceSecure(activity)
                                             && (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS
                                             || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT
                                             || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE
@@ -1195,8 +1225,7 @@ public final class LocketAppLock {
                                     synchronized (LOCK) {
                                         activeActionCancelSignal = null;
                                     }
-                                    if (Build.VERSION.SDK_INT <= 30
-                                            && isDeviceSecure(activity)
+                                    if (isDeviceSecure(activity)
                                             && (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS
                                             || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT
                                             || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE

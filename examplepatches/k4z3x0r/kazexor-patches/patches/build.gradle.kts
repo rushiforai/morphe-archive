@@ -15,7 +15,7 @@ group = "app.zaxor.patches"
 patches {
     about {
         name = "KazeXor Patches"
-        description = "Multi-app Android patches compatible with Morphe (Zalo, Locket, Netflix, Google Maps, SoundCloud, Messenger, Chess.com, Threads, Instagram, Spotify, Tinder, Google Photos, Discord, Facebook, and more)"
+        description = "Multi-app Android patches compatible with Morphe (48 apps / 51 packages: Zalo, Locket, Netflix, Netflix Android TV, Google Maps, SoundCloud, Messenger, Chess.com, Threads, Instagram, Spotify, Tinder, Google Photos, Discord, Facebook, Facebook Lite, CapCut, Gboard, WhatsApp, YouTube Kids, YouTube for Android TV, YouTube TV Mobile, YouTube TV Android TV, YouTube VR, Telegram, Candy Crush Saga, Subway Surfers, TikTok, TikTok Lite, Twitter/X, Twitch, LINE, Truecaller, Duolingo, CamScanner, PicsArt, 1.1.1.1, Brave Browser Stable/Beta/Nightly, Reddit, Pinterest, Snapchat, VSCO, Deezer, Alight Motion, Lightroom Mobile, InShot, Remini, and KineMaster)"
         source = "https://github.com/K4Z3X0R/kazexor-patches"
         author = "K4Z3X0R"
         contact = "https://github.com/K4Z3X0R/kazexor-patches/issues"

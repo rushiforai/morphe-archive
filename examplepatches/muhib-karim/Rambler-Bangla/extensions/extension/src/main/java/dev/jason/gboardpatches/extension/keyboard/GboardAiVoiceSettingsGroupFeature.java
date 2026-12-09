@@ -32,7 +32,8 @@ public final class GboardAiVoiceSettingsGroupFeature
                 Arrays.asList(
                         new GboardAiWritingToolsSettingsFeature(context),
                         new GboardAdvancedVoiceSettingsFeature(context),
-                        new GboardBluetoothMicrophoneSettingsFeature(context)));
+                        new GboardBluetoothMicrophoneSettingsFeature(context),
+                        new GboardBluetoothAudioLatencySettingsFeature(context)));
     }
 
     @Override

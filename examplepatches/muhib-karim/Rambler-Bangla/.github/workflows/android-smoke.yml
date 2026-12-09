@@ -3,26 +3,42 @@ name: Rambler production APK smoke test
 on:
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: "GitHub Release tag (draft or published, e.g. v40.5.0); downloads APK + verifies SHA256SUMS.txt via GITHUB_TOKEN. Leave empty to use apk_url."
+        required: false
+        type: string
+        default: ""
       apk_url:
-        description: "HTTPS URL for the production APK (short-lived host URLs OK; host must be allowlisted)"
-        required: true
+        description: "HTTPS URL for the production APK (used when release_tag is empty; host must be allowlisted)"
+        required: false
         type: string
+        default: ""
       expected_sha256:
-        description: "SHA-256 of the APK at apk_url; download fails closed on mismatch"
-        required: true
+        description: "SHA-256 of the APK (required when using apk_url; optional extra pin when using release_tag)"
+        required: false
         type: string
-  # Optional: invoke from another workflow and pass URL + SHA from its outputs.
+        default: ""
+  # Optional: invoke from another workflow and pass either release_tag or URL + SHA.
   workflow_call:
     inputs:
+      release_tag:
+        required: false
+        type: string
+        default: ""
       apk_url:
-        required: true
+        required: false
         type: string
+        default: ""
       expected_sha256:
-        required: true
+        required: false
         type: string
+        default: ""
 
+# contents: write is required by the GitHub Releases API to read DRAFT release
+# assets via `gh release view/download` before publishing. This workflow only
+# runs on manual workflow_dispatch / workflow_call and never mutates releases.
 permissions:
-  contents: read
+  contents: write
 
 env:
   PACKAGE_NAME: com.aidev2024.ramblerbangla
@@ -41,7 +57,64 @@ jobs:
     timeout-minutes: 25
 
     steps:
+      - name: Download APK from GitHub Release and verify SHA-256
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          APK_URL: ${{ inputs.apk_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$APK_URL" ]]; then
+            echo "Specify either release_tag or apk_url, not both" >&2
+            exit 1
+          fi
+          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid release_tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          dl_dir="$RUNNER_TEMP/release-apk"
+          rm -rf "$dl_dir"
+          mkdir -p "$dl_dir"
+          is_draft="$(gh release view "$RELEASE_TAG" -R "$REPO" --json isDraft --jq .isDraft)"
+          mapfile -t apk_assets < <(gh release view "$RELEASE_TAG" -R "$REPO" --json assets --jq '.assets[].name | select(endswith(".apk"))')
+          if [[ "${#apk_assets[@]}" -ne 1 ]]; then
+            echo "Expected exactly 1 .apk asset on release $RELEASE_TAG, found ${#apk_assets[@]}" >&2
+            exit 1
+          fi
+          apk_asset="${apk_assets[0]}"
+          echo "Downloading $apk_asset from release $RELEASE_TAG (draft=$is_draft)"
+          gh release download "$RELEASE_TAG" -R "$REPO" --pattern "$apk_asset" --dir "$dl_dir"
+          verified=0
+          has_sums="$(gh release view "$RELEASE_TAG" -R "$REPO" --json assets --jq '[.assets[].name] | index("SHA256SUMS.txt") != null')"
+          if [[ "$has_sums" == "true" ]]; then
+            gh release download "$RELEASE_TAG" -R "$REPO" --pattern "SHA256SUMS.txt" --dir "$dl_dir"
+            (
+              cd "$dl_dir"
+              awk -v target="$apk_asset" '$2 == target || $2 == "*" target { print; found=1 } END { exit (found ? 0 : 1) }' SHA256SUMS.txt \
+                | sha256sum --check --strict
+            )
+            verified=1
+          fi
+          if [[ -n "$EXPECTED_SHA256" ]]; then
+            if [[ ! "$EXPECTED_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+              echo "Invalid expected_sha256 format" >&2
+              exit 1
+            fi
+            printf '%s  %s\n' "$EXPECTED_SHA256" "$dl_dir/$apk_asset" | sha256sum --check --strict
+            verified=1
+          fi
+          if [[ "$verified" -ne 1 ]]; then
+            echo "Release $RELEASE_TAG has no SHA256SUMS.txt and expected_sha256 was not provided; refusing unverified APK" >&2
+            exit 1
+          fi
+          mv "$dl_dir/$apk_asset" "$APK_PATH"
+          ls -lh "$APK_PATH"
+
       - name: Validate APK host and download APK
+        if: ${{ inputs.release_tag == '' }}
         env:
           APK_URL: ${{ inputs.apk_url }}
         shell: bash
@@ -72,6 +145,10 @@ jobs:
               exit 1
               ;;
           esac
+          if [[ ! "$EXPECTED_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo "expected_sha256 (64-char hex) is required when using apk_url" >&2
+            exit 1
+          fi
           # tmpfiles.org page URLs do not serve the file directly; the page
           # embeds a fresh /dl/ token link. Scrape it and download from this
           # same runner so any token/IP binding is satisfied.

@@ -319,6 +319,84 @@ public class FloatingMenuTest {
         assertEquals(new Rect(23, 365, 699, 466), FloatingMenu.bubble(host, new Rect(112, 196, 969, 374), density));
     }
 
+    /**
+     * #313, #297, #278: on some accounts Messenger anchors the emoji row on the finger instead of the message's top edge
+     * (588's HWY.EnP uses the press's rawY when its V2 flag is off), so the row's bottom edge ends partway down the
+     * pressed bubble. The avatar beside the bubble then starts closer to that edge than the bubble does, and the avatar
+     * was lifted while the message blurred away.
+     */
+    @Test public void aRowAnchoredOnTheFingerStillFindsTheTextMessageUnderIt() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        View text = bubble(100, 900, 776, 1100);
+        View avatar = at(new View(app), 23, 1021, 95, 1100);
+        avatar.setClickable(true);
+        host.addView(text);
+        host.addView(avatar);
+        host.addView(bubble(100, 1106, 600, 1207));
+
+        assertSame(text, FloatingMenu.pressed(host, null, new Rect(112, 882, 969, 1060), s22));
+    }
+
+    /** The same with a longer message pressed near its bottom: the next message starts closer to the row's edge. */
+    @Test public void aLongMessagePressedLowIsNotTakenForTheOneUnderIt() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        View text = bubble(100, 700, 776, 1000);
+        host.addView(bubble(100, 500, 700, 601));
+        host.addView(text);
+        host.addView(bubble(100, 1006, 700, 1107));
+
+        assertSame(text, FloatingMenu.pressed(host, null, new Rect(112, 802, 969, 980), s22));
+    }
+
+    /** #162: a press on an album lifts the whole album, not the one photo whose top was nearest the emoji row. */
+    @Test public void aPhotoInAnAlbumBringsTheWholeAlbum() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        FrameLayout album = at(new FrameLayout(app), 372, 900, 1057, 1585);
+        int[][] tiles = {{372, 900, 712, 1240}, {717, 900, 1057, 1240}, {372, 1245, 712, 1585}, {717, 1245, 1057, 1585}};
+        for (int[] tile : tiles) {
+            View photo = at(new View(app), tile[0], tile[1], tile[2], tile[3]);
+            photo.setClickable(true);
+            album.addView(photo);
+        }
+        host.addView(album);
+
+        assertSame(album, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+    }
+
+    /** Nothing as wide as a line of the chat is grown into, so a message stays its own size. */
+    @Test public void aMessageIsNotGrownIntoTheWholeLineAroundIt() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        FrameLayout line = at(new FrameLayout(app), 0, 860, 1080, 1120);
+        View text = bubble(381, 900, 1057, 1100);
+        line.addView(text);
+        host.addView(line);
+
+        assertSame(text, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+    }
+
+    /**
+     * #293: Messenger tags its emoji row, and only the row and what holds it count as the row. Anything else short and
+     * lower in the menu used to be taken for it, and the card went by that instead of the row it then covered.
+     */
+    @Test public void theRowMessengerTaggedIsTheEmojiRowEvenWithSomethingShortUnderIt() {
+        View strip = at(new View(app), 0, 1800, 1080, 1900);
+        overlay.addView(strip);
+        Rect frame = new Rect(0, 75, 1080, 2274);
+        assertSame("Untagged, the lowest short view still counts", strip, FloatingMenu.emojiRow(overlay, actions, frame));
+
+        // The tag 588's Fw5.render puts on the row and ReactionsBarFragment.A1n looks it up by.
+        panel.getChildAt(0).setTag("REACTIONS_BAR_VIEW_TAG");
+
+        assertSame(panel, FloatingMenu.emojiRow(overlay, actions, frame));
+        FloatingMenu.dress(overlay, host);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) card().getLayoutParams();
+        assertEquals("Under the message, as with nothing under the row", (int) (466 + FloatingMenu.GAP_DP * density) - 75, params.topMargin);
+    }
+
     @Test public void withNoWordOnWhereTheMessageIsTheCardGoesUnderTheEmojiRow() {
         Rect placed = FloatingMenu.place(new Rect(112, 196, 969, 374), null,
             new Rect(0, 75, 1080, 2274), 600, 200, 20, 12);

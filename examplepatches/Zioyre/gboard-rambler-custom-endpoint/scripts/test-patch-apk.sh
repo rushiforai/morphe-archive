@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# End-to-end Morphe CLI check: GboardWu v4.5.0 + Gboard Rambler Enhancements v1.3.8 + this pack
-# applied together onto a user-supplied Gboard 18.5.4 APK/XAPK, then the patched APK is inspected
+# End-to-end Morphe CLI check: Gboard Patches v5.0.0 + Gboard Rambler Enhancements v2.0.0 + this pack
+# applied together onto a user-supplied Gboard 18.8.3 APK/XAPK, then the patched APK is inspected
 # for our hooks, manifest Activity and settings entries.
 #
-# Usage: scripts/test-patch-apk.sh <gboard-18.5.4.(apk|xapk|apkm)> [output-dir]
+# Usage: scripts/test-patch-apk.sh <gboard-18.8.3.(apk|xapk|apkm)> [output-dir]
 #
 # Env overrides:
 #   JAVA_HOME / JAVA       Java 21+ (default: $JAVA_HOME/bin/java or java on PATH)
 #   MORPHE_JAR             default .test-assets/morphe-desktop-2.4.0-all.jar
-#   GBOARDWU_MPP           default .test-assets/gboardwu-patches-4.5.0.mpp
-#   RAMBLER_ENH_MPP        default .test-assets/rambler-enhancements-1.3.8.mpp
+#   GBOARDWU_MPP           default .test-assets/gboard-patches-5.0.0.mpp
+#   RAMBLER_ENH_MPP        default .test-assets/rambler-enhancements-2.0.0.mpp
 #   RCE_MPP                default newest patches/build/libs/patches-*.mpp (built if missing)
 #   ANDROID_HOME           enables aapt2 manifest/XML inspection when set
 #   ONLY_OURS=1            patch with this pack alone (standalone smoke test)
@@ -23,14 +23,14 @@ cd "$ROOT"
 APK="${1:-}"
 OUT_DIR="${2:-$ROOT/.test-assets/out}"
 if [[ -z "$APK" || ! -f "$APK" ]]; then
-  echo "usage: $0 <gboard-18.5.4.(apk|xapk|apkm)> [output-dir]" >&2
+  echo "usage: $0 <gboard-18.8.3.(apk|xapk|apkm)> [output-dir]" >&2
   exit 2
 fi
 
 JAVA="${JAVA:-${JAVA_HOME:+$JAVA_HOME/bin/}java}"
 MORPHE_JAR="${MORPHE_JAR:-$ROOT/.test-assets/morphe-desktop-2.4.0-all.jar}"
-GBOARDWU_MPP="${GBOARDWU_MPP:-$ROOT/.test-assets/gboardwu-patches-4.5.0.mpp}"
-RAMBLER_ENH_MPP="${RAMBLER_ENH_MPP:-$ROOT/.test-assets/rambler-enhancements-1.3.8.mpp}"
+GBOARDWU_MPP="${GBOARDWU_MPP:-$ROOT/.test-assets/gboard-patches-5.0.0.mpp}"
+RAMBLER_ENH_MPP="${RAMBLER_ENH_MPP:-$ROOT/.test-assets/rambler-enhancements-2.0.0.mpp}"
 
 if [[ -z "${RCE_MPP:-}" ]]; then
   RCE_MPP="$(ls -t "$ROOT"/patches/build/libs/patches-*.mpp 2>/dev/null | grep -v -e sources -e javadoc | head -n1 || true)"

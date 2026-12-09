@@ -1,3 +1,15 @@
+## [1.26.0](https://github.com/AJcubes/morphe-patches/compare/v1.25.0...v1.26.0) (2026-12-09)
+
+### ✨ New Features
+
+* move all to .aj.cubes. and update to hoodles morphe-patches' microg re patch with new lockmeout integration ([26a0596](https://github.com/AJcubes/morphe-patches/commit/26a05963174bccfb751dce415e8c126230303c8e))
+
+## [1.25.0](https://github.com/AJcubes/morphe-patches/compare/v1.24.0...v1.25.0) (2026-12-08)
+
+### ✨ New Features
+
+* remove broken Color Clash patch ([3cb8f38](https://github.com/AJcubes/morphe-patches/commit/3cb8f380f419dadd79998409357bed59b134f4f2))
+
 ## [1.24.0](https://github.com/AJcubes/morphe-patches/compare/v1.23.0...v1.24.0) (2026-12-06)
 
 ### ✨ New Features

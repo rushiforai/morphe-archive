@@ -253,7 +253,7 @@ val soundCloudGoPatch = patch(
                 returnType = "V",
                 parameters = listOf("Landroid/os/Bundle;"),
             )?.let { method ->
-                if (method.localRegisterCount() >= 1) {
+                if (method.localRegisterCount() >= 1 && !app.zaxor.patches.shared.isParamRegisterClobbered(method, 0)) {
                     val insertAt = method.indexAfterSuperCall("onCreate")
                     method.addInstructionsWithLabels(
                         insertAt,
@@ -416,7 +416,7 @@ val soundCloudGoPatch = patch(
             returnType = "V",
             parameters = listOf("Landroid/content/Context;"),
         )?.let { method ->
-            if (method.localRegisterCount() >= 1) {
+            if (method.localRegisterCount() >= 1 && !app.zaxor.patches.shared.isParamRegisterClobbered(method, 0)) {
                 val insertAt = method.indexAfterSuperCall("onAttach")
                 method.addInstructionsWithLabels(
                     insertAt,

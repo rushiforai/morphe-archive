@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.5.0** (`main`) · **10 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.0** (`main`) · **11 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,5 +20,6 @@
 | **Read-only chats** | Long-press a chat to lock it so you cannot send messages by mistake. |
 | **Remove ads &amp; tracking** | Removes ads from chats and feed, and completely stops background tracking, usage logging, and crash reports. |
 | **Save recalled messages** | Keep messages after they are unsent and mark them as recalled. |
+| **Zaloz** | You know, a dumb stupid social app should be dressed in something special. Replaces the app icon and renames the app.<br><sub>Options: App name</sub> |
 
 ---

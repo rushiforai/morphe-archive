@@ -16,6 +16,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.net.Uri;
 import android.widget.ListAdapter;
 import android.widget.ListView;
 
@@ -38,6 +39,7 @@ import org.robolectric.shadows.ShadowToast;
 
 import app.hushpinterest.extension.pinterest.ui.CustomFont;
 import app.hushpinterest.extension.pinterest.ui.CustomFontForTests;
+import app.hushpinterest.extension.pinterest.ui.SaveSound;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.settings.preference.AbstractPreferenceFragment;
 
@@ -52,6 +54,9 @@ public class FontFilePreferenceTest {
 
     @After public void reset() {
         CustomFontForTests.reset();
+        SaveSound.BOARD.file.resetToDefault();
+        SaveSound.BOARD.name.resetToDefault();
+        Settings.CUSTOM_SAVE_SOUND.resetToDefault();
         Settings.CUSTOM_FONT.resetToDefault();
         AbstractPreferenceFragment.restartPending.remove(Settings.CUSTOM_FONT.key);
         AbstractPreferenceFragment.restartPending.remove(FontFilePreference.FONT_FILE_CHANGE);
@@ -105,6 +110,32 @@ public class FontFilePreferenceTest {
             assertEquals(FontFilePreference.PICK, started.requestCode);
             assertFalse(CustomFont.systemPicked(activity));
         });
+    }
+
+    /**
+     * The picker's answer goes back to the font row. In 0.0.16 the board save sound's picker took the same request
+     * code and was asked first, so a picked font became the board save sound and turned Custom save sound on.
+     */
+    @Test public void aPickedFontFileNeverLandsOnTheBoardSaveSound() throws Exception {
+        onRow((activity, row) -> {
+            tap(row);
+            choose(1);
+            ShadowActivity.IntentForResult started = shadowOf(activity).getNextStartedActivityForResult();
+            assertNotNull("no picker opened", started);
+            shadowOf(activity).receiveResult(started.intent, Activity.RESULT_OK,
+                    new Intent().setData(Uri.parse("content://fonts.test/document/comic.ttf")));
+            ShadowLooper.idleMainLooper();
+            assertNull("the font file became the board save sound", SaveSound.BOARD.picked());
+            assertFalse("the font file turned Custom save sound on", Settings.CUSTOM_SAVE_SOUND.savedValue());
+        });
+    }
+
+    /** The settings page hands every picker's answer to the first row that claims its request code. */
+    @Test public void everyPickerOnTheSettingsPageHasItsOwnRequestCode() {
+        int[] codes = {SettingsBackupPreference.EXPORT, SettingsBackupPreference.IMPORT, SettingsBackupPreference.UNDO,
+                DownloadFolderPreference.PICK, SaveSoundPreference.PICK, SaveSoundPreference.BOARD_PICK,
+                FontFilePreference.PICK};
+        assertEquals("two pickers share a request code", codes.length, Arrays.stream(codes).distinct().count());
     }
 
     /** The system font needs no file, turns the switch on like a picked file, and is checked next time. */

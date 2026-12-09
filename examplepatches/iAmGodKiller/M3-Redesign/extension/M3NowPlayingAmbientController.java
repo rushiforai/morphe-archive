@@ -34,6 +34,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.shared.Logger;
+
 import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -469,7 +471,8 @@ final class M3NowPlayingAmbientController {
 
             ambientView.updateFromAlbumArt(blurredCopy, dominant, cTL, cTR, cBL, cBR);
             return true;
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printException(() -> "sampleAlbumArtIntoAmbient failure", ex);
             return false;
         }
     }

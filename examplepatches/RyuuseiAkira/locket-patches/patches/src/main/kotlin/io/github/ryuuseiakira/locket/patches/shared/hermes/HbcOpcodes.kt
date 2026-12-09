@@ -24,6 +24,8 @@ object HbcOpcodes {
     const val OP_GET_ENVIRONMENT: Byte = 0x29
     const val OP_STORE_TO_ENVIRONMENT: Byte = 0x2a
     const val OP_STORE_TO_ENVIRONMENT_L: Byte = 0x2b
+    const val OP_STORE_NP_TO_ENVIRONMENT: Byte = 0x2c
+    const val OP_STORE_NP_TO_ENVIRONMENT_L: Byte = 0x2d
     const val OP_LOAD_FROM_ENVIRONMENT: Byte = 0x2e
     const val OP_LOAD_FROM_ENVIRONMENT_L: Byte = 0x2f
     const val OP_GET_GLOBAL_OBJECT: Byte = 0x30
@@ -163,6 +165,29 @@ object HbcOpcodes {
         else -> 0
     }
 
+    /** Maximum fixed-arity outgoing call slots (`Call1`..`Call4`) required anywhere inside [code]. */
+    fun maxFixedCallOutgoingSlots(code: ByteArray): Int {
+        var maxSlots = 0
+        var pos = 0
+        while (pos < code.size) {
+            val slots = fixedCallOutgoingSlots(code[pos])
+            if (slots > maxSlots) maxSlots = slots
+            pos += stepInstruction(code, pos, code.size)
+        }
+        return maxSlots
+    }
+
+    /** True if [code] contains any lazy-arguments opcode (`0x81..0x83`) reading uninitialized registers as `undefined`. */
+    fun hasLazyArgumentsOp(code: ByteArray): Boolean {
+        var pos = 0
+        while (pos < code.size) {
+            val op = code[pos].toInt() and 0xff
+            if (op in 0x81..0x83) return true
+            pos += stepInstruction(code, pos, code.size)
+        }
+        return false
+    }
+
     /** True if [op] is a jump opcode (`0x8e..0xbf`). Even opcodes are `Addr8` short jumps; odd are `Addr32` long jumps. */
     fun isJumpOpcode(op: Byte): Boolean = (op.toInt() and 0xff) in 0x8e..0xbf
 
@@ -189,10 +214,13 @@ object HbcOpcodes {
         val len = if (op < OPCODE_LENGTHS.size) OPCODE_LENGTHS[op] else 1
         if (pos + len > codeEnd) return RegAccess(IntArray(0), IntArray(0))
         fun r(off: Int): Int = bytes[pos + off].toInt() and 0xff
-        fun withStackTopArgs(baseReads: IntArray, argc: Int): IntArray {
+        fun withStackTopArgs(baseReads: IntArray, argc: Int, includesThisArg: Boolean = true): IntArray {
             if (frameSize <= 0 || argc <= 0) return baseReads
-            val argEnd = (frameSize - CALL_HEADER_SLOTS).coerceAtLeast(0)
-            val argStart = (argEnd - argc).coerceAtLeast(0)
+            val topArgSlot = (frameSize - CALL_HEADER_SLOTS).coerceAtLeast(0)
+            val argStart = (topArgSlot - argc).coerceAtLeast(0)
+            // CallBuiltin[Long] does not read the implicit `thisArg` slot (topArgSlot - 1);
+            // Call[Long], Construct[Long], and CallDirect[LongIndex] DO read it.
+            val argEnd = (topArgSlot - if (includesThisArg) 0 else 1).coerceAtLeast(argStart)
             val extraCount = (argEnd - argStart).coerceAtLeast(0)
             if (extraCount == 0) return baseReads
             val out = IntArray(baseReads.size + extraCount)
@@ -215,12 +243,12 @@ object HbcOpcodes {
             -> RegAccess(intArrayOf(r(1)), IntArray(0))
             // ReifyArguments: reads & writes lazy register r(1)
             0x83 -> RegAccess(intArrayOf(r(1)), intArrayOf(r(1)))
-            // Stack-top calls reading (frameSize - 6 - argc) until (frameSize - 6)
-            0x4f, 0x50 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(intArrayOf(r(2)), r(3)))
-            0x52, 0x58 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(IntArray(0), r(2)))
-            0x56, 0x57 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(intArrayOf(r(2)), readU32Le(bytes, pos + 3).toInt()))
-            0x59 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(IntArray(0), r(3)))
-            0x5a -> RegAccess(intArrayOf(r(1)), withStackTopArgs(IntArray(0), readU32Le(bytes, pos + 3).toInt()))
+            // Stack-top calls reading (frameSize - 6 - argc) until (frameSize - 6) [or -7 for CallBuiltin[Long]]
+            0x4f, 0x50 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(intArrayOf(r(2)), r(3), includesThisArg = true))
+            0x52, 0x58 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(IntArray(0), r(2), includesThisArg = true))
+            0x56, 0x57 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(intArrayOf(r(2)), readU32Le(bytes, pos + 3).toInt(), includesThisArg = true))
+            0x59 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(IntArray(0), r(3), includesThisArg = false))
+            0x5a -> RegAccess(intArrayOf(r(1)), withStackTopArgs(IntArray(0), readU32Le(bytes, pos + 3).toInt(), includesThisArg = false))
             // Writes r(1), reads r(2)
             0x04, 0x08, 0x0a, 0x0b, 0x0c, 0x0d, 0x25, 0x26, 0x2e, 0x2f,
             0x33, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x47, 0x48,

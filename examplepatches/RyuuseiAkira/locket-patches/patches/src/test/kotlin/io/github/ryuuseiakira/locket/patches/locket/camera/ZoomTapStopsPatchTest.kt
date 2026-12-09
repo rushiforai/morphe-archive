@@ -20,6 +20,7 @@ class ZoomTapStopsPatchTest {
         assertTrue(spoofSignaturePatch in zoomTapStopsPatch.dependencies)
         assertTrue(locketSettingsMenuPatch in zoomTapStopsPatch.dependencies)
         assertEquals("0.5, 1, 2, 3", zoomTapStopsPatch.options["zoomStops"]?.default)
+        assertEquals(true, zoomTapStopsPatch.options["alwaysShowZoomButton"]?.default)
     }
 
     @Test

@@ -14,16 +14,19 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.stories.sharedpost.MEDIA_WIDTH_ERROR
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.readOnly
@@ -35,6 +38,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -47,6 +51,23 @@ internal const val TEXT_VIEW = "$FONTS->textView(Landroid/widget/TextView;)V"
 internal const val RESOURCE_FONT = "$FONTS->resourceFont(Landroid/content/Context;I)Landroid/graphics/Typeface;"
 internal const val EMOJI_TYPEFACE = "$FONTS->emojiTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
 internal const val EMOJI_NAME = "$FONTS->emojiName(Ljava/lang/String;)Ljava/lang/String;"
+internal const val PRISM_PAINT = "$FONTS->prismPaint(Landroid/graphics/Paint;)V"
+internal const val COMPOSE_TYPEFACE = "$FONTS->composeTypeface(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val CARD_PAINT = "$FONTS->cardPaint(Landroid/graphics/Paint;)V"
+internal const val CARD_TEXT = "$FONTS->cardText(Ljava/lang/Object;)V"
+
+/** What the sticker of a post shared to a story is built from, besides the context and drawables. */
+internal val CARD_STICKER_PARAMETERS = listOf(
+    "Lcom/instagram/common/typedurl/ImageUrl;",
+    "Lcom/instagram/model/mediatype/MediaType;",
+    "Lcom/instagram/model/mediatype/ProductType;",
+)
+
+/** Compose's font resolver, which AndroidX keeps by name. */
+internal const val FONT_FAMILY_RESOLVER = "Landroidx/compose/ui/text/font/FontFamilyResolverImpl;"
+
+/** What Compose's paragraph says when the Typeface it resolved is null, held only where it resolves one. */
+internal const val TYPEFACE_CAST = "null cannot be cast to non-null type android.graphics.Typeface"
 
 /** Instagram's emoji, a name its build keeps, and the image name it gives each emoji picture. */
 internal const val IG_EMOJI = "Lcom/instagram/ui/emoji/Emoji;"
@@ -90,6 +111,11 @@ private const val INTEGER = "Ljava/lang/Integer;"
 private const val RESOURCES = "Landroid/content/res/Resources;"
 private const val CONFIGURATION = "Landroid/content/res/Configuration;"
 private const val DISPLAY_METRICS = "Landroid/util/DisplayMetrics;"
+private const val PAINT = "Landroid/graphics/Paint;"
+private const val OBJECT = "Ljava/lang/Object;"
+private const val SET_TYPEFACE = "$PAINT->setTypeface($TYPEFACE)$TYPEFACE"
+private const val TEXT_PAINT = "Landroid/text/TextPaint;"
+private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 
 /**
  * Instagram's text draws in the phone's font or a font file picked in HushGram settings. Included
@@ -124,6 +150,18 @@ private const val DISPLAY_METRICS = "Landroid/util/DisplayMetrics;"
  * change of the phone's settings (turning the phone among them) has Instagram copy the phone's
  * configuration into them, so captions came back at the phone's size (#782). Each configuration they
  * take goes through the extension first, which answers it at the saved size.
+ *
+ * With Prism Sans off for the session, the helper's styling of a Paint sets nothing when it's
+ * handed no Typeface, and the feed lays its captions out with such a paint, so they drew in the
+ * phone's font under a picked file (#1042). The paint goes to the extension as the styling
+ * returns. Compose text gets no font family of Instagram's then either, so Compose answers the
+ * phone's sans for the Messages chat's bubbles; each Typeface Compose resolves for a paragraph
+ * goes through the extension before it's used.
+ *
+ * A post shared to a story is drawn as a sticker whose text Instagram gives no Typeface: the
+ * composer's paint for the caption and the sticker's own paints and text drawables, the account's
+ * name among them, so they drew in the phone's font under a picked file (#1032). Each goes to the
+ * extension right after it's made, before any text is laid out with it.
  */
 @Suppress("unused")
 val fontPatch = bytecodePatch(
@@ -139,8 +177,13 @@ val fontPatch = bytecodePatch(
     execute {
         requireStatusMethod("font")
         val textScale = findTextScaleSite()
+        val text = findTextFontSites()
+        val cards = findCardTextSites()
+        // The card's places first: swapFonts finds its own places as it writes, so they stay right.
+        hookCardText(cards)
         swapFonts()
         keepTextScale(textScale)
+        hookTextFonts(text)
         enableStatus("font")
     }
 }
@@ -322,15 +365,7 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
         EmojiNaming(namer, at, call.registerD)
     }
 
-    for (hook in listOf(PRISM_TYPEFACE, PRISM_ANSWER, TEXT_VIEW, RESOURCE_FONT, EMOJI_TYPEFACE, EMOJI_NAME)) {
-        if (classDefByOrNull(FONTS)?.methods?.any {
-                "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
-                    AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
-            } != true
-        ) {
-            refuse("the extension has no public static $hook")
-        }
-    }
+    requireHooks(PRISM_TYPEFACE, PRISM_ANSWER, TEXT_VIEW, RESOURCE_FONT, EMOJI_TYPEFACE, EMOJI_NAME)
     return FontSites(writes, weightLookup, answers, fallback, init, at, call.registerC, getFont, emojiCalls, emojiNames)
 }
 
@@ -458,6 +493,232 @@ internal fun BytecodePatchContext.keepTextScale(update: Method) {
     )
 }
 
+/** A return a hook goes in front of, at its own label, and the register it answers. */
+internal class TextReturn(val at: Int, val register: Int)
+
+/**
+ * Text the Prism Sans hooks never reach: the helper's styling of a Paint [styler], with the paint in
+ * [stylerPaint] at each of [stylerReturns], and Compose's resolving of a paragraph's Typeface
+ * [resolver], answered at each of [resolved].
+ */
+internal class TextFontSites(
+    val styler: Method,
+    val stylerReturns: List<Int>,
+    val stylerPaint: Int,
+    val resolver: Method,
+    val resolved: List<TextReturn>,
+)
+
+/**
+ * Finds the text the Prism Sans hooks don't reach and checks the extension, reading only (#1042).
+ *
+ * The helper's styling of a Paint is its one instance (Context, Paint, Typeface, Integer) void
+ * method (`LX/00xE;->A0C` on 386314341), which sets the paint's Typeface. With Prism Sans off for
+ * the session and no Typeface handed to it, as for the feed's caption paint, it returns with nothing
+ * set. The paint has to still be in its parameter's register at each return.
+ *
+ * Compose's resolving of a paragraph's Typeface is the one instance invoke of four Objects
+ * answering an Object (`LX/04n2;->invoke` on 386314341, AndroidParagraphIntrinsics' resolveTypeface
+ * lambda) that calls a static method of [FONT_FAMILY_RESOLVER] and loads [TYPEFACE_CAST]. Each of its
+ * answers takes the hook's answer back, which needs a register below 256.
+ */
+internal fun BytecodePatchContext.findTextFontSites(): TextFontSites {
+    val helpers = classesHolding(PRISM_MARKER)
+    val helper = helpers.singleOrNull() ?: refuse("expected one class holding \"$PRISM_MARKER\", found ${helpers.size}")
+    val stylers = helper.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+            it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, INTEGER)
+    }
+    val styler = stylers.singleOrNull()
+        ?: refuse("expected one instance (Context, Paint, Typeface, Integer) void in ${helper.type}, found ${stylers.size}")
+    val stylerAt = "${helper.type}->${styler.name}"
+    val styling = styler.code()
+    if (styling.none { it.calls(SET_TYPEFACE) }) refuse("$stylerAt never sets a Paint's Typeface")
+    val stylerReturns = styling.indices.filter { styling[it].opcode == Opcode.RETURN_VOID }
+    if (stylerReturns.isEmpty()) refuse("$stylerAt never returns")
+    styler.requireParameterIntact(PATCH, 1, stylerReturns)
+
+    val resolvers = classesCallingInto(FONT_FAMILY_RESOLVER).flatMap { it.methods }.filter { method ->
+        method.name == "invoke" && !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == OBJECT &&
+            method.parameterTypes.map(Any::toString) == List(4) { OBJECT } &&
+            method.code().any { it.opcode == Opcode.INVOKE_STATIC && it.callee()?.definingClass == FONT_FAMILY_RESOLVER } &&
+            loadsString(method, TYPEFACE_CAST)
+    }
+    val resolver = resolvers.singleOrNull()
+        ?: refuse("expected one Compose lambda resolving a paragraph's Typeface, found ${resolvers.size}")
+    val resolverAt = "${resolver.definingClass}->${resolver.name}"
+    val resolved = resolver.code().withIndex().filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_OBJECT }
+        .map { (at, instruction) -> TextReturn(at, (instruction as OneRegisterInstruction).registerA) }
+    if (resolved.isEmpty()) refuse("$resolverAt answers nothing")
+    if (resolved.any { it.register > 255 }) refuse("$resolverAt answers from a register past v255")
+
+    requireHooks(PRISM_PAINT, COMPOSE_TYPEFACE)
+    return TextFontSites(styler, stylerReturns, styler.parameterRegisterNumber(1), resolver, resolved)
+}
+
+/**
+ * The helper's paint goes to Fonts.prismPaint at each return of its styling, and each Typeface
+ * Compose resolves for a paragraph goes through Fonts.composeTypeface before it's answered. Each
+ * goes in at the return's own label, since a branch lands on it, the latest first, so the earlier
+ * ones keep their places. The range form takes any register.
+ */
+internal fun BytecodePatchContext.hookTextFonts(sites: TextFontSites) {
+    val styler = mutable(sites.styler)
+    val paint = sites.stylerPaint
+    for (at in sites.stylerReturns.sortedDescending()) {
+        styler.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v$paint .. v$paint }, $PRISM_PAINT")
+    }
+    val resolver = mutable(sites.resolver)
+    for (answer in sites.resolved.sortedByDescending { it.at }) {
+        resolver.addInstructionsAtControlFlowLabel(
+            answer.at,
+            """
+                invoke-static/range { v${answer.register} .. v${answer.register} }, $COMPOSE_TYPEFACE
+                move-result-object v${answer.register}
+            """,
+        )
+    }
+}
+
+/**
+ * Something made in [method] and held in [register] from right after [at]: the move-result taking in
+ * what the call before it made, or a TextPaint's own constructor building it in place.
+ */
+internal class MadeText(val method: Method, val at: Int, val register: Int)
+
+/** The paints ([paints]) and text drawables ([texts]) the card of a post shared to a story draws its text with. */
+internal class CardTextSites(val paints: List<MadeText>, val texts: List<MadeText>)
+
+/**
+ * Finds the card a post shared to a story draws and every paint and text drawable it makes for its
+ * text, reading only (#1032), and checks the extension.
+ *
+ * The story composer is the class loading [MEDIA_WIDTH_ERROR] (`LX/0TYA;` on 386314341), and the
+ * card is the one sticker drawable it builds, through the one constructor taking a post's ImageUrl
+ * and types (`LX/0H7a;`). Where the composer builds it, it makes the caption's TextPaint with the
+ * one static (int) TextPaint call there, before laying the caption out. The sticker's own methods
+ * make more paints with such calls, and its text drawables, the account's name among them, with
+ * static (Context, int) calls answering a Drawable that keeps one TextPaint (`LX/08PP;`). Each is
+ * taken in by a move-result, and nothing may jump right past that, where its hook goes. Some
+ * builds make the paints in place instead (386314340 inlines the maker as `new TextPaint(int)`),
+ * and those are read the same way, right after the constructor.
+ */
+internal fun BytecodePatchContext.findCardTextSites(): CardTextSites {
+    val composers = classesLoadingString(MEDIA_WIDTH_ERROR)
+    if (composers.isEmpty()) refuse("no class loads \"$MEDIA_WIDTH_ERROR\"")
+    val building = composers.flatMap { it.methods }.filter { method -> method.code().any { it.callee()?.isCardSticker() == true } }
+    val constructors = building.flatMap { it.code() }.mapNotNull { it.callee()?.takeIf { call -> call.isCardSticker() } }
+        .distinctBy { it.toString() }
+    val constructor = constructors.singleOrNull()
+        ?: refuse("found ${constructors.size} sticker constructors taking a post's ImageUrl and types, needs 1")
+    val sticker = constructor.definingClass
+    if (!isDrawable(sticker)) refuse("$sticker is not a Drawable")
+    val stickerClass = classDefByOrNull(sticker) ?: refuse("this build has no $sticker")
+
+    val captions = building.flatMap { method -> paintsMadeIn(method) }
+    if (captions.size != 1) refuse("found ${captions.size} TextPaints made where the composer builds $sticker, needs 1")
+    val made = stickerClass.methods.filter { it.implementation != null }
+    val paints = made.flatMap { method -> paintsMadeIn(method) }
+    if (paints.isEmpty()) refuse("$sticker makes no TextPaint of its own")
+    val drawables = HashMap<String, Boolean>()
+    val texts = made.flatMap { method ->
+        madeIn(method) { call ->
+            call.parameterTypes.map(Any::toString) == listOf(CONTEXT, "I") &&
+                drawables.getOrPut(call.returnType) { isTextDrawable(call.returnType) }
+        }
+    }
+    if (texts.isEmpty()) refuse("$sticker makes no text drawable")
+
+    requireHooks(CARD_PAINT, CARD_TEXT)
+    return CardTextSites(captions + paints, texts)
+}
+
+/**
+ * Each paint goes to Fonts.cardPaint and each text drawable to Fonts.cardText right after the
+ * move-result taking it in, the latest first in each method, so the earlier ones keep their places.
+ * The range form takes any register.
+ */
+internal fun BytecodePatchContext.hookCardText(sites: CardTextSites) {
+    val hooks = sites.paints.map { it to CARD_PAINT } + sites.texts.map { it to CARD_TEXT }
+    for (inMethod in hooks.groupBy { (site, _) -> site.method.key() }.values) {
+        val method = mutable(inMethod.first().first.method)
+        for ((site, hook) in inMethod.sortedByDescending { (site, _) -> site.at }) {
+            method.addInstructions(site.at + 1, "invoke-static/range { v${site.register} .. v${site.register} }, $hook")
+        }
+    }
+}
+
+/** Each static call [maker] accepts in [method] whose answer a move-result takes in, refusing one something jumps right past. */
+private fun madeIn(method: Method, maker: (MethodReference) -> Boolean): List<MadeText> {
+    val code = method.code()
+    val made = (0 until code.size - 1).filter { at ->
+        val call = code[at]
+        (call.opcode == Opcode.INVOKE_STATIC || call.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            call.callee()?.let(maker) == true && code[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+    }
+    if (made.isEmpty()) return emptyList()
+    val targets = method.jumpTargets()
+    return made.map { at ->
+        if (at + 2 in targets) refuse("something jumps right after ${method.key()} takes in what it made at ${at + 1}")
+        MadeText(method, at + 1, (code[at + 1] as OneRegisterInstruction).registerA)
+    }
+}
+
+/** A static (int) TextPaint maker, as Instagram's paint helpers are. */
+private fun MethodReference.isPaintMaker() = returnType == TEXT_PAINT && parameterTypes.map(Any::toString) == listOf("I")
+
+/**
+ * Each TextPaint [method] makes: through a static (int) TextPaint maker, or in place with
+ * `new TextPaint(int)` where Redex inlined that maker, read right after its constructor (the
+ * register it built), refusing one something jumps right past.
+ */
+private fun paintsMadeIn(method: Method): List<MadeText> {
+    val code = method.code()
+    val built = code.indices.filter { at ->
+        (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+            code[at].callee()?.isPaintConstructor() == true
+    }
+    val inPlace = if (built.isEmpty()) emptyList() else {
+        val targets = method.jumpTargets()
+        built.map { at ->
+            if (at + 1 in targets) refuse("something jumps right after ${method.key()} builds a TextPaint at $at")
+            val call = code[at]
+            val paint = (call as? FiveRegisterInstruction)?.registerC ?: (call as RegisterRangeInstruction).startRegister
+            MadeText(method, at, paint)
+        }
+    }
+    return (madeIn(method) { it.isPaintMaker() } + inPlace).sortedBy { it.at }
+}
+
+/** TextPaint's own (int) constructor, which Instagram's paint makers call. */
+private fun MethodReference.isPaintConstructor() =
+    definingClass == TEXT_PAINT && name == "<init>" && parameterTypes.map(Any::toString) == listOf("I")
+
+/** The constructor of the sticker drawable a post shared to a story is drawn as. */
+private fun MethodReference.isCardSticker() =
+    name == "<init>" && parameterTypes.map(Any::toString).containsAll(CARD_STICKER_PARAMETERS)
+
+/** Whether [type] is a Drawable, its own class or one above it. */
+private fun BytecodePatchContext.isDrawable(type: String): Boolean =
+    DRAWABLE in generateSequence(type) { classDefByOrNull(it)?.superclass }.take(16)
+
+/** Whether [type] is a Drawable keeping exactly one TextPaint in its instance fields, its superclasses' included. */
+private fun BytecodePatchContext.isTextDrawable(type: String): Boolean {
+    if (!type.startsWith("L") || !isDrawable(type)) return false
+    val chain = generateSequence(classDefByOrNull(type)) { classDef -> classDef.superclass?.let { classDefByOrNull(it) } }.take(16)
+    return chain.sumOf { classDef -> classDef.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == TEXT_PAINT } } == 1
+}
+
+private fun Method.key(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+/** Throws unless each of [hooks] is a public static method of the extension's Fonts. */
+private fun BytecodePatchContext.requireHooks(vararg hooks: String) {
+    val declared = classDefByOrNull(FONTS)?.methods
+        ?.filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
+        ?.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.orEmpty()
+    for (hook in hooks) if (hook !in declared) refuse("the extension has no public static $hook")
+}
+
 /** The class at or above [type] that extends Resources itself, when [type] is one of the app's below it. */
 private fun BytecodePatchContext.resourcesAbove(type: String): ClassDef? {
     var at = type
@@ -510,5 +771,7 @@ private fun ReferenceInstruction.field(): FieldReference = reference as FieldRef
 
 private fun Instruction.calls(reference: String): Boolean =
     ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == reference
+
+private fun Instruction.callee(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
 private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()

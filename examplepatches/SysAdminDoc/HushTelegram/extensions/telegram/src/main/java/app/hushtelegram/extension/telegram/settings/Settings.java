@@ -411,6 +411,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_external_player", FALSE);
 
     /**
+     * How many seconds a double tap at either side of a playing video skips (#160). 10 is
+     * Telegram's own and leaves its players as they are.
+     */
+    public static final IntegerSetting VIDEO_SEEK_SECONDS =
+            new IntegerSetting("hushtelegram_video_seek_seconds", 10).withRange(3, 30);
+
+    /**
      * A swipe to the right on a profile's photos or media tabs goes back instead of to the previous
      * photo or tab.
      */
@@ -698,6 +705,14 @@ public class Settings extends BaseSettings {
             new IntegerSetting("hushtelegram_sticker_panel_size", 72).withRange(72, 120);
 
     /**
+     * How many recent stickers the sticker panel shows, and the least the phone keeps: one of
+     * RecentStickers.CHOICES. Telegram's 20 leaves the panel as it ships
+     * ({@link app.hushtelegram.extension.telegram.misc.RecentStickers}).
+     */
+    public static final IntegerSetting RECENT_STICKERS =
+            new IntegerSetting("hushtelegram_recent_stickers", 20).withRange(20, 200);
+
+    /**
      * A mention or a reply to you in a muted group or channel stays as quiet as the rest of the chat.
      */
     public static final BooleanSetting IGNORE_MUTED_MENTIONS =
@@ -858,6 +873,21 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_v2ray_proxies", FALSE, false, false);
 
     /**
+     * While Android says Telegram's network is a VPN, the proxy Telegram had on is turned off the way
+     * its own Use proxy switch does it, and the same proxy comes back on once the VPN is gone (#163,
+     * {@link app.hushtelegram.extension.telegram.misc.VpnProxy}). Off by default.
+     */
+    public static final BooleanSetting VPN_PROXY_OFF =
+            new BooleanSetting("hushtelegram_vpn_proxy_off", FALSE);
+
+    /**
+     * A Check all now button on Telegram's proxy screen that has Telegram check every saved proxy
+     * again at once (#163, {@link app.hushtelegram.extension.telegram.misc.ProxyCheck}). Off by default.
+     */
+    public static final BooleanSetting PROXY_CHECK_ALL =
+            new BooleanSetting("hushtelegram_proxy_check_all", FALSE);
+
+    /**
      * A group's menu at the top has My messages, which searches the group for the messages you
      * sent the way Telegram's search does once you pick yourself as the sender. Off by default.
      */
@@ -974,6 +1004,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting ALWAYS_SHOW_DOWNLOADS_BUTTON =
             new BooleanSetting("hushtelegram_always_show_downloads_button", FALSE);
+
+    /**
+     * The chat list's search field stays showing while the list scrolls (#147): its top bar stops
+     * moving where the stories row ends, so the stories row still folds away while the search field
+     * and the folder tabs under it stay put. The settings closing moves the bar again, so no restart
+     * is needed. The Downloads button sits in the bar's top row, which never moves, either way.
+     */
+    public static final BooleanSetting KEEP_SEARCH_FIELD =
+            new BooleanSetting("hushtelegram_keep_search_field", FALSE);
 
     /**
      * The bar at the bottom of the main screen gets a thin Telegram blue outline. Its glass reads the
@@ -1261,6 +1300,18 @@ public class Settings extends BaseSettings {
     /** View JSON in the message menu and a profile's menu (#144): the TL object behind it as JSON ({@link app.hushtelegram.extension.telegram.misc.ViewJson}). */
     public static final BooleanSetting VIEW_JSON =
             new BooleanSetting("hushtelegram_view_json", FALSE);
+
+    /** View Thread on any reply in a group without a linked channel (#161): Telegram's own menu row and thread view ({@link app.hushtelegram.extension.telegram.misc.ViewThread}). */
+    public static final BooleanSetting MESSAGE_MENU_VIEW_THREAD =
+            new BooleanSetting("hushtelegram_message_menu_view_thread", FALSE);
+
+    /** A floating Search button in a chat, above the message field (#161): Telegram's own search in that chat ({@link app.hushtelegram.extension.telegram.misc.ChatButtons}). */
+    public static final BooleanSetting CHAT_SEARCH_BUTTON =
+            new BooleanSetting("hushtelegram_chat_search_button", FALSE);
+
+    /** A floating Media button in a chat, above the message field (#161): Telegram's own shared media screen for that chat. */
+    public static final BooleanSetting CHAT_MEDIA_BUTTON =
+            new BooleanSetting("hushtelegram_chat_media_button", FALSE);
 
     /**
      * Hide this sticker, Hide this sticker pack and Hide forwards from this source in a group's or

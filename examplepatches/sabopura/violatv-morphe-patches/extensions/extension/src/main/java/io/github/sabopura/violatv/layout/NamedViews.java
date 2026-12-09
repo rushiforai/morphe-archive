@@ -1,6 +1,8 @@
 package io.github.sabopura.violatv.layout;
 
 import android.app.Activity;
+import android.content.pm.ApplicationInfo;
+import android.content.res.Resources;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -35,10 +37,12 @@ public final class NamedViews {
     private final String[] names;
     private final String container;
     private final String[] inside;
-    /** The ids of [names] and of [inside] in the app, and the container's (0 when it has none), found once. */
+    private String[] testIds = new String[0];
+    /** The ids of [names] and of [inside] in the app, the container's, and react_test_id (0 when absent), found once. */
     private int[] ids;
     private int[] insideIds;
     private int within;
+    private int reactTestId;
     /** The views this holds hidden, with the visibility Twitch had given each. */
     private final Map<View, Integer> hidden = new WeakHashMap<>();
     /** The views [leaving] listens to: those hidden since the feature was last off. */
@@ -78,6 +82,12 @@ public final class NamedViews {
         this.inside = inside;
     }
 
+    /** Also hides React Native views whose react_test_id tag matches any of [tags]. */
+    NamedViews testIds(String... tags) {
+        this.testIds = tags;
+        return this;
+    }
+
     /** While [on], hides each named view in [decor] that shows; otherwise puts back the ones this hid. */
     public void look(Activity activity, View decor, boolean on) {
         if (!on) {
@@ -86,14 +96,14 @@ public final class NamedViews {
         }
         this.on = true;
         ids(activity);
-        if (ids.length > 0 || (insideIds.length > 0 && within != 0)) walk(decor, false);
+        if (ids.length > 0 || (insideIds.length > 0 && within != 0) || reactTestId != 0) walk(decor, false);
     }
 
     /** Hides the named views in [view] that show; [in] once a walk is in a container. */
     private void walk(View view, boolean in) {
         if (view.getVisibility() == View.GONE) return;
         int id = view.getId();
-        if (id != View.NO_ID && (contains(ids, id) || (in && contains(insideIds, id)))) {
+        if ((id != View.NO_ID && (contains(ids, id) || (in && contains(insideIds, id)))) || hasTestId(view)) {
             hide(view);
             return;
         }
@@ -103,13 +113,25 @@ public final class NamedViews {
         for (int i = 0; i < group.getChildCount(); i++) walk(group.getChildAt(i), deeper);
     }
 
-    /** Whether [view], come back on the screen, is still one this hides: of a name, or of one in its container. */
+    /** Whether [view], come back on the screen, is still one this hides: of a name, a testID, or in its container. */
     private boolean named(View view) {
+        if (hasTestId(view)) return true;
         int id = view.getId();
         if (contains(ids, id)) return true;
         if (!contains(insideIds, id)) return false;
         for (ViewParent parent = view.getParent(); parent instanceof View; parent = parent.getParent()) {
             if (((View) parent).getId() == within) return true;
+        }
+        return false;
+    }
+
+    /** Whether [view] carries one of [testIds] on React Native's react_test_id tag. */
+    private boolean hasTestId(View view) {
+        if (reactTestId == 0) return false;
+        Object tag = view.getTag(reactTestId);
+        if (!(tag instanceof String)) return false;
+        for (String each : testIds) {
+            if (each.equals(tag)) return true;
         }
         return false;
     }
@@ -159,6 +181,7 @@ public final class NamedViews {
         if (ids != null) return ids;
         within = container == null ? 0 : id(activity, container);
         insideIds = found(activity, inside);
+        reactTestId = testIds.length == 0 ? 0 : id(activity, "react_test_id");
         ids = found(activity, names);
         return ids;
     }
@@ -174,6 +197,16 @@ public final class NamedViews {
     }
 
     private static int id(Activity activity, String name) {
-        return activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+        Resources resources = activity.getResources();
+        int id = resources.getIdentifier(name, "id", activity.getPackageName());
+        if (id != 0) return id;
+        try {
+            // Separate app changes the manifest package while resources.arsc keeps Twitch's package name (see StageColors).
+            ApplicationInfo info = activity.getApplicationInfo();
+            String owner = info == null || info.icon == 0 ? null : resources.getResourcePackageName(info.icon);
+            return owner == null ? 0 : resources.getIdentifier(name, "id", owner);
+        } catch (Resources.NotFoundException none) {
+            return 0;
+        }
     }
 }

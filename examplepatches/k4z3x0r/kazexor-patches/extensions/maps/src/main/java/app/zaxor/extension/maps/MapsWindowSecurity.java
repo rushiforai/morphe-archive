@@ -113,6 +113,7 @@ public final class MapsWindowSecurity {
         MapsLiveHud.dismissDialog();
         MapsCompassRadar.dismissDialog();
         MapsGpxImporter.dismissDialog();
+        MapsWaveVController.dismissDialog();
     }
 
     /** Registers process-wide ActivityLifecycleCallbacks once during Application.attachBaseContext(). */
@@ -137,6 +138,7 @@ public final class MapsWindowSecurity {
             @Override public void onActivityResumed(Activity activity) {
                 MapsPrivacyShield.onResume(activity);
                 MapsAppLock.onResume(activity);
+                MapsWaveVController.onActivityResume(activity);
             }
 
             @Override public void onActivityPaused(Activity activity) {
@@ -164,6 +166,7 @@ public final class MapsWindowSecurity {
             @Override public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
 
             @Override public void onActivityDestroyed(Activity activity) {
+                MapsWaveVController.onActivityDestroyed(activity);
                 MapsAppLock.onActivityDestroyed(activity);
             }
         });

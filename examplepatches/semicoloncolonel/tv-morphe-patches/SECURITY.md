@@ -6,7 +6,7 @@ Only the latest release receives fixes. Morphe Manager updates the patch bundle 
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a security problem. Report it privately through the **Report a vulnerability** button on the [Security tab](https://github.com/semicoloncolonel/tv-morphe-patches/security) of this repository.
+Please do not open a public issue for a security problem. Report it privately through the **Report a vulnerability** button on the [Security tab](https://github.com/semicoloncolonel/tv-stream-patches/security) of this repository.
 
 Include the app and version, the patches you applied, and the steps to reproduce the problem.
 

@@ -6,7 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-11-14, 2026-11-24.
+ * Modified by lavinhoque33, 2026-11-14, 2026-11-24, 2026-12-08.
  */
 
 package app.morphe.patches.youtube.utils.navigation
@@ -34,12 +34,20 @@ import app.morphe.patches.shared.mapping.ResourceType
 import app.morphe.patches.shared.mapping.getResourceId
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.util.indexOfFirstInstructionOrThrow
+import app.morphe.util.isRegisterWritten
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.lang.ref.WeakReference
@@ -49,6 +57,8 @@ private var browseIdInsertIndex = -1
 private var browseIdRegister = -1
 private lateinit var browseEndpointField: FieldReference
 private lateinit var browseIdExtractor: MethodReference
+
+private lateinit var browseClassRef: WeakReference<MutableClass>
 
 private lateinit var searchResultsMethodRef: WeakReference<MutableMethod>
 
@@ -63,6 +73,202 @@ fun addBrowseIdHook(descriptor: String) {
         browseIdInsertIndex,
         "invoke-static { v$browseIdRegister }, $descriptor"
     )
+}
+
+/**
+ * Calls the extension method with the rail of the parent pane and the browse id of the page that owns it. This
+ * happens right after the browse fragment creates the rail and right before each call that binds the rail, so
+ * the rail has the page of its fragment before it is bound and sized, even when the fragment keeps the rail
+ * and shows another page with it. The rail is passed as it is, so every rail has its own page.
+ *
+ * @param railType Type of the rail class, which is created and bound by the browse fragment in a single method.
+ * @param descriptor Static extension method `(Ljava/lang/Object;Ljava/lang/String;)V`. The id can be null.
+ * @return false if the rail cannot be hooked in exactly one method of the browse fragment, which is not changed.
+ */
+fun addBrowseRailOwnerHook(railType: String, descriptor: String): Boolean {
+    val browseClass = browseClassRef.get()!!
+    val createRail = browseClass.methods.singleOrNull { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.implementation?.instructions?.any {
+                    it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == railType
+                } == true
+    } ?: return false
+    val instructions = createRail.implementation!!.instructions
+
+    val constructorIndex = instructions.withIndex().singleOrNull { (_, instruction) ->
+        instruction.getReference<MethodReference>()?.let {
+            it.definingClass == railType && it.name == "<init>"
+        } == true
+    }?.index ?: return false
+    val bindIndices = instructions.withIndex().filter { (_, instruction) ->
+        (instruction.opcode == Opcode.INVOKE_VIRTUAL || instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                instruction.getReference<MethodReference>()?.definingClass == railType
+    }.map { it.index }
+
+    // A bind reads its registers, but the constructor only leaves the rail in the register of the receiver.
+    val calledRegisters = bindIndices.map { instructions[it].calledRegisters() } +
+            listOf(instructions[constructorIndex].calledRegisters()?.take(1))
+    val insertIndices = bindIndices + (constructorIndex + 1)
+    val thisRegister = createRail.implementation!!.registerCount - createRail.parameterRegisterCount() - 1
+
+    // The fragment is copied from its parameter register, so that must not be overwritten before the last hook,
+    // and a jump to the instruction after the constructor would skip the constructor.
+    if (createRail.isRegisterWritten(thisRegister, 0, instructions.size) ||
+        instructions[constructorIndex + 1].location.labels.isNotEmpty()
+    ) {
+        return false
+    }
+
+    val sites = insertIndices.mapIndexed { index, insertIndex ->
+        val railRegister = calledRegisters[index]?.firstOrNull() ?: return false
+        val fragmentRegister = runCatching {
+            createRail.findFreeRegister(insertIndex, *calledRegisters[index]!!.toIntArray())
+        }.getOrNull()
+
+        if (railRegister > 15 || fragmentRegister == null || fragmentRegister > 15) return false
+        RailOwnerSite(insertIndex, railRegister, fragmentRegister)
+    }
+
+    val assignOwner = browseClass.addPaneCallback(
+        "patch_assignRailOwner",
+        listOf(browseClass.type, railType),
+        "V",
+        3,
+        """
+            iget-object v0, p0, $browseEndpointField
+            invoke-static { v0 }, $browseIdExtractor
+            move-result-object v0
+            invoke-static { p1, v0 }, $descriptor
+            return-void
+        """,
+    )
+    sites.sortedByDescending { it.insertIndex }.forEach {
+        createRail.addInstructions(
+            it.insertIndex,
+            """
+                move-object/from16 v${it.fragmentRegister}, p0
+                invoke-static { v${it.fragmentRegister}, v${it.railRegister} }, $assignOwner
+            """
+        )
+    }
+
+    return true
+}
+
+private class RailOwnerSite(val insertIndex: Int, val railRegister: Int, val fragmentRegister: Int)
+
+/**
+ * The read of the stock rail width where the browse fragment takes the rail off the width of its container to size
+ * its feed, which is found by [planBrowseRailSeedHook].
+ */
+class BrowseRailSeedPlan internal constructor(
+    internal val method: MutableMethod,
+    internal val insertIndex: Int,
+    internal val widthRegister: Int,
+    internal val fragmentRegister: Int,
+)
+
+/**
+ * Finds the read of the dimen in the browse fragment, which is the only one in the class: the resources read the
+ * dimen, and the result is taken off the width of the container. Nothing is changed.
+ *
+ * The method that gives the rail its width reads the same dimen, but in the rail class. This read is the one that
+ * sizes the feed of the fragment before the feed has a width of its own, so it needs the width of the rail too.
+ *
+ * @param dimenName Name of the dimen of the stock rail width.
+ * @return null if the read is not found in exactly the shape above, or the hook cannot keep the registers it needs.
+ */
+fun planBrowseRailSeedHook(dimenName: String): BrowseRailSeedPlan? {
+    val dimenId = getResourceId(ResourceType.DIMEN, dimenName).toInt()
+    if (dimenId < 0) return null
+
+    val method = browseClassRef.get()!!.methods.singleOrNull { candidate ->
+        !AccessFlags.STATIC.isSet(candidate.accessFlags) &&
+                candidate.implementation?.instructions?.any { it.isDimenLiteral(dimenId) } == true
+    } ?: return null
+    val instructions = method.implementation!!.instructions
+    val dimenIndex = instructions.indices.singleOrNull { instructions[it].isDimenLiteral(dimenId) } ?: return null
+
+    // The dimen is read as pixels from the resources, and the result is taken off the container width.
+    val dimenRegister = (instructions[dimenIndex] as OneRegisterInstruction).registerA
+    val read = instructions.getOrNull(dimenIndex + 1) as? FiveRegisterInstruction ?: return null
+    val readMethod = read.getReference<MethodReference>()
+    if (read.opcode != Opcode.INVOKE_VIRTUAL || readMethod == null ||
+        readMethod.definingClass != "Landroid/content/res/Resources;" ||
+        readMethod.name != "getDimensionPixelSize" || read.registerCount != 2 || read.registerD != dimenRegister
+    ) {
+        return null
+    }
+
+    val move = instructions.getOrNull(dimenIndex + 2) ?: return null
+    val subtract = instructions.getOrNull(dimenIndex + 3) ?: return null
+    if (move.opcode != Opcode.MOVE_RESULT || move !is OneRegisterInstruction ||
+        subtract.opcode != Opcode.SUB_INT_2ADDR || subtract !is TwoRegisterInstruction
+    ) {
+        return null
+    }
+
+    // A jump to the subtraction would skip the hook, and the fragment is copied from its parameter register.
+    val widthRegister = move.registerA
+    val thisRegister = method.implementation!!.registerCount - method.parameterRegisterCount() - 1
+    if (subtract.registerB != widthRegister || subtract.location.labels.isNotEmpty() ||
+        method.isRegisterWritten(thisRegister, 0, instructions.size)
+    ) {
+        return null
+    }
+
+    val fragmentRegister = runCatching { method.findFreeRegister(dimenIndex + 3, widthRegister) }.getOrNull()
+    if (widthRegister > 15 || fragmentRegister == null || fragmentRegister > 15) return null
+
+    return BrowseRailSeedPlan(method, dimenIndex + 3, widthRegister, fragmentRegister)
+}
+
+/**
+ * Gives the stock rail width that the browse fragment takes off its container width to the extension method,
+ * with the browse id of the fragment, and takes the width that the method returns instead.
+ *
+ * @param plan The read found by [planBrowseRailSeedHook].
+ * @param descriptor Static extension method `(ILjava/lang/String;)I`. The id can be null.
+ */
+fun addBrowseRailSeedHook(plan: BrowseRailSeedPlan, descriptor: String) {
+    val browseClass = browseClassRef.get()!!
+    val seedWidth = browseClass.addPaneCallback(
+        "patch_seedRailWidth",
+        listOf("I", browseClass.type),
+        "I",
+        3,
+        """
+            iget-object v0, p1, $browseEndpointField
+            invoke-static { v0 }, $browseIdExtractor
+            move-result-object v0
+            invoke-static { p0, v0 }, $descriptor
+            move-result v0
+            return v0
+        """,
+    )
+
+    plan.method.addInstructions(
+        plan.insertIndex,
+        """
+            move-object/from16 v${plan.fragmentRegister}, p0
+            invoke-static { v${plan.widthRegister}, v${plan.fragmentRegister} }, $seedWidth
+            move-result v${plan.widthRegister}
+        """
+    )
+}
+
+private fun Instruction.isDimenLiteral(dimenId: Int) =
+    opcode == Opcode.CONST && (this as NarrowLiteralInstruction).narrowLiteral == dimenId
+
+/** The registers that a call reads, which start with the receiver, or null if the instruction is not a call. */
+private fun Instruction.calledRegisters(): List<Int>? = when (this) {
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    else -> null
+}
+
+private fun MutableMethod.parameterRegisterCount() = parameterTypes.fold(0) { count, type ->
+    count + if (type.toString() == "J" || type.toString() == "D") 2 else 1
 }
 
 /**
@@ -234,6 +440,8 @@ internal val browseIdHookPatch = bytecodePatch(description = "Hooks the browse i
 
     execute {
         BrowseFragmentOnCreateViewFingerprint.let {
+            browseClassRef = WeakReference(it.classDef)
+
             it.method.apply {
                 // The endpoint of the page is read just before it is checked for browse data.
                 val endpointIndex = it.instructionMatches[1].index

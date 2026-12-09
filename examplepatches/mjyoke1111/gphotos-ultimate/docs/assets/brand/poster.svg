@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 920" width="1600" height="920">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050911"/>
+      <stop offset="50%" stop-color="#0B1323"/>
+      <stop offset="100%" stop-color="#070D19"/>
+    </linearGradient>
+    <radialGradient id="g1" cx="14%" cy="14%" r="42%">
+      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#14B8A6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="88%" cy="84%" r="45%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gradTeal" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="gradIndigo" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="gradWarm" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94A3B8" fill-opacity="0.14"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="920" rx="24" fill="url(#bg)"/>
+  <rect width="1600" height="920" rx="24" fill="url(#dots)"/>
+  <rect width="1600" height="920" rx="24" fill="url(#g1)"/>
+  <rect width="1600" height="920" rx="24" fill="url(#g2)"/>
+  <rect x="2" y="2" width="1596" height="916" rx="22" fill="none" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="64" y="66" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#2DD4BF" letter-spacing="1.6">GPHOTOS ULTIMATE  //  ARCHITECTURE &amp; CAPABILITY POSTER</text>
+  <text x="64" y="114" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="40" font-weight="700" fill="#FFFFFF">Built Like a Software Factory. Stock First. Verified End-to-End.</text>
+  <line x1="64" y1="138" x2="1536" y2="138" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- TOP ROW: 3 PILLAR CARDS -->
+  <!-- Card 1: Full-Speed Background Network -->
+  <g transform="translate(64,166)">
+    <rect width="472" height="286" rx="20" fill="#0E1729" stroke="#2DD4BF" stroke-opacity="0.5" stroke-width="1.5"/>
+    <rect x="24" y="24" width="224" height="28" rx="14" fill="#0F292E"/>
+    <text x="136" y="42.5" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#5EEAD4" letter-spacing="0.4">NEW  ·  FULL-SPEED ENGINE</text>
+    <text x="24" y="88" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">Background Full-Speed</text>
+    <text x="24" y="118" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15" fill="#94A3B8">Eliminates Android background throttling when</text>
+    <text x="24" y="139" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15" fill="#94A3B8">Google Photos is unfocused or screen is off.</text>
+
+    <g font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" fill="#E2E8F0">
+      <text x="24" y="176">• Foreground DataSync FGS + Stop Boost action</text>
+      <text x="24" y="202">• One-tap Timed Boost (1h / 3h) + window schedule</text>
+      <text x="24" y="228">• Wi-Fi Low-Latency Lock + bounded CPU WakeLock</text>
+      <text x="24" y="254">• Peak TrafficStats + ThermalGovernor cut-out</text>
+    </g>
+  </g>
+
+  <!-- Card 2: Complete MGP Superset -->
+  <g transform="translate(564,166)">
+    <rect width="472" height="286" rx="20" fill="#0E1729" stroke="#818CF8" stroke-opacity="0.5" stroke-width="1.5"/>
+    <rect x="24" y="24" width="210" height="28" rx="14" fill="#1C2144"/>
+    <text x="129" y="42.5" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#C7D2FE" letter-spacing="0.4">100% MGP PARITY BASE</text>
+    <text x="24" y="88" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">Unlimited Core + Toolkit</text>
+    <text x="24" y="118" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15" fill="#94A3B8">Every upstream Morphe Google Photos feature</text>
+    <text x="24" y="139" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15" fill="#94A3B8">preserved intact with non-root GmsCore support.</text>
+
+    <g font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" fill="#E2E8F0">
+      <text x="24" y="176">• Pixel XL / Pixel 5 Auto-Sync unlimited backup</text>
+      <text x="24" y="202">• Decoupled DCIM + independent folder controls</text>
+      <text x="24" y="228">• Native Morphe Toolkit + GPTK batch utilities</text>
+      <text x="24" y="254">• AMOLED Dark Theme, AI seeding &amp; Flag Manager</text>
+    </g>
+  </g>
+
+  <!-- Card 3: Ultimate Control Suite -->
+  <g transform="translate(1064,166)">
+    <rect width="472" height="286" rx="20" fill="#0E1729" stroke="#FB7185" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="24" y="24" width="222" height="28" rx="14" fill="#2D1625"/>
+    <text x="135" y="42.5" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#FDA4AF" letter-spacing="0.4">OPT-IN ULTIMATE TOOLS</text>
+    <text x="24" y="88" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">Health, Cleanup &amp; Safety</text>
+    <text x="24" y="118" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15" fill="#94A3B8">All default OFF so stock Google Photos stays</text>
+    <text x="24" y="139" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="15" fill="#94A3B8">untouched until you toggle a feature live.</text>
+
+    <g font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" fill="#E2E8F0">
+      <text x="24" y="176">• Backup Health console + read-only SQLite ledger</text>
+      <text x="24" y="202">• Storage Rescue v1 dry-run quota &amp; space planner</text>
+      <text x="24" y="228">• Library Power v1 smart views, date audit &amp; manifest</text>
+      <text x="24" y="254">• Comfort Declutter (7 filters) + Flag Snapshots I/O</text>
+    </g>
+  </g>
+
+  <!-- MIDDLE ROW: 3-LAYER PATCH ARCHITECTURE PIPELINE -->
+  <g transform="translate(64,484)">
+    <rect width="1472" height="248" rx="20" fill="#0A1220" stroke="#1E293B" stroke-width="1.5"/>
+    <text x="28" y="40" font-family="DejaVu Sans Mono, monospace" font-size="13.5" font-weight="700" fill="#94A3B8" letter-spacing="1.2">THREE-LAYER MODULAR PATCH ARCHITECTURE  (ZERO RUNTIME REFLECTION FOR BOUND SYMBOLS)</text>
+
+    <!-- L1 -->
+    <g transform="translate(28,64)">
+      <rect width="420" height="154" rx="16" fill="#101D33" stroke="#2DD4BF" stroke-opacity="0.45"/>
+      <rect x="16" y="0" width="388" height="4" rx="2" fill="url(#gradTeal)"/>
+      <text x="20" y="36" font-family="DejaVu Sans Mono, monospace" font-size="12.5" font-weight="700" fill="#2DD4BF">LAYER 1  ·  PATCH-TIME (KOTLIN)</text>
+      <text x="20" y="64" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">Morphe Patcher &amp; Fingerprints</text>
+      <text x="20" y="92" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13.5" fill="#94A3B8">Runs in Morphe Manager / CLI on stock APK.</text>
+      <text x="20" y="114" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13.5" fill="#94A3B8">Resolves obfuscated symbols, binds getters,</text>
+      <text x="20" y="136" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13.5" fill="#94A3B8">registers DataSync service &amp; AMOLED colors.</text>
+    </g>
+
+    <!-- Arrow 1 -->
+    <path d="M460 141 L512 141" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="512,133 526,141 512,149" fill="#38BDF8"/>
+
+    <!-- L2 -->
+    <g transform="translate(528,64)">
+      <rect width="420" height="154" rx="16" fill="#101D33" stroke="#818CF8" stroke-opacity="0.45"/>
+      <rect x="16" y="0" width="388" height="4" rx="2" fill="url(#gradIndigo)"/>
+      <text x="20" y="36" font-family="DejaVu Sans Mono, monospace" font-size="12.5" font-weight="700" fill="#A5B4FC">LAYER 2  ·  INJECTED RUNTIME (shared.mpe)</text>
+      <text x="20" y="64" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">Extension Runtime &amp; Material 3 UI</text>
+      <text x="20" y="92" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13.5" fill="#94A3B8">Compiled into DEX inside patched Photos APK.</text>
+      <text x="20" y="114" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13.5" fill="#94A3B8">Drives Morphe Settings, Full-Speed v2 Service,</text>
+      <text x="20" y="136" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13.5" fill="#94A3B8">Storage Rescue, Library Power &amp; Snapshots.</text>
+    </g>
+
+    <!-- Arrow 2 -->
+    <path d="M960 141 L1012 141" stroke="#A78BFA" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="1012,133 1026,141 1012,149" fill="#A78BFA"/>
+
+    <!-- L3 -->
+    <g transform="translate(1028,64)">
+      <rect width="416" height="154" rx="16" fill="#101D33" stroke="#F59E0B" stroke-opacity="0.45"/>
+      <rect x="16" y="0" width="384" height="4" rx="2" fill="url(#gradWarm)"/>
+      <text x="20" y="36" font-family="DejaVu Sans Mono, monospace" font-size="12.5" font-weight="700" fill="#FCD34D">LAYER 3  ·  TOOLKIT &amp; RESOLVER LADDER</text>
+      <text x="20" y="64" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">Native Toolkit + Embedded GPTK</text>
+      <text x="20" y="92" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13.5" fill="#94A3B8">4-step symbol ladder: Patch-Time Binding →</text>
+      <text x="20" y="114" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13.5" fill="#94A3B8">ToolkitMappings → Structural → Reflection.</text>
+      <text x="20" y="136" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="13.5" fill="#94A3B8">Thermal-governed batch export &amp; dedup engine.</text>
+    </g>
+  </g>
+
+  <!-- BOTTOM ROW: VERIFICATION EVIDENCE STRIP -->
+  <g transform="translate(64,764)">
+    <rect width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>
+    <text x="24" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#2DD4BF">531</text>
+    <text x="24" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Offline Regression Checks</text>
+    <text x="24" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">Security · SQLite · Rescue · Library</text>
+
+    <rect x="374" width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>
+    <text x="398" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#38BDF8">8 Builds</text>
+    <text x="398" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Supported Photos 8.x Matrix</text>
+    <text x="398" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">8.0.0 Stable Anchor → 8.3.0 Latest</text>
+
+    <rect x="748" width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>
+    <text x="772" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#A78BFA">48 / 48 E2E</text>
+    <text x="772" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">8.0.0 &amp; 8.3.0 Live Verified</text>
+    <text x="772" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">Patched APK + MicroG + MediaStore</text>
+
+    <rect x="1122" width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>
+    <text x="1146" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#FB7185">GPL-3.0</text>
+    <text x="1146" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Signed Provenance &amp; Credits</text>
+    <text x="1146" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">Semantic Release · SHA256SUMS · NOTICE</text>
+  </g>
+</svg>

@@ -64,7 +64,7 @@ private const val OBJECT = "Ljava/lang/Object;"
 private const val NAME = "My messages"
 
 /** The extension's item number, which Telegram's header menu may never use. */
-internal const val MY_MESSAGES_ITEM = 0x48545408
+internal const val MY_MESSAGES_ITEM = -70
 
 @Suppress("unused")
 val myMessagesPatch = bytecodePatch(

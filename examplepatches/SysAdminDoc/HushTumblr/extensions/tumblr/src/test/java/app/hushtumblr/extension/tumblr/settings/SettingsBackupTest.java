@@ -316,6 +316,7 @@ public class SettingsBackupTest {
                 Settings.SHOW_IMAGE_DESCRIPTIONS,
                 Settings.SHARE_VIDEO_LINKS,
                 Settings.FIT_FULL_SCREEN_VIDEOS,
+                Settings.FULL_SCREEN_STAYS_ON_BLOG,
                 Settings.TAP_TO_PLAY_FEED_VIDEOS,
                 Settings.SHARPER_IMAGES,
                 Settings.COLLAPSE_LONG_POSTS,
@@ -325,6 +326,7 @@ public class SettingsBackupTest {
                 Settings.SHOW_MUTUAL_MARKERS,
                 Settings.DARK_BACKGROUND,
                 Settings.DARK_BACKGROUND_WALLPAPER,
+                Settings.HIDE_BLOG_HEADER_IMAGES,
                 Settings.HIDE_EXPLORE_TAB,
                 Settings.HIDE_NOTIFICATIONS_TAB,
                 Settings.HIDE_SIDE_MENU,
@@ -1298,7 +1300,7 @@ public class SettingsBackupTest {
         Settings.FIX_PUSH_NOTIFICATIONS.save(false);
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(fileWith(Settings.HIDE_ADVERTISING_ID, false,
                 Settings.FIX_PUSH_NOTIFICATIONS, true));
-        for (String language : new String[]{"de", "es", "in-rID", "pt-rBR", "tr"}) {
+        for (String language : new String[]{"de", "es", "in-rID", "pt-rBR", "ru", "tr"}) {
             RuntimeEnvironment.setQualifiers("+" + language);
             String message = SettingsBackupPreference.previewMessage(snapshot);
             String off = L10n.t("Off");

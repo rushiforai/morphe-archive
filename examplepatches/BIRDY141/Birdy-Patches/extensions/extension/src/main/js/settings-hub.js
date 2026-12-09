@@ -153,7 +153,8 @@
             { id: "en", text: "English" },
             { id: "ar", text: "العربية (Arabic)" },
             { id: "es", text: "Español (Spanish)" },
-            { id: "fr", text: "Français (French)" }
+            { id: "fr", text: "Français (French)" },
+            { id: "ru", text: "Русский (Russian)" }
         ];
     }
 

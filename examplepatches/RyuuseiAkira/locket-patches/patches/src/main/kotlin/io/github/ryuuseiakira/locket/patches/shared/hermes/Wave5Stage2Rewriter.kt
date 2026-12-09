@@ -178,6 +178,9 @@ internal object Wave5Stage2Rewriter {
         asm.putByVal(0, 2, 1)
 
         asm.bind(lblOrig)
+        for (r in 0 until minOf(3, orig.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
@@ -264,7 +267,10 @@ internal object Wave5Stage2Rewriter {
         val s2 = maxReg + 3
         val s3 = maxReg + 4
         val s4 = maxReg + 5
-        val newFrameSize = maxOf(orig.frameSize, s4 + 1 + CALL3_OUTGOING_SLOTS)
+        val newFrameSize = maxOf(
+            orig.frameSize,
+            s4 + 1 + maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode)),
+        )
         require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
             "FriendsProvider sync fn#${orig.index} frameSize=$newFrameSize exceeds small header."
         }
@@ -319,6 +325,7 @@ internal object Wave5Stage2Rewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:sync",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -433,8 +440,11 @@ internal object Wave5Stage2Rewriter {
         val jsonId = stringIds.getValue("JSON")
         val parseId = stringIds.getValue("parse")
 
-        // Uses r0..r6 (7 locals) + Call2 (8 outgoing slots) = 15 <= 127.
-        val newFrameSize = maxOf(orig.frameSize, 7 + CALL2_OUTGOING_SLOTS)
+        // Uses r0..r6 (7 locals) + max outgoing call slots.
+        val newFrameSize = maxOf(
+            orig.frameSize,
+            7 + maxOf(CALL2_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode)),
+        )
         require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
             "Muted moment guard frameSize=$newFrameSize exceeds small header on fn#${orig.index}."
         }
@@ -482,12 +492,22 @@ internal object Wave5Stage2Rewriter {
         asm.jmp(lblInitEmpty)
 
         asm.bind(lblParseInit)
-        asm.getProp(5, 0, 6, jsonId)
+        val parseHandler = asm.emitSafeJsonParse(
+            rDst = 3,
+            rInput = 4,
+            rTmp0 = 5,
+            rTmp1 = 6,
+            jsonStrId = jsonId,
+            parseStrId = parseId,
+            onError = lblInitEmpty,
+        )
+        asm.getGlobalObject(0)
+        asm.getProp(4, 0, 5, arrayId)
+        asm.jmpFalse(4, lblInitEmpty)
+        asm.getProp(5, 4, 6, isArrayId)
         asm.jmpFalse(5, lblInitEmpty)
-        asm.getProp(6, 5, 3, parseId)
-        asm.jmpFalse(6, lblInitEmpty)
-        asm.call2(3, 6, 5, 4)
-        asm.jmpTrue(3, lblStoreArr)
+        asm.call2(5, 5, 4, 3)
+        asm.jmpTrue(5, lblStoreArr)
 
         asm.bind(lblInitEmpty)
         asm.newArray(3, 0)
@@ -526,9 +546,14 @@ internal object Wave5Stage2Rewriter {
         asm.ret(0)
 
         asm.bind(lblOrig)
+        val resetCount = minOf(7, orig.frameSize)
+        for (r in 0 until resetCount) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
+        val allHandlers = HbcRelocator.remapExceptionHandlers(doc, orig, delta = prefixLen) + listOf(parseHandler)
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = orig,
@@ -536,7 +561,7 @@ internal object Wave5Stage2Rewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = siteLabel,
-            exceptionHandlerDelta = prefixLen,
+            explicitExceptionHandlers = allHandlers,
         )
     }
 
@@ -571,31 +596,21 @@ internal object Wave5Stage2Rewriter {
         while (pos < origCode.size) {
             val op = origCode[pos]
             val len = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+            val se = HbcDecoder.decodeStoreEnv(origCode, pos)
             val g = HbcDecoder.decodeGetById(origCode, pos)
             if (g != null && g.stringId == authUserIdId && authGetReg < 0) {
                 authGetReg = g.dstReg
-            } else if (authGetReg >= 0 && authEnvSlot < 0 &&
-                (op == OP_STORE_TO_ENVIRONMENT || op == OP_STORE_TO_ENVIRONMENT_L)
-            ) {
-                val valReg = origCode[pos + if (op == OP_STORE_TO_ENVIRONMENT) 3 else 4].toInt() and 0xff
-                if (valReg == authGetReg) {
-                    envReg = origCode[pos + 1].toInt() and 0xff
-                    authEnvSlot = if (op == OP_STORE_TO_ENVIRONMENT) {
-                        origCode[pos + 2].toInt() and 0xff
-                    } else {
-                        HbcOpcodes.readU16Le(origCode, pos + 2)
-                    }
+            } else if (authGetReg >= 0 && authEnvSlot < 0 && se != null) {
+                if (se.valReg == authGetReg) {
+                    envReg = se.envReg
+                    authEnvSlot = se.slot
                 }
             }
 
             if (g != null && g.stringId == momentsId && momentsGetReg < 0) {
                 momentsGetReg = g.dstReg
-            } else if (momentsGetReg >= 0 && insertPc < 0 &&
-                (op == OP_STORE_TO_ENVIRONMENT || op == OP_STORE_TO_ENVIRONMENT_L)
-            ) {
-                val sEnv = origCode[pos + 1].toInt() and 0xff
-                val valReg = origCode[pos + if (op == OP_STORE_TO_ENVIRONMENT) 3 else 4].toInt() and 0xff
-                if (sEnv == envReg && valReg == momentsGetReg) {
+            } else if (momentsGetReg >= 0 && insertPc < 0 && se != null) {
+                if (se.envReg == envReg && se.valReg == momentsGetReg) {
                     insertPc = pos + len
                     break
                 }
@@ -654,6 +669,7 @@ internal object Wave5Stage2Rewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:HistoryProvider",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -748,6 +764,7 @@ internal object Wave5Stage2Rewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:ConversationsProvider",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -800,9 +817,10 @@ internal object Wave5Stage2Rewriter {
         while (pos < origCode.size) {
             val op = origCode[pos]
             val len = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
-            if (op == OP_STORE_TO_ENVIRONMENT && (origCode[pos + 2].toInt() and 0xff) == 1) {
+            val se = HbcDecoder.decodeStoreEnv(origCode, pos)
+            if (se != null && se.slot == 1) {
                 lastStoreSlot1Pc = pos
-                lastStoreSlot1ValReg = origCode[pos + 3].toInt() and 0xff
+                lastStoreSlot1ValReg = se.valReg
             }
             val g = HbcDecoder.decodeGetById(origCode, pos)
             if (g != null && g.stringId == pixelRatioId && lastStoreSlot1Pc >= 0) {
@@ -878,6 +896,7 @@ internal object Wave5Stage2Rewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:useCatchUpPrefetch",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -936,16 +955,10 @@ internal object Wave5Stage2Rewriter {
                     require(videoMomentFn == null) { "Ambiguous VideoMoment memo closure in fn#${cjsModule.index}." }
                     videoMomentFn = meta
                 }
-            } else if (pendingBufferClosureReg >= 0 && bufferCfgModSlot < 0 &&
-                (op == OP_STORE_TO_ENVIRONMENT || op == OP_STORE_TO_ENVIRONMENT_L)
-            ) {
-                val valReg = cjsCode[pos + if (op == OP_STORE_TO_ENVIRONMENT) 3 else 4].toInt() and 0xff
-                if (valReg == pendingBufferClosureReg) {
-                    bufferCfgModSlot = if (op == OP_STORE_TO_ENVIRONMENT) {
-                        cjsCode[pos + 2].toInt() and 0xff
-                    } else {
-                        HbcOpcodes.readU16Le(cjsCode, pos + 2)
-                    }
+            } else if (pendingBufferClosureReg >= 0 && bufferCfgModSlot < 0) {
+                val se = HbcDecoder.decodeStoreEnv(cjsCode, pos)
+                if (se != null && se.valReg == pendingBufferClosureReg) {
+                    bufferCfgModSlot = se.slot
                     pendingBufferClosureReg = -1
                 }
             }
@@ -1052,7 +1065,6 @@ internal object Wave5Stage2Rewriter {
         var cameraWidthPc = -1
         var sizeEnvSlot = -1
         var reactReg = -1
-        var undefReg = -1
         var firstUseEffectPc = -1
         var firstUseEffectIdx = -1
         var secondUseEffectIdx = -1
@@ -1060,31 +1072,21 @@ internal object Wave5Stage2Rewriter {
 
         for (i in insnPcs.indices) {
             val pc = insnPcs[i]
-            val op = origCode[pc]
-            if (op == OP_LOAD_CONST_UNDEFINED && undefReg < 0) {
-                undefReg = origCode[pc + 1].toInt() and 0xff
-            }
-            if (op == OP_STORE_TO_ENVIRONMENT || op == OP_STORE_TO_ENVIRONMENT_L) {
-                val envReg = origCode[pc + 1].toInt() and 0xff
-                if (envReg == compEnvInitReg) {
-                    val slot = if (op == OP_STORE_TO_ENVIRONMENT) {
-                        origCode[pc + 2].toInt() and 0xff
-                    } else {
-                        HbcOpcodes.readU16Le(origCode, pc + 2)
-                    }
-                    val valReg = origCode[pc + if (op == OP_STORE_TO_ENVIRONMENT) 3 else 4].toInt() and 0xff
-                    if (videoUrlReg >= 0 && videoUrlSlot < 0 && valReg == videoUrlReg) {
-                        videoUrlSlot = slot
-                    }
-                    if (shouldPlayReg >= 0 && shouldPlaySlot < 0 && valReg == shouldPlayReg) {
-                        shouldPlaySlot = slot
-                    }
-                    if (isLocalReg >= 0 && isLocalSlot < 0 && valReg == isLocalReg) {
-                        isLocalSlot = slot
-                    }
-                    if (rawSizeReg >= 0 && sizeEnvSlot < 0 && valReg == rawSizeReg) {
-                        sizeEnvSlot = slot
-                    }
+            val se = HbcDecoder.decodeStoreEnv(origCode, pc)
+            if (se != null && se.envReg == compEnvInitReg) {
+                val slot = se.slot
+                val valReg = se.valReg
+                if (videoUrlReg >= 0 && videoUrlSlot < 0 && valReg == videoUrlReg) {
+                    videoUrlSlot = slot
+                }
+                if (shouldPlayReg >= 0 && shouldPlaySlot < 0 && valReg == shouldPlayReg) {
+                    shouldPlaySlot = slot
+                }
+                if (isLocalReg >= 0 && isLocalSlot < 0 && valReg == isLocalReg) {
+                    isLocalSlot = slot
+                }
+                if (rawSizeReg >= 0 && sizeEnvSlot < 0 && valReg == rawSizeReg) {
+                    sizeEnvSlot = slot
                 }
             }
             val g = HbcDecoder.decodeGetById(origCode, pc)
@@ -1131,7 +1133,7 @@ internal object Wave5Stage2Rewriter {
                 isLocalReg >= 0 && isLocalSlot >= 0 &&
                 rawSizeReg >= 0 && rawSizeEndPc > 0 && styleReg >= 0 &&
                 dimsObjReg >= 0 && cameraWidthPc > 0 && sizeEnvSlot >= 0 &&
-                reactReg >= 0 && undefReg >= 0 && firstUseEffectPc > 0 && firstUseEffectIdx >= 0 &&
+                reactReg >= 0 && firstUseEffectPc > 0 && firstUseEffectIdx >= 0 &&
                 secondUseEffectIdx > 0 && onLoadPropValReg >= 0,
         ) {
             "Could not resolve core prop/hook registers or env slots in VideoMoment fn#${orig.index}."
@@ -1382,7 +1384,7 @@ internal object Wave5Stage2Rewriter {
             "Could not locate root View / children / Video props anchors in VideoMoment fn#${orig.index}."
         }
 
-        // Allocate 14 dedicated high registers completely disjoint from stock r0..maxReg.
+        // Allocate 15 dedicated high registers completely disjoint from stock r0..maxReg.
         val maxReg = HbcDecoder.maxUsedLocalRegister(origCode)
         val rEnv = maxReg + 1
         val rEnabled = maxReg + 2
@@ -1398,7 +1400,11 @@ internal object Wave5Stage2Rewriter {
         val rS5 = maxReg + 12
         val rS6 = maxReg + 13
         val rAppWidth = maxReg + 14
-        val newFrameSize = maxOf(orig.frameSize, rAppWidth + 1 + CALL3_OUTGOING_SLOTS)
+        val rUndef = maxReg + 15
+        val newFrameSize = maxOf(
+            orig.frameSize,
+            rUndef + 1 + maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode)),
+        )
         require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
             "VideoMoment fn#${orig.index} frameSize=$newFrameSize exceeds small header."
         }
@@ -1426,6 +1432,7 @@ internal object Wave5Stage2Rewriter {
 
             if (cursor == afterEnvCreatePc) {
                 asm.mov(rEnv, compEnvInitReg)
+                asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, rUndef)
             }
             if (cursor == rawSizeEndPc) {
                 // Capture props.size BEFORE stock null-coalesce overwrites rawSizeReg with cameraWidth.
@@ -1443,7 +1450,7 @@ internal object Wave5Stage2Rewriter {
                     mutation = mutation,
                     envLayout = envLayout,
                     reactReg = reactReg,
-                    undefReg = undefReg,
+                    undefReg = rUndef,
                     shouldPlayReg = shouldPlayReg,
                     isLocalReg = isLocalReg,
                     rawSizeReg = rawSizeReg,
@@ -1512,7 +1519,7 @@ internal object Wave5Stage2Rewriter {
                     jsxModSlot = jsxModSlot,
                     envLayout = envLayout,
                     rootViewCompReg = rootViewCompReg,
-                    undefReg = undefReg,
+                    undefReg = rUndef,
                     rootChildrenArrayReg = rootChildrenArrayReg,
                     rEnv = rEnv,
                     rEnabled = rEnabled,
@@ -1530,7 +1537,7 @@ internal object Wave5Stage2Rewriter {
                     jsxModSlot = jsxModSlot,
                     envLayout = envLayout,
                     rootViewCompReg = rootViewCompReg,
-                    undefReg = undefReg,
+                    undefReg = rUndef,
                     rootChildrenArrayReg = rootChildrenArrayReg,
                     rEnv = rEnv,
                     rEnabled = rEnabled,
@@ -1549,7 +1556,7 @@ internal object Wave5Stage2Rewriter {
                     rnModSlot = rnModSlot,
                     envLayout = envLayout,
                     rootViewCompReg = rootViewCompReg,
-                    undefReg = undefReg,
+                    undefReg = rUndef,
                     rootChildrenArrayReg = rootChildrenArrayReg,
                     rEnv = rEnv,
                     rEnabled = rEnabled,
@@ -2564,6 +2571,7 @@ internal object Wave5Stage2Rewriter {
             newHighestReadCacheIndex = orig.highestReadCacheIndex,
             siteLabel = "${mutation.label}:cacheVideoAsync",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -2613,6 +2621,7 @@ internal object Wave5Stage2Rewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:onTouchStart",
+            explicitExceptionHandlers = emptyList(),
             newParamCount = 2,
         )
     }
@@ -2719,6 +2728,7 @@ internal object Wave5Stage2Rewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:onTouchEnd",
+            explicitExceptionHandlers = emptyList(),
             newParamCount = 2,
         )
     }
@@ -2761,6 +2771,7 @@ internal object Wave5Stage2Rewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:onPressMute",
+            explicitExceptionHandlers = emptyList(),
         )
     }
 
@@ -2849,6 +2860,9 @@ internal object Wave5Stage2Rewriter {
         asm.call2(4, 1, 3, 2) // setAudioVideoUrl(hasAudio ? videoUrl : null)
 
         asm.bind(lblStock)
+        for (r in 0 until minOf(5, orig.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
@@ -2929,14 +2943,14 @@ internal object Wave5Stage2Rewriter {
             val candEqLhs = origCode[pc0 + 2].toInt() and 0xff
             val candEqRhs = origCode[pc0 + 3].toInt() and 0xff
 
-            // 1: JmpFalse -> pc4, rPlay
-            if (origCode[pc1] != OP_JMP_FALSE) continue
+            // 1: JmpFalse[Long] -> pc4, rPlay
+            if (origCode[pc1] != OP_JMP_FALSE && origCode[pc1] != OP_JMP_FALSE_LONG) continue
             val jmp1 = HbcDecoder.decodeJump(origCode, pc1) ?: continue
-            if ((origCode[pc1 + 2].toInt() and 0xff) != candPlay || jmp1.targetRelPc != pc4) continue
+            val jmp1CondReg = origCode[pc1 + if (jmp1.isLong) 5 else 2].toInt() and 0xff
+            if (jmp1CondReg != candPlay || jmp1.targetRelPc != pc4) continue
 
             // 2: LoadConstString[LongIndex] rTmp, 'capture'
-            val loadCapLen = HbcDecoder.matchLoadConstString(origCode, pc2, captureId)
-            if (loadCapLen <= 0) continue
+            if (HbcDecoder.matchLoadConstString(origCode, pc2, captureId) == null) continue
             val candTmp = origCode[pc2 + 1].toInt() and 0xff
 
             // 3: StrictNeq rPlay, rScreen, rTmp (or rTmp, rScreen)
@@ -2950,15 +2964,17 @@ internal object Wave5Stage2Rewriter {
                 else -> continue
             }
 
-            // 4: JmpTrue -> blockEndPc, rPlay
-            if (origCode[pc4] != OP_JMP_TRUE) continue
+            // 4: JmpTrue[Long] -> blockEndPc, rPlay
+            if (origCode[pc4] != OP_JMP_TRUE && origCode[pc4] != OP_JMP_TRUE_LONG) continue
             val candEndPc = pc6 + HbcOpcodes.stepInstruction(origCode, pc6, origCode.size)
             val jmp2 = HbcDecoder.decodeJump(origCode, pc4) ?: continue
-            if ((origCode[pc4 + 2].toInt() and 0xff) != candPlay || jmp2.targetRelPc != candEndPc) continue
+            val jmp2CondReg = origCode[pc4 + if (jmp2.isLong) 5 else 2].toInt() and 0xff
+            if (jmp2CondReg != candPlay || jmp2.targetRelPc != candEndPc) continue
 
             // 5: LoadConstString[LongIndex] rTmp, 'history'
-            val loadHistLen = HbcDecoder.matchLoadConstString(origCode, pc5, historyId)
-            if (loadHistLen <= 0 || (origCode[pc5 + 1].toInt() and 0xff) != candTmp) continue
+            if (HbcDecoder.matchLoadConstString(origCode, pc5, historyId) == null ||
+                (origCode[pc5 + 1].toInt() and 0xff) != candTmp
+            ) continue
 
             // 6: StrictEq rPlay, rScreen, rTmp (or rTmp, rScreen)
             if (origCode[pc6] != OP_STRICT_EQ) continue
@@ -3006,7 +3022,7 @@ internal object Wave5Stage2Rewriter {
 
         // Guard rTmp liveness after blockEndPc so skipping `LoadConstString rTmp, 'history'` when
         // index !== currentMomentIndex can never expose a stale value on future bundles.
-        require(!HbcDecoder.canReadBeforeWrite(origCode, listOf(blockEndPc), rTmp)) {
+        require(!HbcDecoder.canReadBeforeWrite(origCode, listOf(blockEndPc), rTmp, frameSize = orig.frameSize)) {
             "Register r$rTmp unexpectedly live at +$blockEndPc after HistoryCell shouldVideoPlay block in fn#${orig.index}."
         }
 
@@ -3100,6 +3116,7 @@ internal object Wave5Stage2Rewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:HistoryCell",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -3243,6 +3260,7 @@ internal object Wave5Stage2Rewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:RewindVideoCard",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -3339,54 +3357,7 @@ internal object Wave5Stage2Rewriter {
         jmp: JumpMatch,
         target: HbcAssembler.Label,
     ) {
-        val op = origCode[pos]
-        val regOff = if (jmp.isLong) 5 else 2
-        when (op) {
-            OP_JMP, OP_JMP_LONG -> asm.jmp(target)
-            OP_JMP_TRUE, OP_JMP_TRUE_LONG -> asm.jmpTrue(origCode[pos + regOff].toInt() and 0xff, target)
-            OP_JMP_FALSE, OP_JMP_FALSE_LONG -> asm.jmpFalse(origCode[pos + regOff].toInt() and 0xff, target)
-            OP_JLESS, OP_JLESS_LONG -> asm.jLess(
-                origCode[pos + regOff].toInt() and 0xff,
-                origCode[pos + regOff + 1].toInt() and 0xff,
-                target,
-            )
-            OP_JLESS_EQUAL, OP_JLESS_EQUAL_LONG -> asm.jLessEqual(
-                origCode[pos + regOff].toInt() and 0xff,
-                origCode[pos + regOff + 1].toInt() and 0xff,
-                target,
-            )
-            OP_JGREATER, OP_JGREATER_LONG -> asm.jGreater(
-                origCode[pos + regOff].toInt() and 0xff,
-                origCode[pos + regOff + 1].toInt() and 0xff,
-                target,
-            )
-            OP_JGREATER_EQUAL, OP_JGREATER_EQUAL_LONG -> asm.jGreaterEqual(
-                origCode[pos + regOff].toInt() and 0xff,
-                origCode[pos + regOff + 1].toInt() and 0xff,
-                target,
-            )
-            OP_JEQUAL, OP_JEQUAL_LONG -> asm.jEqual(
-                origCode[pos + regOff].toInt() and 0xff,
-                origCode[pos + regOff + 1].toInt() and 0xff,
-                target,
-            )
-            OP_JNOT_EQUAL, OP_JNOT_EQUAL_LONG -> asm.jNotEqual(
-                origCode[pos + regOff].toInt() and 0xff,
-                origCode[pos + regOff + 1].toInt() and 0xff,
-                target,
-            )
-            OP_JSTRICT_EQUAL, OP_JSTRICT_EQUAL_LONG -> asm.jStrictEqual(
-                origCode[pos + regOff].toInt() and 0xff,
-                origCode[pos + regOff + 1].toInt() and 0xff,
-                target,
-            )
-            OP_JSTRICT_NOT_EQUAL, OP_JSTRICT_NOT_EQUAL_LONG -> asm.jStrictNotEqual(
-                origCode[pos + regOff].toInt() and 0xff,
-                origCode[pos + regOff + 1].toInt() and 0xff,
-                target,
-            )
-            else -> error("Unsupported jump opcode 0x${(op.toInt() and 0xff).toString(16)} at +$pos.")
-        }
+        asm.emitReboundJump(origCode, pos, jmp, target)
     }
 
     private fun collectInsnPcs(code: ByteArray): IntArray {
@@ -3433,18 +3404,12 @@ internal object Wave5Stage2Rewriter {
         while (pos < code.size) {
             val op = code[pos]
             val len = HbcOpcodes.stepInstruction(code, pos, code.size)
+            val se = HbcDecoder.decodeStoreEnv(code, pos)
             val g = HbcDecoder.decodeGetById(code, pos)
             if (g != null && g.stringId == targetStringId && targetReg < 0) {
                 targetReg = g.dstReg
-            } else if (targetReg >= 0 && (op == OP_STORE_TO_ENVIRONMENT || op == OP_STORE_TO_ENVIRONMENT_L)) {
-                val valReg = code[pos + if (op == OP_STORE_TO_ENVIRONMENT) 3 else 4].toInt() and 0xff
-                if (valReg == targetReg) {
-                    return if (op == OP_STORE_TO_ENVIRONMENT) {
-                        code[pos + 2].toInt() and 0xff
-                    } else {
-                        HbcOpcodes.readU16Le(code, pos + 2)
-                    }
-                }
+            } else if (targetReg >= 0 && se != null && se.valReg == targetReg) {
+                return se.slot
             }
             pos += len
         }

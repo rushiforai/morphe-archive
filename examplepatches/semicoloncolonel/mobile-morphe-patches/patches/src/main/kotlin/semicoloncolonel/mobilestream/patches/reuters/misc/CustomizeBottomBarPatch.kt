@@ -6,16 +6,12 @@ import semicoloncolonel.mobilestream.patches.reuters.shared.Constants
 import semicoloncolonel.mobilestream.patches.shared.misc.HERMES_BUNDLE
 import semicoloncolonel.mobilestream.patches.shared.misc.HermesBundle
 
-// Reuters 7.51.0. RootBottomTabs builds the bottom bar as a React Navigation
-// tab navigator whose children array holds Home (Today), Markets, MyNews,
-// Media, and Menu, each stored with PutOwnByIndex r4, <element>, <index>. A
-// hidden tab's store becomes LoadConstNull <element> twice, the same length,
-// so its slot stays empty and React Navigation leaves the tab out. The element
-// register is reloaded right after each store. Home and Menu always stay.
-
-private const val VERSION = 96
-
-private fun bytes(vararg values: Int) = values.map { it.toByte() }.toByteArray()
+// Reuters 8.1.0. RootBottomTabs builds the bottom bar as a React Navigation
+// tab navigator with the screens Today, Markets, MyNews, Media, and Menu. A
+// hidden tab keeps its screen, because other screens navigate to it: the
+// market rows in Menu open the Markets tab. Only its button is removed: the
+// screen's tabBarButton renders nothing (HermesBundle.hideTabButton). Home and
+// Menu always stay.
 
 @Suppress("unused")
 val customizeBottomBarPatch = rawResourcePatch(
@@ -26,13 +22,13 @@ val customizeBottomBarPatch = rawResourcePatch(
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)
 
-    // Tab index in the children array, and the register that holds its element.
+    // The tab's screen name, as its tabBarLabel closure loads it.
     val tabs = listOf(
-        Triple(1 to 6, "hideMarkets", "Hide Markets"),
-        Triple(2 to 5, "hideMyNews", "Hide My News"),
-        Triple(3 to 5, "hideMedia", "Hide Media"),
-    ).map { (slot, key, title) ->
-        slot to booleanOption(
+        Triple("Markets", "hideMarkets", "Hide Markets"),
+        Triple("MyNews", "hideMyNews", "Hide My News"),
+        Triple("Media", "hideMedia", "Hide Media"),
+    ).map { (tab, key, title) ->
+        tab to booleanOption(
             key = key,
             default = false,
             title = title,
@@ -45,12 +41,8 @@ val customizeBottomBarPatch = rawResourcePatch(
         if (chosen.isEmpty()) return@execute
         val file = get(HERMES_BUNDLE)
         val bundle = HermesBundle(file.readBytes())
-        chosen.forEach { (index, register) ->
-            bundle.replaceInstructions(
-                "RootBottomTabs", listOf("Markets", "MyNews"), VERSION,
-                bytes(68, 4, register, index),
-                bytes(119, register, 119, register),
-            )
+        chosen.forEach { tab ->
+            bundle.hideTabButton("RootBottomTabs", listOf("Markets", "MyNews"), tab)
         }
         file.writeBytes(bundle.toByteArray())
     }

@@ -1,0 +1,34 @@
+package app.sjshb57.patches.shared.compat
+
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+
+internal object AppCompatibilities {
+    val MI_MUSIC = Compatibility(
+        name = "小米音乐",
+        packageName = "com.miui.player",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = "4.41.1.23-R", versionCode = 4410123),
+        ),
+    )
+
+    val WEIBO_INTL = Compatibility(
+        name = "微博国际版",
+        packageName = "com.weico.international",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = "7.0.0", versionCode = 7000),
+        ),
+    )
+
+    val NEAT_READER = Compatibility(
+        name = "Neat Reader",
+        packageName = "com.gzhi.neatreader.r2.main",
+        apkFileType = ApkFileType.APKS,
+        targets = listOf(
+            AppTarget(version = "8.3.5", versionCode = 222),
+        ),
+    )
+}

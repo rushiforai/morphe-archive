@@ -216,11 +216,31 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide the Explore grid when the top bar of search results was found too. */
+    public static boolean searchDateButton() {
+        return false;
+    }
+
+    /** Rewritten by Stop videos looping when the player's end callback and its view were found too. */
+    public static boolean replayButton() {
+        return false;
+    }
+
+    /** Rewritten by Download any reel when the sheet that follows a reel's Not interested was found too. */
+    public static boolean reelDontSuggest() {
+        return false;
+    }
+
     public static boolean recentSearches() {
         return false;
     }
 
     public static boolean allRecentSearches() {
+        return false;
+    }
+
+    /** Rewritten by Show all recent searches when Search's Recent row of story circles was found too. */
+    public static boolean searchRecentStories() {
         return false;
     }
 
@@ -296,6 +316,11 @@ public final class SettingsStatus {
 
     /** Hold for 2x on video stories, the Speed button on stories patch's hold hooks, which a build can lack (#967). */
     public static boolean storyHoldSpeed() {
+        return false;
+    }
+
+    /** Slide to change the hold speed, the Keep the reel speed patch's slide hooks, which a build can lack (#990). */
+    public static boolean reelHoldSlide() {
         return false;
     }
 
@@ -531,6 +556,11 @@ public final class SettingsStatus {
 
     /** Rewritten by the Download voice messages patch. */
     public static boolean voiceMessage() {
+        return false;
+    }
+
+    /** Rewritten by the Save chat photos and videos patch. */
+    public static boolean dmMediaSave() {
         return false;
     }
 

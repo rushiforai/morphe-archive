@@ -2,10 +2,10 @@ group = "app.fdroidbackends"
 
 patches {
     about {
-        name = "F-Droid Enhanced"
-        description = "Adds selectable installer backends (Session, Legacy with picker, Shizuku/Sui, Dhizuku, Root), auto-install on updates, Material 3 settings UI, Dark (AMOLED) theme, and Droid-ify repositories to F-Droid 2.0+."
-        source = "https://github.com/<your-username>/fdroid-enhanced-morphe-patch"
-        author = "F-Droid Enhanced"
+        name = "Enhanced Patches"
+        description = "Enhanced Morphe patches for F-Droid 2.0+ (selectable installers, Dhizuku, AMOLED, Droid-ify repos) and Aurora Store (AMOLED, Dhizuku, native installer picker)."
+        source = "https://github.com/better-patched/enhanced-morphe-patches"
+        author = "better-patched"
         contact = "na"
         website = "na"
         license = "GPLv3"

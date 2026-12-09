@@ -1,6 +1,6 @@
 # Mobile Morphe Patches
 
-[![Latest release](https://img.shields.io/github/v/release/semicoloncolonel/mobile-morphe-patches?label=release&color=4f46e5)](https://github.com/semicoloncolonel/mobile-morphe-patches/releases/latest) [![98 supported apps](https://img.shields.io/badge/apps-98-0ea5e9)](docs/apps.md) [![License: GPL-3.0](https://img.shields.io/github/license/semicoloncolonel/mobile-morphe-patches?color=64748b)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/semicoloncolonel/mobile-morphe-patches?label=release&color=4f46e5)](https://github.com/semicoloncolonel/mobile-morphe-patches/releases/latest) [![117 supported apps](https://img.shields.io/badge/apps-117-0ea5e9)](docs/apps.md) [![License: GPL-3.0](https://img.shields.io/github/license/semicoloncolonel/mobile-morphe-patches?color=64748b)](LICENSE)
 
 Morphe patches that remove ads and block tracking in the phone versions of streaming, news, social, shopping, carrier, and government apps.
 
@@ -32,7 +32,7 @@ Morphe patches that remove ads and block tracking in the phone versions of strea
 </p>
 
 > [!NOTE]
-> **The Android TV patches are in their own source, [TV Morphe Patches](https://github.com/semicoloncolonel/tv-morphe-patches).** Starting version 1.2.0, this source patches phone apps only. Version 1.1.0 is the last release that includes the Android TV apps.
+> **The Android TV patches are in their own source, [TV Morphe Patches](https://github.com/semicoloncolonel/tv-morphe-patches).**
 >
 > This project focuses on phone apps that no other patch source covers. The [Morphe patches site](https://morphe-patches.software/) lists the patches from every source, so search it to see what else exists before you request an app. If another source already patches the app you want, please ask its author for updates or new patches.
 >
@@ -44,7 +44,9 @@ Morphe patches that remove ads and block tracking in the phone versions of strea
 2. Add this project in Morphe Manager with the link above, or go to Sources, tap +, choose Remote, and paste `https://raw.githubusercontent.com/semicoloncolonel/mobile-morphe-patches/main/patches-bundle.json`.
 3. Select the file and apply the patches.
 
-> YouTube TV and Moviebase sign in with Google through MicroG RE, so install it first. The patched YouTube TV installs beside the official app and asks to see MicroG RE's accounts, which Android lists under Contacts. It cannot read your contacts. The patched Moviebase replaces the official app unless you turn on the Clone app option.
+> YouTube TV, Moviebase, and DrawNames sign in with Google through MicroG RE, so install it first. The patched YouTube TV installs beside the official app and asks to see MicroG RE's accounts, which Android lists under Contacts. It cannot read your contacts. The patched Moviebase replaces the official app unless you turn on the Clone app option. DrawNames has GmsCore support off by default, so turn it on when you patch. The patched app installs beside the official one.
+
+> Patched apps are re-signed with Morphe's key rather than the developer's, which is detectable. Most apps do not act on it. A few run server-side integrity or anti-fraud checks, mainly dating, finance, and some streaming and ride-share apps, that can notice the re-signed app and restrict or ban the account you sign in with. Use patched builds at your own risk, and keep them off accounts you cannot afford to lose. [Known issues](docs/known-issues.md) notes the apps where this risk is real.
 
 For an Android TV app, use the [TV patch source](docs/android-tv.md) instead.
 
@@ -52,13 +54,13 @@ For an Android TV app, use the [TV patch source](docs/android-tv.md) instead.
 
 | Category | Apps |
 |----------|------|
-| [Streaming](docs/apps.md#streaming) | 33 |
-| [News](docs/apps.md#news) | 32 |
-| [Social](docs/apps.md#social) | 1 |
+| [Streaming](docs/apps.md#streaming) | 34 |
+| [News](docs/apps.md#news) | 37 |
+| [Social](docs/apps.md#social) | 5 |
 | [Government](docs/apps.md#government) | 6 |
-| [Shopping](docs/apps.md#shopping) | 18 |
+| [Shopping](docs/apps.md#shopping) | 21 |
 | [Carriers](docs/apps.md#carriers) | 7 |
-| [Utilities](docs/apps.md#utilities) | 1 |
+| [Utilities](docs/apps.md#utilities) | 7 |
 
 ## What the patches do
 
@@ -85,7 +87,7 @@ These patches are free and will stay free. If they save you time and money, and 
 
 ## Credits
 
-This project stands on other people's work. Some patches are phone ports of [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are theirs. [Morphe](https://github.com/MorpheApp/morphe-patches) and [ReVanced](https://github.com/ReVanced) built the patcher and much of what the shared patches use. The Pairip and Netflix work builds on hoo-dles, kondratjev, and RLib.
+This project stands on other people's work. Some patches are phone ports of [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are theirs. [Morphe](https://github.com/MorpheApp/morphe-patches) and [ReVanced](https://github.com/ReVanced) built the patcher and much of what the shared patches use. The Pairip, signature, and Netflix work builds on hoo-dles, kondratjev, sjshb57, hluwa, L-JINBIN, and RLib.
 
 For Android TV apps that neither this source nor [TV Morphe Patches](https://github.com/semicoloncolonel/tv-morphe-patches) lists, use ajstrick81's project. [NOTICE](NOTICE) lists every project these patches build on and what each one contributed.
 

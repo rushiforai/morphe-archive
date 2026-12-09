@@ -31,8 +31,9 @@ import java.util.function.UnaryOperator;
  * holding protobuf parts. For a car it picks one file, sets the car's mass and capacity, scales the
  * charging-curve and regeneration energy levels to that capacity and picks the temperature-dependent
  * parts (VehicleEnergyModelManager, VEMData). This class does the same with this car's readings, but
- * picks the file by capacity ({@link #tableOrder}): the Dolphin's model id has no file of its
- * own and other cars' ids are not known. Between two drain-at-time sets it sends both interpolated by
+ * picks the file by the files' own capacities ({@link #chooseTable}): the Dolphin's model id has no file of its
+ * own and other cars' ids are not known. A road load stored in km/h units is used in m/s, as Google's fields read
+ * ({@link #KMH_DRAG_BELOW}). Between two drain-at-time sets it sends both interpolated by
  * the outside temperature ({@link #drainSelection}) where DiCarServer sends the nearest. A table without a DC charging
  * curve (every 81_* table) also sends 420_1's ({@link #borrowDcCurves}). Charging curves that run from empty to full
  * go to full ({@link #toFull}), as Google's fields read, where DiCarServer sends BYD's from-empty points as stored; any
@@ -86,14 +87,20 @@ final class BydVehicleEnergyFile {
             DEVIATION = 2;
     /** Google's rule (reference v1.2): the drain at time holds 15 min after its last point, then the drain at temperature. */
     private static final int DRAIN_AT_TIME_HOLD_S = 900;
-    // The tables used and their capacities, each with a fallback name (81_1 and 81_1750_1 are the
-    // same file). Not used: 215_1, 251_1 and 425_1, whose drag coefficient is 12x below the others' (km/h
-    // units); 81_1620_1 (51,136 Wh), which would split from 420_1 at 48.1 kWh, the Dolphin's own capacity;
-    // default.bin with its placeholder capacity; the other variants of 81 and 128. Read from DiCarServer
-    // 3.4.0 (BYD firmware 20260610); in 2.1.0 (20260801) 81_1 is a new table (60,900 Wh, 1,694 kg) and
-    // 81_1750_1, 425_1 and the other 81 variants are gone.
-    private static final String[][] TABLES = {{"420_1"}, {"81_1", "81_1750_1"}, {"128_2", "128_3"}};
-    private static final int[] TABLE_CAPACITY_WH = {45120, 64870, 74880};
+    // The tables used, each with a fallback name (81_1 and 81_1750_1 are the same file in 3.4.0). Not used: 215_1, 251_1
+    // and 425_1 (small cars, drag in km/h units); 81_1620_1 (51,136 Wh), which would split from 420_1 at 48.1 kWh, the
+    // Dolphin's own capacity; default.bin with its placeholder capacity; the other variants of 81 and 128. In DiCarServer
+    // 3.4.0 (BYD firmware 20260610) they hold 45,120, 64,870 and 74,880 Wh. In 2.1.0 (20260801) 81_1 is a new table
+    // (60,900 Wh, 1,694 kg, drag in km/h units) and 81_1750_1, 425_1 and the other 81 variants are gone, so the choice
+    // reads each file's own capacity.
+    static final String[][] TABLES = {{"420_1"}, {"81_1", "81_1750_1"}, {"128_2", "128_3"}};
+    /**
+     * A drag C below this (N/(m/s)²) is taken as stored in km/h units: B is used ×3.6 and C ×3.6². The tables in m/s have
+     * 0.44–0.51; 215_1, 251_1, 425_1 and 2.1.0's 81_1 have 0.037–0.039 (×3.6², 0.48–0.50). Read as m/s, 2.1.0's 81_1
+     * predicted 7.6–8.0 kWh/100 km at 60 to 100 km/h, about the same at every speed; an Atto 3 on it used 2.4× that on the
+     * highway and 1.05× in town (one owner's report). Converted it predicts 12.1 at 60 and 19.4 at 100 km/h.
+     */
+    static final float KMH_DRAG_BELOW = 0.15f;
 
     final String name, sha256;
     /**
@@ -105,8 +112,13 @@ final class BydVehicleEnergyFile {
     /** From the file's vehicle info: its mass and capacity (energy levels scale from it), air density, temperature. */
     final int fileMassKg, fileCapacityWh;
     final float airDensity, fileExternalTemp;
-    /** Road load A, B, C (N, N/(m/s), N/(m/s)²). */
+    /** Road load A, B, C (N, N/(m/s), N/(m/s)²), converted when stored in km/h units ({@link #roadLoadKmh}). */
     final float roadA, roadB, roadC;
+    /**
+     * Whether the file stores B and C in km/h units ({@link #KMH_DRAG_BELOW}). The road load is then converted once at
+     * read: Maps' model, the learned model, the Predictor and {@link #predictionSha256} all use the m/s values.
+     */
+    final boolean roadLoadKmh;
     /**
      * Raise when {@link Predictor} computes differently, so BydSpeedBands starts its pools again. 2 (0.1.6): the drain at
      * time interpolated by temperature, the drain at temperature after it.
@@ -132,22 +144,22 @@ final class BydVehicleEnergyFile {
     private String borrowedDcTable;
 
     /**
-     * The asset names to try for a car of this capacity: the table nearest it first (on a tie the
-     * smaller), then the next nearest.
+     * The table for a car of {@code capacityWh} among tables of {@code capacitiesWh} (not empty): the nearest, on a tie
+     * the smaller. {@code stored} (an index, -1 for none) stays unless the nearest is nearer by more than twice the
+     * margin, that is unless the capacity is more than the margin past the midpoint between them: a car's capacity
+     * estimate moves from start to start, and each change of table starts the factor and the speed bands again. The
+     * margin is {@code marginWh}, at most a quarter of the two tables' gap, so a car beyond the other table always moves.
      */
-    static List<String> tableOrder(int capacityWh) {
-        List<String> names = new ArrayList<>();
-        boolean[] used = new boolean[TABLES.length];
-        for (int round = 0; round < TABLES.length; round++) {
-            int nearest = -1;
-            for (int i = 0; i < TABLES.length; i++) {
-                if (!used[i] && (nearest < 0 || Math.abs(TABLE_CAPACITY_WH[i] - capacityWh)
-                        < Math.abs(TABLE_CAPACITY_WH[nearest] - capacityWh))) nearest = i;
-            }
-            used[nearest] = true;
-            for (String name : TABLES[nearest]) names.add(name + ".bin");
+    static int chooseTable(int[] capacitiesWh, int stored, int capacityWh, int marginWh) {
+        int nearest = 0;
+        for (int i = 1; i < capacitiesWh.length; i++) {
+            long distance = Math.abs((long) capacitiesWh[i] - capacityWh), best = Math.abs((long) capacitiesWh[nearest] - capacityWh);
+            if (distance < best || distance == best && capacitiesWh[i] < capacitiesWh[nearest]) nearest = i;
         }
-        return names;
+        if (stored < 0 || stored >= capacitiesWh.length || stored == nearest) return nearest;
+        long keep = Math.abs((long) capacitiesWh[stored] - capacityWh), move = Math.abs((long) capacitiesWh[nearest] - capacityWh);
+        long margin = Math.min(marginWh, Math.abs((long) capacitiesWh[nearest] - capacitiesWh[stored]) / 4);
+        return keep - move > 2 * margin ? nearest : stored;
     }
 
     /** Reads and checks one file. Throws if it is not a complete, well-formed energy-model file. */
@@ -173,7 +185,7 @@ final class BydVehicleEnergyFile {
         size = bytes.length;
         sha256 = sha256(bytes);
         vehicleInfo = required(data.mVehicleInfo, "vehicle info");
-        roadLoad = required(data.mRoadLoad, "road load");
+        byte[] storedRoad = required(data.mRoadLoad, "road load");
         byte[] storedLosses = required(data.mDrivetrainLosses, "drivetrain losses");
         drivetrainLosses = checkedLosses(storedLosses);
         lossesReordered = drivetrainLosses != storedLosses;
@@ -201,14 +213,11 @@ final class BydVehicleEnergyFile {
         airDensity = density;
         fileExternalTemp = temp;
 
-        float[] road = new float[4];
-        for (Reader field = new Reader(roadLoad); field.next(); ) {
-            if (field.field >= 1 && field.field <= 3 && field.wireType == LENGTH_DELIMITED) {
-                for (Reader value = new Reader(field.message()); value.next(); ) {
-                    if (value.is(1, FIXED32)) road[field.field] = value.fixed32Float();
-                }
-            }
-        }
+        float[] road = roadLoadValues(storedRoad);
+        // A table in km/h units is converted here, once, so every later use reads m/s.
+        roadLoadKmh = road[3] > 0 && road[3] < KMH_DRAG_BELOW;
+        roadLoad = roadLoadKmh ? scaleRoadLoad(storedRoad, 1, 3.6, 3.6 * 3.6) : storedRoad;
+        if (roadLoadKmh) road = roadLoadValues(roadLoad);
         roadA = road[1];
         roadB = road[2];
         roadC = road[3];
@@ -342,9 +351,27 @@ final class BydVehicleEnergyFile {
 
     /** The road load with A, B and C (field 1 of their messages) times the multipliers; everything else as stored. */
     private byte[] scaledRoadLoad(double rolling, double linear, double drag) {
+        return scaleRoadLoad(roadLoad, rolling, linear, drag);
+    }
+
+    /** A, B and C of a road load at indexes 1 to 3 (0 where missing). */
+    private static float[] roadLoadValues(byte[] road) {
+        float[] values = new float[4];
+        for (Reader field = new Reader(road); field.next(); ) {
+            if (field.field >= 1 && field.field <= 3 && field.wireType == LENGTH_DELIMITED) {
+                for (Reader value = new Reader(field.message()); value.next(); ) {
+                    if (value.is(1, FIXED32)) values[field.field] = value.fixed32Float();
+                }
+            }
+        }
+        return values;
+    }
+
+    /** {@code road} with A, B and C (field 1 of their messages) times the multipliers; everything else as stored. */
+    private static byte[] scaleRoadLoad(byte[] road, double rolling, double linear, double drag) {
         double[] multipliers = {0, rolling, linear, drag};
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        for (Reader field = new Reader(roadLoad); field.next(); ) {
+        for (Reader field = new Reader(road); field.next(); ) {
             if (field.field < 1 || field.field > 3 || field.wireType != LENGTH_DELIMITED) {
                 field.copyTo(out);
                 continue;
@@ -910,10 +937,15 @@ final class BydVehicleEnergyFile {
     String describe() {
         return String.format(Locale.ROOT, "file=%s;bytes=%d;sha256=%s;file_mass_kg=%d;file_capacity_wh=%d"
                         + ";road_load=%s/%s/%s;air_density=%s;regen_keys=%s;losses_keys=%s;drain_time_keys=%s"
-                        + ";drain_temp=%d;charging_curves=%s;dc_curve=%s;curves_to_full=%s;drivetrain_losses=%s", name, size,
-                sha256, fileMassKg, fileCapacityWh, roadA, roadB, roadC, airDensity, maxRegen.keySet(), batteryLosses.keySet(),
-                drainAtTime.keySet(), drainAtTemp.size(), chargingCurves != null, dcCurveSource(), curvesToFullText(),
-                lossesReordered ? "reordered" : "as_stored");
+                        + ";drain_temp=%d;charging_curves=%s;dc_curve=%s;curves_to_full=%s;drivetrain_losses=%s;road_units=%s",
+                name, size, sha256, fileMassKg, fileCapacityWh, roadA, roadB, roadC, airDensity, maxRegen.keySet(),
+                batteryLosses.keySet(), drainAtTime.keySet(), drainAtTemp.size(), chargingCurves != null, dcCurveSource(),
+                curvesToFullText(), lossesReordered ? "reordered" : "as_stored", roadUnits());
+    }
+
+    /** How the file stores its road load: "m_s", or "kmh_converted" ({@link #roadLoadKmh}). */
+    String roadUnits() {
+        return roadLoadKmh ? "kmh_converted" : "m_s";
     }
 
     /** The temperature keys used for an outside temperature, for the log; the drain at time as {@link #drainAtTimeText}. */

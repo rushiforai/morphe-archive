@@ -236,6 +236,7 @@ public final class RamblerHiddenFlagOverrideRuntime {
             }
             applyOverride(entry.flagName, enabled);
         }
+        RamblerFlagRuntime.invalidateToggleCache();
     }
 
     /** Called once when Gboard initializes context; idempotent and fail-safe. */
@@ -258,9 +259,14 @@ public final class RamblerHiddenFlagOverrideRuntime {
         }
         if (applyHidden) {
             for (Entry entry : ENTRIES) {
-                boolean enabled = "agentic_dictation_enable_auto_parallel_retry".equals(entry.flagName)
-                        ? RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context)
-                        : isEnabled(context, entry.flagName, entry.defaultEnabled);
+                boolean enabled;
+                if ("agentic_dictation_enable_auto_parallel_retry".equals(entry.flagName)) {
+                    enabled = RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context);
+                } else if (RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG.equals(entry.flagName)) {
+                    enabled = RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(context);
+                } else {
+                    enabled = isEnabled(context, entry.flagName, entry.defaultEnabled);
+                }
                 applyOverride(entry.flagName, enabled);
             }
         }

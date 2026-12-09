@@ -506,6 +506,14 @@ public final class LocketI18n {
                 return "Widget Lật ảnh / Làm mờ nhanh & Gói sao lưu .zaxor";
             case KEEP_REACTION_ANIMATIONS:
                 return "Giữ hiệu ứng mưa emoji cảm xúc";
+            case KEEP_HOLIDAY_CAPTIONS:
+                return "Giữ bộ chú thích lễ hội quanh năm";
+            case WIDGET_BATTERY_THROTTLE:
+                return "Tự giảm tần suất làm mới Widget khi pin yếu";
+            case OFFLINE_CAPTION_MUSIC_HISTORY:
+                return "Lịch sử chú thích & bài hát ngoại tuyến";
+            case HIGH_CONTRAST_CAMERA_HUD:
+                return "HUD máy ảnh tương phản cao ngoài trời";
             default:
                 return feature.title;
         }
@@ -794,6 +802,14 @@ public final class LocketI18n {
                 return "Chạm Widget lật kỷ niệm, ô Quick Settings làm mờ Widget tức thì & sao lưu gói mã hóa AES-256-GCM .zaxor (Cài đặt+LUT+Font)";
             case KEEP_REACTION_ANIMATIONS:
                 return "Giữ nguyên hiệu ứng mưa emoji thả cảm xúc kể cả khi tắt hoạt ảnh hệ thống Android (Giảm chuyển động)";
+            case KEEP_HOLIDAY_CAPTIONS:
+                return "Giữ trọn bộ thẻ chú thích lễ hội quanh năm (Tết, Valentine, Trung Thu, Halloween, Giáng Sinh, Năm Mới) không cần offset cố định";
+            case WIDGET_BATTERY_THROTTLE:
+                return "Tự động giãn chu kỳ cập nhật Widget lên 60 phút khi bật Tiết kiệm pin hoặc pin <=15% mà không ghi đè cài đặt gốc";
+            case OFFLINE_CAPTION_MUSIC_HISTORY:
+                return "Lưu cục bộ lịch sử các chú thích và bài hát Now Playing gần đây để tái sử dụng nhanh ngay trên máy";
+            case HIGH_CONTRAST_CAMERA_HUD:
+                return "Tăng độ tương phản nền mờ WCAG AA cho nhãn zoom, hẹn giờ, đèn flash và đường chân trời khi chụp ngoài trời nắng";
             default:
                 return feature.subtitle;
         }

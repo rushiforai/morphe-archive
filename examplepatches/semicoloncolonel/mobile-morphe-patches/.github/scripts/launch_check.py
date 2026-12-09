@@ -19,6 +19,7 @@ import json
 import os
 import subprocess
 import time
+import zipfile
 from pathlib import Path
 
 TITLE_PREFIX = "App update: "
@@ -106,6 +107,28 @@ def install(apk):
 RESTARTED = "not tested: the emulator's Android system restarted during the check"
 
 
+def native_abis(apk):
+    """The processor types the APK has native code for, such as {"arm64-v8a"}."""
+    with zipfile.ZipFile(apk) as z:
+        return {parts[1] for parts in (n.split("/") for n in z.namelist())
+                if len(parts) == 3 and parts[0] == "lib" and parts[2].endswith(".so")}
+
+
+def emulator_abis():
+    """The processor types the emulator runs natively, without ARM translation."""
+    primary = adb("shell", "getprop", "ro.product.cpu.abi").stdout.strip()
+    return {"x86", "x86_64"} if primary.startswith("x86") else {primary}
+
+
+# An x86_64 emulator runs an app with only ARM native code under ARM
+# translation. Yahoo News 101.0.0 crashed there with "SoLoaderDSONotFoundError:
+# couldn't find DSO to load: libreactnative.so" (run 46821291543, issue 288),
+# and the same APK opened normally on an arm64 phone. SoLoader, the native
+# library loader of React Native apps, does not find ARM libraries under
+# translation, so that crash says nothing about the app.
+TRANSLATED = "not tested: the app's native code is for another processor, and SoLoader cannot load it on the emulator"
+
+
 def launch(apk, package, wait):
     before = framework()
     installed = install(apk)
@@ -123,13 +146,18 @@ def launch(apk, package, wait):
     log = adb("logcat", "-d", "-b", "crash").stdout
     restarted = restarted_since(before)
     adb("uninstall", package)
-    return verdict(package, wait, running, log, restarted)
+    abis = native_abis(apk)
+    translated = bool(abis) and not abis & emulator_abis()
+    return verdict(package, wait, running, log, restarted, translated)
 
 
-def verdict(package, wait, running, log, restarted):
-    """Reads one launch: the app's process, the crash log, and whether Android restarted."""
+def verdict(package, wait, running, log, restarted, translated=False):
+    """Reads one launch: the app's process, the crash log, whether Android
+    restarted, and whether the app's native code runs under ARM translation."""
     if restarted:
         return RESTARTED
+    if translated and "SoLoaderDSONotFoundError" in log and package in log:
+        return TRANSLATED
     if "FATAL EXCEPTION" in log and package in log:
         lines = [l for l in log.splitlines() if "Exception" in l or "Error" in l][:6]
         return "crashed on launch:\n\n```\n" + "\n".join(lines) + "\n```"

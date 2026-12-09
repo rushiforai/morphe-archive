@@ -1,4 +1,4 @@
-with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java', 'r', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java', 'r', encoding='utf-8') as f:
     content = f.read()
 
 replacements = [
@@ -33,7 +33,7 @@ for old, new in replacements:
 content = content.replace('import com.akshaykadam.pixelboard.extension.R;', '')
 content = content.replace('import com.akshaykadam.pixelboard.extension.settings.GboardSettingsText;', '')
 
-with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java', 'w', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java', 'w', encoding='utf-8') as f:
     f.write(content)
 
 print("PixelBoardUpdateFeature strings updated successfully!")

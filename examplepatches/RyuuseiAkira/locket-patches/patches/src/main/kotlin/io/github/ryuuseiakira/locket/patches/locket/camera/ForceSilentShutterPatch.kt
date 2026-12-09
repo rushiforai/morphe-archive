@@ -97,23 +97,30 @@ val forceSilentShutterPatch = patch(
                 }
                 if (!callsMediaActionSoundPlay) continue
 
-                var boolParamWordOffset = 0
-                var foundBool = false
+                var wordOffset = 0
+                val boolParamWordOffsets = mutableListOf<Int>()
                 for (param in method.parameterTypes) {
                     val desc = param.toString()
                     if (desc == "Z") {
-                        foundBool = true
-                        break
+                        boolParamWordOffsets.add(wordOffset)
                     }
-                    boolParamWordOffset += if (desc == "J" || desc == "D") 2 else 1
+                    wordOffset += if (desc == "J" || desc == "D") 2 else 1
                 }
-                if (!foundBool) {
-                    throw PatchException("MediaActionSound.play site $innerType->${method.name} lacks boolean playSound parameter.")
+                if (boolParamWordOffsets.size != 1) {
+                    throw PatchException(
+                        "Expected 1 boolean playSound parameter on $innerType->${method.name}, found ${boolParamWordOffsets.size}.",
+                    )
                 }
-                if (method.localRegisterCount() < 1) {
+                val boolParamWordOffset = boolParamWordOffsets.single()
+                val locals = method.localRegisterCount()
+                if (locals < 1) {
                     throw PatchException("MediaActionSound.play site $innerType->${method.name} needs >= 1 local register.")
                 }
                 val thisOffset = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
+                val boolParamRawReg = locals + thisOffset + boolParamWordOffset
+                if (boolParamRawReg > 255) {
+                    throw PatchException("MediaActionSound.play site $innerType->${method.name} boolean parameter register $boolParamRawReg exceeds 8-bit const/16 limit.")
+                }
                 val boolParamReg = "p${thisOffset + boolParamWordOffset}"
                 method.addInstructions(
                     0,

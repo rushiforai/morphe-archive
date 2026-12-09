@@ -31,6 +31,7 @@ public final class RamblerDynamicConfig {
     public static boolean FEATURE_UNLIMITED_TRANSLATE = false;
     public static boolean FEATURE_SPELL_CHECKER_CHIPS = false;
     public static boolean FEATURE_ACCESSIBILITY_MENU_FIX = false;
+    public static boolean FEATURE_PER_APP_AUTOCORRECT = false;
 
     // Flag class (oki in Gboard 18.5.4)
     public static String FLAG_NAME_FIELD = "a";

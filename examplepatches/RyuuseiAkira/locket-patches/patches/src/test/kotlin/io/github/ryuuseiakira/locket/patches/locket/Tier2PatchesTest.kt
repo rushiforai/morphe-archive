@@ -11,11 +11,9 @@ import io.github.ryuuseiakira.locket.patches.locket.camera.capCameraPhotoResolut
 import io.github.ryuuseiakira.locket.patches.locket.camera.fasterPhotoFallbackPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.fixWeatherLocationOverlaysPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.forceJpegUploadsPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.weatherLocationSpooferPatch
-import io.github.ryuuseiakira.locket.patches.locket.history.hideHistoryFriendCardPatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.amoledBackdropThemePatch
-import io.github.ryuuseiakira.locket.patches.locket.ui.hideRollcallBannersPatch
+import io.github.ryuuseiakira.locket.patches.locket.ui.hideUiClutterPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
@@ -28,20 +26,19 @@ import kotlin.test.assertTrue
 class Tier2PatchesTest {
 
     @Test
-    fun `all 10 surviving Wave C Tier 2 patches declare expected names, categories, defaults, compatibility, and dependencies`() {
+    fun `all 8 surviving and consolidated Wave C Tier 2 patches declare expected names, categories, defaults, compatibility, and dependencies`() {
         val specs = listOf(
             Triple(amoledBackdropThemePatch, "AMOLED black & custom backdrop theme", Constants.CATEGORY_APPEARANCE),
             Triple(cameraExposureAndFocusPatch, "Pro exposure (EV) & focus ring", Constants.CATEGORY_CAMERA_MEDIA),
-            Triple(weatherLocationSpooferPatch, "Weather & location overlay spoofer", Constants.CATEGORY_CAPTIONS),
+            Triple(fixWeatherLocationOverlaysPatch, "Fix & spoof Weather & Location overlays", Constants.CATEGORY_CAPTIONS),
             Triple(capCameraPhotoResolutionPatch, "Cap camera photo resolution", Constants.CATEGORY_CAMERA_MEDIA),
             Triple(fasterPhotoFallbackPatch, "Faster photo fallback", Constants.CATEGORY_CAMERA_MEDIA),
             Triple(forceJpegUploadsPatch, "Force crisp JPEG uploads", Constants.CATEGORY_CAMERA_MEDIA),
             Triple(cameraOrientationRotationPatch, "Camera orientation rotation", Constants.CATEGORY_CAMERA_MEDIA),
-            Triple(cameraRollHomePreviewPatch, "Camera roll home preview", Constants.CATEGORY_CAMERA_MEDIA),
-            Triple(hideRollcallBannersPatch, "Hide Rollcall banners", Constants.CATEGORY_APPEARANCE),
-            Triple(hideHistoryFriendCardPatch, "Hide History friend suggestions", Constants.CATEGORY_APPEARANCE),
+            Triple(cameraRollHomePreviewPatch, "Force camera roll home preview", Constants.CATEGORY_CAMERA_MEDIA),
+            Triple(hideUiClutterPatch, "Hide UI clutter & prompts", Constants.CATEGORY_APPEARANCE),
         )
-        assertEquals(10, specs.size)
+        assertEquals(9, specs.size)
 
         for ((patch, expectedName, expectedCategory) in specs) {
             assertEquals(expectedName, patch.name)
@@ -57,9 +54,6 @@ class Tier2PatchesTest {
             assertTrue(spoofSignaturePatch in patch.dependencies, "Patch $expectedName must depend on spoofSignaturePatch.")
             assertTrue(locketSettingsMenuPatch in patch.dependencies, "Patch $expectedName must depend on locketSettingsMenuPatch.")
         }
-
-        // Extra cross-patch dependencies
-        assertTrue(fixWeatherLocationOverlaysPatch in weatherLocationSpooferPatch.dependencies)
     }
 
     @Test
@@ -81,25 +75,25 @@ class Tier2PatchesTest {
         )
         assertEquals(1, amoledBackdropThemePatch.options.size)
 
-        // 2. Pro exposure (EV) & focus ring (3 options; frontCameraFilterPreset removed)
+        // 2. Pro exposure (EV) & focus ring (3 core + 4 optical options added in Wave 6; frontCameraFilterPreset removed)
         assertEquals(0, cameraExposureAndFocusPatch.options["defaultExposureEvTenths"]?.default)
         assertEquals(true, cameraExposureAndFocusPatch.options["showExposureButton"]?.default)
         assertEquals(true, cameraExposureAndFocusPatch.options["showFocusRingHud"]?.default)
         assertFalse("frontCameraFilterPreset" in cameraExposureAndFocusPatch.options)
-        assertEquals(3, cameraExposureAndFocusPatch.options.size)
+        assertEquals(7, cameraExposureAndFocusPatch.options.size)
 
-        // 3. Weather & location overlay spoofer (5 options)
-        assertEquals(true, weatherLocationSpooferPatch.options["spoofWeatherEnabled"]?.default)
-        assertEquals(22, weatherLocationSpooferPatch.options["spoofWeatherTempC"]?.default)
-        val condOpt = checkNotNull(weatherLocationSpooferPatch.options["spoofWeatherCondition"])
+        // 3. Consolidated Fix & spoof Weather & Location overlays (5 options)
+        assertEquals(true, fixWeatherLocationOverlaysPatch.options["spoofWeatherEnabled"]?.default)
+        assertEquals(22, fixWeatherLocationOverlaysPatch.options["spoofWeatherTempC"]?.default)
+        val condOpt = checkNotNull(fixWeatherLocationOverlaysPatch.options["spoofWeatherCondition"])
         assertEquals("clear", condOpt.default)
         assertEquals(
             setOf("clear", "partly_cloudy", "cloudy", "rain", "heavy_rain", "thunderstorm", "snow", "fog"),
             condOpt.values?.values?.toSet(),
         )
-        assertEquals(true, weatherLocationSpooferPatch.options["spoofWeatherDaylight"]?.default)
-        assertEquals(false, weatherLocationSpooferPatch.options["spoofLocationEnabled"]?.default)
-        assertEquals(5, weatherLocationSpooferPatch.options.size)
+        assertEquals(true, fixWeatherLocationOverlaysPatch.options["spoofWeatherDaylight"]?.default)
+        assertEquals(false, fixWeatherLocationOverlaysPatch.options["spoofLocationEnabled"]?.default)
+        assertEquals(5, fixWeatherLocationOverlaysPatch.options.size)
 
         // 4. Faster photo fallback (1 option)
         val jpegOpt = checkNotNull(fasterPhotoFallbackPatch.options["defaultCameraJpegQuality"])
@@ -107,13 +101,17 @@ class Tier2PatchesTest {
         assertEquals(setOf(75, 85, 92, 100), jpegOpt.values?.values?.toSet())
         assertEquals(1, fasterPhotoFallbackPatch.options.size)
 
-        // Option-less Tier 2 patches (6 patches)
+        // 5. Consolidated Hide UI clutter & prompts (3 boolean options)
+        assertEquals(true, hideUiClutterPatch.options["hideUpgradePrompts"]?.default)
+        assertEquals(true, hideUiClutterPatch.options["hideRollcallBanners"]?.default)
+        assertEquals(true, hideUiClutterPatch.options["hideHistoryFriendCard"]?.default)
+        assertEquals(3, hideUiClutterPatch.options.size)
+
+        // Option-less Tier 2 patches (4 patches)
         assertTrue(capCameraPhotoResolutionPatch.options.isEmpty())
         assertTrue(forceJpegUploadsPatch.options.isEmpty())
         assertTrue(cameraOrientationRotationPatch.options.isEmpty())
         assertTrue(cameraRollHomePreviewPatch.options.isEmpty())
-        assertTrue(hideRollcallBannersPatch.options.isEmpty())
-        assertTrue(hideHistoryFriendCardPatch.options.isEmpty())
     }
 
     @Test

@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.Method
 import semicoloncolonel.mobilestream.patches.shared.misc.forEachMatchingMethod
 import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
+import semicoloncolonel.mobilestream.patches.shared.misc.returnUnitSmali
 import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitchesPatch
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 import semicoloncolonel.mobilestream.patches.xfinity.shared.Constants
@@ -55,7 +56,7 @@ val blockAnalyticsPatch = bytecodePatch(
             "Sift structured events", 1,
             { it == SIFT },
             { it.name == "logStructuredEvent" && it.returnType == "Ljava/lang/Object;" },
-            "sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;\nreturn-object v0",
+            returnUnitSmali(),
         )
         stop(
             "Datadog initializer", 1,

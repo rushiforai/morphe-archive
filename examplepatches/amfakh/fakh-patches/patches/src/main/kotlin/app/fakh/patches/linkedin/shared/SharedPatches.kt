@@ -9,7 +9,9 @@
 package app.fakh.patches.linkedin.shared
 
 import app.fakh.patches.linkedin.shared.Constants.EXTENSION_PACKAGE
+import app.fakh.patches.shared.checkHostActivities
 import app.fakh.patches.shared.featuresPatch
+import app.fakh.patches.shared.hostedScreensPatch
 import app.fakh.patches.shared.useStore
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -33,6 +35,11 @@ private const val SDUI_FRAGMENT = "Lcom/linkedin/android/infra/sdui/view/SduiFra
 private val settingsManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use { document ->
+            // The stand-ins for the patch screens on mount installs (the extension's HostedScreens).
+            document.checkHostActivities(
+                "com.linkedin.android.shaky.FeedbackActivity",
+                "com.google.android.gms.auth.api.signin.internal.SignInHubActivity",
+            )
             val application = document.getElementsByTagName("application").item(0)
             val activity = document.createElement("activity")
             activity.setAttribute("android:name", SETTINGS_ACTIVITY)
@@ -55,16 +62,39 @@ private val settingsManifestPatch = patch {
     }
 }
 
+/** SduiNavigatorImpl.navigate(Uri, clearBackStack, WebViewerBundle), where an SDUI link such as the patch's goes. */
+private object SduiNavigateUrlFingerprint : Fingerprint(
+    definingClass = "Lcom/linkedin/android/infra/sdui/navigation/SduiNavigatorImpl;",
+    name = "navigate",
+    returnType = "V",
+    parameters = listOf("Landroid/net/Uri;", "Z", "L"),
+)
+
 /**
  * Settings screen, reached from a "Fakh Patches" row on LinkedIn's Settings screen (SduiSettingsEntry), and
  * SduiFragment lifecycle hooks that drive the SDUI download button.
  */
 val settingsPatch = patch {
-    dependsOn(settingsManifestPatch, featuresPatch)
+    dependsOn(settingsManifestPatch, featuresPatch, hostedScreensPatch)
 
     extendWith("extensions/extension.mpe")
 
     execute {
+        // A mount install has no intent filter for the fakhpatches:// links, so they are opened from inside the app.
+        SduiNavigateUrlFingerprint.let {
+            val activity = it.classDef.fields.single { field -> field.name == "baseActivity" }
+            it.method.addInstructionsWithLabels(
+                0,
+                """
+                    iget-object v0, p0, $activity
+                    invoke-static { v0, p1 }, $EXTENSION_PACKAGE/SduiSettingsEntry;->openLink(Landroid/content/Context;Landroid/net/Uri;)Z
+                    move-result v0
+                    if-eqz v0, :linkedin
+                    return-void
+                """,
+                ExternalLabel("linkedin", it.method.getInstruction(0)),
+            )
+        }
         // The switches stay in the file the page and its backup have always used.
         useStore("morphe_linkedin_settings")
         // Tell the extension which bundle version it belongs to (shown in the diagnostic report).

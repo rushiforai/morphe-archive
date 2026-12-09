@@ -27,6 +27,20 @@ public final class RamblerWaveformSettings {
     public static final String PREF_KEY_DOT_SPACING_DP = "dot_spacing_dp";
     public static final String PREF_KEY_GLOW_INTENSITY = "glow_intensity";
     public static final String PREF_KEY_VOICE_RESPONSE = "voice_response";
+    public static final String PREF_KEY_FULL_BAR_GLOW = "full_bar_glow";
+
+    // Independent Floating Toolbar & Orb perimeter waveform animation preferences
+    public static final String PREF_KEY_ORB_FOLLOWS_WAVEFORM = "orb_border_follows_waveform";
+    public static final String PREF_KEY_ORB_LISTENING_STYLE = "orb_listening_style";
+    public static final String PREF_KEY_ORB_PROCESSING_STYLE = "orb_processing_style";
+    public static final String PREF_KEY_ORB_LISTENING_COLOR = "orb_listening_color";
+    public static final String PREF_KEY_ORB_LISTENING_COLOR_SELECTION =
+            "orb_listening_color_selection";
+    public static final String PREF_KEY_ORB_LISTENING_CUSTOM_COLOR = "orb_listening_custom_color";
+    public static final String PREF_KEY_ORB_PROCESSING_COLOR = "orb_processing_color";
+    public static final String PREF_KEY_ORB_PROCESSING_COLOR_SELECTION =
+            "orb_processing_color_selection";
+    public static final String PREF_KEY_ORB_PROCESSING_CUSTOM_COLOR = "orb_processing_custom_color";
 
     // Listening styles (shown while you speak)
     public static final String LISTENING_HEX_DOT_SCOPE = "hex_dot_scope";
@@ -36,6 +50,11 @@ public final class RamblerWaveformSettings {
     public static final String LISTENING_AURORA_WAVE = "aurora_wave";
     public static final String LISTENING_VOICE_FILAMENT = "voice_filament";
     public static final String LISTENING_PARTICLE_STREAM = "particle_stream";
+    public static final String LISTENING_PERPLEXITY_SONAR = "perplexity_sonar";
+    public static final String LISTENING_CLAUDE_SPARK = "claude_spark";
+    public static final String LISTENING_GEMINI_STARLIGHT = "gemini_starlight";
+    public static final String LISTENING_SIRI_AURA = "siri_aura";
+    public static final String LISTENING_LIQUID_GLASS = "liquid_glass";
     public static final String LISTENING_STOCK = "stock";
     /**
      * Gboard's other stock look: the same bar, but tinted with Google's "GLIF" four-colour gradient
@@ -53,7 +72,16 @@ public final class RamblerWaveformSettings {
     public static final String PROCESSING_THINKING_WAVE = "thinking_wave";
     public static final String PROCESSING_HARMONIC_RIPPLE = "harmonic_ripple";
     public static final String PROCESSING_PRISM_SHIMMER = "prism_shimmer";
+    public static final String PROCESSING_PERPLEXITY_SONAR = "perplexity_sonar";
+    public static final String PROCESSING_CLAUDE_SPARK = "claude_spark";
+    public static final String PROCESSING_GEMINI_STARLIGHT = "gemini_starlight";
+    public static final String PROCESSING_SIRI_AURA = "siri_aura";
+    public static final String PROCESSING_LIQUID_GLASS = "liquid_glass";
     public static final String DEFAULT_PROCESSING_STYLE = PROCESSING_FLOW;
+
+    public static final boolean DEFAULT_ORB_FOLLOWS_WAVEFORM = true;
+    public static final String DEFAULT_ORB_LISTENING_STYLE = LISTENING_HEX_DOT_SCOPE;
+    public static final String DEFAULT_ORB_PROCESSING_STYLE = PROCESSING_COMET_ORBIT;
 
     // Hex DotScopeShader.metal glow looks
     public static final String GLOW_LOOK_STRIP = "strip";
@@ -72,10 +100,22 @@ public final class RamblerWaveformSettings {
     public static final float MIN_VOICE_RESPONSE = 0.5f;
     public static final float MAX_VOICE_RESPONSE = 2.0f;
     public static final float DEFAULT_VOICE_RESPONSE = 1.0f;
+    public static final boolean DEFAULT_FULL_BAR_GLOW = true;
 
     public static final String COLOR_HEX_DEFAULT = "HEX_DEFAULT";
     public static final String COLOR_THEME_AUTO = "AUTO";
+    public static final String COLOR_BRAND_GEMINI = "BRAND_GEMINI";
+    public static final String COLOR_BRAND_CLAUDE = "BRAND_CLAUDE";
+    public static final String COLOR_BRAND_PERPLEXITY = "BRAND_PERPLEXITY";
+    public static final String COLOR_BRAND_SIRI = "BRAND_SIRI";
     public static final String COLOR_SELECTION_CUSTOM = "CUSTOM";
+
+    public static final String THEME_PACK_GEMINI = "gemini";
+    public static final String THEME_PACK_CLAUDE = "claude";
+    public static final String THEME_PACK_PERPLEXITY = "perplexity";
+    public static final String THEME_PACK_SIRI = "siri";
+    public static final String THEME_PACK_LIQUID_GLASS = "liquid_glass";
+    public static final String THEME_PACK_HEX = "hex";
 
     public static final String PRESET_PEARL = "#DBD4C4";
     public static final String PRESET_AGENT_BLUE = "#7FA6E8";
@@ -99,9 +139,21 @@ public final class RamblerWaveformSettings {
             DEFAULT_GLOW_INTENSITY,
             DEFAULT_VOICE_RESPONSE);
 
+    private static final SettingsSnapshot DEFAULT_ORB_CUSTOM_SNAPSHOT = new SettingsSnapshot(
+            DEFAULT_ORB_LISTENING_STYLE,
+            DEFAULT_ORB_PROCESSING_STYLE,
+            COLOR_HEX_DEFAULT,
+            COLOR_HEX_DEFAULT,
+            DEFAULT_GLOW_LOOK,
+            DEFAULT_DOT_SPACING_DP,
+            DEFAULT_GLOW_INTENSITY,
+            DEFAULT_VOICE_RESPONSE);
+
     private static final Object SNAPSHOT_CACHE_LOCK = new Object();
     private static volatile SharedPreferences cachedSnapshotPrefs;
     private static volatile SettingsSnapshot cachedSnapshot;
+    private static volatile SettingsSnapshot cachedOrbCustomSnapshot;
+    private static volatile Boolean cachedOrbFollowsWaveform;
     private static volatile SharedPreferences registeredListenerPrefs;
     private static final SharedPreferences.OnSharedPreferenceChangeListener CACHE_INVALIDATION_LISTENER =
             (prefs, key) -> invalidateCache();
@@ -112,6 +164,8 @@ public final class RamblerWaveformSettings {
     private static void invalidateCache() {
         cachedSnapshotPrefs = null;
         cachedSnapshot = null;
+        cachedOrbCustomSnapshot = null;
+        cachedOrbFollowsWaveform = null;
     }
 
     public static final class SettingsSnapshot {
@@ -123,6 +177,7 @@ public final class RamblerWaveformSettings {
         private final float dotSpacingDp;
         private final float glowIntensity;
         private final float voiceResponse;
+        private final boolean fullBarGlow;
 
         public SettingsSnapshot(
                 String listeningStyle,
@@ -137,7 +192,8 @@ public final class RamblerWaveformSettings {
                     DEFAULT_GLOW_LOOK,
                     DEFAULT_DOT_SPACING_DP,
                     DEFAULT_GLOW_INTENSITY,
-                    DEFAULT_VOICE_RESPONSE);
+                    DEFAULT_VOICE_RESPONSE,
+                    DEFAULT_FULL_BAR_GLOW);
         }
 
         public SettingsSnapshot(
@@ -149,6 +205,28 @@ public final class RamblerWaveformSettings {
                 float dotSpacingDp,
                 float glowIntensity,
                 float voiceResponse) {
+            this(
+                    listeningStyle,
+                    processingStyle,
+                    listeningColorValue,
+                    processingColorValue,
+                    glowLook,
+                    dotSpacingDp,
+                    glowIntensity,
+                    voiceResponse,
+                    DEFAULT_FULL_BAR_GLOW);
+        }
+
+        public SettingsSnapshot(
+                String listeningStyle,
+                String processingStyle,
+                String listeningColorValue,
+                String processingColorValue,
+                String glowLook,
+                float dotSpacingDp,
+                float glowIntensity,
+                float voiceResponse,
+                boolean fullBarGlow) {
             this.listeningStyle = normalizeListeningStyle(listeningStyle);
             this.processingStyle = normalizeProcessingStyle(processingStyle);
             this.listeningColorValue = normalizeColorValue(listeningColorValue);
@@ -157,6 +235,7 @@ public final class RamblerWaveformSettings {
             this.dotSpacingDp = clampDotSpacingDp(dotSpacingDp);
             this.glowIntensity = clampGlowIntensity(glowIntensity);
             this.voiceResponse = clampVoiceResponse(voiceResponse);
+            this.fullBarGlow = fullBarGlow;
         }
 
         public String getListeningStyle() {
@@ -229,6 +308,10 @@ public final class RamblerWaveformSettings {
             return voiceResponse;
         }
 
+        public boolean isFullBarGlowEnabled() {
+            return fullBarGlow;
+        }
+
         public boolean isDefaultTuning() {
             return DEFAULT_GLOW_LOOK.equals(glowLook)
                     && Math.abs(dotSpacingDp - DEFAULT_DOT_SPACING_DP) < 0.02f
@@ -245,7 +328,8 @@ public final class RamblerWaveformSettings {
                     glowLook,
                     dotSpacingDp,
                     glowIntensity,
-                    voiceResponse);
+                    voiceResponse,
+                    fullBarGlow);
         }
 
         public SettingsSnapshot withProcessingStyle(String nextProcessingStyle) {
@@ -257,7 +341,8 @@ public final class RamblerWaveformSettings {
                     glowLook,
                     dotSpacingDp,
                     glowIntensity,
-                    voiceResponse);
+                    voiceResponse,
+                    fullBarGlow);
         }
 
         public SettingsSnapshot withColor(String colorValue, boolean isProcessingSlot) {
@@ -269,7 +354,8 @@ public final class RamblerWaveformSettings {
                     glowLook,
                     dotSpacingDp,
                     glowIntensity,
-                    voiceResponse);
+                    voiceResponse,
+                    fullBarGlow);
         }
 
         public SettingsSnapshot withTuning(
@@ -285,7 +371,21 @@ public final class RamblerWaveformSettings {
                     nextGlowLook,
                     nextDotSpacingDp,
                     nextGlowIntensity,
-                    nextVoiceResponse);
+                    nextVoiceResponse,
+                    fullBarGlow);
+        }
+
+        public SettingsSnapshot withFullBarGlow(boolean enabled) {
+            return new SettingsSnapshot(
+                    listeningStyle,
+                    processingStyle,
+                    listeningColorValue,
+                    processingColorValue,
+                    glowLook,
+                    dotSpacingDp,
+                    glowIntensity,
+                    voiceResponse,
+                    enabled);
         }
     }
 
@@ -343,6 +443,8 @@ public final class RamblerWaveformSettings {
                     readFloatPref(preferences, PREF_KEY_GLOW_INTENSITY, DEFAULT_GLOW_INTENSITY));
             float voiceResponse = clampVoiceResponse(
                     readFloatPref(preferences, PREF_KEY_VOICE_RESPONSE, DEFAULT_VOICE_RESPONSE));
+            boolean fullBarGlow = readBooleanPref(
+                    preferences, PREF_KEY_FULL_BAR_GLOW, DEFAULT_FULL_BAR_GLOW);
             SettingsSnapshot built = new SettingsSnapshot(
                     listeningStyle,
                     processingStyle,
@@ -351,7 +453,8 @@ public final class RamblerWaveformSettings {
                     glowLook,
                     dotSpacingDp,
                     glowIntensity,
-                    voiceResponse);
+                    voiceResponse,
+                    fullBarGlow);
             synchronized (SNAPSHOT_CACHE_LOCK) {
                 if (registeredListenerPrefs != preferences) {
                     if (registeredListenerPrefs != null) {
@@ -398,6 +501,241 @@ public final class RamblerWaveformSettings {
         } catch (ClassCastException wrongType) {
             return asFloat(preferences.getAll().get(key), fallback);
         }
+    }
+
+    private static boolean readBooleanPref(
+            SharedPreferences preferences, String key, boolean fallback) {
+        if (preferences == null || !preferences.contains(key)) {
+            return fallback;
+        }
+        try {
+            return preferences.getBoolean(key, fallback);
+        } catch (ClassCastException wrongType) {
+            Object raw = preferences.getAll().get(key);
+            if (raw instanceof Boolean boolVal) {
+                return boolVal.booleanValue();
+            }
+            if (raw instanceof String text) {
+                String trimmed = text.trim();
+                if ("true".equalsIgnoreCase(trimmed)) {
+                    return true;
+                }
+                if ("false".equalsIgnoreCase(trimmed)) {
+                    return false;
+                }
+            }
+            return fallback;
+        }
+    }
+
+    public static boolean readOrbBorderFollowsWaveform(Context context) {
+        try {
+            SharedPreferences preferences = preferencesOrNull(context);
+            if (preferences == null) {
+                return DEFAULT_ORB_FOLLOWS_WAVEFORM;
+            }
+            Boolean cached = cachedOrbFollowsWaveform;
+            if (cached != null && preferences == cachedSnapshotPrefs) {
+                return cached.booleanValue();
+            }
+            snapshotFromPreferences(preferences);
+            boolean value = readBooleanPref(
+                    preferences, PREF_KEY_ORB_FOLLOWS_WAVEFORM, DEFAULT_ORB_FOLLOWS_WAVEFORM);
+            synchronized (SNAPSHOT_CACHE_LOCK) {
+                if (preferences == cachedSnapshotPrefs) {
+                    cachedOrbFollowsWaveform = Boolean.valueOf(value);
+                }
+            }
+            return value;
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to read orb border waveform follow preference", throwable);
+            return DEFAULT_ORB_FOLLOWS_WAVEFORM;
+        }
+    }
+
+    public static boolean writeOrbBorderFollowsWaveform(Context context, boolean follows) {
+        try {
+            RamblerWaveformRuntime.seedApplicationContext(context);
+            SharedPreferences preferences = preferencesOrNull(context);
+            boolean ok = preferences != null && preferences.edit()
+                    .putBoolean(PREF_KEY_ORB_FOLLOWS_WAVEFORM, follows)
+                    .commit();
+            invalidateCache();
+            return ok;
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to write orb border waveform follow preference", throwable);
+            return false;
+        }
+    }
+
+    public static SettingsSnapshot orbBorderSnapshot(Context context) {
+        if (readOrbBorderFollowsWaveform(context)) {
+            return snapshot(context);
+        }
+        return orbCustomSnapshot(context);
+    }
+
+    public static SettingsSnapshot orbCustomSnapshot(Context context) {
+        try {
+            return orbCustomSnapshotFromPreferences(preferencesOrNull(context));
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to read orb custom waveform settings", throwable);
+            return DEFAULT_ORB_CUSTOM_SNAPSHOT;
+        }
+    }
+
+    static SettingsSnapshot orbCustomSnapshotFromPreferences(SharedPreferences preferences) {
+        if (preferences == null) {
+            return DEFAULT_ORB_CUSTOM_SNAPSHOT;
+        }
+        SettingsSnapshot cached = cachedOrbCustomSnapshot;
+        if (cached != null && preferences == cachedSnapshotPrefs) {
+            return cached;
+        }
+        try {
+            SettingsSnapshot base = snapshotFromPreferences(preferences);
+            String listeningStyle = normalizeOrbListeningStyle(
+                    readStringPref(preferences, PREF_KEY_ORB_LISTENING_STYLE));
+            String processingStyle = normalizeOrbProcessingStyle(
+                    readStringPref(preferences, PREF_KEY_ORB_PROCESSING_STYLE));
+            String listeningColor = normalizeColorValue(
+                    readStringPref(preferences, PREF_KEY_ORB_LISTENING_COLOR));
+            String processingColor = normalizeColorValue(
+                    readStringPref(preferences, PREF_KEY_ORB_PROCESSING_COLOR));
+            SettingsSnapshot built = new SettingsSnapshot(
+                    listeningStyle,
+                    processingStyle,
+                    listeningColor,
+                    processingColor,
+                    base.getGlowLook(),
+                    base.getDotSpacingDp(),
+                    base.getGlowIntensity(),
+                    base.getVoiceResponse(),
+                    base.isFullBarGlowEnabled());
+            synchronized (SNAPSHOT_CACHE_LOCK) {
+                if (preferences == cachedSnapshotPrefs) {
+                    cachedOrbCustomSnapshot = built;
+                }
+            }
+            return built;
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to read orb custom waveform preferences", throwable);
+            return DEFAULT_ORB_CUSTOM_SNAPSHOT;
+        }
+    }
+
+    public static String readOrbListeningColorSelection(SharedPreferences preferences) {
+        if (preferences == null) {
+            return COLOR_HEX_DEFAULT;
+        }
+        String stored = normalizeColorSelection(
+                readStringPref(preferences, PREF_KEY_ORB_LISTENING_COLOR_SELECTION));
+        return stored != null
+                ? stored
+                : selectionForColorValue(
+                        orbCustomSnapshotFromPreferences(preferences).getListeningColorValue());
+    }
+
+    public static String readOrbListeningCustomColor(SharedPreferences preferences) {
+        if (preferences == null) {
+            return null;
+        }
+        return tryNormalizeColorHex(
+                readStringPref(preferences, PREF_KEY_ORB_LISTENING_CUSTOM_COLOR));
+    }
+
+    public static String readOrbProcessingColorSelection(SharedPreferences preferences) {
+        if (preferences == null) {
+            return COLOR_HEX_DEFAULT;
+        }
+        String stored = normalizeColorSelection(
+                readStringPref(preferences, PREF_KEY_ORB_PROCESSING_COLOR_SELECTION));
+        return stored != null
+                ? stored
+                : selectionForColorValue(
+                        orbCustomSnapshotFromPreferences(preferences).getProcessingColorValue());
+    }
+
+    public static String readOrbProcessingCustomColor(SharedPreferences preferences) {
+        if (preferences == null) {
+            return null;
+        }
+        return tryNormalizeColorHex(
+                readStringPref(preferences, PREF_KEY_ORB_PROCESSING_CUSTOM_COLOR));
+    }
+
+    public static boolean writeOrbListeningStyle(Context context, String listeningStyle) {
+        try {
+            RamblerWaveformRuntime.seedApplicationContext(context);
+            SharedPreferences preferences = preferencesOrNull(context);
+            boolean ok = preferences != null && preferences.edit()
+                    .putString(
+                            PREF_KEY_ORB_LISTENING_STYLE,
+                            normalizeOrbListeningStyle(listeningStyle))
+                    .commit();
+            invalidateCache();
+            return ok;
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to write orb listening animation", throwable);
+            return false;
+        }
+    }
+
+    public static boolean writeOrbProcessingStyle(Context context, String processingStyle) {
+        try {
+            RamblerWaveformRuntime.seedApplicationContext(context);
+            SharedPreferences preferences = preferencesOrNull(context);
+            boolean ok = preferences != null && preferences.edit()
+                    .putString(
+                            PREF_KEY_ORB_PROCESSING_STYLE,
+                            normalizeOrbProcessingStyle(processingStyle))
+                    .commit();
+            invalidateCache();
+            return ok;
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to write orb processing animation", throwable);
+            return false;
+        }
+    }
+
+    public static boolean writeOrbListeningColor(Context context, String colorValue) {
+        return writeColorSlot(
+                context,
+                PREF_KEY_ORB_LISTENING_COLOR,
+                PREF_KEY_ORB_LISTENING_COLOR_SELECTION,
+                PREF_KEY_ORB_LISTENING_CUSTOM_COLOR,
+                colorValue,
+                false);
+    }
+
+    public static boolean writeOrbListeningCustomColor(Context context, String colorHex) {
+        return writeColorSlot(
+                context,
+                PREF_KEY_ORB_LISTENING_COLOR,
+                PREF_KEY_ORB_LISTENING_COLOR_SELECTION,
+                PREF_KEY_ORB_LISTENING_CUSTOM_COLOR,
+                colorHex,
+                true);
+    }
+
+    public static boolean writeOrbProcessingColor(Context context, String colorValue) {
+        return writeColorSlot(
+                context,
+                PREF_KEY_ORB_PROCESSING_COLOR,
+                PREF_KEY_ORB_PROCESSING_COLOR_SELECTION,
+                PREF_KEY_ORB_PROCESSING_CUSTOM_COLOR,
+                colorValue,
+                false);
+    }
+
+    public static boolean writeOrbProcessingCustomColor(Context context, String colorHex) {
+        return writeColorSlot(
+                context,
+                PREF_KEY_ORB_PROCESSING_COLOR,
+                PREF_KEY_ORB_PROCESSING_COLOR_SELECTION,
+                PREF_KEY_ORB_PROCESSING_CUSTOM_COLOR,
+                colorHex,
+                true);
     }
 
     public static String readListeningColorSelection(SharedPreferences preferences) {
@@ -485,6 +823,21 @@ public final class RamblerWaveformSettings {
             return ok;
         } catch (Throwable throwable) {
             logWarningSafely("Failed to write Hex tuning", throwable);
+            return false;
+        }
+    }
+
+    public static boolean writeFullBarGlowEnabled(Context context, boolean enabled) {
+        try {
+            RamblerWaveformRuntime.seedApplicationContext(context);
+            SharedPreferences preferences = preferencesOrNull(context);
+            boolean ok = preferences != null && preferences.edit()
+                    .putBoolean(PREF_KEY_FULL_BAR_GLOW, enabled)
+                    .commit();
+            invalidateCache();
+            return ok;
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to write full-bar glow preference", throwable);
             return false;
         }
     }
@@ -584,6 +937,11 @@ public final class RamblerWaveformSettings {
                 || LISTENING_AURORA_WAVE.equals(trimmed)
                 || LISTENING_VOICE_FILAMENT.equals(trimmed)
                 || LISTENING_PARTICLE_STREAM.equals(trimmed)
+                || LISTENING_PERPLEXITY_SONAR.equals(trimmed)
+                || LISTENING_CLAUDE_SPARK.equals(trimmed)
+                || LISTENING_GEMINI_STARLIGHT.equals(trimmed)
+                || LISTENING_SIRI_AURA.equals(trimmed)
+                || LISTENING_LIQUID_GLASS.equals(trimmed)
                 || LISTENING_STOCK.equals(trimmed)
                 || LISTENING_STOCK_GRADIENT.equals(trimmed)) {
             return trimmed;
@@ -602,10 +960,44 @@ public final class RamblerWaveformSettings {
                 || PROCESSING_COMET_ORBIT.equals(trimmed)
                 || PROCESSING_THINKING_WAVE.equals(trimmed)
                 || PROCESSING_HARMONIC_RIPPLE.equals(trimmed)
-                || PROCESSING_PRISM_SHIMMER.equals(trimmed)) {
+                || PROCESSING_PRISM_SHIMMER.equals(trimmed)
+                || PROCESSING_PERPLEXITY_SONAR.equals(trimmed)
+                || PROCESSING_CLAUDE_SPARK.equals(trimmed)
+                || PROCESSING_GEMINI_STARLIGHT.equals(trimmed)
+                || PROCESSING_SIRI_AURA.equals(trimmed)
+                || PROCESSING_LIQUID_GLASS.equals(trimmed)) {
             return trimmed;
         }
         return DEFAULT_PROCESSING_STYLE;
+    }
+
+    public static String normalizeOrbListeningStyle(String value) {
+        if (value == null) {
+            return DEFAULT_ORB_LISTENING_STYLE;
+        }
+        return normalizeListeningStyle(value);
+    }
+
+    public static String normalizeOrbProcessingStyle(String value) {
+        if (value == null) {
+            return DEFAULT_ORB_PROCESSING_STYLE;
+        }
+        String trimmed = value.trim().toLowerCase(Locale.ROOT);
+        if (PROCESSING_FLOW.equals(trimmed)
+                || PROCESSING_PULSE.equals(trimmed)
+                || PROCESSING_SWEEP.equals(trimmed)
+                || PROCESSING_COMET_ORBIT.equals(trimmed)
+                || PROCESSING_THINKING_WAVE.equals(trimmed)
+                || PROCESSING_HARMONIC_RIPPLE.equals(trimmed)
+                || PROCESSING_PRISM_SHIMMER.equals(trimmed)
+                || PROCESSING_PERPLEXITY_SONAR.equals(trimmed)
+                || PROCESSING_CLAUDE_SPARK.equals(trimmed)
+                || PROCESSING_GEMINI_STARLIGHT.equals(trimmed)
+                || PROCESSING_SIRI_AURA.equals(trimmed)
+                || PROCESSING_LIQUID_GLASS.equals(trimmed)) {
+            return trimmed;
+        }
+        return DEFAULT_ORB_PROCESSING_STYLE;
     }
 
     public static String normalizeGlowLook(String value) {
@@ -651,6 +1043,206 @@ public final class RamblerWaveformSettings {
         return COLOR_THEME_AUTO.equals(normalizeColorValue(value));
     }
 
+    public static boolean isBrandColor(String value) {
+        String normalized = normalizeColorValue(value);
+        return COLOR_BRAND_GEMINI.equals(normalized)
+                || COLOR_BRAND_CLAUDE.equals(normalized)
+                || COLOR_BRAND_PERPLEXITY.equals(normalized)
+                || COLOR_BRAND_SIRI.equals(normalized);
+    }
+
+    public static boolean isBrandStyle(String style) {
+        return LISTENING_GEMINI_STARLIGHT.equals(style)
+                || LISTENING_CLAUDE_SPARK.equals(style)
+                || LISTENING_PERPLEXITY_SONAR.equals(style)
+                || LISTENING_SIRI_AURA.equals(style)
+                || LISTENING_LIQUID_GLASS.equals(style);
+    }
+
+    public static String brandColorForStyle(String style) {
+        if (LISTENING_GEMINI_STARLIGHT.equals(style)) {
+            return COLOR_BRAND_GEMINI;
+        }
+        if (LISTENING_CLAUDE_SPARK.equals(style)) {
+            return COLOR_BRAND_CLAUDE;
+        }
+        if (LISTENING_PERPLEXITY_SONAR.equals(style)) {
+            return COLOR_BRAND_PERPLEXITY;
+        }
+        if (LISTENING_SIRI_AURA.equals(style)) {
+            return COLOR_BRAND_SIRI;
+        }
+        return null;
+    }
+
+    public static String brandIdForStyle(String style) {
+        if (LISTENING_GEMINI_STARLIGHT.equals(style)) {
+            return THEME_PACK_GEMINI;
+        }
+        if (LISTENING_CLAUDE_SPARK.equals(style)) {
+            return THEME_PACK_CLAUDE;
+        }
+        if (LISTENING_PERPLEXITY_SONAR.equals(style)) {
+            return THEME_PACK_PERPLEXITY;
+        }
+        if (LISTENING_SIRI_AURA.equals(style)) {
+            return THEME_PACK_SIRI;
+        }
+        return null;
+    }
+
+    public static String brandIdForColor(String colorValue) {
+        String normalized = normalizeColorValue(colorValue);
+        if (COLOR_BRAND_GEMINI.equals(normalized)) {
+            return THEME_PACK_GEMINI;
+        }
+        if (COLOR_BRAND_CLAUDE.equals(normalized)) {
+            return THEME_PACK_CLAUDE;
+        }
+        if (COLOR_BRAND_PERPLEXITY.equals(normalized)) {
+            return THEME_PACK_PERPLEXITY;
+        }
+        if (COLOR_BRAND_SIRI.equals(normalized)) {
+            return THEME_PACK_SIRI;
+        }
+        return null;
+    }
+
+    /**
+     * Resolves the effective AI brand color theme for a style + color slot.
+     * Explicit {@code BRAND_*} color themes always win; {@code HEX_DEFAULT} inherits the brand
+     * theme whenever a brand animation is selected; explicit custom/preset colors override it.
+     */
+    public static String resolveEffectiveBrand(String style, String colorValue) {
+        String fromColor = brandIdForColor(colorValue);
+        if (fromColor != null) {
+            return fromColor;
+        }
+        if (isHexDefault(colorValue)) {
+            return brandIdForStyle(style);
+        }
+        return null;
+    }
+
+    public static String detectActiveThemePack(SettingsSnapshot snap) {
+        if (snap == null) {
+            return null;
+        }
+        String lStyle = snap.getListeningStyle();
+        String pStyle = snap.getProcessingStyle();
+        String lBrand = resolveEffectiveBrand(lStyle, snap.getListeningColorValue());
+        String pBrand = resolveEffectiveBrand(pStyle, snap.getProcessingColorValue());
+        if (LISTENING_GEMINI_STARLIGHT.equals(lStyle)
+                && PROCESSING_GEMINI_STARLIGHT.equals(pStyle)
+                && THEME_PACK_GEMINI.equals(lBrand)
+                && THEME_PACK_GEMINI.equals(pBrand)) {
+            return THEME_PACK_GEMINI;
+        }
+        if (LISTENING_CLAUDE_SPARK.equals(lStyle)
+                && PROCESSING_CLAUDE_SPARK.equals(pStyle)
+                && THEME_PACK_CLAUDE.equals(lBrand)
+                && THEME_PACK_CLAUDE.equals(pBrand)) {
+            return THEME_PACK_CLAUDE;
+        }
+        if (LISTENING_PERPLEXITY_SONAR.equals(lStyle)
+                && PROCESSING_PERPLEXITY_SONAR.equals(pStyle)
+                && THEME_PACK_PERPLEXITY.equals(lBrand)
+                && THEME_PACK_PERPLEXITY.equals(pBrand)) {
+            return THEME_PACK_PERPLEXITY;
+        }
+        if (LISTENING_SIRI_AURA.equals(lStyle)
+                && PROCESSING_SIRI_AURA.equals(pStyle)
+                && THEME_PACK_SIRI.equals(lBrand)
+                && THEME_PACK_SIRI.equals(pBrand)) {
+            return THEME_PACK_SIRI;
+        }
+        if (LISTENING_LIQUID_GLASS.equals(lStyle)
+                && PROCESSING_LIQUID_GLASS.equals(pStyle)) {
+            return THEME_PACK_LIQUID_GLASS;
+        }
+        if (LISTENING_HEX_DOT_SCOPE.equals(lStyle)
+                && (PROCESSING_FLOW.equals(pStyle) || PROCESSING_COMET_ORBIT.equals(pStyle))
+                && isHexDefault(snap.getListeningColorValue())
+                && isHexDefault(snap.getProcessingColorValue())) {
+            return THEME_PACK_HEX;
+        }
+        return null;
+    }
+
+    /**
+     * One-tap AI Brand Theme Pack applier (Gemini / Claude / Perplexity / Hex Classic).
+     * Atomically writes listening style, processing style, and brand color theme slots.
+     */
+    public static boolean applyThemePack(Context context, String packId, boolean orbOnly) {
+        String listening;
+        String processing;
+        String color;
+        String glowLook;
+        if (THEME_PACK_GEMINI.equals(packId)) {
+            listening = LISTENING_GEMINI_STARLIGHT;
+            processing = PROCESSING_GEMINI_STARLIGHT;
+            color = COLOR_BRAND_GEMINI;
+            glowLook = GLOW_LOOK_IOS_HALO;
+        } else if (THEME_PACK_CLAUDE.equals(packId)) {
+            listening = LISTENING_CLAUDE_SPARK;
+            processing = PROCESSING_CLAUDE_SPARK;
+            color = COLOR_BRAND_CLAUDE;
+            glowLook = GLOW_LOOK_IOS_HALO;
+        } else if (THEME_PACK_PERPLEXITY.equals(packId)) {
+            listening = LISTENING_PERPLEXITY_SONAR;
+            processing = PROCESSING_PERPLEXITY_SONAR;
+            color = COLOR_BRAND_PERPLEXITY;
+            glowLook = GLOW_LOOK_IOS_HALO;
+        } else if (THEME_PACK_SIRI.equals(packId)) {
+            listening = LISTENING_SIRI_AURA;
+            processing = PROCESSING_SIRI_AURA;
+            color = COLOR_BRAND_SIRI;
+            glowLook = GLOW_LOOK_IOS_HALO;
+        } else if (THEME_PACK_LIQUID_GLASS.equals(packId)) {
+            listening = LISTENING_LIQUID_GLASS;
+            processing = PROCESSING_LIQUID_GLASS;
+            color = COLOR_THEME_AUTO;
+            glowLook = GLOW_LOOK_IOS_HALO;
+        } else if (THEME_PACK_HEX.equals(packId)) {
+            listening = LISTENING_HEX_DOT_SCOPE;
+            processing = orbOnly ? DEFAULT_ORB_PROCESSING_STYLE : DEFAULT_PROCESSING_STYLE;
+            color = COLOR_HEX_DEFAULT;
+            glowLook = DEFAULT_GLOW_LOOK;
+        } else {
+            return false;
+        }
+        try {
+            RamblerWaveformRuntime.seedApplicationContext(context);
+            SharedPreferences preferences = preferencesOrNull(context);
+            if (preferences == null) {
+                return false;
+            }
+            SharedPreferences.Editor editor = preferences.edit();
+            if (orbOnly) {
+                editor.putString(PREF_KEY_ORB_LISTENING_STYLE, listening)
+                        .putString(PREF_KEY_ORB_PROCESSING_STYLE, processing)
+                        .putString(PREF_KEY_ORB_LISTENING_COLOR, color)
+                        .putString(PREF_KEY_ORB_LISTENING_COLOR_SELECTION, color)
+                        .putString(PREF_KEY_ORB_PROCESSING_COLOR, color)
+                        .putString(PREF_KEY_ORB_PROCESSING_COLOR_SELECTION, color);
+            } else {
+                editor.putString(PREF_KEY_LISTENING_STYLE, listening)
+                        .putString(PREF_KEY_PROCESSING_STYLE, processing)
+                        .putString(PREF_KEY_LISTENING_COLOR, color)
+                        .putString(PREF_KEY_LISTENING_COLOR_SELECTION, color)
+                        .putString(PREF_KEY_PROCESSING_COLOR, color)
+                        .putString(PREF_KEY_PROCESSING_COLOR_SELECTION, color)
+                        .putString(PREF_KEY_GLOW_LOOK, glowLook);
+            }
+            boolean ok = editor.commit();
+            invalidateCache();
+            return ok;
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to apply AI brand theme pack", throwable);
+            return false;
+        }
+    }
+
     public static String normalizeColorValue(String value) {
         String trimmed = value == null ? "" : value.trim();
         if (trimmed.isEmpty() || COLOR_HEX_DEFAULT.equalsIgnoreCase(trimmed)) {
@@ -658,6 +1250,18 @@ public final class RamblerWaveformSettings {
         }
         if (COLOR_THEME_AUTO.equalsIgnoreCase(trimmed)) {
             return COLOR_THEME_AUTO;
+        }
+        if (COLOR_BRAND_GEMINI.equalsIgnoreCase(trimmed)) {
+            return COLOR_BRAND_GEMINI;
+        }
+        if (COLOR_BRAND_CLAUDE.equalsIgnoreCase(trimmed)) {
+            return COLOR_BRAND_CLAUDE;
+        }
+        if (COLOR_BRAND_PERPLEXITY.equalsIgnoreCase(trimmed)) {
+            return COLOR_BRAND_PERPLEXITY;
+        }
+        if (COLOR_BRAND_SIRI.equalsIgnoreCase(trimmed)) {
+            return COLOR_BRAND_SIRI;
         }
         String hex = tryNormalizeColorHex(trimmed);
         return hex != null ? hex : COLOR_HEX_DEFAULT;
@@ -701,6 +1305,18 @@ public final class RamblerWaveformSettings {
         if (COLOR_THEME_AUTO.equalsIgnoreCase(trimmed)) {
             return COLOR_THEME_AUTO;
         }
+        if (COLOR_BRAND_GEMINI.equalsIgnoreCase(trimmed)) {
+            return COLOR_BRAND_GEMINI;
+        }
+        if (COLOR_BRAND_CLAUDE.equalsIgnoreCase(trimmed)) {
+            return COLOR_BRAND_CLAUDE;
+        }
+        if (COLOR_BRAND_PERPLEXITY.equalsIgnoreCase(trimmed)) {
+            return COLOR_BRAND_PERPLEXITY;
+        }
+        if (COLOR_BRAND_SIRI.equalsIgnoreCase(trimmed)) {
+            return COLOR_BRAND_SIRI;
+        }
         String hex = tryNormalizeColorHex(trimmed);
         return isPresetColor(hex) ? hex : null;
     }
@@ -711,6 +1327,9 @@ public final class RamblerWaveformSettings {
         }
         if (isThemeAuto(value)) {
             return COLOR_THEME_AUTO;
+        }
+        if (isBrandColor(value)) {
+            return normalizeColorValue(value);
         }
         return isPresetColor(value) ? value : COLOR_SELECTION_CUSTOM;
     }

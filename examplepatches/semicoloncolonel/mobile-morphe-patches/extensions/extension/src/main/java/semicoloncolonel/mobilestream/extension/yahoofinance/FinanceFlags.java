@@ -17,12 +17,12 @@ public final class FinanceFlags {
     private FinanceFlags() {
     }
 
-    /** Disable AI: Yahoo Scout and the AI-written insight cards. */
+    /** Disable AI: Yahoo Scout, the AI-written insight cards, and the AI-written daily brief on Home. */
     private static final Set<String> AI = set(
             "qspScoutChat", "articleDdqNativeChat", "askScoutSelectionScoutChat", "qspAiAnalysis",
             "mosaicScoutTab", "mosaicScoutTopNav", "scoutFloatingComposer", "scoutOnboarding",
             "reactSurfaceScoutTranscript", "qspNewsHeadlinesInsight", "inceptionHomeWatchlistMoversInsights",
-            "companyInsights");
+            "companyInsights", "homeYourBrief");
 
     /** Hide Plus upsells: Yahoo Finance Plus banners and sheets, and the Coinbase referral button. */
     private static final Set<String> UPSELLS = set(

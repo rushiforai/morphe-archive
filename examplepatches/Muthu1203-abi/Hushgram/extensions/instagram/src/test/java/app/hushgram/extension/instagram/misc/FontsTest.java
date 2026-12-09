@@ -13,7 +13,10 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
+import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.text.TextPaint;
 import android.widget.TextView;
 
 import org.junit.After;
@@ -31,11 +34,13 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.OpenOption;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 
@@ -93,6 +98,55 @@ public class FontsTest {
         Fonts.textView(view);
         assertSame(bold, view.getTypeface());
         assertEquals(List.of(FamilyNames.FONT + ": invoked 2, 0 found, 0 missing"), HookStatus.report());
+    }
+
+    /**
+     * #1088: a bold font file (SF Pro Text Bold) loads as its family's regular face. Typeface.Builder
+     * took the file's 700 as the family's own, so bold on it asked for 1000 and Android thickened the
+     * bold strokes again. Now bold asks for 700, the file itself, and plain text is the file as it is.
+     * Android 9 has no way to say so.
+     */
+    @Test
+    public void aBoldFileLoadsAsTheRegularFaceSoBoldIsTheFileItself() throws IOException {
+        assumeTrue("Android 10 and newer", android.os.Build.VERSION.SDK_INT >= 29);
+        File file = boldFontFile();
+        assertEquals("the file says it is bold", 700, new android.graphics.fonts.Font.Builder(file).build().getStyle().getWeight());
+
+        Typeface loaded = Fonts.load(file);
+
+        assertNotNull(loaded);
+        assertEquals("the file is the family's regular face", 400, loaded.getWeight());
+        assertFalse(loaded.isBold());
+        assertEquals("bold asks for the file's own weight, not 1000", 700, Typeface.create(loaded, Typeface.BOLD).getWeight());
+        assertEquals("the weight Instagram asks for, at most 700", 700,
+                Fonts.styled(loaded, Typeface.create(Typeface.SERIF, 900, false)).getWeight());
+    }
+
+    /**
+     * A real bold font file with no variation axes, like SF Pro Text Bold: DroidSans-Bold.ttf from
+     * the fonts Robolectric's graphics runtime carries on the test classpath, copied out to a file.
+     */
+    private static File boldFontFile() throws IOException {
+        try (InputStream in = FontsTest.class.getClassLoader().getResourceAsStream("fonts/DroidSans-Bold.ttf")) {
+            assertNotNull("Robolectric's graphics runtime carries fonts/DroidSans-Bold.ttf", in);
+            File file = File.createTempFile("SFProText-Bold", ".ttf");
+            file.deleteOnExit();
+            Files.copy(in, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return file;
+        }
+    }
+
+    /** #1088: a file that isn't a font loads nothing, so the pick is refused rather than kept. */
+    @Test
+    public void aFileThatIsNotAFontLoadsNothing() throws IOException {
+        assumeTrue("Android 10 and newer", android.os.Build.VERSION.SDK_INT >= 29);
+        File file = File.createTempFile("not-a-font", ".ttf");
+        try {
+            Files.write(file.toPath(), "not a font at all".getBytes(StandardCharsets.UTF_8));
+            assertNull(Fonts.load(file));
+        } finally {
+            assertTrue(file.delete());
+        }
     }
 
     /** The phone's font, at the weight and slant of each Prism Sans it replaces. */
@@ -252,6 +306,138 @@ public class FontsTest {
         assertEquals(List.of(FamilyNames.FONT + ": invoked 2, 0 found, 0 missing"), HookStatus.report());
     }
 
+    /**
+     * A paint the font helper styles with no Typeface, as it does with Prism Sans off for the
+     * session, takes the picked file at the weight and slant it was asked for: the feed's captions
+     * (#1042). Android's sans by a name counts as the phone's. A face of another kind and one
+     * already ours stay as they are.
+     */
+    @Test
+    public void aPaintTheHelperLeftInThePhonesSansTakesThePickedFile() {
+        Settings.FONT.save(FontChoice.FILE);
+        keepAFont();
+        Paint caption = new Paint();
+        Fonts.prismPaint(caption);
+        Typeface regular = caption.getTypeface();
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), regular);
+        Fonts.prismPaint(caption);
+        assertSame("ours already", regular, caption.getTypeface());
+        Paint boldItalic = paint(Typeface.create(Typeface.DEFAULT, 700, true));
+        Fonts.prismPaint(boldItalic);
+        assertSame(Typeface.create(Typeface.SERIF, 700, true), boldItalic.getTypeface());
+        Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        Paint named = paint(medium);
+        Fonts.prismPaint(named);
+        assertSame(Typeface.create(Typeface.SERIF, Math.min(medium.getWeight(), 700), false), named.getTypeface());
+        Paint mono = paint(Typeface.MONOSPACE);
+        Fonts.prismPaint(mono);
+        assertSame(Typeface.MONOSPACE, mono.getTypeface());
+        Fonts.prismPaint(null);
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 6, 0 found, 0 missing. Counted: " + Fonts.PICKED + " 3"),
+                HookStatus.report());
+    }
+
+    /**
+     * Each Typeface Compose resolves in the phone's sans takes the picked file at its weight and
+     * slant: the Messages chat's bubbles (#1042). Another face, one already ours and anything but a
+     * Typeface go back as they came.
+     */
+    @Test
+    public void composeTextInThePhonesSansTakesThePickedFile() {
+        Settings.FONT.save(FontChoice.FILE);
+        keepAFont();
+        Object regular = Fonts.composeTypeface(Typeface.DEFAULT);
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), regular);
+        assertSame("ours already", regular, Fonts.composeTypeface(regular));
+        assertSame(Typeface.create(Typeface.SERIF, 600, true), Fonts.composeTypeface(Typeface.create(Typeface.DEFAULT, 600, true)));
+        assertSame(Typeface.create(Typeface.SERIF, 700, false), Fonts.composeTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)));
+        assertSame(Typeface.MONOSPACE, Fonts.composeTypeface(Typeface.MONOSPACE));
+        Object other = "not a Typeface";
+        assertSame(other, Fonts.composeTypeface(other));
+        assertNull(Fonts.composeTypeface(null));
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 7, 0 found, 0 missing. Counted: " + Fonts.PICKED + " 3"),
+                HookStatus.report());
+    }
+
+    /**
+     * The phone's font chosen leaves a paint and Compose text in the phone's sans, which draw in it
+     * already, and Instagram's font chosen leaves them too. The choice is read once for the process,
+     * so a layout Instagram keeps draws in the font chosen when it started.
+     */
+    @Test
+    public void thePhonesSansStaysUnderThePhonesFontOrInstagrams() {
+        Paint caption = new Paint();
+        Fonts.prismPaint(caption);
+        assertNull(caption.getTypeface());
+        assertSame(Typeface.DEFAULT, Fonts.composeTypeface(Typeface.DEFAULT));
+        Settings.FONT.save(FontChoice.SYSTEM);
+        Fonts.prismPaint(caption);
+        assertNull("the choice waits for a restart", caption.getTypeface());
+        Fonts.resetForTests();
+        Fonts.prismPaint(caption);
+        assertNull(caption.getTypeface());
+        assertSame(Typeface.DEFAULT, Fonts.composeTypeface(Typeface.DEFAULT));
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 5, 0 found, 0 missing"), HookStatus.report());
+    }
+
+    /** A text drawable keeping one TextPaint, as Instagram's does. */
+    private static class OneText extends ColorDrawable {
+        final TextPaint paint = new TextPaint();
+    }
+
+    /** One keeping its TextPaint in its superclass. */
+    private static final class OneTextBelow extends OneText {
+        @SuppressWarnings("unused") final Paint other = new Paint();
+    }
+
+    /** Two TextPaints, which leaves no telling which one draws the text. */
+    private static final class TwoTexts extends ColorDrawable {
+        final TextPaint first = new TextPaint();
+        final TextPaint second = new TextPaint();
+    }
+
+    /**
+     * The card of a post shared to a story takes the picked file at each text's weight: the
+     * caption's paint and each text drawable's one TextPaint, the account's name among them (#1032).
+     * Instagram's font chosen leaves them. A drawable with no TextPaint or two of them stays as it is.
+     */
+    @Test
+    public void aSharedPostsCardTakesThePickedFile() {
+        TextPaint stock = new TextPaint();
+        Fonts.cardPaint(stock);
+        OneText stockName = new OneText();
+        Fonts.cardText(stockName);
+        assertNull("Instagram's font", stock.getTypeface());
+        assertNull("Instagram's font", stockName.paint.getTypeface());
+
+        Settings.FONT.save(FontChoice.FILE);
+        Fonts.resetForTests();
+        HookStatus.clear();
+        keepAFont();
+        TextPaint caption = new TextPaint();
+        Fonts.cardPaint(caption);
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), caption.getTypeface());
+        OneText name = new OneText();
+        Fonts.cardText(name);
+        Typeface picked = name.paint.getTypeface();
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), picked);
+        Fonts.cardText(name);
+        assertSame("ours already", picked, name.paint.getTypeface());
+        OneTextBelow bold = new OneTextBelow();
+        bold.paint.setTypeface(Typeface.DEFAULT_BOLD);
+        Fonts.cardText(bold);
+        assertSame(Typeface.create(Typeface.SERIF, 700, false), bold.paint.getTypeface());
+        TwoTexts two = new TwoTexts();
+        Fonts.cardText(two);
+        assertNull(two.first.getTypeface());
+        assertNull(two.second.getTypeface());
+        Fonts.cardText("no paint");
+        Fonts.cardText(null);
+        Fonts.cardPaint(null);
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 8, 0 found, 0 missing. Counted: " + Fonts.PICKED + " 3"),
+                HookStatus.report());
+    }
+
     /** A file that's gone or won't load leaves Instagram's font, with one toast however often it's asked. */
     @Test
     public void aFileThatWontLoadLeavesInstagramsFontWithOneToast() {
@@ -335,6 +521,55 @@ public class FontsTest {
         assertNull(Fonts.resourceFont(null, bold));
         assertEquals(List.of(FamilyNames.FONT + ": invoked 7, 0 found, 0 missing. Counted: " + Fonts.PHONE + " 1"),
                 HookStatus.report());
+    }
+
+    /**
+     * #990: text HushGram draws beside Instagram's own, the speed on the reel speed button, takes Instagram's
+     * UI face: Prism Sans from Instagram's resources at the nearest weight while Instagram's font is chosen,
+     * the font chosen under Layout otherwise, and nothing where neither loads. None of Instagram's code asked,
+     * so it counts nothing.
+     */
+    @Test
+    public void hushgramsOwnLabelsTakeInstagramsFace() {
+        android.content.Context app = RuntimeEnvironment.getApplication();
+        Typeface semibold = Typeface.create(Typeface.SERIF, 600, false);
+        Typeface bold = Typeface.create(Typeface.SERIF, 700, false);
+        android.content.Context instagram = withPrism(app, semibold, bold);
+        assertNull("no Prism Sans in the resources, no face", Fonts.uiFace(app, 600));
+        assertSame(Typeface.create(semibold, 600, false), Fonts.uiFace(instagram, 600));
+        assertSame("the heaviest it takes is bold", Typeface.create(bold, 700, false), Fonts.uiFace(instagram, 900));
+        assertNull(Fonts.uiFace(null, 600));
+
+        Settings.FONT.save(FontChoice.SYSTEM);
+        Fonts.resetForTests();
+        assertSame("the font chosen under Layout comes first", Typeface.create(Typeface.DEFAULT, 600, false),
+                Fonts.uiFace(instagram, 600));
+        assertEquals(List.of(), HookStatus.report());
+    }
+
+    /** [base] with Prism Sans' semibold and bold files among its font resources, as Instagram has them. */
+    @SuppressWarnings("deprecation")
+    private static android.content.Context withPrism(android.content.Context base, Typeface semibold, Typeface bold) {
+        android.content.res.Resources real = base.getResources();
+        android.content.res.Resources fonts = new android.content.res.Resources(real.getAssets(), real.getDisplayMetrics(),
+                real.getConfiguration()) {
+            @Override public int getIdentifier(String name, String type, String pkg) {
+                if ("font".equals(type) && "IGUIBetav9_SemiBold".equals(name)) return 0x7f090005;
+                if ("font".equals(type) && "IGUIBetav9_Bold".equals(name)) return 0x7f090003;
+                return super.getIdentifier(name, type, pkg);
+            }
+
+            @Override public Typeface getFont(int id) {
+                if (id == 0x7f090005) return semibold;
+                if (id == 0x7f090003) return bold;
+                return super.getFont(id);
+            }
+        };
+        return new android.content.ContextWrapper(base) {
+            @Override public android.content.res.Resources getResources() {
+                return fonts;
+            }
+        };
     }
 
     /**
@@ -661,6 +896,12 @@ public class FontsTest {
         File[] files = live.getParentFile().listFiles();
         assertNotNull(files);
         for (File file : files) assertEquals("an abandoned import file survived recovery", live, file);
+    }
+
+    private static Paint paint(Typeface typeface) {
+        Paint paint = new Paint();
+        paint.setTypeface(typeface);
+        return paint;
     }
 
     private static TextView view(Typeface typeface) {

@@ -54,7 +54,7 @@ internal object SimpleMutationsRewriter {
                 val rObj = code[pos + 2]
                 val next = pos + getLen
                 val strMatch = HbcDecoder.matchLoadConstString(code, next, keyId)
-                if (strMatch <= 0) {
+                if (strMatch == null) {
                     pos += insLen
                     continue
                 }
@@ -257,6 +257,7 @@ internal object SimpleMutationsRewriter {
 
         val jmpLen: Int
         val relOffset: Int
+        val patchedCode = code.copyOf()
         when (code[jmpRel]) {
             OP_JMP_TRUE -> {
                 require(jmpRel + 3 <= code.size) { "Truncated JmpTrue in ${mutation.label}." }
@@ -265,8 +266,8 @@ internal object SimpleMutationsRewriter {
                 }
                 relOffset = code[jmpRel + 1].toInt()
                 jmpLen = 3
-                doc.setByte(jmpAbs, OP_JMP)
-                doc.setByte(jmpAbs + 2, OP_UNREACHABLE)
+                patchedCode[jmpRel] = OP_JMP
+                patchedCode[jmpRel + 2] = OP_UNREACHABLE
             }
             OP_JMP_TRUE_LONG -> {
                 require(jmpRel + 6 <= code.size) { "Truncated JmpTrueLong in ${mutation.label}." }
@@ -275,8 +276,8 @@ internal object SimpleMutationsRewriter {
                 }
                 relOffset = HbcOpcodes.readI32Le(code, jmpRel + 1)
                 jmpLen = 6
-                doc.setByte(jmpAbs, OP_JMP_LONG)
-                doc.setByte(jmpAbs + 5, OP_UNREACHABLE)
+                patchedCode[jmpRel] = OP_JMP_LONG
+                patchedCode[jmpRel + 5] = OP_UNREACHABLE
             }
             else -> throw IllegalArgumentException(
                 "Expected JmpTrue or JmpTrueLong after LoadParam in ${mutation.label}, " +
@@ -288,6 +289,15 @@ internal object SimpleMutationsRewriter {
         require(targetRel in (jmpRel + jmpLen) until code.size) {
             "Disabled branch target (+$targetRel) out of bounds [${jmpRel + jmpLen}, ${code.size}) in ${mutation.label}."
         }
+        HbcValidator.validateFunction(
+            doc = doc,
+            code = patchedCode,
+            frameSize = fn.frameSize,
+            highestReadCacheIndex = fn.highestReadCacheIndex,
+            exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
+            highestWriteCacheIndex = fn.highestWriteCacheIndex,
+        )
+        doc.writeBytes(jmpAbs, patchedCode, srcOffset = jmpRel, length = jmpLen)
 
         return AppliedSite(
             label = mutation.label,
@@ -338,7 +348,7 @@ internal object SimpleMutationsRewriter {
                 val rFn = code[pos + 1]
                 val strPos = pos + getLenA
                 val strLen = HbcDecoder.matchLoadConstString(code, strPos, fromId)
-                if (strLen > 0) {
+                if (strLen != null) {
                     val rArg = code[strPos + 1]
                     val callPos = strPos + strLen
                     if (rArg != rFn &&
@@ -359,7 +369,7 @@ internal object SimpleMutationsRewriter {
 
             // Pattern B: LoadConstString*(from) -> GetById*(callee) -> Call2
             val strLenB = HbcDecoder.matchLoadConstString(code, pos, fromId)
-            if (strLenB > 0) {
+            if (strLenB != null) {
                 val rArg = code[pos + 1]
                 val getPos = pos + strLenB
                 val getLenB = HbcDecoder.matchGetById(code, getPos, calleeId)
@@ -388,15 +398,53 @@ internal object SimpleMutationsRewriter {
         require(matchCount == 1) {
             "Expected 1 patchable Call2 site in ${mutation.label}, found $matchCount."
         }
-        val absOff = fn.codeOffset + matchedRelOpOff
-        doc.writeStringIdOperand(absOff, matchedWidth, toId, mutation.toValue)
+        val fitsInPlace = (matchedWidth == 2 && toId <= 0xffff) || matchedWidth == 4
+        if (fitsInPlace) {
+            val patchedCode = code.copyOf()
+            if (matchedWidth == 2) {
+                HbcOpcodes.writeU16Le(patchedCode, matchedRelOpOff, toId)
+            } else {
+                HbcOpcodes.writeU32Le(patchedCode, matchedRelOpOff, toId.toLong() and 0xffffffffL)
+            }
+            HbcValidator.validateFunction(
+                doc = doc,
+                code = patchedCode,
+                frameSize = fn.frameSize,
+                highestReadCacheIndex = fn.highestReadCacheIndex,
+                exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
+                highestWriteCacheIndex = fn.highestWriteCacheIndex,
+            )
+            val absOff = fn.codeOffset + matchedRelOpOff
+            doc.writeStringIdOperand(absOff, matchedWidth, toId, mutation.toValue)
+            return AppliedSite(
+                label = mutation.label,
+                functionIndex = fn.index,
+                patchOffset = absOff,
+                byteCount = matchedWidth,
+                register = matchedArgReg,
+            )
+        }
 
-        return AppliedSite(
+        val strInsnPc = matchedRelOpOff - 2
+        val longLoad = ByteArray(6)
+        longLoad[0] = OP_LOAD_CONST_STRING_LONG_INDEX
+        longLoad[1] = matchedArgReg.toByte()
+        HbcOpcodes.writeU32Le(longLoad, 2, toId.toLong() and 0xffffffffL)
+        val outcome = HbcRelocator.replaceInstructionAndAdjustJumps(
+            origCode = code,
+            replaceOff = strInsnPc,
+            replacementBlock = longLoad,
             label = mutation.label,
-            functionIndex = fn.index,
-            patchOffset = absOff,
-            byteCount = matchedWidth,
-            register = matchedArgReg,
         )
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = fn,
+            newCode = outcome.code,
+            newFrameSize = fn.frameSize,
+            newHighestReadCacheIndex = fn.highestReadCacheIndex,
+            siteLabel = mutation.label,
+            exceptionHandlerMap = outcome.origToNewPc,
+            exceptionHandlerEndMap = outcome.origEndToNewPc,
+        ).sites.single()
     }
 }

@@ -78,6 +78,7 @@ import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextS
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardCustomSoundsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.typingstats.gboardTypingStatsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.autofill.gboardAutofillToolbarFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardSmoothSuggestionsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
@@ -377,6 +378,22 @@ val gboardTypingStatsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardTypingStatsFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardAutofillToolbarButtonPatch = gboardPublicResourcePatch(
+    featureId = "autofill_toolbar_button",
+    name = "Autofill Toolbar Button",
+    description = "Adds a secure Autofill quick-access button to the toolbar and tools grid to manually trigger your active Android Autofill provider (Bitwarden, Google Password Manager, Samsung Pass, 1Password, KeePassDX, Proton Pass) when automatic suggestions do not appear. Includes an optional fallback to open your password manager if the active field rejects manual Autofill.\n" +
+        "Добавляет кнопку быстрого доступа к автозаполнению (Autofill) в сетку инструментов и на тулбар для ручного вызова активного менеджера паролей Android (Bitwarden, Google Менеджер паролей, Samsung Pass, 1Password, KeePassDX, Proton Pass), если подсказки не появились автоматически. Включает опциональный переход в менеджер паролей, если поле не поддерживает ручной Autofill.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardAutofillToolbarFeatureMarkerPatch,
     )
 }
 
@@ -900,6 +917,7 @@ object GboardPublishedPatchCatalog {
         gboardKeyEffectsPatch,
         gboardCustomSoundsPatch,
         gboardTypingStatsPatch,
+        gboardAutofillToolbarButtonPatch,
         gboardWhatsAppEnterKeyPatch,
         gboardCustomAppIconPatch,
         gboardAdvancedVoiceTypingPatch,

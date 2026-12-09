@@ -158,6 +158,11 @@ val hideAdsPatch = bytecodePatch(
         // AdCompanion.initialize() starts every ad network at once, before any ad is asked for (and
         // before the consent form is answered). Skip that; a network only starts if an ad you chose
         // to watch needs it.
-        methodOf(AD_PROVIDER_REGISTRY, "initializeEager").returnEarly()
+        // From 9.26.1 the method is Kotlin-internal, so its name carries the module:
+        // initializeEager$AdCompanion_core.
+        methodsWhere(AD_PROVIDER_REGISTRY, "initializeEager") { method ->
+            method.returnType == "V" &&
+                    (method.name == "initializeEager" || method.name.startsWith("initializeEager$"))
+        }.single().returnEarly()
     }
 }

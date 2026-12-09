@@ -186,7 +186,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | Joplin | `net.cozic.joplin` | `3.7.10` `3.7.11` `3.7.12` |
 | Notesnook | `com.streetwriters.notesnook` | `3.4.16` `3.4.17` `3.4.18` |
 | OpenBot | `run.openbot.mobile` | `1.4.13` `1.4.14` `1.4.15` |
-| Orca | `dev.orca.app` | `0.0.71` `0.0.72` `0.0.73` |
+| Orca | `dev.orca.app` | `0.0.73` `0.0.75` `0.0.76` |
 | Titanium Browser | `io.github.jqssun.helium` | `158.0.8127.42` `158.0.8127.92` `158.0.8127.107` |
 <!-- VERSIONS_END -->
 
@@ -196,7 +196,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.4.4](../../releases/tag/v0.4.4)**&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
+> **[v0.4.6](../../releases/tag/v0.4.6)**&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -329,7 +329,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 0.0.71 | 0.0.72 | 0.0.73 |
+| 0.0.73 | 0.0.75 | 0.0.76 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

@@ -3,7 +3,7 @@
  * it only applies the patches in this project to an APK on disk and prints the result,
  * so fingerprint regressions are caught without going through Manager or the CLI.
  *
- * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|deviceinfo|stayfree|salaat|windy|speedtest|gcontacts|sigstick|packagename]"
+ * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|deviceinfo|stayfree|salaat|windy|speedtest|gcontacts|sigstick|strava|packagename]"
  */
 
 package util
@@ -61,6 +61,18 @@ import app.stayfree.patches.sync.refreshPairedDevicesPatch
 import app.stayfree.patches.telemetry.disableAllTelemetryPatch as stayfreeDisableAllTelemetryPatch
 import app.stayfree.patches.ui.hideTextsPatch
 import app.windy.patches.premium.unlockPremiumPatch as windyUnlockPremiumPatch
+import app.strava.patches.login.forcePasswordLoginPatch
+import app.strava.patches.misc.customAppNamePatch
+import app.strava.patches.misc.extractNativeLibsPatch
+import app.strava.patches.premium.unlockPremiumPatch as stravaUnlockPremiumPatch
+import app.strava.patches.premium.unlockShareDesignsPatch
+import app.strava.patches.settings.extraSettingsPatch
+import app.strava.patches.settings.superUserConsolePatch
+import app.strava.patches.telemetry.disableAllTelemetryPatch as stravaDisableAllTelemetryPatch
+import app.strava.patches.theme.amoledDarkThemePatch as stravaAmoledDarkThemePatch
+import app.strava.patches.theme.customAccentColorPatch
+import app.strava.patches.theme.customRouteColorPatch
+import app.strava.patches.upsell.removeUpsellsPatch
 import kotlinx.coroutines.flow.collect
 import app.universal.patches.packagename.changePackageNamePatch
 import kotlinx.coroutines.runBlocking
@@ -158,6 +170,22 @@ fun main(args: Array<String>) {
                 speedtestDisableAllTelemetryPatch,
             )
 
+
+            // Disabled-by-default patches included so their targets are verified too.
+            "strava" -> setOf(
+                stravaUnlockPremiumPatch,
+                unlockShareDesignsPatch,
+                forcePasswordLoginPatch,
+                stravaDisableAllTelemetryPatch,
+                removeUpsellsPatch,
+                extraSettingsPatch,
+                superUserConsolePatch,
+                stravaAmoledDarkThemePatch,
+                customAccentColorPatch,
+                customRouteColorPatch,
+                customAppNamePatch,
+                extractNativeLibsPatch,
+            )
 
             else -> setOf(unlockProPatch)
         }

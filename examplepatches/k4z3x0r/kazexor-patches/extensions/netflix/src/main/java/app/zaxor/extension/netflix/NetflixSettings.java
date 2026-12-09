@@ -160,6 +160,9 @@ public final class NetflixSettings {
     // Wave J: Stereo Audio Balance (-100..+100)
     public static final String KEY_AUDIO_BALANCE_PCT = "nf_audio_balance_pct";
 
+    // Wave R: Widevine-safe Browse Font Scale (85..125)
+    public static final String KEY_BROWSE_FONT_SCALE_PCT = "nf_browse_font_scale_pct";
+
     private static final Set<String> APPLIED_FEATURES = Collections.synchronizedSet(new HashSet<String>());
     private static final Map<String, String> PATCH_DEFAULTS = new ConcurrentHashMap<>();
     private static final Map<String, Object> MEMORY_PREFS = new ConcurrentHashMap<>();
@@ -1199,6 +1202,15 @@ public final class NetflixSettings {
         }
     }
 
+    public static int getBrowseFontScalePct() {
+        return NetflixWaveRStudio.clampFontScalePct(
+                getInt(KEY_BROWSE_FONT_SCALE_PCT, defaultInt(KEY_BROWSE_FONT_SCALE_PCT, NetflixWaveRStudio.DEFAULT_FONT_SCALE_PCT)));
+    }
+
+    public static void setBrowseFontScalePct(int pct) {
+        putInt(KEY_BROWSE_FONT_SCALE_PCT, NetflixWaveRStudio.clampFontScalePct(pct));
+    }
+
     public static int getInt(String key, int fallback) {
         SharedPreferences p = ensurePrefs();
         if (p != null) {
@@ -1370,6 +1382,7 @@ public final class NetflixSettings {
         m.put(KEY_AUDIO_PROF_WIRED_DB, new int[]{0, 15});
         m.put(KEY_AUDIO_PROF_SPK_DB, new int[]{0, 15});
         m.put(KEY_AUDIO_BALANCE_PCT, new int[]{-100, 100});
+        m.put(KEY_BROWSE_FONT_SCALE_PCT, new int[]{NetflixWaveRStudio.MIN_FONT_SCALE_PCT, NetflixWaveRStudio.MAX_FONT_SCALE_PCT});
         return Collections.unmodifiableMap(m);
     }
 
@@ -1451,6 +1464,12 @@ public final class NetflixSettings {
             sb.append(c);
         }
         String clean = sb.toString().trim();
+        if (KEY_LANGUAGE.equals(key)) {
+            if (!app.zaxor.aurora.AuroraI18n.isSupportedMode(clean)) return null;
+            String norm = app.zaxor.aurora.AuroraI18n.normalizeMode(clean);
+            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(norm);
+            return norm;
+        }
         Set<String> allowed = STRING_ENUM_ALLOWLISTS.get(key);
         if (allowed != null) {
             String lower = clean.toLowerCase(Locale.ROOT);

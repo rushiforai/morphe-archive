@@ -174,11 +174,12 @@ val lichessPuzzlesPatch = patch(
             ExternalLabel("morphe_solve_puzzles", solvePuzzles.getInstruction(0)),
         )
         listener.methods.filter { it.name == "<init>" }.forEach { constructor ->
-            constructor.implementation!!.instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }.sortedDescending()
-                .forEach { index ->
-                    constructor.addInstructions(index, "invoke-static { p0 }, $PUZZLES->onListener(Ljava/lang/Object;)V")
-                }
+            app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                constructor,
+                "invoke-static { p0 }, $PUZZLES->onListener(Ljava/lang/Object;)V",
+                "LichessPuzzles/ListenerCtor",
+                0,
+            )
         }
 
         // The next button: chess.com would fetch a rated puzzle from its server and hit the free
@@ -261,14 +262,12 @@ val lichessPuzzlesPatch = patch(
             ?: throw PatchException("The guest puzzle repository was not found")
         name("guestRepositoryClass", repositoryType.javaName())
         mutableClassDefBy(VIEW_MODEL).methods.filter { it.name == "<init>" }.forEach { constructor ->
-            constructor.implementation!!.instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }.sortedDescending()
-                .forEach { index ->
-                    constructor.addInstructions(
-                        index,
-                        "invoke-static/range { p0 .. p0 }, $PUZZLES->onGuestPuzzlesFrom(Ljava/lang/Object;)V",
-                    )
-                }
+            app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                constructor,
+                "invoke-static/range { p0 .. p0 }, $PUZZLES->onGuestPuzzlesFrom(Ljava/lang/Object;)V",
+                "LichessPuzzles/ViewModelCtor",
+                0,
+            )
         }
 
         // A Lichess session supplies puzzles, solutions and rating locally; skip server calls.

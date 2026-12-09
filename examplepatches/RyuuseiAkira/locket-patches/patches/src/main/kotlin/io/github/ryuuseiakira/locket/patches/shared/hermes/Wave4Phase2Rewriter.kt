@@ -21,6 +21,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_BY_
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_NULL
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_TRUE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_UNDEFINED
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT_L
@@ -37,8 +38,10 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_T
  *   `deletedMessageUids` closures and soft-deleted Group Chat rows in SQLite `pageMessages` + its
  *   row mapper, optionally prefixing `[unsent] ` via `RNFBConfigModule["deletedAt"]`.
  * - [applyCopyText]: attaches live long-press copy (`VolumeKeyModule.addListener("locket:copy:...")`)
- *   to `DynamicAnimatedText` (used exclusively by `Caption`) and extends `getBodyText` for group
- *   moment captions.
+ *   to `DynamicAnimatedText` (used exclusively by `Caption`), tags interactive `OverlayItem` renders
+ *   via `toBeShowedOnCaptionsSheet` -> `Caption` -> `DynamicAnimatedText` so Captions-sheet /
+ *   `NowPlayingButton` / Post-Capture carousel pills skip `onLongPress` and never swallow short taps,
+ *   and extends `getBodyText` for group moment captions.
  * - [applyAvatarSave]: wraps `AvatarV2InnerCircle`'s `profile_picture_url` `FastImage` element in
  *   a passive `<View onTouchStart=...>` -> `VolumeKeyModule.addListener("locket:avatar:<url>")`
  *   paired with `MainActivity.dispatchTouchEvent` hold-and-cancel tracking so short taps on parent
@@ -102,11 +105,9 @@ internal object Wave4Phase2Rewriter {
             val sid = readGetByIdStringId(origCode, pos)
             if (sid == authUserIdId && authReg < 0) {
                 authReg = origCode[pos + 1].toInt() and 0xff
-            } else if (authReg >= 0 && insertPc < 0 &&
-                (op == OP_STORE_TO_ENVIRONMENT || op == OP_STORE_TO_ENVIRONMENT_L)
-            ) {
-                val valReg = origCode[pos + if (op == OP_STORE_TO_ENVIRONMENT) 3 else 4].toInt() and 0xff
-                if (valReg == authReg) {
+            } else if (authReg >= 0 && insertPc < 0) {
+                val se = HbcDecoder.decodeStoreEnv(origCode, pos)
+                if (se != null && se.valReg == authReg) {
                     insertPc = pos + len
                     break
                 }
@@ -169,6 +170,7 @@ internal object Wave4Phase2Rewriter {
             newHighestReadCacheIndex = maxOf(provider.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:authSync",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -290,10 +292,14 @@ internal object Wave4Phase2Rewriter {
         val vaultKeyId = stringIds.getValue(mutation.vaultDataKey)
         val defaultRetentionMs = mutation.defaultRetentionHours.toDouble() * 3_600_000.0
 
-        // Registers r0..r21 + CALL3_OUTGOING_SLOTS (9) = 31 slots.
-        val newFrameSize = maxOf(orig.frameSize, 22 + CALL3_OUTGOING_SLOTS)
+        // Registers r0..r21 + max outgoing call slots.
+        val newFrameSize = maxOf(
+            orig.frameSize,
+            22 + maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode)),
+        )
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 1800)
+        val extraHandlers = ArrayList<Triple<Int, Int, Int>>(4)
 
         val lblLiveUnsend = asm.createLabel("hubLiveUnsend")
         val lblOrigStock = asm.createLabel("hubOrigStock")
@@ -387,7 +393,9 @@ internal object Wave4Phase2Rewriter {
         asm.loadConstInt(2, 1)
         asm.jLess(11, 2, lblLiveBadgeOnly)
 
-        emitEnsureUnsendVault(asm, stringIds, rConst = 10, rVault = 12, rT0 = 2, rT1 = 3, rT2 = 4, vaultKeyId = vaultKeyId)
+        extraHandlers.add(
+            emitEnsureUnsendVault(asm, stringIds, rConst = 10, rVault = 12, rT0 = 2, rT1 = 3, rT2 = 4, vaultKeyId = vaultKeyId),
+        )
         // r13 = V.c (convUid)
         asm.getById(13, 12, cId)
         asm.jmpFalse(13, lblLiveBadgeOnly)
@@ -525,7 +533,9 @@ internal object Wave4Phase2Rewriter {
         asm.loadParam(14, 3) // msgUid
         asm.jmpFalse(13, lblRetUndef)
         asm.jmpFalse(14, lblRetUndef)
-        emitEnsureUnsendVault(asm, stringIds, rConst = 10, rVault = 12, rT0 = 2, rT1 = 3, rT2 = 4, vaultKeyId = vaultKeyId)
+        extraHandlers.add(
+            emitEnsureUnsendVault(asm, stringIds, rConst = 10, rVault = 12, rT0 = 2, rT1 = 3, rT2 = 4, vaultKeyId = vaultKeyId),
+        )
         asm.getById(15, 12, dataId)
         asm.getByVal(16, 15, 13)
         val lblDelBridge = asm.createLabel("delBridge")
@@ -585,7 +595,9 @@ internal object Wave4Phase2Rewriter {
         asm.jLess(11, 2, lblRetUndef)
         emitReadRetentionMs(asm, stringIds, rConst = 10, rDst = 9, rTmp0 = 2, rTmp1 = 3, ttlKeyId = ttlKeyId, defaultRetentionMs = defaultRetentionMs)
         emitReadBadgeStringPreserve(asm, stringIds, rConst = 10, rDst = 8, rTmp0 = 2, rTmp1 = 3, badgeKeyId = badgeKeyId, defaultShowBadge = mutation.showBadge)
-        emitEnsureUnsendVault(asm, stringIds, rConst = 10, rVault = 12, rT0 = 2, rT1 = 3, rT2 = 4, vaultKeyId = vaultKeyId)
+        extraHandlers.add(
+            emitEnsureUnsendVault(asm, stringIds, rConst = 10, rVault = 12, rT0 = 2, rT1 = 3, rT2 = 4, vaultKeyId = vaultKeyId),
+        )
 
         // r5 = action, r6 = state, r13 = convUid, r14 = conv, r15 = conv.messages
         asm.loadParam(5, 2)
@@ -941,7 +953,9 @@ internal object Wave4Phase2Rewriter {
         asm.jLess(11, 2, lblRetUndef)
         emitReadRetentionMs(asm, stringIds, rConst = 10, rDst = 9, rTmp0 = 2, rTmp1 = 3, ttlKeyId = ttlKeyId, defaultRetentionMs = defaultRetentionMs)
         emitReadBadgeStringPreserve(asm, stringIds, rConst = 10, rDst = 8, rTmp0 = 2, rTmp1 = 3, badgeKeyId = badgeKeyId, defaultShowBadge = mutation.showBadge)
-        emitEnsureUnsendVault(asm, stringIds, rConst = 10, rVault = 12, rT0 = 2, rT1 = 3, rT2 = 4, vaultKeyId = vaultKeyId)
+        extraHandlers.add(
+            emitEnsureUnsendVault(asm, stringIds, rConst = 10, rVault = 12, rT0 = 2, rT1 = 3, rT2 = 4, vaultKeyId = vaultKeyId),
+        )
 
         asm.loadParam(5, 2) // changedConv
         asm.loadParam(6, 3) // state
@@ -1124,9 +1138,14 @@ internal object Wave4Phase2Rewriter {
 
         // Stock fallback when Anti-unsend is toggled OFF
         asm.bind(lblOrigStock)
+        val resetCount = minOf(3, orig.frameSize)
+        for (r in 0 until resetCount) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
+        val allHandlers = HbcRelocator.remapExceptionHandlers(doc, orig, delta = prefixLen) + extraHandlers
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = orig,
@@ -1134,7 +1153,7 @@ internal object Wave4Phase2Rewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:dmClosure#0",
-            exceptionHandlerDelta = prefixLen,
+            explicitExceptionHandlers = allHandlers,
         )
     }
 
@@ -1216,6 +1235,7 @@ internal object Wave4Phase2Rewriter {
             newFrameSize = maxOf(orig.frameSize, 4 + CALL2_OUTGOING_SLOTS),
             newHighestReadCacheIndex = orig.highestReadCacheIndex,
             siteLabel = "${mutation.label}:dmClosure#1",
+            explicitExceptionHandlers = emptyList(),
         )
     }
 
@@ -1231,7 +1251,9 @@ internal object Wave4Phase2Rewriter {
         }
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
         val retPc = findSingleRetPc(origCode, "dmModifyConversations fn#${orig.index}")
-        // Insert right before the trailing `LoadConstUndefined r0; Ret r0` (or at retPc via JmpLong trampoline).
+        val stateEnvSlot = findFirstEnv0LoadSlot(origCode)
+        // Insert right before the trailing `Ret` via JmpLong trampoline, using fresh high scratch regs
+        // so the stock return register is always preserved.
         val placeholderJmp = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
         val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
             origCode = origCode,
@@ -1244,21 +1266,28 @@ internal object Wave4Phase2Rewriter {
         val jmpSitePc = inserted.insertedAtPc
         val resumePc = inserted.origToNewPc.getValue(retPc)
 
-        val newFrameSize = maxOf(orig.frameSize, 7 + CALL4_OUTGOING_SLOTS)
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val rEnv = base
+        val rHub = base + 1
+        val rUndef = base + 2
+        val rMode = base + 3
+        val rConv = base + 4
+        val rState = base + 5
+        val outgoingSlots = maxOf(CALL4_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(orig.frameSize, rState + 1 + outgoingSlots)
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(newBody)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = newBody.size + 48)
         asm.emitRaw(newBody)
 
         val trampStartPc = asm.pc
-        // Call hubFn(3, param1 /* changedConv */, env[0][0] /* state */)
-        asm.getEnvironment(1, 0)
-        asm.createClosure(2, 1, hubFnIdx)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 3)
-        asm.loadConstInt(4, 3)
-        asm.loadParam(5, 1)
-        asm.loadFromEnv(6, 1, 0)
-        asm.call4(2, 2, 3, 4, 5, 6)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 0)
+        // Call hubFn(3, param1 /* changedConv */, env[0][stateEnvSlot] /* state */)
+        asm.getEnvironment(rEnv, 0)
+        asm.createClosure(rHub, rEnv, hubFnIdx)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, rUndef)
+        asm.loadConstInt(rMode, 3)
+        asm.loadParam(rConv, 1)
+        asm.loadFromEnv(rState, rEnv, stateEnvSlot)
+        asm.call4(rHub, rHub, rUndef, rMode, rConv, rState)
         val backJmpPc = asm.pc
         asm.emitByte(OP_JMP_LONG)
         asm.emitI32Le(resumePc - backJmpPc)
@@ -1274,6 +1303,7 @@ internal object Wave4Phase2Rewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:dmModifyConversations",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -1372,54 +1402,95 @@ internal object Wave4Phase2Rewriter {
                 "(entry=$syncEntryInsertPc, postPush=$syncPostPushPc)."
         }
 
-        // Chain 3 5-byte JmpLong stubs so every internal jump (including any ExactTimestamps trampoline) adjusts cleanly.
-        val stub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val ins1 = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, delInsertPc, stub, "${mutation.label}:reducerDel")
-        val ins2 = HbcRelocator.insertAndAdjustJumpsWithMap(
-            ins1.code, ins1.origToNewPc.getValue(syncEntryInsertPc), stub, "${mutation.label}:reducerSyncEntry",
+        // Pick dead low registers dynamically at each anchor (keeping reducer.frameSize intact because
+        // of stack-top Construct/CallBuiltin ops) so Trampolines 1/2/3 can never collide with live values.
+        val excHandlers = HbcRelocator.readExceptionHandlers(doc, reducer)
+        val maxCall4Local = reducer.frameSize - CALL4_OUTGOING_SLOTS - 1
+        val maxCall3Local = reducer.frameSize - CALL3_OUTGOING_SLOTS - 1
+        val t1Dead = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = origCode,
+            atPc = delInsertPc,
+            frameSize = reducer.frameSize,
+            exclude = setOf(1, delUidReg, delMsgUidReg),
+            count = 3,
+            exceptionHandlers = excHandlers,
         )
-        val postPush2 = ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(syncPostPushPc))
-        val ins3 = HbcRelocator.insertAndAdjustJumpsWithMap(ins2.code, postPush2, stub, "${mutation.label}:reducerSyncPost")
+        require(t1Dead.all { it <= maxCall4Local }) {
+            "conversationsStateReducer deleteMessage dead regs $t1Dead exceed Call4 local budget ($maxCall4Local)."
+        }
+        val t2Dead = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = origCode,
+            atPc = syncEntryInsertPc,
+            frameSize = reducer.frameSize,
+            exclude = setOf(1, syncConvUidReg),
+            count = 3,
+            exceptionHandlers = excHandlers,
+        )
+        require(t2Dead.all { it <= maxCall3Local }) {
+            "conversationsStateReducer syncEntry dead regs $t2Dead exceed Call3 local budget ($maxCall3Local)."
+        }
+        val t3Dead = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = origCode,
+            atPc = syncPostPushPc,
+            frameSize = reducer.frameSize,
+            exclude = setOf(0, 1, 2, 5),
+            count = 2,
+            exceptionHandlers = excHandlers,
+        )
+        require(t3Dead.all { it <= maxCall4Local }) {
+            "conversationsStateReducer syncPostPush dead regs $t3Dead exceed Call4 local budget ($maxCall4Local)."
+        }
 
-        val body = ins3.code
-        val delStubPc = ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.insertedAtPc))
-        val delResumePc = ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(delInsertPc)))
-        val entryStubPc = ins3.origToNewPc.getValue(ins2.insertedAtPc)
-        val entryResumePc = ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(syncEntryInsertPc)))
-        val postStubPc = ins3.insertedAtPc
-        val postResumePc = ins3.origToNewPc.getValue(postPush2)
+        // Insert all 3 5-byte JmpLong stubs in one pass so every jump & exception handler adjusts cleanly.
+        val stub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val sites = listOf(
+            InsertionSite(delInsertPc, stub),
+            InsertionSite(syncEntryInsertPc, stub),
+            InsertionSite(syncPostPushPc, stub),
+        ).sortedBy { it.origPc }
+        val multi = HbcRelocator.insertMultipleAndAdjustJumps(
+            origCode = origCode,
+            insertions = sites,
+            label = "${mutation.label}:dmReducerVault",
+        )
+
+        val body = multi.code
+        val delStubPc = multi.insertedAtPc.getValue(delInsertPc)
+        val delResumePc = multi.origToNewPc.getValue(delInsertPc)
+        val entryStubPc = multi.insertedAtPc.getValue(syncEntryInsertPc)
+        val entryResumePc = multi.origToNewPc.getValue(syncEntryInsertPc)
+        val postStubPc = multi.insertedAtPc.getValue(syncPostPushPc)
+        val postResumePc = multi.origToNewPc.getValue(syncPostPushPc)
 
         val baseCache = maxOf(reducer.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 96)
         asm.emitRaw(body)
 
-        // All 3 trampolines strictly use scratch regs <= 13 (14 + CALL4_OUTGOING_SLOTS = 24 == frameSize!).
         // Trampoline 1 (deleteMessage/start): hubFn(2, delUidReg, delMsgUidReg)
         val tramp1Pc = asm.pc
-        asm.createClosure(3, 1, hubFnIdx)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 4)
-        asm.loadConstInt(5, 2)
-        asm.call4(3, 3, 4, 5, delUidReg, delMsgUidReg)
+        asm.createClosure(t1Dead[0], 1, hubFnIdx)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, t1Dead[1])
+        asm.loadConstInt(t1Dead[2], 2)
+        asm.call4(t1Dead[0], t1Dead[0], t1Dead[1], t1Dead[2], delUidReg, delMsgUidReg)
         val jmp1Off = asm.pc
         asm.emitByte(OP_JMP_LONG)
         asm.emitI32Le(delResumePc - jmp1Off)
 
         // Trampoline 2 (syncMessages entry): hubFn(5, syncConvUidReg)
         val tramp2Pc = asm.pc
-        asm.createClosure(3, 1, hubFnIdx)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 4)
-        asm.loadConstInt(5, 5)
-        asm.call3(3, 3, 4, 5, syncConvUidReg)
+        asm.createClosure(t2Dead[0], 1, hubFnIdx)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, t2Dead[1])
+        asm.loadConstInt(t2Dead[2], 5)
+        asm.call3(t2Dead[0], t2Dead[0], t2Dead[1], t2Dead[2], syncConvUidReg)
         val jmp2Off = asm.pc
         asm.emitByte(OP_JMP_LONG)
         asm.emitI32Le(entryResumePc - jmp2Off)
 
         // Trampoline 3 (syncMessages post-push): hubFn(1, r2 /* action */, r0 /* state */)
-        // Preserves live r0, r1, r2, r4, r5, r7! Uses dead r3, r6.
         val tramp3Pc = asm.pc
-        asm.createClosure(3, 1, hubFnIdx)
-        asm.loadConstInt(6, 1)
-        asm.call4(3, 3, 5, 6, 2, 0)
+        asm.createClosure(t3Dead[0], 1, hubFnIdx)
+        asm.loadConstInt(t3Dead[1], 1)
+        asm.call4(t3Dead[0], t3Dead[0], 5, t3Dead[1], 2, 0)
         val jmp3Off = asm.pc
         asm.emitByte(OP_JMP_LONG)
         asm.emitI32Le(postResumePc - jmp3Off)
@@ -1429,14 +1500,6 @@ internal object Wave4Phase2Rewriter {
         HbcOpcodes.writeU32Le(finalCode, entryStubPc + 1, (tramp2Pc - entryStubPc).toLong() and 0xffffffffL)
         HbcOpcodes.writeU32Le(finalCode, postStubPc + 1, (tramp3Pc - postStubPc).toLong() and 0xffffffffL)
 
-        // Map any exception handlers through all 3 insertions cleanly.
-        val combinedExcMap = HashMap<Int, Int>(ins1.origToNewPc.size)
-        for ((origPc, pc1) in ins1.origToNewPc) {
-            val pc2 = ins2.origToNewPc[pc1] ?: continue
-            val pc3 = ins3.origToNewPc[pc2] ?: continue
-            combinedExcMap[origPc] = pc3
-        }
-
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = reducer,
@@ -1444,7 +1507,8 @@ internal object Wave4Phase2Rewriter {
             newFrameSize = reducer.frameSize,
             newHighestReadCacheIndex = maxOf(reducer.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:dmReducerVault",
-            exceptionHandlerMap = combinedExcMap,
+            exceptionHandlerMap = multi.origToNewPc,
+            exceptionHandlerEndMap = multi.origEndToNewPc,
         )
     }
 
@@ -1492,15 +1556,16 @@ internal object Wave4Phase2Rewriter {
         val jmpSitePc = inserted.insertedAtPc
         val whereCallMovedPc = inserted.origToNewPc.getValue(whereSite.whereCallPc)
 
-        // Use fresh high registers r12..r17 (stock pageMessages uses r0..r11, zero stack-top calls!).
-        // frameSize = maxOf(21, 18 + CALL3_OUTGOING_SLOTS = 27).
-        val rS0 = 12
-        val rS1 = 13
-        val rS2 = 14
-        val rTtl = 15
-        val rCol = 16
-        val rTmp = 17
-        val newFrameSize = maxOf(pageFn.frameSize, 18 + CALL3_OUTGOING_SLOTS)
+        // Dynamic high registers above stock maxReg + outgoing call slots (zero stack-top calls).
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val rS0 = base
+        val rS1 = base + 1
+        val rS2 = base + 2
+        val rTtl = base + 3
+        val rCol = base + 4
+        val rTmp = base + 5
+        val outgoingSlots = maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(pageFn.frameSize, rTmp + 1 + outgoingSlots)
 
         val baseCache = maxOf(pageFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(newBody)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = newBody.size + 280)
@@ -1570,6 +1635,7 @@ internal object Wave4Phase2Rewriter {
             newHighestReadCacheIndex = maxOf(pageFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:groupPageMessages",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
 
         // Also locate the row-mapper closure inside pageMessages (fn#33781) to badge deletedAt != null rows.
@@ -1615,8 +1681,10 @@ internal object Wave4Phase2Rewriter {
         val startsWithId = stringIds.getValue("startsWith")
 
         // Use r1..r7 as scratch after original mapping completes (r0 = mapped object).
-        // Call2 uses 8 outgoing slots -> frameSize >= 8 + 8 = 16.
-        val newFrameSize = maxOf(orig.frameSize, 8 + CALL2_OUTGOING_SLOTS)
+        val newFrameSize = maxOf(
+            orig.frameSize,
+            8 + maxOf(CALL2_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode)),
+        )
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 260)
         asm.emitRaw(prefix)
@@ -1656,11 +1724,16 @@ internal object Wave4Phase2Rewriter {
         asm.jStrictNotEqual(2, 3, lblRet)
         asm.jmpFalse(5, lblRet)
 
-        // r6 = JSON.parse(r5)
-        asm.getGlobalObject(2)
-        asm.getById(6, 2, jsonId)
-        asm.getById(3, 6, parseId)
-        asm.call2(6, 3, 6, 5)
+        // r6 = JSON.parse(r5) wrapped in native Catch handler so malformed JSON falls back cleanly.
+        val parseHandler = asm.emitSafeJsonParse(
+            rDst = 6,
+            rInput = 5,
+            rTmp0 = 2,
+            rTmp1 = 3,
+            jsonStrId = jsonId,
+            parseStrId = parseId,
+            onError = lblRet,
+        )
         asm.jmpFalse(6, lblRet)
 
         // Require parsed.type === "text"
@@ -1692,6 +1765,7 @@ internal object Wave4Phase2Rewriter {
         asm.bind(lblRet)
         asm.ret(0)
 
+        val allHandlers = HbcRelocator.readExceptionHandlers(doc, orig) + listOf(parseHandler)
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = orig,
@@ -1699,6 +1773,7 @@ internal object Wave4Phase2Rewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:groupRowMapper",
+            explicitExceptionHandlers = allHandlers,
         )
     }
 
@@ -1711,10 +1786,211 @@ internal object Wave4Phase2Rewriter {
         stringIds: Map<String, Int>,
         mutation: HermesMutation.CopyText,
     ): RelocationResult {
-        val sites = ArrayList<AppliedSite>(2)
+        val sites = ArrayList<AppliedSite>(4)
+        sites.addAll(patchOverlayItemSuppressCopy(doc, stringIds, mutation).sites)
+        sites.addAll(patchCaptionForwardSuppressCopy(doc, stringIds, mutation).sites)
         sites.addAll(patchDynamicAnimatedText(doc, stringIds, mutation).sites)
         sites.addAll(patchGetBodyText(doc, stringIds, mutation).sites)
         return RelocationResult(sites)
+    }
+
+    private data class JsxComponentCallSite(
+        val callPc: Int,
+        val calleeReg: Int,
+        val undefReg: Int,
+        val compReg: Int,
+        val propsReg: Int,
+    )
+
+    private fun findUniqueJsxCallForComponent(
+        code: ByteArray,
+        componentId: Int,
+        label: String,
+    ): JsxComponentCallSite {
+        val matches = ArrayList<JsxComponentCallSite>()
+        var pos = 0
+        while (pos < code.size) {
+            val g = HbcDecoder.decodeGetById(code, pos, code.size)
+            if (g != null && g.stringId == componentId) {
+                val compReg = g.dstReg
+                var scan = pos + HbcOpcodes.stepInstruction(code, pos, code.size)
+                var steps = 0
+                while (scan < code.size && steps < 28) {
+                    val call = HbcDecoder.decodeCall(code, scan, code.size)
+                    if (call != null && call.argRegs.size == 3 && call.argRegs[1] == compReg) {
+                        matches.add(
+                            JsxComponentCallSite(
+                                callPc = scan,
+                                calleeReg = call.calleeReg,
+                                undefReg = call.argRegs[0],
+                                compReg = compReg,
+                                propsReg = call.argRegs[2],
+                            ),
+                        )
+                        break
+                    }
+                    if (code[scan] == OP_RET || HbcDecoder.decodeJump(code, scan, code.size) != null) break
+                    val access = HbcOpcodes.instructionRegAccess(code, scan, code.size)
+                    if (compReg in access.writes) break
+                    scan += HbcOpcodes.stepInstruction(code, scan, code.size)
+                    steps++
+                }
+            }
+            pos += HbcOpcodes.stepInstruction(code, pos, code.size)
+        }
+        require(matches.size == 1) {
+            "Expected 1 Call3 jsx(component=$componentId, props) site in $label, found ${matches.size}."
+        }
+        return matches.single()
+    }
+
+    private fun patchOverlayItemSuppressCopy(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        mutation: HermesMutation.CopyText,
+    ): RelocationResult {
+        val emptyId = stringIds.getValue("")
+        val toBeShowedId = stringIds.getValue("toBeShowedOnCaptionsSheet")
+        val captionId = stringIds.getValue("Caption")
+        val requiredIds = listOf(
+            toBeShowedId,
+            stringIds.getValue("CAPTIONS_SHEET"),
+            stringIds.getValue("CAPTION_PADDING_VERTICAL"),
+            stringIds.getValue("textColorOverride"),
+            captionId,
+        )
+        val candidates = doc.functionsNamed(emptyId).filter { fn ->
+            fn.paramCount == 2 && HbcDecoder.containsAllStringRefs(doc, fn, requiredIds)
+        }
+        require(candidates.size == 1) {
+            "Expected 1 OverlayItem function, found ${candidates.size}."
+        }
+        val orig = doc.readFunctionMeta(candidates.single().index)
+        require(!orig.overflowed) { "OverlayItem fn#${orig.index} uses overflowed header." }
+        require((orig.flags and FLAG_HAS_DEBUG_INFO) == 0) { "OverlayItem fn#${orig.index} carries debug info." }
+        require(doc.isIdentifier(toBeShowedId)) {
+            "Expected 'toBeShowedOnCaptionsSheet' ($toBeShowedId) to be an HBC Identifier."
+        }
+
+        val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
+        val site = findUniqueJsxCallForComponent(origCode, captionId, "${mutation.label}:OverlayItem")
+        val excHandlers = HbcRelocator.readExceptionHandlers(doc, orig)
+
+        // OverlayItem contains Construct stack-top call ops -> frameSize MUST remain orig.frameSize!
+        val deadRegs = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = origCode,
+            atPc = site.callPc,
+            frameSize = orig.frameSize,
+            exclude = setOf(site.propsReg, site.calleeReg, site.undefReg, site.compReg),
+            count = 2,
+            exceptionHandlers = excHandlers,
+        )
+        val s0 = deadRegs[0]
+        val s1 = deadRegs[1]
+        require(maxOf(s0, s1) <= orig.frameSize - CALL3_OUTGOING_SLOTS - 1) {
+            "OverlayItem dead regs $deadRegs exceed Call3 local budget (frameSize=${orig.frameSize})."
+        }
+
+        val insAsm = HbcAssembler(doc, initialReadCacheIndex = 1, initialCapacity = 24)
+        insAsm.loadConstString(s0, toBeShowedId)
+        insAsm.loadConstOp(OP_LOAD_CONST_TRUE, s1)
+        insAsm.putByVal(site.propsReg, s0, s1)
+
+        val outcome = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = origCode,
+            insertOff = site.callPc,
+            insertedBlock = insAsm.finish(),
+            label = "${mutation.label}:OverlayItem",
+        )
+
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = orig,
+            newCode = outcome.code,
+            newFrameSize = orig.frameSize,
+            newHighestReadCacheIndex = orig.highestReadCacheIndex,
+            siteLabel = "${mutation.label}:OverlayItem",
+            exceptionHandlerMap = outcome.origToNewPc,
+            exceptionHandlerEndMap = outcome.origEndToNewPc,
+        )
+    }
+
+    private fun patchCaptionForwardSuppressCopy(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        mutation: HermesMutation.CopyText,
+    ): RelocationResult {
+        val orig = RNFBConfigGuardRewriter.findUniqueTarget(
+            doc = doc,
+            stringIds = stringIds,
+            functionName = "Caption",
+            requiredStrings = listOf(
+                "DynamicAnimatedText",
+                "captionContainer",
+                "captionInnerContent",
+                "EmojiChecker",
+            ),
+        )
+        require(orig.paramCount == 2) { "Caption fn#${orig.index} has unexpected paramCount=${orig.paramCount}." }
+        require(!orig.overflowed) { "Caption fn#${orig.index} uses overflowed header." }
+        require((orig.flags and FLAG_HAS_DEBUG_INFO) == 0) { "Caption fn#${orig.index} carries debug info." }
+
+        val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
+        require(!HbcDecoder.containsStackTopCallOp(origCode)) {
+            "Caption fn#${orig.index} unexpectedly contains a stack-top call opcode."
+        }
+
+        val dynTextId = stringIds.getValue("DynamicAnimatedText")
+        val toBeShowedId = stringIds.getValue("toBeShowedOnCaptionsSheet")
+        require(doc.isIdentifier(toBeShowedId)) {
+            "Expected 'toBeShowedOnCaptionsSheet' ($toBeShowedId) to be an HBC Identifier."
+        }
+
+        val site = findUniqueJsxCallForComponent(origCode, dynTextId, "${mutation.label}:Caption")
+        val excHandlers = HbcRelocator.readExceptionHandlers(doc, orig)
+        val deadRegs = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = origCode,
+            atPc = site.callPc,
+            frameSize = orig.frameSize,
+            exclude = setOf(site.propsReg, site.calleeReg, site.undefReg, site.compReg),
+            count = 2,
+            exceptionHandlers = excHandlers,
+        )
+        val s0 = deadRegs[0]
+        val s1 = deadRegs[1]
+        val outgoingSlots = maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(orig.frameSize, maxOf(s0, s1) + 1 + outgoingSlots)
+        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
+            "Caption fn#${orig.index} frameSize=$newFrameSize exceeds small header."
+        }
+
+        val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
+        val insAsm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = 32)
+        val lblSkip = insAsm.createLabel("capSuppressSkip")
+        insAsm.loadParam(s0, 1)
+        insAsm.getById(s1, s0, toBeShowedId)
+        insAsm.jmpFalse(s1, lblSkip)
+        insAsm.loadConstString(s0, toBeShowedId)
+        insAsm.putByVal(site.propsReg, s0, s1)
+        insAsm.bind(lblSkip)
+
+        val outcome = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = origCode,
+            insertOff = site.callPc,
+            insertedBlock = insAsm.finish(),
+            label = "${mutation.label}:Caption",
+        )
+
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = orig,
+            newCode = outcome.code,
+            newFrameSize = newFrameSize,
+            newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, insAsm.highestReadCacheIndex),
+            siteLabel = "${mutation.label}:Caption",
+            exceptionHandlerMap = outcome.origToNewPc,
+            exceptionHandlerEndMap = outcome.origEndToNewPc,
+        )
     }
 
     private fun patchDynamicAnimatedText(
@@ -1760,25 +2036,20 @@ internal object Wave4Phase2Rewriter {
         }
 
         val placeholder = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        // Insert higher site first, then lower site.
-        val ins1 = HbcRelocator.insertAndAdjustJumpsWithMap(
+        val multi = HbcRelocator.insertMultipleAndAdjustJumps(
             origCode = origCode,
-            insertOff = sites[1].callPc,
-            insertedBlock = placeholder,
-            label = "${mutation.label}:DynamicAnimatedText#1",
-        )
-        val ins0 = HbcRelocator.insertAndAdjustJumpsWithMap(
-            origCode = ins1.code,
-            insertOff = sites[0].callPc, // sites[0].callPc < sites[1].callPc
-            insertedBlock = placeholder,
-            label = "${mutation.label}:DynamicAnimatedText#0",
+            insertions = listOf(
+                InsertionSite(sites[0].callPc, placeholder),
+                InsertionSite(sites[1].callPc, placeholder),
+            ),
+            label = "${mutation.label}:DynamicAnimatedText",
         )
 
-        val newBody = ins0.code
-        val jmpPc0 = ins0.insertedAtPc
-        val callMovedPc0 = ins0.origToNewPc.getValue(sites[0].callPc)
-        val jmpPc1 = ins0.origToNewPc.getValue(ins1.insertedAtPc)
-        val callMovedPc1 = ins0.origToNewPc.getValue(ins1.origToNewPc.getValue(sites[1].callPc))
+        val newBody = multi.code
+        val jmpPc0 = multi.insertedAtPc.getValue(sites[0].callPc)
+        val callMovedPc0 = multi.origToNewPc.getValue(sites[0].callPc)
+        val jmpPc1 = multi.insertedAtPc.getValue(sites[1].callPc)
+        val callMovedPc1 = multi.origToNewPc.getValue(sites[1].callPc)
 
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(newBody)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = newBody.size + 360)
@@ -1798,6 +2069,7 @@ internal object Wave4Phase2Rewriter {
                 payloadReg = site.childrenReg,
                 tagStrId = stringIds.getValue("copy"),
                 requireNoExistingHandler = true,
+                suppressPropStrId = stringIds.getValue("toBeShowedOnCaptionsSheet"),
                 s0 = s0,
                 s1 = s1,
                 s2 = s2,
@@ -1810,12 +2082,6 @@ internal object Wave4Phase2Rewriter {
         HbcOpcodes.writeU32Le(finalCode, jmpPc0 + 1, (trampPcs[0] - jmpPc0).toLong() and 0xffffffffL)
         HbcOpcodes.writeU32Le(finalCode, jmpPc1 + 1, (trampPcs[1] - jmpPc1).toLong() and 0xffffffffL)
 
-        // Compose exception handler map if any (DynamicAnimatedText has none, but stay general).
-        val composedMap = HashMap<Int, Int>(ins1.origToNewPc.size)
-        for ((k, v) in ins1.origToNewPc) {
-            ins0.origToNewPc[v]?.let { composedMap[k] = it }
-        }
-
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = orig,
@@ -1823,7 +2089,8 @@ internal object Wave4Phase2Rewriter {
             newFrameSize = orig.frameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:DynamicAnimatedText",
-            exceptionHandlerMap = composedMap,
+            exceptionHandlerMap = multi.origToNewPc,
+            exceptionHandlerEndMap = multi.origEndToNewPc,
         )
     }
 
@@ -1939,16 +2206,17 @@ internal object Wave4Phase2Rewriter {
         // Discover the `profile_picture_url` FastImage render site and RN / jsx-runtime env slots structurally.
         val site = findAvatarFastImageSite(origCode, profileUrlId, uriId, sourceId, imageId, jsxId)
 
-        // AvatarV2InnerCircle has NO stack-top calls, so we can safely bump frameSize to hold 6 dedicated
-        // scratch registers (s0..s5) above orig max local register + Call3's 9 outgoing slots.
-        val maxOrigLocal = orig.frameSize - CALL3_OUTGOING_SLOTS // 26 - 9 = 17 (r0..r16)
-        val s0 = maxOrigLocal
-        val s1 = maxOrigLocal + 1
-        val s2 = maxOrigLocal + 2
-        val s3 = maxOrigLocal + 3
-        val s4 = maxOrigLocal + 4
-        val s5 = maxOrigLocal + 5
-        val newFrameSize = (s5 + 1) + CALL3_OUTGOING_SLOTS
+        // AvatarV2InnerCircle has NO stack-top calls, so allocate 6 dedicated scratch registers
+        // dynamically above maxUsedLocalRegister + max outgoing call slots.
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val s0 = base
+        val s1 = base + 1
+        val s2 = base + 2
+        val s3 = base + 3
+        val s4 = base + 4
+        val s5 = base + 5
+        val outgoingSlots = maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(orig.frameSize, s5 + 1 + outgoingSlots)
         require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
             "AvatarV2InnerCircle newFrameSize=$newFrameSize exceeds SmallFuncHeader max."
         }
@@ -2020,13 +2288,15 @@ internal object Wave4Phase2Rewriter {
         asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, s4)
         asm.call3(s3, s5, s1, s4, s0)
 
+        // Re-emit GetEnvironment(0) into s0 so we never depend on site.envReg surviving stock code.
+        asm.getEnvironment(s0, 0)
         // s4 = env[rnSlot].View (passive container — never steals responder from parent Pressable/Touchable!)
-        asm.loadFromEnv(s4, site.envReg, site.rnEnvSlot)
+        asm.loadFromEnv(s4, s0, site.rnEnvSlot)
         asm.getById(s4, s4, viewId)
         asm.jmpFalse(s4, lblBack)
 
         // s5 = env[jsxSlot].jsx
-        asm.loadFromEnv(s5, site.envReg, site.jsxEnvSlot)
+        asm.loadFromEnv(s5, s0, site.jsxEnvSlot)
         asm.getById(s5, s5, jsxId)
         asm.jmpFalse(s5, lblBack)
 
@@ -2055,6 +2325,7 @@ internal object Wave4Phase2Rewriter {
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = mutation.label,
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 
@@ -2176,6 +2447,9 @@ internal object Wave4Phase2Rewriter {
 
         // Stock path ("press" / "longPressStart" / "longPressEnd")
         asm.bind(lblStock)
+        for (r in 0 until minOf(4, listenerFn.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
@@ -2241,13 +2515,28 @@ internal object Wave4Phase2Rewriter {
         val jmpSitePc = inserted.insertedAtPc
         val stockTapPc = inserted.origToNewPc.getValue(tapBlockPc)
 
-        // Dedicated registers r4..r15 (12 regs) + Call3 (9 outgoing slots) = 25 (r0 = Home env is preserved!).
-        val newFrameSize = maxOf(orig.frameSize, 16 + CALL3_OUTGOING_SLOTS)
+        // Dynamic high registers above stock maxReg so stock fallback touches ZERO stock registers!
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val rKey = base
+        val rZoomObj = base + 1
+        val rCurZoom = base + 2
+        val rMinZoom = base + 3
+        val rMaxZoom = base + 4
+        val rStep = base + 5
+        val rStops = base + 6
+        val rTarget = base + 7
+        val rT0 = base + 8
+        val rT1 = base + 9
+        val rT2 = base + 10
+        val rT3 = base + 11
+        val rHomeEnv = base + 12
+        val outgoingSlots = maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(orig.frameSize, rHomeEnv + 1 + outgoingSlots)
         require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
             "Home volume onPress newFrameSize=$newFrameSize exceeds SmallFuncHeader max."
         }
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(newBody)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = newBody.size + 600)
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = newBody.size + 640)
         asm.emitRaw(newBody)
 
         val trampStartPc = asm.pc
@@ -2277,77 +2566,78 @@ internal object Wave4Phase2Rewriter {
         val isArrayId = stringIds.getValue("isArray")
         val lengthId = stringIds.getValue("length")
 
-        // Dispatch param1:
+        // Dispatch param1 (using fresh high regs rKey/rZoomObj so lblStockTap clobbers ZERO stock regs):
         //   - "up" / "down" -> live Volume Zoom
         //   - "fire"        -> one-shot self-timer shutter fire (`global["end"] = 1; captureButtonRef.current?.tap(); global["end"] = 0`)
         //   - undefined     -> stock hardware shutter tap
-        asm.loadParam(4, 1) // r4 = key ("up" / "down" / "fire" / undefined)
-        asm.loadConstString(5, upId)
-        asm.jStrictEqual(4, 5, lblIsZoom)
-        asm.loadConstString(5, downId)
-        asm.jStrictEqual(4, 5, lblIsZoom)
-        asm.loadConstString(5, fireId)
-        asm.jStrictNotEqual(4, 5, lblStockTap)
+        asm.loadParam(rKey, 1) // rKey = key ("up" / "down" / "fire" / undefined)
+        asm.loadConstString(rZoomObj, upId)
+        asm.jStrictEqual(rKey, rZoomObj, lblIsZoom)
+        asm.loadConstString(rZoomObj, downId)
+        asm.jStrictEqual(rKey, rZoomObj, lblIsZoom)
+        asm.loadConstString(rZoomObj, fireId)
+        asm.jStrictNotEqual(rKey, rZoomObj, lblStockTap)
 
         asm.bind(lblTimerFire)
-        asm.getGlobalObject(5)
-        asm.loadConstString(6, endKeyId)
-        asm.loadConstInt(7, 1)
-        asm.putByVal(5, 6, 7)
+        asm.getGlobalObject(rZoomObj)
+        asm.loadConstString(rCurZoom, endKeyId)
+        asm.loadConstInt(rMinZoom, 1)
+        asm.putByVal(rZoomObj, rCurZoom, rMinZoom)
 
-        asm.loadFromEnv(8, 0, tapSite.captureButtonRefEnvSlot)
-        asm.getById(8, 8, currentId)
-        asm.loadConstOp(OP_LOAD_CONST_NULL, 9)
-        asm.jEqual(8, 9, lblClearFire)
-        asm.getById(9, 8, tapId)
-        asm.jmpFalse(9, lblClearFire)
-        asm.call1(9, 9, 8)
+        asm.getEnvironment(rHomeEnv, 0)
+        asm.loadFromEnv(rMaxZoom, rHomeEnv, tapSite.captureButtonRefEnvSlot)
+        asm.getById(rMaxZoom, rMaxZoom, currentId)
+        asm.loadConstOp(OP_LOAD_CONST_NULL, rStep)
+        asm.jEqual(rMaxZoom, rStep, lblClearFire)
+        asm.getById(rStep, rMaxZoom, tapId)
+        asm.jmpFalse(rStep, lblClearFire)
+        asm.call1(rStep, rStep, rMaxZoom)
 
         asm.bind(lblClearFire)
-        asm.loadConstInt(7, 0)
-        asm.putByVal(5, 6, 7)
+        asm.loadConstInt(rMinZoom, 0)
+        asm.putByVal(rZoomObj, rCurZoom, rMinZoom)
         asm.jmp(lblRetUndef)
 
         asm.bind(lblIsZoom)
-        // r0 is ALREADY Home's env (GetEnvironment r0, 0 from stock prologue).
-        // r5 = zoom SharedValue, r6 = currentZoom (r5.value)
-        asm.loadFromEnv(5, 0, slots.zoomEnvSlot)
-        asm.jmpFalse(5, lblRetUndef)
-        asm.getById(6, 5, valueId)
+        asm.getEnvironment(rHomeEnv, 0)
+        // rZoomObj = zoom SharedValue, rCurZoom = currentZoom (rZoomObj.value)
+        asm.loadFromEnv(rZoomObj, rHomeEnv, slots.zoomEnvSlot)
+        asm.jmpFalse(rZoomObj, lblRetUndef)
+        asm.getById(rCurZoom, rZoomObj, valueId)
 
-        // Read minZoom (r7) and maxZoom (r8) from cameraDevice (env[deviceEnvSlot]), fallback 1.0..5.0
-        asm.loadConstDouble(7, 1.0)
-        asm.loadConstDouble(8, 5.0)
-        asm.loadFromEnv(9, 0, slots.deviceEnvSlot)
+        // Read minZoom (rMinZoom) and maxZoom (rMaxZoom) from cameraDevice (env[deviceEnvSlot]), fallback 1.0..5.0
+        asm.loadConstDouble(rMinZoom, 1.0)
+        asm.loadConstDouble(rMaxZoom, 5.0)
+        asm.loadFromEnv(rStep, rHomeEnv, slots.deviceEnvSlot)
         val lblHaveBounds = asm.createLabel("volHaveBounds")
-        asm.jmpFalse(9, lblHaveBounds)
-        asm.getById(10, 9, minZoomId)
+        asm.jmpFalse(rStep, lblHaveBounds)
+        asm.getById(rStops, rStep, minZoomId)
         val lblCheckMax = asm.createLabel("volCheckMax")
-        asm.jmpFalse(10, lblCheckMax)
-        asm.mov(7, 10)
+        asm.jmpFalse(rStops, lblCheckMax)
+        asm.mov(rMinZoom, rStops)
         asm.bind(lblCheckMax)
-        asm.getById(10, 9, maxZoomId)
-        asm.jmpFalse(10, lblHaveBounds)
-        asm.mov(8, 10)
+        asm.getById(rStops, rStep, maxZoomId)
+        asm.jmpFalse(rStops, lblHaveBounds)
+        asm.mov(rMaxZoom, rStops)
         asm.bind(lblHaveBounds)
 
-        // r9 = param2 (step: >0 for smooth zoom, <=0 for custom zoom stops)
-        asm.loadParam(9, 2)
-        asm.loadConstInt(10, 0)
-        asm.jLessEqual(9, 10, lblZoomStops)
+        // rStep = param2 (step: >0 for smooth zoom, <=0 for custom zoom stops)
+        asm.loadParam(rStep, 2)
+        asm.loadConstInt(rStops, 0)
+        asm.jLessEqual(rStep, rStops, lblZoomStops)
 
         // --- Smooth zoom (±step clamped to [minZoom, maxZoom]) ---
-        asm.loadConstString(10, upId)
-        asm.jStrictNotEqual(4, 10, lblSmoothDown)
-        asm.add(11, 6, 9) // target = current + step
-        asm.jLessEqual(11, 8, lblApplyTarget)
-        asm.mov(11, 8)
+        asm.loadConstString(rStops, upId)
+        asm.jStrictNotEqual(rKey, rStops, lblSmoothDown)
+        asm.add(rTarget, rCurZoom, rStep) // target = current + step
+        asm.jLessEqual(rTarget, rMaxZoom, lblApplyTarget)
+        asm.mov(rTarget, rMaxZoom)
         asm.jmp(lblApplyTarget)
 
         asm.bind(lblSmoothDown)
-        asm.sub(11, 6, 9) // target = current - step
-        asm.jGreaterEqual(11, 7, lblApplyTarget)
-        asm.mov(11, 7)
+        asm.sub(rTarget, rCurZoom, rStep) // target = current - step
+        asm.jGreaterEqual(rTarget, rMinZoom, lblApplyTarget)
+        asm.mov(rTarget, rMinZoom)
         asm.jmp(lblApplyTarget)
 
         // --- Zoom stops mode: step UP or DOWN through RNFBConfigModule["maxZoom"] JSON stops ---
@@ -2360,48 +2650,53 @@ internal object Wave4Phase2Rewriter {
             asm = asm,
             doc = doc,
             stringIds = stringIds,
-            r0 = 10,
-            r1 = 11,
-            r2 = 12,
+            r0 = rStops,
+            r1 = rTarget,
+            r2 = rT0,
             onLoaded = lblCheckCfgStops,
             onMissing = lblUseDefaultStops,
         )
 
         asm.bind(lblCheckCfgStops)
-        asm.loadConstString(12, maxZoomId)
-        asm.getByVal(10, 11, 12)
-        asm.typeOf(12, 10)
-        asm.loadConstString(13, stringWordId)
-        asm.jStrictNotEqual(12, 13, lblUseDefaultStops)
-        asm.getGlobalObject(12)
-        asm.getById(13, 12, jsonId)
-        asm.getById(14, 13, parseId)
-        asm.call2(10, 14, 13, 10) // r10 = JSON.parse(raw)
-        asm.getGlobalObject(12)
-        asm.getById(13, 12, arrayId)
-        asm.getById(14, 13, isArrayId)
-        asm.call2(12, 14, 13, 10)
-        asm.jmpFalse(12, lblUseDefaultStops)
-        asm.getById(12, 10, lengthId)
-        asm.loadConstInt(13, 1)
-        asm.jLess(12, 13, lblUseDefaultStops)
+        asm.loadConstString(rT0, maxZoomId)
+        asm.getByVal(rStops, rTarget, rT0)
+        asm.typeOf(rT0, rStops)
+        asm.loadConstString(rT1, stringWordId)
+        asm.jStrictNotEqual(rT0, rT1, lblUseDefaultStops)
+        val parseHandler = asm.emitSafeJsonParse(
+            rDst = rStops,
+            rInput = rStops,
+            rTmp0 = rT0,
+            rTmp1 = rT1,
+            jsonStrId = jsonId,
+            parseStrId = parseId,
+            onError = lblUseDefaultStops,
+        )
+        asm.getGlobalObject(rT0)
+        asm.getById(rT1, rT0, arrayId)
+        asm.getById(rT2, rT1, isArrayId)
+        asm.call2(rT0, rT2, rT1, rStops)
+        asm.jmpFalse(rT0, lblUseDefaultStops)
+        asm.getById(rT0, rStops, lengthId)
+        asm.loadConstInt(rT1, 1)
+        asm.jLess(rT0, rT1, lblUseDefaultStops)
         asm.jmp(lblHaveStops)
 
         asm.bind(lblUseDefaultStops)
-        asm.newArray(10, mutation.defaultStops.size)
+        asm.newArray(rStops, mutation.defaultStops.size)
         for ((idx, v) in mutation.defaultStops.withIndex()) {
-            asm.loadConstDouble(12, v)
-            asm.putOwnByIndex(10, 12, idx)
+            asm.loadConstDouble(rT0, v)
+            asm.putOwnByIndex(rStops, rT0, idx)
         }
 
         asm.bind(lblHaveStops)
-        // r10 = stops array, r12 = stops.length, r13 = 0.05 epsilon
-        asm.getById(12, 10, lengthId)
-        asm.loadConstDouble(13, 0.05)
+        // rStops = stops array, rT0 = stops.length, rT1 = 0.05 epsilon
+        asm.getById(rT0, rStops, lengthId)
+        asm.loadConstDouble(rT1, 0.05)
 
         val lblStopsDown = asm.createLabel("volStopsDown")
-        asm.loadConstString(14, upId)
-        asm.jStrictNotEqual(4, 14, lblStopsDown)
+        asm.loadConstString(rT2, upId)
+        asm.jStrictNotEqual(rKey, rT2, lblStopsDown)
 
         // Walk UP: i = 0 .. len-1, find first clamped stop > currentZoom + 0.05
         val lblUpLoop = asm.createLabel("volUpLoop")
@@ -2409,20 +2704,20 @@ internal object Wave4Phase2Rewriter {
         val lblUpClamped = asm.createLabel("volUpClamped")
         val lblUpEnd = asm.createLabel("volUpEnd")
 
-        asm.loadConstInt(14, 0) // i = 0
-        asm.mov(11, 6) // fallback = currentZoom (if already at max)
+        asm.loadConstInt(rT2, 0) // i = 0
+        asm.mov(rTarget, rCurZoom) // fallback = currentZoom (if already at max)
         asm.bind(lblUpLoop)
-        asm.jGreaterEqual(14, 12, lblUpEnd)
-        asm.getByVal(11, 10, 14) // s = stops[i]
-        asm.jGreaterEqual(11, 7, lblUpClampHi)
-        asm.mov(11, 7)
+        asm.jGreaterEqual(rT2, rT0, lblUpEnd)
+        asm.getByVal(rTarget, rStops, rT2) // s = stops[i]
+        asm.jGreaterEqual(rTarget, rMinZoom, lblUpClampHi)
+        asm.mov(rTarget, rMinZoom)
         asm.bind(lblUpClampHi)
-        asm.jLessEqual(11, 8, lblUpClamped)
-        asm.mov(11, 8)
+        asm.jLessEqual(rTarget, rMaxZoom, lblUpClamped)
+        asm.mov(rTarget, rMaxZoom)
         asm.bind(lblUpClamped)
-        asm.sub(15, 11, 6) // s - currentZoom
-        asm.jGreater(15, 13, lblApplyTarget)
-        asm.inc(14, 14)
+        asm.sub(rT3, rTarget, rCurZoom) // s - currentZoom
+        asm.jGreater(rT3, rT1, lblApplyTarget)
+        asm.inc(rT2, rT2)
         asm.jmp(lblUpLoop)
         asm.bind(lblUpEnd)
         // Already at or above highest configured stop -> no-op (never snap backward if user pinched higher).
@@ -2435,43 +2730,43 @@ internal object Wave4Phase2Rewriter {
         val lblDownClamped = asm.createLabel("volDownClamped")
         val lblDownEnd = asm.createLabel("volDownEnd")
 
-        asm.dec(14, 12) // i = len - 1
-        asm.loadConstInt(15, 0)
-        asm.mov(11, 6)
+        asm.dec(rT2, rT0) // i = len - 1
+        asm.loadConstInt(rT3, 0)
+        asm.mov(rTarget, rCurZoom)
         asm.bind(lblDownLoop)
-        asm.loadConstInt(15, 0)
-        asm.jLess(14, 15, lblDownEnd)
-        asm.getByVal(11, 10, 14) // s = stops[i]
-        asm.jGreaterEqual(11, 7, lblDownClampHi)
-        asm.mov(11, 7)
+        asm.loadConstInt(rT3, 0)
+        asm.jLess(rT2, rT3, lblDownEnd)
+        asm.getByVal(rTarget, rStops, rT2) // s = stops[i]
+        asm.jGreaterEqual(rTarget, rMinZoom, lblDownClampHi)
+        asm.mov(rTarget, rMinZoom)
         asm.bind(lblDownClampHi)
-        asm.jLessEqual(11, 8, lblDownClamped)
-        asm.mov(11, 8)
+        asm.jLessEqual(rTarget, rMaxZoom, lblDownClamped)
+        asm.mov(rTarget, rMaxZoom)
         asm.bind(lblDownClamped)
-        asm.sub(15, 6, 11) // currentZoom - s
-        asm.jGreater(15, 13, lblApplyTarget)
-        asm.dec(14, 14)
+        asm.sub(rT3, rCurZoom, rTarget) // currentZoom - s
+        asm.jGreater(rT3, rT1, lblApplyTarget)
+        asm.dec(rT2, rT2)
         asm.jmp(lblDownLoop)
         asm.bind(lblDownEnd)
         // Already at or below lowest configured stop -> no-op.
         asm.jmp(lblRetUndef)
 
-        // Apply r11 via zoom.set(withTiming(r11, { duration: 150 }))
+        // Apply rTarget via zoom.set(withTiming(rTarget, { duration: 150 }))
         asm.bind(lblApplyTarget)
-        asm.getEnvironment(12, 1) // Home's module env (r9)
-        asm.loadFromEnv(12, 12, slots.reanimatedModEnvSlot)
-        asm.getById(13, 12, withTimingId)
-        asm.newObject(14)
-        asm.loadConstInt(15, 150)
-        asm.putNewOwnById(14, 15, durationId)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 12)
-        asm.call3(11, 13, 12, 11, 14) // r11 = withTiming(target, { duration: 150 })
-        asm.getById(12, 5, setId)
-        asm.call2(11, 12, 5, 11) // zoom.set(anim)
+        asm.getEnvironment(rT0, 1) // Home's module env (r9)
+        asm.loadFromEnv(rT0, rT0, slots.reanimatedModEnvSlot)
+        asm.getById(rT1, rT0, withTimingId)
+        asm.newObject(rT2)
+        asm.loadConstInt(rT3, 150)
+        asm.putNewOwnById(rT2, rT3, durationId)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, rT0)
+        asm.call3(rTarget, rT1, rT0, rTarget, rT2) // rTarget = withTiming(target, { duration: 150 })
+        asm.getById(rT0, rZoomObj, setId)
+        asm.call2(rTarget, rT0, rZoomObj, rTarget) // zoom.set(anim)
 
         asm.bind(lblRetUndef)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 0)
-        asm.ret(0)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, rT0)
+        asm.ret(rT0)
 
         asm.bind(lblStockTap)
         val backPc = asm.pc
@@ -2481,6 +2776,12 @@ internal object Wave4Phase2Rewriter {
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, jmpSitePc + 1, (trampStartPc - jmpSitePc).toLong() and 0xffffffffL)
 
+        val allHandlers = HbcRelocator.remapExceptionHandlers(
+            doc = doc,
+            orig = orig,
+            origToNewPc = inserted.origToNewPc,
+            origEndToNewPc = inserted.origEndToNewPc,
+        ) + listOf(parseHandler)
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = orig,
@@ -2488,7 +2789,7 @@ internal object Wave4Phase2Rewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:HomeVolumeOnPress",
-            exceptionHandlerMap = inserted.origToNewPc,
+            explicitExceptionHandlers = allHandlers,
         )
     }
 
@@ -2518,6 +2819,9 @@ internal object Wave4Phase2Rewriter {
             secReg = null,
         )
 
+        for (r in 0 until minOf(4, orig.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
@@ -2609,6 +2913,9 @@ internal object Wave4Phase2Rewriter {
 
         // Stock immediate capture (sec <= 0 or timer-fire bypass)
         asm.bind(lblStock)
+        for (r in 0 until minOf(4, orig.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
@@ -2711,6 +3018,9 @@ internal object Wave4Phase2Rewriter {
 
         // Stock immediate video recording (putCenterCircleInRecordingMode + startProgressBar + onStartRecording)
         asm.bind(lblStock)
+        for (r in 0 until minOf(4, orig.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
@@ -2742,73 +3052,78 @@ internal object Wave4Phase2Rewriter {
         val photoAfterCallPc = findPhotoTapAfterCaptureCallPc(origCode, hwTapId)
         val photoHapticsTailPc = findPhotoTapHapticsTailPc(origCode, photoAfterCallPc)
 
-        // Insert a 5-byte JmpLong right after `handlePhotoCapture('hardware-tap')` and before
-        // `runOnUI(depressCenterCircle)()` so hardware Volume key countdowns don't leave the circle depressed.
-        val placeholder = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
-            origCode = origCode,
-            insertOff = photoAfterCallPc,
-            insertedBlock = placeholder,
-            label = "${mutation.label}:CaptureButtonTap",
-        )
-        val bodyWithJump = inserted.code
-        val jmpSiteRelPc = inserted.insertedAtPc
-        val resumeRelPc = inserted.origToNewPc.getValue(photoAfterCallPc)
-        val hapticsTailRelPc = inserted.origToNewPc.getValue(photoHapticsTailPc)
-
-        // orig uses r0..r4; we dedicate r5 = isTimerFire flag (0/1) and r6..r7 as scratch + Call2 (8 slots) = 16.
-        val newFrameSize = maxOf(orig.frameSize, 8 + CALL2_OUTGOING_SLOTS)
+        // Dynamic high registers above stock maxReg so prologue/trampoline never clobber stock regs.
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val rIsTimerFire = base
+        val rT0 = base + 1
+        val rT1 = base + 2
+        val rT2 = base + 3
+        val rT3 = base + 4
+        val outgoingSlots = maxOf(CALL2_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(orig.frameSize, rT3 + 1 + outgoingSlots)
         require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
             "CaptureButtonTap newFrameSize=$newFrameSize exceeds SmallFuncHeader max."
         }
-        val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(bodyWithJump)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = bodyWithJump.size + 180)
 
-        val lblPrologueDone = asm.createLabel("tapPrologueDone")
+        // Assemble prologue: record `rIsTimerFire = (global["end"] === 1) ? 1 : 0`; if firing while already
+        // recording, consume the flag and return early so a timer fire can NEVER stop an active recording!
+        val prologueAsm = HbcAssembler(doc, initialReadCacheIndex = 1, initialCapacity = 96)
+        val lblPrologueDone = prologueAsm.createLabel("tapPrologueDone")
+        prologueAsm.loadConstInt(rIsTimerFire, 0)
+        prologueAsm.getGlobalObject(rT0)
+        prologueAsm.loadConstString(rT1, endKeyId)
+        prologueAsm.getByVal(rT2, rT0, rT1)
+        prologueAsm.loadConstInt(rT3, 1)
+        prologueAsm.jStrictNotEqual(rT2, rT3, lblPrologueDone)
+        prologueAsm.loadConstInt(rIsTimerFire, 1)
+        prologueAsm.getEnvironment(rT2, 0)
+        prologueAsm.loadFromEnv(rT3, rT2, slots.isRecordingEnvSlot)
+        prologueAsm.jmpFalse(rT3, lblPrologueDone)
+        prologueAsm.loadConstInt(rT2, 0)
+        prologueAsm.putByVal(rT0, rT1, rT2)
+        prologueAsm.loadConstOp(OP_LOAD_CONST_UNDEFINED, rT2)
+        prologueAsm.ret(rT2)
+        prologueAsm.bind(lblPrologueDone)
+        val prologueBytes = prologueAsm.finish()
 
-        // Prologue: record `r5 = (global["end"] === 1) ? 1 : 0`; if firing while already recording,
-        // consume the flag and return early so a timer fire can NEVER stop an active manual recording!
-        asm.loadConstInt(5, 0)
-        asm.getGlobalObject(6)
-        asm.loadConstString(7, endKeyId)
-        asm.getByVal(0, 6, 7)
-        asm.loadConstInt(1, 1)
-        asm.jStrictNotEqual(0, 1, lblPrologueDone)
-        asm.loadConstInt(5, 1)
-        asm.getEnvironment(0, 0)
-        asm.loadFromEnv(1, 0, slots.isRecordingEnvSlot)
-        asm.jmpFalse(1, lblPrologueDone)
-        asm.loadConstInt(0, 0)
-        asm.putByVal(6, 7, 0)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 0)
-        asm.ret(0)
+        // Insert prologue + 5-byte JmpLong right after `handlePhotoCapture('hardware-tap')` in one pass.
+        val placeholder = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val multi = HbcRelocator.insertMultipleAndAdjustJumps(
+            origCode = origCode,
+            insertions = listOf(InsertionSite(photoAfterCallPc, placeholder)),
+            label = "${mutation.label}:CaptureButtonTap",
+            prologue = prologueBytes,
+        )
+        val body = multi.code
+        val absJmpSitePc = multi.insertedAtPc.getValue(photoAfterCallPc)
+        val resumeAbsPc = multi.origToNewPc.getValue(photoAfterCallPc)
+        val hapticsTailAbsPc = multi.origToNewPc.getValue(photoHapticsTailPc)
 
-        asm.bind(lblPrologueDone)
-        val prefixLen = asm.pc
-        asm.emitRaw(bodyWithJump)
+        val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 96)
+        asm.emitRaw(body)
 
         // Trampoline after `handlePhotoCapture('hardware-tap')`:
-        // If timer-fired (r5 !== 0) or countdown <= 0 -> jump to resumePc (full depress + pulse + haptics).
-        // If user pressed hardware Volume shutter with countdown > 0 -> skip depress/pulse, jump to haptics tail.
+        // If timer-fired (rIsTimerFire !== 0) or countdown <= 0 -> jump to resumeAbsPc.
+        // If user pressed hardware Volume shutter with countdown > 0 -> skip depress/pulse, jump to hapticsTailAbsPc.
         val trampStartPc = asm.pc
         val lblRunDepress = asm.createLabel("tapRunDepress")
-        asm.jmpTrue(5, lblRunDepress)
-        asm.getGlobalObject(6)
-        asm.loadConstString(7, countdownId)
-        asm.getByVal(6, 6, 7)
-        asm.loadConstInt(7, 0)
-        asm.jLessEqual(6, 7, lblRunDepress)
+        asm.jmpTrue(rIsTimerFire, lblRunDepress)
+        asm.getGlobalObject(rT0)
+        asm.loadConstString(rT1, countdownId)
+        asm.getByVal(rT0, rT0, rT1)
+        asm.loadConstInt(rT1, 0)
+        asm.jLessEqual(rT0, rT1, lblRunDepress)
         val toHapticsPc = asm.pc
         asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le((prefixLen + hapticsTailRelPc) - toHapticsPc)
+        asm.emitI32Le(hapticsTailAbsPc - toHapticsPc)
 
         asm.bind(lblRunDepress)
         val toResumePc = asm.pc
         asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le((prefixLen + resumeRelPc) - toResumePc)
+        asm.emitI32Le(resumeAbsPc - toResumePc)
 
         val finalCode = asm.finish()
-        val absJmpSitePc = prefixLen + jmpSiteRelPc
         HbcOpcodes.writeU32Le(finalCode, absJmpSitePc + 1, (trampStartPc - absJmpSitePc).toLong() and 0xffffffffL)
 
         return HbcRelocator.relocateSmallFunction(
@@ -2818,7 +3133,8 @@ internal object Wave4Phase2Rewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:CaptureButtonTap",
-            exceptionHandlerDelta = prefixLen,
+            exceptionHandlerMap = multi.origToNewPc,
+            exceptionHandlerEndMap = multi.origEndToNewPc,
         )
     }
 
@@ -3001,7 +3317,7 @@ internal object Wave4Phase2Rewriter {
         rT1: Int,
         rT2: Int,
         vaultKeyId: Int,
-    ) {
+    ): Triple<Int, Int, Int> {
         val deletedUidsId = stringIds.getValue("deletedMessageUids")
         val dataId = stringIds.getValue("data")
         val conversationsId = stringIds.getValue("conversations")
@@ -3035,10 +3351,15 @@ internal object Wave4Phase2Rewriter {
         asm.getById(rT0, rT1, lengthId)
         asm.loadConstInt(rT2, 3)
         asm.jLess(rT0, rT2, lblEmptyData)
-        asm.getGlobalObject(rT0)
-        asm.getById(rT2, rT0, jsonId)
-        asm.getById(rT0, rT2, parseId)
-        asm.call2(rT0, rT0, rT2, rT1)
+        val parseHandler = asm.emitSafeJsonParse(
+            rDst = rT0,
+            rInput = rT1,
+            rTmp0 = rT0,
+            rTmp1 = rT2,
+            jsonStrId = jsonId,
+            parseStrId = parseId,
+            onError = lblEmptyData,
+        )
         asm.jmpFalse(rT0, lblEmptyData)
         asm.getById(rT0, rT0, conversationsId)
         asm.jmpTrue(rT0, lblStoreData)
@@ -3049,6 +3370,7 @@ internal object Wave4Phase2Rewriter {
         asm.loadConstString(rT1, dataId)
         asm.putByVal(rVault, rT1, rT0)
         asm.bind(lblHaveData)
+        return parseHandler
     }
 
     private fun emitSendUnsendBridge(
@@ -3170,6 +3492,7 @@ internal object Wave4Phase2Rewriter {
         payloadReg: Int,
         tagStrId: Int,
         requireNoExistingHandler: Boolean,
+        suppressPropStrId: Int? = null,
         s0: Int,
         s1: Int,
         s2: Int,
@@ -3194,6 +3517,12 @@ internal object Wave4Phase2Rewriter {
 
         if (requireNoExistingHandler) {
             asm.loadConstString(s1, onLongPressId)
+            asm.getByVal(s0, propsReg, s1)
+            asm.jmpTrue(s0, lblBack)
+        }
+
+        if (suppressPropStrId != null) {
+            asm.loadConstString(s1, suppressPropStrId)
             asm.getByVal(s0, propsReg, s1)
             asm.jmpTrue(s0, lblBack)
         }
@@ -3256,50 +3585,15 @@ internal object Wave4Phase2Rewriter {
         siteLabel: String,
         minFrameSize: Int,
         emitStub: (asm: HbcAssembler, lblOrig: HbcAssembler.Label) -> Unit,
-    ): RelocationResult {
-        require(!orig.overflowed) { "fn#${orig.index} ($siteLabel) unexpectedly uses overflowed header." }
-        require((orig.flags and FLAG_HAS_DEBUG_INFO) == 0) { "fn#${orig.index} ($siteLabel) unexpectedly carries debug info." }
-        val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
-        val keyStrId = stringIds.getValue(configKey)
-        val newFrameSize = maxOf(orig.frameSize, minFrameSize)
-        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
-            "Guarded fn#${orig.index} ($siteLabel) frameSize ($newFrameSize) exceeds SmallFuncHeader max."
-        }
-
-        val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 320)
-        val lblStub = asm.createLabel("stub")
-        val lblOrig = asm.createLabel("orig")
-
-        RNFBConfigGuardRewriter.emitCachedConfigCheck(
-            asm = asm,
-            doc = doc,
-            stringIds = stringIds,
-            r0 = 0,
-            r1 = 1,
-            r2 = 2,
-            configKeyId = keyStrId,
-            onTrue = lblStub,
-            onFalse = lblOrig,
-        )
-
-        asm.bind(lblOrig)
-        val prefixLen = asm.pc
-        asm.emitRaw(origCode)
-
-        asm.bind(lblStub)
-        emitStub(asm, lblOrig)
-
-        return HbcRelocator.relocateSmallFunction(
-            doc = doc,
-            orig = orig,
-            newCode = asm.finish(),
-            newFrameSize = newFrameSize,
-            newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
-            siteLabel = siteLabel,
-            exceptionHandlerDelta = prefixLen,
-        )
-    }
+    ): RelocationResult = RNFBConfigGuardRewriter.guardFunctionBodyWithFallback(
+        doc = doc,
+        stringIds = stringIds,
+        orig = orig,
+        configKey = configKey,
+        siteLabel = siteLabel,
+        minFrameSize = minFrameSize,
+        emitStub = { asm, lblOrig, _ -> emitStub(asm, lblOrig) },
+    )
 
     private fun collectCreateClosureTargets(code: ByteArray): List<Int> {
         val result = ArrayList<Int>()
@@ -3697,17 +3991,11 @@ internal object Wave4Phase2Rewriter {
                         regToClosureFnIdx[dst] = wrapped
                     }
                 }
-                OP_STORE_TO_ENVIRONMENT, OP_STORE_TO_ENVIRONMENT_L -> {
-                    val env = homeCode[pos + 1].toInt() and 0xff
-                    val slot = if (op == OP_STORE_TO_ENVIRONMENT) {
-                        homeCode[pos + 2].toInt() and 0xff
-                    } else {
-                        HbcOpcodes.readU16Le(homeCode, pos + 2)
-                    }
-                    val valReg = homeCode[pos + if (op == OP_STORE_TO_ENVIRONMENT) 3 else 4].toInt() and 0xff
-                    if (env == homeEnvReg) {
-                        if (valReg == deviceResultReg && deviceSlot < 0) deviceSlot = slot
-                        if (valReg == zoomResultReg && zoomSlot < 0) zoomSlot = slot
+                else -> {
+                    val se = HbcDecoder.decodeStoreEnv(homeCode, pos)
+                    if (se != null && se.envReg == homeEnvReg) {
+                        if (se.valReg == deviceResultReg && deviceSlot < 0) deviceSlot = se.slot
+                        if (se.valReg == zoomResultReg && zoomSlot < 0) zoomSlot = se.slot
                     }
                 }
             }
@@ -3821,16 +4109,10 @@ internal object Wave4Phase2Rewriter {
                     val arg0 = csbCode[pos + 4].toInt() and 0xff
                     regToClosureFnIdx[arg0]?.let { regToClosureFnIdx[dst] = it }
                 }
-                OP_STORE_TO_ENVIRONMENT, OP_STORE_TO_ENVIRONMENT_L -> {
-                    val env = csbCode[pos + 1].toInt() and 0xff
-                    val slot = if (op == OP_STORE_TO_ENVIRONMENT) {
-                        csbCode[pos + 2].toInt() and 0xff
-                    } else {
-                        HbcOpcodes.readU16Le(csbCode, pos + 2)
-                    }
-                    val valReg = csbCode[pos + if (op == OP_STORE_TO_ENVIRONMENT) 3 else 4].toInt() and 0xff
-                    if (env == csbEnvReg && valReg == isRecordingReg && isRecordingEnvSlot < 0) {
-                        isRecordingEnvSlot = slot
+                else -> {
+                    val se = HbcDecoder.decodeStoreEnv(csbCode, pos)
+                    if (se != null && se.envReg == csbEnvReg && se.valReg == isRecordingReg && isRecordingEnvSlot < 0) {
+                        isRecordingEnvSlot = se.slot
                     }
                 }
             }
@@ -4222,6 +4504,9 @@ internal object Wave4Phase2Rewriter {
             rTmp2 = 3,
         )
 
+        for (r in 0 until minOf(4, orig.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 

@@ -417,7 +417,7 @@ public final class AccentColor {
     }
 
     /**
-     * Incoming-call notification title. The Custom app icon's color wins while its preset is not
+     * Incoming-call notification title. The Custom app icon and name patch's color wins while its preset is not
      * Original; otherwise the accent; otherwise Zalo's blue.
      */
     public static int notificationBrandColor(String value) {

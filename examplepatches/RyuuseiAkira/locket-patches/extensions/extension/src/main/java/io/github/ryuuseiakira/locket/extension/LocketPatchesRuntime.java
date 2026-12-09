@@ -225,6 +225,12 @@ public final class LocketPatchesRuntime {
                 if (option == LocketPatchOption.SELFIE_FLASH_TONE) {
                     return LocketScreenFlash.resolveToneHex(LocketPatchesSettings.getOptionString(option));
                 }
+                if (option == LocketPatchOption.ZODIAC_OVERRIDE_SIGN) {
+                    int mmdd = LocketCaptionPresets.resolveZodiacOverrideMmdd(
+                            LocketPatchesSettings.getOptionString(option)
+                    );
+                    return Integer.valueOf(mmdd);
+                }
                 // DEFAULT_START_TAB_TARGET and VIDEO_AUTOPLAY_MODE publish raw preset strings
                 // ("camera"/"history"/"chat", "always"/"wifi_only"/"off") directly.
                 return LocketPatchesSettings.getOptionString(option);

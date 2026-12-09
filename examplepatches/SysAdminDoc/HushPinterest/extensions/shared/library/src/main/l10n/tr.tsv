@@ -261,6 +261,11 @@ Full	Tam
 Three quarters	Dörtte üç
 Half	Yarım
 A quarter	Dörtte bir
+%s. How loud the sounds you pick play, as a share of your phone's notification volume.	%s. Seçtiğin seslerin, telefonunun bildirim ses düzeyinin ne kadarıyla çalacağı.
+Save sound follows	Kaydetme sesi şunu izler
+%s. Which of your phone's volumes the sounds you pick follow.	%s. Seçtiğin seslerin telefonunun hangi ses düzeyini izleyeceği.
+Media volume	Medya ses düzeyi
+Notification volume	Bildirim ses düzeyi
 Custom splash logo	Özel açılış logosu
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Yamalama sırasında seçilen logoyu, Pinterest açılırken gördüğün ekranda Pinterest'inkinin yerine gösterir. Android 13 ve sonrası. Bir sonraki açılıştan itibaren görünür.
 Disable update nag	Güncelleme uyarısını kapat
@@ -556,6 +561,16 @@ Pin list saved, but the app holding it blocked the check.	Pin listesi kaydedildi
 The saved list reads back wrong. Save it again as a new file.	Kaydedilen liste yanlış okunuyor. Yeni bir dosya olarak tekrar kaydet.
 Saved a list of one pin.	Bir Pin içeren liste kaydedildi.
 Saved a list of %d pins.	%d Pin içeren liste kaydedildi.
+# context: a button on the progress dialog of Download visible pins and Download board, shown once the batch is over (finished or stopped). It saves a JSON file saying what became of each pin the batch was given.
+Save results	Sonuçları kaydet
+# context: Save results, a note written into the results file. Download history is HushPinterest's own page of that name.
+Queued means Android's download manager took the download, not that the file finished. Download history shows how each one ended.	Sırada, Android'in indirme yöneticisinin indirmeyi aldığı anlamına gelir, dosyanın bittiği anlamına gelmez. Her birinin nasıl bittiğini İndirme geçmişi gösterir.
+# context: Save results, the note in the results file that explains three outcome codes. Keep the quoted codes ("skipped_known" and the others) exactly as they are, in English.
+"skipped_known" pins were already in Download history. "stopped_unstarted" pins never started, because the batch was stopped or paused or the pin couldn't be read. "queued_untracked" downloads were queued, but Download history couldn't record them.	"skipped_known" Pinler zaten İndirme geçmişindeydi. "stopped_unstarted" Pinler hiç başlamadı, çünkü işlem durduruldu ya da duraklatıldı veya Pin okunamadı. "queued_untracked" indirmeler sıraya alındı, ama İndirme geçmişi bunları kaydedemedi.
+# context: toast when the file picker for Save results answers after HushPinterest was closed, so the results it was saving no longer exist
+HushPinterest closed, so the batch results are gone.	HushPinterest kapandı, bu yüzden sonuçlar kayboldu.
+# context: toast after a tap on Save results in an older progress dialog, when a newer batch has started since
+A newer batch replaced these results.	Daha yeni bir işlem bu sonuçların yerini aldı.
 Use Download again	Yeniden Download'u kullan
 Media details	Medya ayrıntıları
 Width: %s	Genişlik: %s
@@ -693,6 +708,8 @@ Hiding pins that mention any of %1$d words or phrases. Tap to change the list.	%
 cake, wedding dress	pasta, gelinlik
 # context: the message above the Muted words box; %1$d is how many entries the list holds at most, %2$d how many characters each can have
 Put each word or phrase on its own line or after a comma. Up to %1$d, each up to %2$d characters. Capitals don't matter, and only whole words count.	Her kelimeyi ya da ifadeyi ayrı bir satıra veya virgülden sonra yaz. En fazla %1$d tane, her biri en fazla %2$d karakter. Büyük küçük harf fark etmez ve yalnızca tam kelimeler sayılır.
+# context: the sentence after the one above in the Muted words dialog (#65). @username stands for a Pinterest username typed after an @, like @cakebakery; translate the word username and keep the @.
+Add @username to hide the pins that account saves or makes too.	O hesabın kaydettiği veya oluşturduğu pinleri de gizlemek için @kullaniciadi ekle.
 # context: button in the Muted words box that saves the list
 Save	Kaydet
 # context: button in the Muted words box that empties the list at once
@@ -762,6 +779,7 @@ Board list height	Pano listesi yüksekliği
 %s. How far Expand board list opens the sheet when you save a pin. Fit your boards stops under your last board, or at the top of the screen when they don't all fit.	%s. Pano listesini tam aç, bir pini kaydettiğinde sayfanın ne kadar açılacağını belirler. Panolarına sığdır son panonun altında durur, hepsi sığmazsa ekranın üstüne kadar açılır.
 Fit your boards	Panolarına sığdır
 Full screen	Tam ekran
+Pinterest's own height	Pinterest'in kendi yüksekliği
 Save right away	Hemen kaydet
 When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Açtığın bir pinden kaydederken Pinterest, bir panoya dokunduktan sonra kaydetmeden önce kısa bir süre bekler. Bu açıkken hemen kaydeder ve sayfayı kapatır. Kaydetme başarısız olursa yine haber verir.
 Install microG-RE to use Google sign-in.	Google ile giriş için microG-RE'yi yükle.
@@ -960,6 +978,27 @@ Black search filters	Siyah arama filtreleri
 Hide Refine your search	"Aramanı daralt" bölümünü gizle
 # context: the summary under Hide Refine your search.
 Takes the "Refine your search" lists of suggested searches out of search results, and the pins close up where they were. The change shows the next time results load.	Önerilen aramaların bulunduğu "Aramanı daralt" listelerini arama sonuçlarından kaldırır ve Pinler boşluğu kapatır. Değişiklik sonuçlar bir sonraki yüklendiğinde görünür.
+# context: a Feed switch from the Filter feed patch, under Muted words (#65). With it on, pins saved, made or first pinned by accounts the person blocked on Pinterest leave the home feed, search and related pins. The title is also the name of that part of the patch in the build report and the settings import preview.
+Hide pins from people you've blocked	Engellediğin kişilerin pinlerini gizle
+# context: the summary under Hide pins from people you've blocked. Blocked accounts is Pinterest's own page in its settings (Social permissions); use the name Pinterest gives it in this language. "It" is the switch.
+Takes pins saved or made by accounts you've blocked out of your home feed, search and related pins. Open Blocked accounts in Pinterest's settings once so it knows who they are.	Engellediğin hesapların kaydettiği veya oluşturduğu pinleri ana akışından, aramadan ve ilgili pinlerden kaldırır. Kim olduklarını bilmesi için Pinterest ayarlarında "Engellenen hesaplar" sayfasını bir kez aç.
+# context: the end of Hide pins from people you've blocked's summary: how many blocked accounts the switch has learned. The first is also Forget blocked accounts' toast when there's nobody to forget.
+Knows no blocked accounts yet.	Henüz bilinen engellenmiş hesap yok.
+Knows one blocked account.	Bilinen bir engellenmiş hesap var.
+Knows %d blocked accounts.	Bilinen %d engellenmiş hesap var.
+# context: a Feed row under Hide pins from people you've blocked (#65). A tap forgets every blocked account the switch has learned, so their pins can show again; the next tap brings them back. It acts at once and opens nothing.
+Forget blocked accounts	Engellenen hesapları unut
+# context: toast after a second tap on Forget blocked accounts puts back the accounts the first tap forgot
+Brought back one blocked account.	Bir engellenmiş hesap geri getirildi.
+Brought back %d blocked accounts.	%d engellenmiş hesap geri getirildi.
+# context: toast after a tap on Forget blocked accounts
+Forgot one blocked account.	Bir engellenmiş hesap unutuldu.
+Forgot %d blocked accounts.	%d engellenmiş hesap unutuldu.
+# context: Forget blocked accounts' row text right after a tap forgot them; another tap puts them back
+Forgot one account. Tap again to bring it back.	Bir hesap unutuldu. Geri getirmek için yeniden dokun.
+Forgot %d accounts. Tap again to bring them back.	%d hesap unutuldu. Geri getirmek için yeniden dokun.
+# context: Forget blocked accounts' row text before a tap
+Tap to forget the accounts it knows, so their pins can show again.	Pinlerinin yeniden görünebilmesi için bilinen hesapları unutmak üzere dokun.
 # context: the name of a part of the AMOLED black patch in the build report and patch status, under the Black buttons switch. In dark mode it paints the gray "Your account" card at the top of Pinterest's own settings (your photo, name, View profile and Share profile) black.
 Black account card in settings	Ayarlarda siyah hesap kartı
 # context: the name of a part of the AMOLED black patch in the build report and patch status, under the Black buttons switch. In dark mode it paints the gray rows of the "Refine your search" lists between search results black. Use the words Pinterest shows for that heading in this language.
@@ -1004,6 +1043,11 @@ Pinterest's label	Pinterest'in etiketi
 AI	YZ
 # context: a choice under AI label: the pin page shows no AI label at all.
 No label	Etiket yok
+# context: a Feed switch under AI label. With it on, the AI label on a pin page shows as soon as the page opens rather than after the pin's likes and comments load.
+Show the AI label right away	Yapay zeka etiketini hemen göster
+A pin Pinterest labels as AI shows its label as soon as its page opens, not after the likes load. Restart Pinterest to see the change.	Pinterest'in yapay zeka olarak etiketlediği bir pin, etiketini beğeniler yüklendikten sonra değil, sayfası açılır açılmaz gösterir. Değişikliği görmek için Pinterest'i yeniden başlat.
+# context: a short name for the same switch, listed in the settings report among what this build covers.
+AI label with the pin	Pinle birlikte yapay zeka etiketi
 # context: an Interface row under Show image size that opens a choice of what that line shows: the picture's width and height, its file size, or both.
 Image size shows	Görsel boyutunda gösterilen
 %s. The file size is for the copy Pinterest sends the app, which can be smaller than the original upload. HushPinterest asks Pinterest's image server for it once per pin.	%s. Dosya boyutu Pinterest'in uygulamaya gönderdiği kopyanın boyutudur, bu kopya yüklenen orijinalden küçük olabilir. HushPinterest bunu her pin için bir kez Pinterest'in görsel sunucusuna sorar.
@@ -1016,6 +1060,9 @@ Width, height and file size	Genişlik, yükseklik ve dosya boyutu
 # context: Transparent gesture bar is a switch under Interface, part of AMOLED black. The gesture bar is Android's own strip at the very bottom of the screen (the swipe handle, or the Back, Home and Recents buttons). Use the word Android uses for it in this language.
 Transparent gesture bar	Şeffaf hareket çubuğu
 Lets the page show through behind the gesture bar or navigation buttons at the bottom of the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay clear of the gesture bar. A change applies the next time Pinterest starts.	Ekranın altındaki hareket çubuğunun veya gezinme düğmelerinin arkasında sayfanın görünmesini sağlar. Pinterest bunu bazı hesaplar için zaten yapıyor. Alt çubuğu, hareket çubuğunu kapatmamak için yukarı kayar. Değişiklik, Pinterest bir sonraki açılışında geçerli olur.
+# context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
+Transparent status bar	Şeffaf durum çubuğu
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Ekranın üstünde saatin bulunduğu durum çubuğunun arkasında sayfanın görünmesini sağlar. Saat ve simgeler açık ve koyu sayfalarda okunaklı kalır. Değişiklik, Pinterest bir sonraki açılışında geçerli olur.
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Siyah hareket şeridi
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	Karanlık modda hareket çubuğunun veya gezinme düğmelerinin arkasındaki şeridi, Pinterest'in açılış logosu kaybolur kaybolmaz tamamen siyaha boyar. Yalnızca Siyah alt çubuk açıkken bu şerit Pinterest'in rengini korur. Aydınlık mod olduğu gibi kalır.

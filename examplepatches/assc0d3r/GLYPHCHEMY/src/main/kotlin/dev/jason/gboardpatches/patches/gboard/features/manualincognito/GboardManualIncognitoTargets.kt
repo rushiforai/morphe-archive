@@ -4,18 +4,18 @@ import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
 
 internal object GboardManualIncognitoTargets {
     val onStartInput = method(
-        owner = "Lpbk;",
+        owner = "Lpki;",
         name = "onStartInput",
         parameters = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
         returns = "V",
     )
     val onStartInputView = method(
-        owner = "Lpbk;",
+        owner = "Lpki;",
         name = "onStartInputView",
         parameters = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
         returns = "V",
     )
-    val onWindowHidden = method("Lpbk;", "onWindowHidden", emptyList(), "V")
+    val onWindowHidden = method("Lpki;", "onWindowHidden", emptyList(), "V")
     val incognitoPredicate = method("Lesj;", "I", emptyList(), "Z")
     val clipboardListener = method("Lfsl;", "onPrimaryClipChanged", emptyList(), "V")
     val voiceEligibility = method(

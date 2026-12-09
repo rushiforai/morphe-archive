@@ -136,7 +136,7 @@ public class ChangedSettingsReportTest {
                 "min_max_likes", "min_max_shares", "min_max_views", "network_proxy_type",
                 "playback_quality", "playback_quality_metered", "profile_grid_sort",
                 "seekbar_time_placement", "start_page", "store_identity_installer",
-                "ytdlnis_download_type")), shown);
+                "swipe_left_action", "ytdlnis_download_type")), shown);
     }
 
     @Test public void aLongListWraps() {

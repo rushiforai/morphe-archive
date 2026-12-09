@@ -14,12 +14,20 @@ import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainAppl
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
 /**
- * Attachment: `DynamicAnimatedText` (used exclusively by `Caption`) and `getBodyText` inside
- * `assets/index.android.bundle` (HBC v96), bridged natively via `LocketBridgeDispatcher`.
- * Mechanism: Attaches `onLongPress` via `VolumeKeyModule.addListener.bind(mod, "locket:copy:" + text)`
- * to moment captions (gated live by `LocketPatchesSettings.isActive("copy_text")`) and extends
- * `getBodyText` so Locket's built-in group message Copy action also copies group moment captions.
- * Constraint: Zero overlap with `UnlimitedCaptionsPatch` (`BasicCaptionOverlayWrapperForSentOverlayItem`).
+ * Attachment: 4 HBC v96 sites inside `assets/index.android.bundle` (`OverlayItem`, `Caption`,
+ * `DynamicAnimatedText`, and `getBodyText`), bridged natively via `LocketBridgeDispatcher`.
+ * Mechanism:
+ * 1. Marks interactive caption pills (`OverlayItem` in Captions picker sheet, `NowPlayingButton`,
+ *    and Post-Capture carousel) with pre-existing flag `toBeShowedOnCaptionsSheet: true`, forwarded
+ *    by `Caption` into `DynamicAnimatedText` so `<Text>` skips `onLongPress` and short taps on
+ *    caption text bubble cleanly to the wrapping `<HapticPressable>`.
+ * 2. On sent moment captions (`BasicCaptionOverlayWrapperForSentOverlayItem` in History/Chat),
+ *    attaches `onLongPress` via `VolumeKeyModule.addListener.apply.bind(..., ["locket:copy:" + text])`
+ *    (gated live by `LocketPatchesSettings.isActive("copy_text")`) and extends `getBodyText` so
+ *    Locket's built-in group message Copy action also copies group moment captions.
+ * Constraint: Zero new HBC strings, zero overlap with `UnlimitedCaptionsPatch`
+ * (`BasicCaptionOverlayWrapperForSentOverlayItem`), and preserves `OverlayItem`/`DynamicAnimatedText`
+ * `frameSize` for stack-top `Construct`/`CallBuiltin` safety.
  */
 @Suppress("unused")
 val copyTextPatch = patch(

@@ -19,6 +19,7 @@ object Constants {
         packageName = PACKAGE_NAME,
         appIconColor = 0x000000,
         targets = listOf(
+            AppTarget(version = "50622-r-2026-12-02"),
             AppTarget(version = "50619-r-2026-11-18"),
             AppTarget(version = null, isExperimental = true),
         )

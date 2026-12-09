@@ -358,7 +358,7 @@ public final class ExternalBoardAuth {
             .setPositiveButton("確認ページを開く",(d,w)->activity.startActivity(new Intent(activity,ExternalBoardAuthActivity.class)
                 .putExtra("board",board).putExtra("challenge",token))).show();
     }
-    private static void openBrowser(Activity activity,String board){
+    static void openBrowser(Activity activity,String board){
         String page=BoardAuthRules.browserPage(board);
         if(page.isEmpty()){Toast.makeText(activity,"板のURLを確認できませんでした",Toast.LENGTH_LONG).show();return;}
         Intent intent=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(page));

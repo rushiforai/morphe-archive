@@ -54,7 +54,7 @@ public class L10nTest {
 
     @Test
     public void everyLanguageTheBundleCarriesHasATableWithTheKey() {
-        assertEquals(Arrays.asList("de", "es", "in", "pt-rbr", "tr"), Arrays.asList(L10nTranslations.LANGUAGES));
+        assertEquals(Arrays.asList("de", "es", "in", "pt-rbr", "ru", "tr"), Arrays.asList(L10nTranslations.LANGUAGES));
         for (String language : L10nTranslations.LANGUAGES) {
             Map<String, String> table = L10nTranslations.of(language);
             assertNotNull(language, table);
@@ -227,6 +227,15 @@ public class L10nTest {
         assertEquals("f", L10n.pluralRow("few", one, other, polish));
         assertEquals("o", L10n.pluralRow("many", one, other, polish));
         assertEquals(one, L10n.pluralRow("one", one, other, polish));
+        // Russian, a shipped table with those forms: 21 reads as 1 does, 3 takes few and 5 many.
+        Context russian = in(new Locale("ru", "RU"));
+        String setting = "%1$d setting will change.";
+        String settings = "%1$d settings will change.";
+        Map<String, String> ru = table("ru");
+        assertEquals(String.format(ru.get(setting), 21), L10n.quantity(russian, 21, setting, settings, 21));
+        assertEquals(String.format(ru.get(settings + "|few"), 3), L10n.quantity(russian, 3, setting, settings, 3));
+        assertEquals(String.format(ru.get(settings + "|many"), 5), L10n.quantity(russian, 5, setting, settings, 5));
+        assertEquals(String.format(ru.get(settings + "|many"), 11), L10n.quantity(russian, 11, setting, settings, 11));
     }
 
     @Test

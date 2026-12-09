@@ -38,7 +38,7 @@ function Assert-Fails([scriptblock]$Action, [string]$Pattern) {
 function New-Report {
     # A Gradle outside every recorded advisory, so the library cases below are about the libraries.
     return [ordered]@{
-        schemaVersion = 1; gradleVersion = '9.8.1'
+        schemaVersion = 1; gradleVersion = '9.9.3'
         configurations = @('settings:classpath', ':patches:patcherProvidedClasspath', ':patches:testRuntimeClasspath')
         components = @([ordered]@{
             group = 'com.example'; name = 'build-only-tool'; version = '1.2.3'; purl = $purl
@@ -65,34 +65,12 @@ function Set-Advisory([string]$Severity) {
     $script:answers = @{ $purl = (@{ vulns = @($advisory) } | ConvertTo-Json -Depth 6) }
 }
 function Assert-ReviewedBuildGraph($Report) {
-    $utpNames = @('_internal-unified-test-platform-core',
-        '_internal-unified-test-platform-android-test-plugin-host-emulator-control')
-    foreach ($name in $utpNames) {
-        if (@($Report.Configurations | Where-Object { $_.EndsWith(':' + $name) }).Count -eq 0) {
-            throw "The resolved build graph is missing the Android host test configuration $name."
-        }
-    }
-    $netty = @($Report.Libraries | Where-Object {
-        $_.Group -eq 'io.netty' -and @($_.Configurations | Where-Object {
-            $origin = $_
-            @($utpNames | Where-Object { $origin.EndsWith(':' + $_) }).Count -gt 0
-        }).Count -gt 0
-    })
-    foreach ($name in @('netty-common', 'netty-handler', 'netty-codec-http2')) {
-        if (@($netty | Where-Object { $_.Name -eq $name }).Count -eq 0) {
-            throw "The resolved Android host test graph is missing $name."
-        }
-    }
-    foreach ($library in $netty) {
-        if ($library.Version -cne '4.1.140.Final') {
-            throw "Android host test Netty is not aligned at 4.1.140.Final: $($library.Purl)"
-        }
-    }
+    # AGP 9.5.3's unified test platform resolves no Netty, so there is no host test Netty to align.
     $settingsVersions = @{
         'org.bitbucket.b_c:jose4j' = '0.9.7'; 'org.jdom:jdom2' = '2.0.6.1'
-        'org.jetbrains.kotlin:kotlin-gradle-plugin' = '2.4.20'
-        'org.bouncycastle:bcprov-jdk18on' = '1.86'; 'org.bouncycastle:bcpkix-jdk18on' = '1.86'
-        'org.bouncycastle:bcutil-jdk18on' = '1.86'
+        'org.jetbrains.kotlin:kotlin-gradle-plugin' = '2.4.21'
+        'org.bouncycastle:bcprov-jdk18on' = '1.87'; 'org.bouncycastle:bcpkix-jdk18on' = '1.87'
+        'org.bouncycastle:bcutil-jdk18on' = '1.87'
     }
     foreach ($package in $settingsVersions.Keys) {
         $parts = $package.Split(':')
@@ -104,8 +82,8 @@ function Assert-ReviewedBuildGraph($Report) {
             throw "Settings $package did not resolve exactly at $($settingsVersions[$package])."
         }
     }
-    # Guava up to 33.7.1 has CVE-2026-102554. Every graph this build owns resolves the fixed
-    # release. The patcher's own Guava is the Morphe patcher's contract, the one Manager and the
+    # Guava up to 33.7.1 has CVE-2026-102554 and up to 33.7.2 CVE-2026-118042. Every graph this
+    # build owns resolves the fixed release. The patcher's own Guava is the Morphe patcher's contract, the one Manager and the
     # CLI run with, so its provided classpath keeps what the patcher asks for and is never rewritten.
     $provided = ':patches:patcherProvidedClasspath'
     $guava = @($Report.Libraries | Where-Object { $_.Group -ceq 'com.google.guava' -and $_.Name -ceq 'guava' })
@@ -114,31 +92,28 @@ function Assert-ReviewedBuildGraph($Report) {
     }
     foreach ($library in $guava) {
         $owned = @($library.Configurations | Where-Object { $_ -cne $provided })
-        if ($owned.Count -and $library.Version -notin @('33.7.2-jre', '33.7.2-android')) {
-            throw "Guava is not at the reviewed 33.7.2 on $($owned[0]): $($library.Purl)"
+        if ($owned.Count -and $library.Version -notin @('33.8.0-jre', '33.8.0-android')) {
+            throw "Guava is not at the reviewed 33.8.0 on $($owned[0]): $($library.Purl)"
         }
     }
 }
 function New-ReviewedBuildReport {
-    $core = ':extensions:telegram:_internal-unified-test-platform-core'
-    $emulator = ':extensions:telegram:_internal-unified-test-platform-android-test-plugin-host-emulator-control'
     $modules = [ordered]@{
-        'io.netty:netty-common' = '4.1.140.Final'; 'io.netty:netty-handler' = '4.1.140.Final'
-        'io.netty:netty-codec-http2' = '4.1.140.Final'; 'org.bitbucket.b_c:jose4j' = '0.9.7'
-        'org.jdom:jdom2' = '2.0.6.1'; 'org.jetbrains.kotlin:kotlin-gradle-plugin' = '2.4.20'
-        'org.bouncycastle:bcprov-jdk18on' = '1.86'; 'org.bouncycastle:bcpkix-jdk18on' = '1.86'
-        'org.bouncycastle:bcutil-jdk18on' = '1.86'
-        'com.google.guava:guava' = '33.7.2-jre'
+        'org.bitbucket.b_c:jose4j' = '0.9.7'
+        'org.jdom:jdom2' = '2.0.6.1'; 'org.jetbrains.kotlin:kotlin-gradle-plugin' = '2.4.21'
+        'org.bouncycastle:bcprov-jdk18on' = '1.87'; 'org.bouncycastle:bcpkix-jdk18on' = '1.87'
+        'org.bouncycastle:bcutil-jdk18on' = '1.87'
+        'com.google.guava:guava' = '33.8.0-jre'
     }
     # The Gradle this repo builds with, outside every recorded advisory, so these cases are about the libraries.
     return [ordered]@{
-        schemaVersion = 1; gradleVersion = '9.8.1'; configurations = @('settings:classpath', $core, $emulator)
+        schemaVersion = 1; gradleVersion = '9.9.3'; configurations = @('settings:classpath')
         components = @(foreach ($package in $modules.Keys) {
             $parts = $package.Split(':')
             [ordered]@{
                 group = $parts[0]; name = $parts[1]; version = $modules[$package]
                 purl = ('pkg:maven/' + $parts[0] + '/' + $parts[1] + '@' + $modules[$package])
-                configurations = @(if ($parts[0] -eq 'io.netty') { $core; $emulator } else { 'settings:classpath' })
+                configurations = @('settings:classpath')
             }
         })
     }
@@ -247,16 +222,35 @@ try {
 
     # The build tool. The report names the Gradle that resolved the graph, which no library scan
     # covers: it was read, checked for being there and dropped, and OSV answered {} for Gradle's own
-    # advisories. The gate holds it to scripts/build-tool-advisories.txt, the three high records
-    # read from Gradle's advisory pages on 2026-10-13 (below 8.14.6, and 9.0.0 through 9.8.0, fixed
-    # in 8.14.6 and 9.8.1). An affected Gradle is refused while OSV has nothing against any library,
-    # before OSV is asked at all, and with no line saying anything was clear.
+    # advisories. The gate holds it to scripts/build-tool-advisories.txt, read from Gradle's advisory
+    # pages on 2026-12-08: the three high October records (below 8.14.6, and 9.0.0 through 9.8.0,
+    # fixed in 8.14.6 and 9.8.1), the critical and two high November 10 records (fixed in 8.14.7 and
+    # 9.9.1), the four high November 19 records (fixed in 8.14.8 and 9.9.2) and one moderate record
+    # below 6.7. An affected Gradle is refused while OSV has nothing against any library, before OSV
+    # is asked at all, and with no line saying anything was clear.
     $recorded = @(Read-BuildToolAdvisories -Path (Join-Path $Root 'scripts/build-tool-advisories.txt'))
     $known = @('GHSA-mvvg-497x-hmj8', 'GHSA-xwqc-3h47-hg64', 'GHSA-j5m7-59rp-24f5')
     Assert-True (@($recorded | Where-Object { $_.Advisory -cin $known -and $_.Tool -ceq 'gradle' -and $_.Severity -ceq 'HIGH' -and
             ($_.Fixed -join ',') -ceq '8.14.6,9.8.1' -and (@($_.Affected | ForEach-Object { $_.Text }) -join ',') -ceq '<8.14.6,9.0.0..9.8.0' }).Count -eq 3) `
         'The checked-in build tool list does not hold the three Gradle advisories as their maintainer gives them.'
     $cases++
+    $later = [ordered]@{
+        'GHSA-3cfg-jpcr-gfp3' = 'CRITICAL 7.0..8.14.6,9.0.0..9.9.0 8.14.7,9.9.1'
+        'GHSA-gqrr-4j89-5267' = 'HIGH <8.14.7,9.0.0..9.9.0 8.14.7,9.9.1'
+        'GHSA-pcp8-98xm-c6pr' = 'HIGH <8.14.7,9.0.0..9.9.0 8.14.7,9.9.1'
+        'GHSA-7f7r-77ff-fr6f' = 'HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2'
+        'GHSA-35pj-rg5r-8rpv' = 'HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2'
+        'GHSA-99wf-vhq9-wm2x' = 'HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2'
+        'GHSA-4mf6-7pm2-6wm8' = 'HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2'
+        'GHSA-57jm-8cq8-3rhh' = 'MODERATE <6.7 6.7'
+    }
+    foreach ($advisoryId in $later.Keys) {
+        $held = @($recorded | Where-Object { $_.Advisory -ceq $advisoryId -and $_.Tool -ceq 'gradle' })
+        $shown = if ($held.Count -eq 1) {
+            "$($held[0].Severity) $(@($held[0].Affected | ForEach-Object { $_.Text }) -join ',') $($held[0].Fixed -join ',')" } else { "$($held.Count) records" }
+        Assert-True ($shown -ceq $later[$advisoryId]) "The checked-in build tool list holds $advisoryId as $shown, not $($later[$advisoryId])."
+        $cases++
+    }
     function Set-Gradle([string]$Version) {
         $fixture = New-Report
         $fixture.gradleVersion = $Version
@@ -274,10 +268,30 @@ try {
         Assert-ToolRefuses { Invoke-Gate } ("*ran on gradle $affected,*GHSA-mvvg-497x-hmj8 (HIGH)*GHSA-xwqc-3h47-hg64 (HIGH)*" +
             'GHSA-j5m7-59rp-24f5 (HIGH) covers gradle <8.14.6, 9.0.0..9.8.0 and is fixed in 8.14.6 and 9.8.1*not a library it resolves*')
     }
+    # The October fix alone is not enough any more: 9.8.1 and 8.14.6 sit inside the November records,
+    # and the October ones are left out of what refuses them.
+    $november = ('GHSA-3cfg-jpcr-gfp3 (CRITICAL) covers gradle 7.0..8.14.6, 9.0.0..9.9.0 and is fixed in 8.14.7 and 9.9.1; ' +
+        'GHSA-gqrr-4j89-5267 (HIGH)*GHSA-pcp8-98xm-c6pr (HIGH)*GHSA-7f7r-77ff-fr6f (HIGH)*GHSA-35pj-rg5r-8rpv (HIGH)*' +
+        'GHSA-99wf-vhq9-wm2x (HIGH)*GHSA-4mf6-7pm2-6wm8 (HIGH) covers gradle <8.14.8, 9.0.0..9.9.1 and is fixed in 8.14.8 and 9.9.2. ')
+    foreach ($affected in @('9.8.1', '9.8.2', '9.9.0', '9.9', '8.14.6')) {
+        Set-Gradle $affected
+        Assert-ToolRefuses { Invoke-Gate } ("*ran on gradle $affected, which its maintainer's high or critical advisories cover: " +
+            $november + '*not a library it resolves*')
+    }
+    # 9.9.1 and 8.14.7 have the November 10 fixes and only the four November 19 records refuse them.
+    foreach ($affected in @('9.9.1', '8.14.7')) {
+        Set-Gradle $affected
+        Assert-ToolRefuses { Invoke-Gate } ("*ran on gradle $affected, which its maintainer's high or critical advisories cover: " +
+            'GHSA-7f7r-77ff-fr6f (HIGH)*GHSA-4mf6-7pm2-6wm8 (HIGH) covers gradle <8.14.8, 9.0.0..9.9.1 and is fixed in 8.14.8 and 9.9.2. *')
+    }
+    # The critical record's older line starts at 7.0, so a 6.x Gradle is refused by the rest only.
+    Set-Gradle '6.9.4'
+    Assert-ToolRefuses { Invoke-Gate } ('*GHSA-j5m7-59rp-24f5 (HIGH) covers gradle <8.14.6, 9.0.0..9.8.0 and is fixed in 8.14.6 and 9.8.1; ' +
+        'GHSA-gqrr-4j89-5267 (HIGH)*')
     # The recorded fixed releases and what follows them pass, on a line of their own that says how
     # much was looked at. The line about the libraries is still only about the libraries, and OSV is
     # asked about the one resolved module and nothing made up for Gradle.
-    foreach ($fixed in @('9.8.1', '8.14.6', '8.14.7', '8.15', '9.8.2', '9.9', '10.0.0')) {
+    foreach ($fixed in @('9.9.2', '9.9.3', '8.14.8', '8.15', '9.10', '10.0.0')) {
         Set-Gradle $fixed
         $asked.Clear()
         $output = @(& { Invoke-Gate } 6>&1 | ForEach-Object { "$_" })
@@ -293,7 +307,8 @@ try {
         Set-Gradle $unplaced
         Assert-ToolRefuses { Invoke-Gate } "*gradle '$unplaced', which is not a released version*"
     }
-    # A report read some other way that names no tool has nothing to hold to the list.
+    # A report read some other way that names no tool has nothing to hold to the list. The report
+    # stays on 9.8.1 for the hand-written lists below, which are about that version.
     Set-Gradle '9.8.1'
     $toolless = Read-BuildDependencyReport $reportPath
     $toolless.Tools = @()
@@ -349,16 +364,20 @@ try {
     Assert-ToolRefuses { Invoke-ToolGate @('GHSA-5555-6666-7777 gradle CRITICAL 9.8.1..9.8.1 9.8.2 2026-10-02') } `
         '*ran on gradle 9.8.1,*GHSA-5555-6666-7777 (CRITICAL)*fixed in 9.8.2*'
 
-    # The script the push gate starts, on its own default list: refused on 9.7.1 and passed on 9.8.1.
+    # The script the push gate starts, on its own default list: refused on 9.7.1 and 9.8.1, and
+    # passed on 9.9.3, the wrapper's Gradle.
     $answers = @{ $purl = '{}' }
     Set-Gradle '9.7.1'
     Assert-ToolRefuses { & (Join-Path $Root 'scripts/build-advisories.ps1') -Root $Root -ReportPath $reportPath -ExceptionsPath $exceptionPath } `
-        '*ran on gradle 9.7.1,*GHSA-mvvg-497x-hmj8*GHSA-xwqc-3h47-hg64*GHSA-j5m7-59rp-24f5*'
+        '*ran on gradle 9.7.1,*GHSA-mvvg-497x-hmj8*GHSA-xwqc-3h47-hg64*GHSA-j5m7-59rp-24f5*GHSA-3cfg-jpcr-gfp3*'
     Set-Gradle '9.8.1'
+    Assert-ToolRefuses { & (Join-Path $Root 'scripts/build-advisories.ps1') -Root $Root -ReportPath $reportPath -ExceptionsPath $exceptionPath } `
+        '*ran on gradle 9.8.1,*GHSA-3cfg-jpcr-gfp3 (CRITICAL)*GHSA-4mf6-7pm2-6wm8*'
+    Set-Gradle '9.9.3'
     $output = @(& (Join-Path $Root 'scripts/build-advisories.ps1') -Root $Root -ReportPath $reportPath -ExceptionsPath $exceptionPath 6>&1 |
         ForEach-Object { "$_" }) -join "`n"
-    Assert-True ($output -like '*OSV has no advisory for 1 resolved libraries*build tool gradle 9.8.1 is outside the high and critical ranges*') `
-        "The build advisory script did not pass Gradle 9.8.1: $output"
+    Assert-True ($output -like '*OSV has no advisory for 1 resolved libraries*build tool gradle 9.9.3 is outside the high and critical ranges*') `
+        "The build advisory script did not pass Gradle 9.9.3: $output"
     $cases++
     Remove-Item -LiteralPath $exceptionPath
     Assert-Fails { Invoke-Gate } '*exception list is missing*'
@@ -387,32 +406,22 @@ try {
     Remove-Item -LiteralPath $reportPath
     Assert-Fails { Read-BuildDependencyReport $reportPath | Out-Null } '*report is missing*buildDependencyReport*'
 
-    # Exercise the resolved values, including mixed Netty versions and the previous settings
-    # dependencies. -ResolvedReportPath runs these same checks against Gradle's real output.
+    # Exercise the resolved values, including the previous settings dependencies.
+    # -ResolvedReportPath runs these same checks against Gradle's real output.
     Write-Report (New-ReviewedBuildReport)
     Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath)
     $cases++
-    foreach ($oldVersion in @('4.1.93.Final', '4.1.110.Final')) {
-        $fixture = New-ReviewedBuildReport
-        $fixture.components[1].version = $oldVersion
-        $fixture.components[1].purl = 'pkg:maven/io.netty/netty-handler@' + $oldVersion
-        Write-Report $fixture
-        Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } '*Netty is not aligned*'
-    }
-    foreach ($package in @('org.bitbucket.b_c:jose4j', 'org.jdom:jdom2')) {
+    $previous = @{ 'org.bitbucket.b_c:jose4j' = '0.9.5'; 'org.jdom:jdom2' = '2.0.6'
+        'org.jetbrains.kotlin:kotlin-gradle-plugin' = '2.4.20' }
+    foreach ($package in $previous.Keys) {
         $fixture = New-ReviewedBuildReport
         $parts = $package.Split(':')
         $component = $fixture.components | Where-Object { $_.group -eq $parts[0] -and $_.name -eq $parts[1] }
-        $component.version = $(if ($component.name -eq 'jose4j') { '0.9.5' } else { '2.0.6' })
+        $component.version = $previous[$package]
         $component.purl = 'pkg:maven/' + $component.group + '/' + $component.name + '@' + $component.version
         Write-Report $fixture
         Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } "*Settings $package did not resolve exactly*"
     }
-    $fixture = New-ReviewedBuildReport
-    $fixture.configurations = @('settings:classpath')
-    foreach ($component in $fixture.components) { $component.configurations = @('settings:classpath') }
-    Write-Report $fixture
-    Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } '*missing the Android host test configuration*'
 
     # Guava: the patcher's provided copy keeps the patcher's version, every owned graph the fixed one.
     function Add-Guava($Fixture, [string]$Version, [string[]]$Configurations) {
@@ -422,22 +431,22 @@ try {
     }
     $fixture = New-ReviewedBuildReport
     Add-Guava $fixture '33.5.0-jre' @(':patches:patcherProvidedClasspath')
-    Add-Guava $fixture '33.7.2-android' @(':extensions:telegram:debugUnitTestRuntimeClasspath')
+    Add-Guava $fixture '33.8.0-android' @(':extensions:telegram:debugUnitTestRuntimeClasspath')
     Write-Report $fixture
     Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath)
     $cases++
     foreach ($owned in @('settings:classpath', ':extensions:telegram:debugUnitTestRuntimeClasspath', ':patches:testRuntimeClasspath',
-            ':extensions:telegram:_internal-unified-test-platform-core')) {
+            ':extensions:telegram:androidLintTool')) {
         $fixture = New-ReviewedBuildReport
-        Add-Guava $fixture '33.7.1-jre' @($owned)
+        Add-Guava $fixture '33.7.2-jre' @($owned)
         Write-Report $fixture
-        Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } "*Guava is not at the reviewed 33.7.2 on $owned*"
+        Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } "*Guava is not at the reviewed 33.8.0 on $owned*"
     }
     # A version shared by the provided classpath and an owned one is still the owned graph's.
     $fixture = New-ReviewedBuildReport
     Add-Guava $fixture '33.5.0-jre' @(':patches:patcherProvidedClasspath', 'settings:classpath')
     Write-Report $fixture
-    Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } '*Guava is not at the reviewed 33.7.2 on settings:classpath*'
+    Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } '*Guava is not at the reviewed 33.8.0 on settings:classpath*'
     $fixture = New-ReviewedBuildReport
     $fixture.components = @($fixture.components | Where-Object { $_.name -ne 'guava' })
     Write-Report $fixture

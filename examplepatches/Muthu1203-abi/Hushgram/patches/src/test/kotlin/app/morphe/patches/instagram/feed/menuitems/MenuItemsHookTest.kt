@@ -16,12 +16,14 @@ import app.morphe.patches.instagram.download.reel.OPTION
 import app.morphe.patches.instagram.download.reel.anchoredClasses
 import app.morphe.patches.instagram.download.story.HELPER_NAME
 import app.morphe.patches.instagram.download.video.FEED_HELPER_NAME
+import app.morphe.patches.instagram.download.video.WHY_OPTION
 import app.morphe.patches.instagram.download.video.isShortMenuList
 import app.morphe.patches.instagram.feed.suggested.HideRowAsserts
 import app.morphe.patches.instagram.misc.extension.originalName
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -56,7 +58,7 @@ class MenuItemsHookTest {
         val declared = ExtensionDex.classDef(MENU_ITEMS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(FEED_ROWS, REEL_ROW, STORY_MENU, STORY_LABELS, EDITS_ROWS, EDITS_TITLE)) {
+        for (hook in listOf(FEED_ROWS, SHORT_OPTIONS, REEL_ROW, REEL_ROW_ADDING, REEL_ROW_ADDED, STORY_MENU, STORY_LABELS, EDITS_ROWS, EDITS_TITLE)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -86,7 +88,9 @@ class MenuItemsHookTest {
         FixtureDex.forEach(bundle) { dex ->
             val loads = dex.fieldSection.any { it.toString() == DOWNLOAD }
             val named = dex.stringSection.any { it == FEED_HELPER_NAME || it == HELPER_NAME }
-            if (!loads && !named && dex.classes.none { it.type == OPTION }) return@forEach
+            // The short feed menu's list can sit in a dex that names none of the above, only its options.
+            val options = dex.fieldSection.any { it.toString() == WHY_OPTION }
+            if (!loads && !named && !options && dex.classes.none { it.type == OPTION }) return@forEach
             for (classDef in dex.classes) {
                 if (classDef.type in anchored) continue
                 val name = classDef.originalName()
@@ -126,6 +130,11 @@ class MenuItemsHookTest {
             }.filter { type -> classes.none { it.type == type } }.toSet()
         if (named.isNotEmpty()) classes += FixtureDex.classes(bundle, named).values
         classes += FixtureDex.withStringPools(bundle, loaders).filter { pool -> classes.none { it.type == pool.type } }
+        // The classes the reel row adder takes, its menu's sheet among them, whose rows Menu order reads (#1016).
+        val taken = classes.asSequence().flatMap { it.methods.asSequence() }.filter(::isRowAdder)
+            .flatMap { it.parameterTypes.map(Any::toString).asSequence() }
+            .filter { type -> type.startsWith("LX/") && classes.none { it.type == type } }.toSet()
+        if (taken.isNotEmpty()) classes += FixtureDex.classes(bundle, taken).values
         return classes
     }
 
@@ -135,6 +144,7 @@ class MenuItemsHookTest {
         val parts = context.findMenuItems()
         assertEquals("$label: every menu is found", listOf("feed posts", "reels", "stories", "reels' Edits rows"), parts.map { it.menu })
         parts.forEach { it.write() }
+        parts.forEach { it.writeLate() }
         val written = classes.map { it.type }.filter { it != MENU_ITEMS }.distinct().flatMap { context.mutableClassDefBy(it).methods }
 
         // The feed menu's builder hands over the list it returns, right before each return.
@@ -149,7 +159,25 @@ class MenuItemsHookTest {
             assertEquals("$label: the list returned at $at", (built[at] as OneRegisterInstruction).registerA, (call as RegisterRangeInstruction).startRegister)
         }
 
-        // The reel row adder asks with its option first and returns when told.
+        // A post's simplified sheet keeps its rows by the list of options one static (Z)List makes and
+        // sorts them by it, so Menu order gets that list right before each return and answers it (#1016).
+        val short = written.filter { it.isShortMenuList() }
+        assertEquals("$label: the list of options the short feed menu keeps", 1, short.size)
+        val kept = short.single().code()
+        val keptReturns = kept.indices.filter { kept[it].opcode == Opcode.RETURN_OBJECT }
+        assertTrue("$label: the short list returns", keptReturns.isNotEmpty())
+        assertEquals("$label: one hand-over per return of the short list", keptReturns.size, kept.count { it.referenceText() == SHORT_OPTIONS })
+        for (at in keptReturns) {
+            val options = (kept[at] as OneRegisterInstruction).registerA
+            val call = kept[at - 2]
+            assertEquals("$label: the options handed over two before the return at $at", SHORT_OPTIONS, call.referenceText())
+            assertEquals("$label: the list returned at $at", options, (call as RegisterRangeInstruction).startRegister)
+            assertEquals("$label: and the answer is what returns at $at", Opcode.MOVE_RESULT_OBJECT, kept[at - 1].opcode)
+            assertEquals("$label: into the returned register at $at", options, (kept[at - 1] as OneRegisterInstruction).registerA)
+        }
+
+        // The reel row adder tells Menu order its option and sheet (#1016), asks with its option, and
+        // returns when told, telling Menu order it's done there and before each of its own returns.
         val reel = written.filter { method -> method.code().any { it.referenceText() == REEL_ROW } }
         assertEquals("$label: the reel row adder", 1, reel.size)
         val adder = reel.single()
@@ -157,13 +185,41 @@ class MenuItemsHookTest {
         val types = adder.parameterTypes.map(Any::toString)
         assertTrue("$label: the adder takes a Context and the option first, an icon and a label last: $types", isRowAdder(adder))
         val first = adder.implementation!!.registerCount - 1 - types.sumOf { if (it == "J" || it == "D") 2 else 1 }
-        val option = first + 1 + types.take(types.indexOf(OPTION)).sumOf { if (it == "J" || it == "D") 2 else 1 }
+        fun parameter(index: Int) = first + 1 + types.take(index).sumOf { if (it == "J" || it == "D") 2 else 1 }
+        val option = parameter(types.indexOf(OPTION))
+        val stubs = context.mutableClassDefBy(MENU_ITEMS).methods
+        fun stub(name: String) = stubs.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }.code()
+        val rowsOf = stub("sheetRows")
+        assertEquals("$label: sheetRows reads the sheet", Opcode.CHECK_CAST, rowsOf[0].opcode)
+        val sheet = ((rowsOf[0] as ReferenceInstruction).reference as TypeReference).type
+        assertTrue("$label: the sheet $sheet is one of the adder's parameters: $types", sheet in types)
+        assertEquals(Opcode.IGET_OBJECT, rowsOf[1].opcode)
+        val sheetRows = (rowsOf[1] as ReferenceInstruction).reference as FieldReference
+        assertEquals("$label: the sheet's own list of rows", listOf(sheet, "Ljava/util/LinkedList;"),
+            listOf(sheetRows.definingClass, sheetRows.type))
+        assertEquals(Opcode.RETURN_OBJECT, rowsOf[2].opcode)
+        assertTrue("$label: the extension can read $sheet", AccessFlags.PUBLIC.isSet(classes.single { it.type == sheet }.accessFlags))
+        assertTrue("$label: the adder adds to that list", code.any { it.opcode == Opcode.IGET_OBJECT && it.referenceText() == sheetRows.toString() })
+
         assertEquals("$label: reads the option", Opcode.MOVE_OBJECT_FROM16, code[0].opcode)
         assertEquals("$label: the option's register", option, (code[0] as TwoRegisterInstruction).registerB)
-        assertEquals("$label: asks the extension", REEL_ROW, code[1].referenceText())
-        assertEquals(Opcode.MOVE_RESULT, code[2].opcode)
-        assertEquals(Opcode.IF_EQZ, code[3].opcode)
-        assertEquals(Opcode.RETURN_VOID, code[4].opcode)
+        assertEquals("$label: reads the sheet", Opcode.MOVE_OBJECT_FROM16, code[1].opcode)
+        assertEquals("$label: the sheet's register", parameter(types.indexOf(sheet)), (code[1] as TwoRegisterInstruction).registerB)
+        assertEquals("$label: tells Menu order", REEL_ROW_ADDING, code[2].referenceText())
+        assertEquals(listOf(0, 1), (code[2] as Instruction35c).let { listOf(it.registerC, it.registerD) })
+        assertEquals(option, (code[3] as TwoRegisterInstruction).registerB)
+        assertEquals("$label: asks the extension", REEL_ROW, code[4].referenceText())
+        assertEquals(Opcode.MOVE_RESULT, code[5].opcode)
+        assertEquals(Opcode.IF_EQZ, code[6].opcode)
+        assertEquals("$label: a row kept goes on to the adder's own first instruction", 9,
+            (code[6] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("$label: a row left out is done too", REEL_ROW_ADDED, code[7].referenceText())
+        assertEquals(Opcode.RETURN_VOID, code[8].opcode)
+        val exits = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
+        assertTrue("$label: the adder returns after the check", exits.size > 1)
+        for (at in exits) assertEquals("$label: done before the return at $at", REEL_ROW_ADDED, code[at - 1].referenceText())
+        assertEquals("$label: once per return", exits.size, code.count { it.referenceText() == REEL_ROW_ADDED })
+        assertEquals(1, code.count { it.referenceText() == REEL_ROW_ADDING })
 
         // Each story menu builder names its menu first and hands its labels over before each return.
         val helper = classes.single { it.originalName() == HELPER_NAME }.type
@@ -187,8 +243,6 @@ class MenuItemsHookTest {
             }
         }
 
-        val stubs = context.mutableClassDefBy(MENU_ITEMS).methods
-        fun stub(name: String) = stubs.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }.code()
         assertTrue("$label: reportOption", stub("reportOption").any { it.referenceText() == REPORT })
         val icon = stub("storyIcon").mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.single()
         assertEquals("$label: storyIcon asks the story menu", helper, icon.definingClass)

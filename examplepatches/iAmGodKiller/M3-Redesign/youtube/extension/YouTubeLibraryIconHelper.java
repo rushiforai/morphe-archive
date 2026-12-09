@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +16,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import app.morphe.extension.shared.Logger;
 
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
@@ -28,50 +31,82 @@ final class YouTubeLibraryIconHelper {
     private static final String LIBRARY_ICON_TAG = "morphe_yt_library_icon_view";
 
     private static volatile String lastNavigationEnumName = null;
+    private static volatile boolean homeTabSelected = true;
     private static final WeakHashMap<View, Boolean> YOU_TAB_VIEWS = new WeakHashMap<>();
+    private static final WeakHashMap<View, String> TAB_ENUM_BY_VIEW = new WeakHashMap<>();
 
     private YouTubeLibraryIconHelper() {
     }
 
+    private static boolean isSwapActive() {
+        return YouTubeFullscreenFilter.swapProfileWithLibraryEnabled
+                && YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get();
+    }
+
+    static boolean isHomeTabSelected() {
+        return homeTabSelected;
+    }
+
     static void onNavigationEnumLoaded(Enum<?> ytNavigationEnum) {
-        if (!YouTubeFullscreenFilter.swapProfileWithLibraryEnabled) {
+        if (!YouTubeFullscreenFilter.swapProfileWithLibraryEnabled
+                && !YouTubeFullscreenFilter.homeScrollToolbarEnabled
+                && !YouTubeFullscreenFilter.transparentStatusBarEnabled) {
             return;
         }
         try {
             if (ytNavigationEnum != null) {
                 lastNavigationEnumName = ytNavigationEnum.name();
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed reading navigation enum name: " + e.getMessage());
         }
     }
 
     static void onImageResourceTabLoaded(final View tabView) {
-        if (!YouTubeFullscreenFilter.swapProfileWithLibraryEnabled || tabView == null) {
-            lastNavigationEnumName = null;
+        String enumName = lastNavigationEnumName;
+        lastNavigationEnumName = null;
+        if (tabView == null) {
             return;
         }
         try {
-            String enumName = lastNavigationEnumName;
-            lastNavigationEnumName = null;
-            if (enumName == null || isYouProfileTabEnum(enumName)) {
-                registerAndSwapYouTab(tabView);
+            if (enumName != null) {
+                TAB_ENUM_BY_VIEW.put(tabView, enumName);
+                if (isHomeTabEnum(enumName) && tabView.isSelected()) {
+                    homeTabSelected = true;
+                }
             }
-        } catch (Throwable ignored) {
+            if (enumName == null || isYouProfileTabEnum(enumName)) {
+                YOU_TAB_VIEWS.put(tabView, Boolean.TRUE);
+                if (isSwapActive()) {
+                    registerAndSwapYouTab(tabView);
+                }
+            }
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed handling image resource tab load: " + e.getMessage());
         }
     }
 
     static void onNavigationTabLoaded(final View tabView) {
-        if (!YouTubeFullscreenFilter.swapProfileWithLibraryEnabled || tabView == null) {
-            lastNavigationEnumName = null;
+        String enumName = lastNavigationEnumName;
+        lastNavigationEnumName = null;
+        if (tabView == null) {
             return;
         }
         try {
-            String enumName = lastNavigationEnumName;
-            lastNavigationEnumName = null;
-            if (isYouProfileTabEnum(enumName)) {
-                registerAndSwapYouTab(tabView);
+            if (enumName != null) {
+                TAB_ENUM_BY_VIEW.put(tabView, enumName);
+                if (isHomeTabEnum(enumName) && tabView.isSelected()) {
+                    homeTabSelected = true;
+                }
             }
-        } catch (Throwable ignored) {
+            if (isYouProfileTabEnum(enumName)) {
+                YOU_TAB_VIEWS.put(tabView, Boolean.TRUE);
+                if (isSwapActive()) {
+                    registerAndSwapYouTab(tabView);
+                }
+            }
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed handling navigation tab load: " + e.getMessage());
         }
     }
 
@@ -82,8 +117,13 @@ final class YouTubeLibraryIconHelper {
                 || tabView == null) {
             return;
         }
-        if (YouTubeFullscreenFilter.swapProfileWithLibraryEnabled
-                && Boolean.TRUE.equals(YOU_TAB_VIEWS.get(tabView))) {
+        if (isSelected) {
+            String enumName = TAB_ENUM_BY_VIEW.get(tabView);
+            if (enumName != null) {
+                homeTabSelected = isHomeTabEnum(enumName);
+            }
+        }
+        if (isSwapActive() && Boolean.TRUE.equals(YOU_TAB_VIEWS.get(tabView))) {
             try {
                 ViewGroup avatarContainer = findYouTabAvatarContainer(tabView);
                 if (avatarContainer != null) {
@@ -93,21 +133,22 @@ final class YouTubeLibraryIconHelper {
                         ((LibraryIconView) icon).setTabSelected(isSelected);
                     }
                 }
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed updating You tab selected state: " + e.getMessage());
             }
         }
         if ((YouTubeFullscreenFilter.homeScrollToolbarEnabled
                 || YouTubeFullscreenFilter.transparentStatusBarEnabled) && isSelected) {
             try {
                 YouTubeFullscreenFilter.scheduleTabSync();
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed scheduling tab sync: " + e.getMessage());
             }
         }
     }
 
     static void scanNavBarForYouTab(View decor, YouTubeFullscreenFilter.ActivityState state) {
-        if (!YouTubeFullscreenFilter.swapProfileWithLibraryEnabled
-                || decor == null || YOU_TAB_VIEWS.isEmpty()) {
+        if (!isSwapActive() || decor == null || YOU_TAB_VIEWS.isEmpty()) {
             return;
         }
         try {
@@ -117,8 +158,68 @@ final class YouTubeLibraryIconHelper {
                     swapYouTabToLibraryIcon(tab);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed refreshing You tab views: " + e.getMessage());
         }
+    }
+
+    /**
+     * Live-updates or restores the You tab icon immediately when changed in Morphe settings.
+     */
+    static void refreshFromSettings() {
+        YouTubeFullscreenFilter.MAIN_HANDLER.post(() -> {
+            if (YOU_TAB_VIEWS.isEmpty()) {
+                return;
+            }
+            boolean active = isSwapActive();
+            for (View tab : YOU_TAB_VIEWS.keySet()) {
+                if (tab == null || !tab.isAttachedToWindow()) {
+                    continue;
+                }
+                try {
+                    if (active) {
+                        swapYouTabToLibraryIcon(tab);
+                    } else {
+                        restoreOriginalYouTab(tab);
+                    }
+                } catch (RuntimeException e) {
+                    Logger.printDebug(() -> "Failed refreshing You tab from settings: " + e.getMessage());
+                }
+            }
+        });
+    }
+
+    private static void restoreOriginalYouTab(View tabView) {
+        ViewGroup avatarContainer = findYouTabAvatarContainer(tabView);
+        if (avatarContainer == null) {
+            return;
+        }
+        avatarContainer.setOnHierarchyChangeListener(null);
+        View existingIcon = avatarContainer.findViewWithTag(LIBRARY_ICON_TAG);
+        if (existingIcon != null) {
+            avatarContainer.removeView(existingIcon);
+        }
+        int childCount = avatarContainer.getChildCount();
+        for (int i = 0; i < childCount; i++) {
+            View child = avatarContainer.getChildAt(i);
+            if (child == null) {
+                continue;
+            }
+            child.setAlpha(1f);
+            child.setScaleX(1f);
+            child.setScaleY(1f);
+            child.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private static boolean isHomeTabEnum(String enumName) {
+        if (enumName == null) {
+            return false;
+        }
+        return "PIVOT_HOME".equals(enumName)
+                || "TAB_HOME".equals(enumName)
+                || "HOME".equals(enumName)
+                || "HOME_CAIRO".equals(enumName);
     }
 
     private static boolean isYouProfileTabEnum(String enumName) {
@@ -143,7 +244,7 @@ final class YouTubeLibraryIconHelper {
         tabView.post(new Runnable() {
             @Override
             public void run() {
-                if (Boolean.TRUE.equals(YOU_TAB_VIEWS.get(tabView))) {
+                if (isSwapActive() && Boolean.TRUE.equals(YOU_TAB_VIEWS.get(tabView))) {
                     swapYouTabToLibraryIcon(tabView);
                 }
             }
@@ -152,6 +253,15 @@ final class YouTubeLibraryIconHelper {
 
     private static void hideOriginalAvatarChild(View child, boolean isLinear) {
         if (child == null || (child instanceof LibraryIconView && LIBRARY_ICON_TAG.equals(child.getTag()))) {
+            return;
+        }
+        boolean hideRing = YouTubeAddonSettings.LIBRARY_ICON_HIDE_RING.get();
+        if (!hideRing && !(child instanceof ImageView)) {
+            // Preserve decorative ring/badge views when user chose to keep avatar border ring.
+            child.setAlpha(1f);
+            child.setScaleX(1f);
+            child.setScaleY(1f);
+            child.setVisibility(View.VISIBLE);
             return;
         }
         // Keep original avatar/ring children hidden even if Glide reloads the bitmap asynchronously.
@@ -201,7 +311,10 @@ final class YouTubeLibraryIconHelper {
         }
 
         Context ctx = avatarContainer.getContext();
-        int targetSize = resolveSiblingTabIconSizePx(tabView, ctx != null ? ctx.getResources() : null);
+        Resources res = ctx != null ? ctx.getResources() : null;
+        int targetSize = YouTubeAddonSettings.LIBRARY_ICON_MATCH_SIZE.get()
+                ? resolveSiblingTabIconSizePx(tabView, res)
+                : YouTubeFullscreenFilter.dpToPx(res, 24);
 
         if (existingIcon == null) {
             LibraryIconView iconView = new LibraryIconView(ctx, labelView);
@@ -225,7 +338,9 @@ final class YouTubeLibraryIconHelper {
             avatarContainer.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
                 @Override
                 public void onChildViewAdded(View parent, View child) {
-                    hideOriginalAvatarChild(child, isLinear);
+                    if (isSwapActive()) {
+                        hideOriginalAvatarChild(child, isLinear);
+                    }
                 }
 
                 @Override
@@ -241,6 +356,7 @@ final class YouTubeLibraryIconHelper {
             }
             existingIcon.updateLabelRef(labelView);
             existingIcon.setTabSelected(tabView.isSelected());
+            existingIcon.invalidate();
         }
         return true;
     }
@@ -269,7 +385,8 @@ final class YouTubeLibraryIconHelper {
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed measuring sibling tab icon size: " + e.getMessage());
         }
         return defaultPx;
     }
@@ -329,7 +446,9 @@ final class YouTubeLibraryIconHelper {
     private static final class LibraryIconView extends View {
         private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path torsoPath = new Path();
+        private final Path iconPath = new Path();
+        private final Path auxPath = new Path();
+        private final RectF cardRect = new RectF();
         private WeakReference<TextView> siblingLabelRef;
         private boolean selectedState = false;
 
@@ -393,7 +512,6 @@ final class YouTubeLibraryIconHelper {
             float sideMidY = top + shoulderR;
 
             path.reset();
-            // Flat horizontal top shoulder edge -> smooth G1-continuous rounded shoulders & curved bowl base.
             path.moveTo((left + shoulderR) * scale, top * scale);
             path.lineTo((right - shoulderR) * scale, top * scale);
             path.cubicTo(
@@ -419,6 +537,101 @@ final class YouTubeLibraryIconHelper {
             path.close();
         }
 
+        private void drawPersonIcon(Canvas canvas, float scale, boolean filled) {
+            final float cx = 12.0f;
+            final float headCy = 6.90f;
+            final float headR = 4.10f;
+            final float tLeft = 3.50f;
+            final float tTop = 12.85f;
+            final float tRight = 20.50f;
+            final float tBottom = 21.20f;
+
+            if (filled) {
+                canvas.drawCircle(cx * scale, headCy * scale, headR * scale, fillPaint);
+                buildTorsoBowlPath(iconPath, tLeft, tTop, tRight, tBottom, scale);
+                canvas.drawPath(iconPath, fillPaint);
+            } else {
+                final float strokeDp = 1.55f;
+                final float half = strokeDp * 0.5f;
+                strokePaint.setStrokeWidth(strokeDp * scale);
+
+                canvas.drawCircle(cx * scale, headCy * scale, (headR - half) * scale, strokePaint);
+                buildTorsoBowlPath(
+                        iconPath,
+                        tLeft + half,
+                        tTop + half,
+                        tRight - half,
+                        tBottom - half,
+                        scale
+                );
+                canvas.drawPath(iconPath, strokePaint);
+            }
+        }
+
+        private void drawLibraryIcon(Canvas canvas, float scale, boolean filled) {
+            final float strokeDp = 1.55f;
+            strokePaint.setStrokeWidth(strokeDp * scale);
+
+            // Rear stacked L-bracket (bottom-left shelf)
+            auxPath.reset();
+            auxPath.moveTo(3.5f * scale, 7.5f * scale);
+            auxPath.lineTo(3.5f * scale, 18.8f * scale);
+            auxPath.quadTo(3.5f * scale, 20.5f * scale, 5.2f * scale, 20.5f * scale);
+            auxPath.lineTo(16.8f * scale, 20.5f * scale);
+            canvas.drawPath(auxPath, strokePaint);
+
+            // Front rounded video card
+            cardRect.set(6.8f * scale, 3.5f * scale, 20.5f * scale, 17.2f * scale);
+            float cornerR = 2.0f * scale;
+            if (filled) {
+                canvas.drawRoundRect(cardRect, cornerR, cornerR, fillPaint);
+                // Cutout play triangle in contrasting background tone
+                int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+                boolean dark = mode == Configuration.UI_MODE_NIGHT_YES;
+                int savedColor = fillPaint.getColor();
+                fillPaint.setColor(dark ? 0xFF0F0F0F : Color.WHITE);
+                iconPath.reset();
+                iconPath.moveTo(11.6f * scale, 7.6f * scale);
+                iconPath.lineTo(16.5f * scale, 10.35f * scale);
+                iconPath.lineTo(11.6f * scale, 13.1f * scale);
+                iconPath.close();
+                canvas.drawPath(iconPath, fillPaint);
+                fillPaint.setColor(savedColor);
+            } else {
+                canvas.drawRoundRect(cardRect, cornerR, cornerR, strokePaint);
+                iconPath.reset();
+                iconPath.moveTo(11.8f * scale, 7.9f * scale);
+                iconPath.lineTo(16.2f * scale, 10.35f * scale);
+                iconPath.lineTo(11.8f * scale, 12.8f * scale);
+                iconPath.close();
+                canvas.drawPath(iconPath, fillPaint);
+            }
+        }
+
+        private void drawFolderIcon(Canvas canvas, float scale, boolean filled) {
+            final float strokeDp = 1.55f;
+            strokePaint.setStrokeWidth(strokeDp * scale);
+
+            iconPath.reset();
+            iconPath.moveTo(3.5f * scale, 6.2f * scale);
+            iconPath.quadTo(3.5f * scale, 4.5f * scale, 5.2f * scale, 4.5f * scale);
+            iconPath.lineTo(9.4f * scale, 4.5f * scale);
+            iconPath.lineTo(11.2f * scale, 6.6f * scale);
+            iconPath.lineTo(18.8f * scale, 6.6f * scale);
+            iconPath.quadTo(20.5f * scale, 6.6f * scale, 20.5f * scale, 8.3f * scale);
+            iconPath.lineTo(20.5f * scale, 17.8f * scale);
+            iconPath.quadTo(20.5f * scale, 19.5f * scale, 18.8f * scale, 19.5f * scale);
+            iconPath.lineTo(5.2f * scale, 19.5f * scale);
+            iconPath.quadTo(3.5f * scale, 19.5f * scale, 3.5f * scale, 17.8f * scale);
+            iconPath.close();
+
+            if (filled) {
+                canvas.drawPath(iconPath, fillPaint);
+            } else {
+                canvas.drawPath(iconPath, strokePaint);
+            }
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             int w = getWidth();
@@ -439,39 +652,14 @@ final class YouTubeLibraryIconHelper {
             canvas.save();
             canvas.translate(ox, oy);
 
-            // Outer silhouette coordinates on a 24x24 grid calibrated to YouTube's native 24dp tab icons
-            // (optical bounds 17.0dp wide x 18.4dp tall, centered cleanly at (12.0, 12.0)):
-            // Circular head centered at (12.0, 6.90) with radius 4.10 -> y = 2.80 .. 11.00
-            // Crisp 1.85dp gap -> torso bowl from x = 3.50 .. 20.50, y = 12.85 .. 21.20
-            final float cx = 12.0f;
-            final float headCy = 6.90f;
-            final float headR = 4.10f;
-            final float tLeft = 3.50f;
-            final float tTop = 12.85f;
-            final float tRight = 20.50f;
-            final float tBottom = 21.20f;
-
-            if (selectedState || isSelected()) {
-                canvas.drawCircle(cx * scale, headCy * scale, headR * scale, fillPaint);
-                buildTorsoBowlPath(torsoPath, tLeft, tTop, tRight, tBottom, scale);
-                canvas.drawPath(torsoPath, fillPaint);
+            boolean filled = selectedState || isSelected();
+            String style = YouTubeAddonSettings.LIBRARY_ICON_STYLE.get();
+            if ("LIBRARY".equals(style)) {
+                drawLibraryIcon(canvas, scale, filled);
+            } else if ("FOLDER".equals(style)) {
+                drawFolderIcon(canvas, scale, filled);
             } else {
-                // Inset outline by half-stroke (1.55dp matches YouTube's native Cairo nav-bar stroke)
-                // so the unselected icon matches the exact outer bounds of the selected silhouette.
-                final float strokeDp = 1.55f;
-                final float half = strokeDp * 0.5f;
-                strokePaint.setStrokeWidth(strokeDp * scale);
-
-                canvas.drawCircle(cx * scale, headCy * scale, (headR - half) * scale, strokePaint);
-                buildTorsoBowlPath(
-                        torsoPath,
-                        tLeft + half,
-                        tTop + half,
-                        tRight - half,
-                        tBottom - half,
-                        scale
-                );
-                canvas.drawPath(torsoPath, strokePaint);
+                drawPersonIcon(canvas, scale, filled);
             }
 
             canvas.restore();

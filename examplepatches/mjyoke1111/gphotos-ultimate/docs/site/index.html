@@ -1,0 +1,3154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GPhotos Ultimate | Stock Google Photos, Unthrottled Background Sync</title>
+  <meta name="description" content="Morphe patch bundle for Google Photos. Stock Google Photos by default, unmetered Pixel backup out of the box, and every Ultimate engine control opt-in, live, and reversible." />
+  <meta name="theme-color" content="#070B14" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mjyoke1111.github.io/gphotos-ultimate/" />
+  <meta property="og:title" content="GPhotos Ultimate | Morphe Patch Bundle for Google Photos" />
+  <meta property="og:description" content="Stock Google Photos by default, with unmetered Pixel backup out of the box and every power tool opt-in, live, and reversible." />
+  <meta property="og:image" content="https://mjyoke1111.github.io/gphotos-ultimate/assets/brand/banner.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+
+  <style>
+    :root {
+      --bg-void: #070B14;
+      --bg-base: #0B1220;
+      --bg-surface: rgba(17, 28, 51, 0.56);
+      --bg-surface-strong: rgba(15, 24, 44, 0.86);
+      --bg-surface-hover: rgba(24, 38, 68, 0.72);
+      --bg-code: rgba(7, 11, 20, 0.82);
+
+      --border-hairline: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --border-accent: rgba(45, 212, 191, 0.34);
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+
+      --accent: #2DD4BF;
+      --accent-hover: #5EEAD4;
+      --accent-ink: #042F2E;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+
+      --violet: #818CF8;
+      --violet-soft: rgba(129, 140, 248, 0.14);
+      --sky: #38BDF8;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #FB7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      /* Strict 3-size body scale below the hero */
+      --text-heading: clamp(1.75rem, 3vw, 2.35rem);
+      --text-body: 1rem;
+      --text-sm: 0.875rem;
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --container-max: 1180px;
+      --header-h: 68px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-h) + 24px);
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      overflow-x: clip;
+      position: relative;
+    }
+
+    img, svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      transition: color 180ms var(--ease-out), opacity 180ms var(--ease-out);
+    }
+
+    a:hover {
+      color: var(--accent-hover);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 12px;
+      z-index: 200;
+      padding: 10px 16px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+    }
+
+    .skip-link:focus {
+      left: 16px;
+    }
+
+    /* Ambient atmospheric backdrop (strictly clipped to prevent horizontal overflow) */
+    .ambient-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.42;
+      will-change: transform;
+    }
+
+    .ambient-orb--teal {
+      top: -180px;
+      left: 50%;
+      width: min(920px, 120vw);
+      height: 540px;
+      transform: translateX(-56%);
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.34) 0%, rgba(45, 212, 191, 0) 70%);
+    }
+
+    .ambient-orb--violet {
+      top: 40px;
+      left: 50%;
+      width: min(860px, 115vw);
+      height: 520px;
+      transform: translateX(-22%);
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.30) 0%, rgba(99, 102, 241, 0) 70%);
+    }
+
+    .ambient-grid {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 820px;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin-inline: auto;
+      padding-inline: clamp(18px, 4vw, 32px);
+    }
+
+    main, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Sticky Top Navigation */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      background-color: transparent;
+      border-bottom: 1px solid transparent;
+      transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), backdrop-filter 200ms var(--ease-out);
+    }
+
+    .site-header.is-scrolled {
+      background-color: rgba(7, 11, 20, 0.84);
+      border-bottom-color: var(--border-hairline);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      width: 100%;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--text-primary);
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-link:hover {
+      color: var(--text-primary);
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      white-space: nowrap;
+      padding-block: 6px;
+      transition: color 160ms var(--ease-out);
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .nav-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+
+    .nav-toggle:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-accent);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      font-weight: 600;
+      line-height: 1.2;
+      padding: 12px 20px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+    }
+
+    .btn--compact {
+      font-size: var(--text-sm);
+      padding: 9px 16px;
+    }
+
+    .btn--primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 8px 28px -8px rgba(45, 212, 191, 0.45);
+    }
+
+    .btn--primary:hover {
+      background: var(--accent-hover);
+      color: var(--accent-ink);
+      transform: translateY(-1px);
+    }
+
+    .btn--secondary {
+      background: rgba(17, 28, 51, 0.74);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .btn--secondary:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-accent);
+      color: var(--text-primary);
+      transform: translateY(-1px);
+    }
+
+    .mobile-drawer {
+      display: none;
+      position: fixed;
+      inset: var(--header-h) 0 auto 0;
+      z-index: 85;
+      background: rgba(7, 11, 20, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 18px clamp(18px, 4vw, 32px) 24px;
+    }
+
+    .mobile-drawer.is-open {
+      display: block;
+    }
+
+    .mobile-drawer ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 4px;
+    }
+
+    .mobile-drawer a {
+      display: block;
+      padding: 12px 4px;
+      color: var(--text-primary);
+      font-size: var(--text-body);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .mobile-drawer li:last-child a {
+      border-bottom: none;
+    }
+
+    /* Editorial Hero */
+    .hero {
+      padding-top: clamp(56px, 9vw, 108px);
+      padding-bottom: clamp(56px, 8vw, 96px);
+      text-align: center;
+    }
+
+    .hero-title {
+      margin: 0 auto;
+      max-width: 14ch;
+      font-size: clamp(2.75rem, 6.2vw, 5.15rem);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+      color: var(--text-primary);
+      background: linear-gradient(180deg, #FFFFFF 24%, #CBD5E1 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      margin: 24px auto 0;
+      max-width: 56ch;
+      font-size: var(--text-body);
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .hero-actions {
+      margin-top: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    /* Wide Release & Checksum Workbench inside Hero */
+    .release-stage {
+      margin: clamp(36px, 5vw, 52px) auto 0;
+      max-width: 920px;
+      text-align: left;
+      background: linear-gradient(180deg, rgba(17, 28, 51, 0.72) 0%, rgba(11, 18, 32, 0.86) 100%);
+      border: 1px solid var(--border-hairline);
+      border-top-color: rgba(45, 212, 191, 0.28);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 28px 70px -30px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    .release-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .release-meta-primary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 10px 18px;
+    }
+
+    .release-version-link {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .release-meta-muted {
+      color: var(--text-muted);
+    }
+
+    .checksum-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 24px;
+      background: var(--bg-code);
+    }
+
+    .checksum-pre {
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      line-height: 1.5;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .checksum-prompt {
+      color: var(--accent);
+      user-select: none;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--text-primary);
+      background: rgba(17, 28, 51, 0.85);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+    }
+
+    .copy-btn:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-accent);
+    }
+
+    .copy-btn.is-copied {
+      color: var(--accent);
+      border-color: var(--border-accent);
+    }
+
+    /* Section Architecture */
+    .section {
+      padding-block: clamp(56px, 7.5vw, 96px);
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .section--compact {
+      padding-block: clamp(40px, 5vw, 60px);
+    }
+
+    .section-head {
+      max-width: 65ch;
+      margin-bottom: clamp(28px, 4vw, 44px);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: var(--text-heading);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .section-desc {
+      margin: 14px 0 0;
+      font-size: var(--text-body);
+      color: var(--text-secondary);
+      max-width: 62ch;
+    }
+
+    /* Product Contract Strip */
+    .contract-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      border-bottom: 1px solid var(--border-hairline);
+      padding-bottom: clamp(36px, 5vw, 52px);
+      margin-bottom: clamp(40px, 5vw, 60px);
+    }
+
+    .contract-item {
+      padding-inline: 28px;
+      border-left: 1px solid var(--border-hairline);
+    }
+
+    .contract-item:first-child {
+      padding-left: 0;
+      border-left: none;
+    }
+
+    .contract-item:last-child {
+      padding-right: 0;
+    }
+
+    .contract-item h3 {
+      margin: 0 0 8px;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .contract-item p {
+      margin: 0;
+      font-size: var(--text-body);
+      color: var(--text-muted);
+    }
+
+    /* 3-Step Install */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .step-panel {
+      padding: 24px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .step-index {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .step-panel h3 {
+      margin: 0 0 8px;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .step-panel p {
+      margin: 0;
+      font-size: var(--text-body);
+      color: var(--text-secondary);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--accent-hover);
+      background: rgba(45, 212, 191, 0.08);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .inline-disclosure {
+      margin-top: 24px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: rgba(11, 18, 32, 0.65);
+    }
+
+    .inline-disclosure summary {
+      cursor: pointer;
+      padding: 16px 22px;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-primary);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .inline-disclosure summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .inline-disclosure summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: var(--text-body);
+      color: var(--accent);
+      transition: transform 180ms var(--ease-out);
+    }
+
+    .inline-disclosure[open] summary::after {
+      content: "-";
+    }
+
+    .disclosure-body {
+      padding: 0 22px 20px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .disclosure-body ul {
+      margin: 16px 0 0;
+      padding-left: 20px;
+      display: grid;
+      gap: 10px;
+      color: var(--text-secondary);
+      font-size: var(--text-body);
+    }
+
+    /* Engine Feature Layout (Asymmetric glass grid, no card-in-card nesting) */
+    .engine-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .engine-panel {
+      grid-column: span 6;
+      padding: 26px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+    }
+
+    .engine-panel:hover {
+      border-color: var(--border-strong);
+      background: rgba(20, 32, 58, 0.66);
+    }
+
+    .engine-panel--featured {
+      grid-column: span 12;
+      background: linear-gradient(135deg, rgba(17, 28, 51, 0.84) 0%, rgba(11, 24, 42, 0.72) 60%, rgba(30, 27, 75, 0.45) 100%);
+      border-color: var(--border-accent);
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .engine-panel h3 {
+      margin: 0 0 8px;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .engine-panel p {
+      margin: 0;
+      font-size: var(--text-body);
+      color: var(--text-secondary);
+    }
+
+    .engine-meta {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .engine-specs {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      border-left: 1px solid var(--border-hairline);
+      padding-left: 24px;
+    }
+
+    .engine-specs li {
+      font-size: var(--text-body);
+      color: var(--text-secondary);
+    }
+
+    .engine-specs strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Interactive Full-Speed Simulator */
+    .simulator-shell {
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(15, 24, 44, 0.86) 0%, rgba(9, 14, 26, 0.92) 100%);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      overflow: hidden;
+      box-shadow: 0 32px 80px -36px rgba(0, 0, 0, 0.8);
+    }
+
+    .sim-controls {
+      padding: clamp(22px, 3vw, 32px);
+      border-right: 1px solid var(--border-hairline);
+      display: grid;
+      gap: 22px;
+      align-content: start;
+    }
+
+    .sim-output {
+      padding: clamp(22px, 3vw, 32px);
+      display: grid;
+      gap: 24px;
+      align-content: start;
+      background: rgba(7, 11, 20, 0.44);
+    }
+
+    .control-group {
+      display: grid;
+      gap: 10px;
+    }
+
+    .control-label {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Connected segmented control for presets */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .segmented-option {
+      position: relative;
+    }
+
+    .segmented-option input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .segmented-option span {
+      display: block;
+      text-align: center;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+    }
+
+    .segmented-option input:checked + span {
+      background: rgba(45, 212, 191, 0.18);
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    .segmented-option input:focus-visible + span {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    /* Time pickers */
+    .time-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field-stack {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field-stack label {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .time-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: rgba(7, 11, 20, 0.8);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: var(--text-body);
+      font-variant-numeric: tabular-nums;
+      color-scheme: dark;
+      transition: border-color 160ms var(--ease-out);
+    }
+
+    .time-input:hover,
+    .time-input:focus {
+      border-color: var(--accent);
+    }
+
+    .time-input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Accessible switches */
+    .switch-list {
+      display: grid;
+      gap: 0;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      cursor: pointer;
+    }
+
+    .switch-text {
+      display: grid;
+      gap: 2px;
+    }
+
+    .switch-title {
+      font-size: var(--text-body);
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .switch-sub {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .switch-control {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch-control input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-pill);
+      background: rgba(148, 163, 184, 0.24);
+      border: 1px solid var(--border-strong);
+      transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out);
+    }
+
+    .switch-control input:checked + .switch-track {
+      background: rgba(45, 212, 191, 0.28);
+      border-color: var(--accent);
+    }
+
+    .switch-control input:checked + .switch-track::after {
+      transform: translateX(18px);
+      background: var(--accent);
+    }
+
+    .switch-control input:focus-visible + .switch-track {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Range sliders */
+    .range-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .temp-readout {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .temp-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Simulator Status & 24h Timeline */
+    .sim-state-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .state-pill--active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(45, 212, 191, 0.45);
+      color: var(--accent-hover);
+    }
+
+    .state-pill--standby {
+      background: var(--violet-soft);
+      border-color: rgba(129, 140, 248, 0.36);
+      color: #C7D2FE;
+    }
+
+    .state-pill--thermal {
+      background: var(--rose-soft);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #FDA4AF;
+    }
+
+    .state-pill--off {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .chip-preview {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-block {
+      display: grid;
+      gap: 12px;
+    }
+
+    .timeline-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .timeline-clock {
+      font-family: var(--font-mono);
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-kind {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .timeline-track {
+      position: relative;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    .timeline-window {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, rgba(45, 212, 191, 0.34), rgba(56, 189, 248, 0.28));
+      border-inline: 1px solid rgba(45, 212, 191, 0.55);
+      pointer-events: none;
+      transition: opacity 180ms var(--ease-out);
+    }
+
+    .timeline-window--muted {
+      opacity: 0.28;
+    }
+
+    .timeline-needle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      margin-left: -1.5px;
+      background: var(--accent);
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.85);
+      pointer-events: none;
+    }
+
+    .timeline-needle--standby {
+      background: var(--violet);
+      box-shadow: 0 0 14px rgba(129, 140, 248, 0.8);
+    }
+
+    .timeline-needle--thermal {
+      background: var(--rose);
+      box-shadow: 0 0 14px rgba(251, 113, 133, 0.85);
+    }
+
+    .timeline-needle--off {
+      background: var(--text-muted);
+      box-shadow: none;
+    }
+
+    .timeline-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .engine-telemetry {
+      display: grid;
+      gap: 0;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .telemetry-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .telemetry-key {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-size: var(--text-sm);
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-val--ok {
+      color: var(--accent-hover);
+    }
+
+    .telemetry-val--warn {
+      color: #FCD34D;
+    }
+
+    .telemetry-val--crit {
+      color: #FDA4AF;
+    }
+
+    .notif-preview {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid var(--border-hairline);
+      display: grid;
+      gap: 4px;
+    }
+
+    .notif-title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .notif-body {
+      font-size: var(--text-sm);
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Live Android Screenshots Gallery */
+    .shots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+    }
+
+    .shot-trigger {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .phone-frame {
+      position: relative;
+      padding: 10px;
+      border-radius: 26px;
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.92), rgba(11, 18, 32, 0.96));
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 54px -28px rgba(0, 0, 0, 0.85);
+      transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out);
+    }
+
+    .shot-trigger:hover .phone-frame,
+    .shot-trigger:focus-visible .phone-frame {
+      transform: translateY(-4px);
+      border-color: var(--border-accent);
+    }
+
+    .phone-screen {
+      aspect-ratio: 1080 / 2280;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #05070D;
+    }
+
+    .phone-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .shot-caption h3 {
+      margin: 0 0 4px;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .shot-caption p {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    /* Architecture Poster & Layers */
+    .poster-trigger {
+      appearance: none;
+      display: block;
+      width: 100%;
+      padding: 10px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(17, 28, 51, 0.72) 0%, rgba(11, 18, 32, 0.92) 100%);
+      border: 1px solid var(--border-strong);
+      cursor: zoom-in;
+      transition: border-color 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+
+    .poster-trigger:hover {
+      border-color: var(--border-accent);
+      transform: translateY(-2px);
+    }
+
+    .poster-trigger img {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+    }
+
+    .arch-layers {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .arch-layer {
+      padding-inline: 26px;
+      border-left: 1px solid var(--border-hairline);
+    }
+
+    .arch-layer:first-child {
+      padding-left: 0;
+      border-left: none;
+    }
+
+    .arch-layer:last-child {
+      padding-right: 0;
+    }
+
+    .arch-layer h3 {
+      margin: 0 0 8px;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .arch-layer p {
+      margin: 0;
+      font-size: var(--text-body);
+      color: var(--text-secondary);
+    }
+
+    /* Verification Evidence Dashboard */
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .evidence-item {
+      padding: 24px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .evidence-metric {
+      font-family: var(--font-mono);
+      font-size: var(--text-heading);
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .evidence-item h3 {
+      margin: 0;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .evidence-item p {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    /* Tables (Supported Versions + Honest Shipped-vs-Planned) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      text-align: left;
+    }
+
+    th {
+      padding: 14px 18px;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-strong);
+      background: rgba(7, 11, 20, 0.56);
+    }
+
+    td {
+      padding: 15px 18px;
+      font-size: var(--text-body);
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    td strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .status-cell {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-cell--shipped {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent-hover);
+      border: 1px solid rgba(45, 212, 191, 0.36);
+    }
+
+    .status-cell--planned {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .honesty-note {
+      margin: 18px 0 0;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border-hairline);
+      padding-block: 48px 56px;
+      background: rgba(7, 11, 20, 0.72);
+    }
+
+    .footer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 32px 48px;
+    }
+
+    .footer-brand {
+      max-width: 52ch;
+      display: grid;
+      gap: 12px;
+    }
+
+    .footer-brand p {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-width: 440px;
+    }
+
+    .footer-links a {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    .footer-links a:hover {
+      color: var(--accent);
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 8, 16, 0.90);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .lightbox.is-open {
+      display: flex;
+    }
+
+    .lightbox-dialog {
+      position: relative;
+      width: 100%;
+      max-width: 1040px;
+      max-height: 94dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 14px;
+    }
+
+    .lightbox-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .lightbox-counter {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lightbox-close,
+    .lightbox-nav {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 42px;
+      height: 42px;
+      padding-inline: 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: rgba(17, 28, 51, 0.9);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+
+    .lightbox-close:hover,
+    .lightbox-nav:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-accent);
+    }
+
+    .lightbox-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .lightbox-img {
+      max-height: calc(94dvh - 150px);
+      max-width: min(78vw, 880px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      background: #05070D;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85);
+    }
+
+    .lightbox-caption {
+      text-align: center;
+      display: grid;
+      gap: 4px;
+    }
+
+    .lightbox-caption h3 {
+      margin: 0;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .lightbox-caption p {
+      margin: 0 auto;
+      max-width: 64ch;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1020px) {
+      .nav-links {
+        display: none;
+      }
+
+      .nav-toggle {
+        display: inline-flex;
+      }
+
+      .engine-panel--featured {
+        grid-template-columns: 1fr;
+      }
+
+      .engine-specs {
+        border-left: none;
+        border-top: 1px solid var(--border-hairline);
+        padding-left: 0;
+        padding-top: 18px;
+      }
+
+      .simulator-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sim-controls {
+        border-right: none;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .evidence-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 840px) {
+      .contract-strip,
+      .steps-grid,
+      .arch-layers {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .contract-item,
+      .arch-layer {
+        padding-inline: 0;
+        border-left: none;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .contract-item:first-child,
+      .arch-layer:first-child {
+        padding-top: 0;
+        border-top: none;
+      }
+
+      .engine-panel {
+        grid-column: span 12;
+      }
+
+      .shots-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .nav-actions .btn--compact {
+        padding: 8px 12px;
+      }
+
+      .checksum-row {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px 16px;
+      }
+
+      .release-meta-row {
+        padding: 14px 16px;
+      }
+
+      .shots-grid,
+      .evidence-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .segmented {
+        grid-template-columns: 1fr;
+      }
+
+      .lightbox-stage {
+        gap: 8px;
+      }
+
+      .lightbox-nav {
+        min-width: 36px;
+        height: 36px;
+        padding-inline: 8px;
+      }
+
+      .lightbox-img {
+        max-width: calc(100vw - 120px);
+      }
+
+      .telemetry-val {
+        text-align: left;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="ambient-orb ambient-orb--teal"></div>
+    <div class="ambient-orb ambient-orb--violet"></div>
+  </div>
+
+  <header id="site-header" class="site-header">
+    <div class="container nav-bar">
+      <a class="brand-link" href="#top" aria-label="GPhotos Ultimate home">
+        <img class="brand-logo" src="assets/brand/logo.svg" alt="" width="32" height="32" />
+        <span>GPhotos Ultimate</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="#install">Install</a></li>
+          <li><a href="#engine">Engine</a></li>
+          <li><a href="#simulator">Simulator</a></li>
+          <li><a href="#screenshots">Screenshots</a></li>
+          <li><a href="#verification">Verification</a></li>
+          <li><a href="https://github.com/mjyoke1111/gphotos-ultimate" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn--primary btn--compact" href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=GPhotos%20Ultimate">
+          Add to Morphe
+        </a>
+        <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
+    <ul>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#engine">Engine</a></li>
+      <li><a href="#simulator">Simulator</a></li>
+      <li><a href="#screenshots">Screenshots</a></li>
+      <li><a href="#verification">Verification</a></li>
+      <li><a href="https://github.com/mjyoke1111/gphotos-ultimate" target="_blank" rel="noopener noreferrer">GitHub repository</a></li>
+    </ul>
+  </nav>
+
+  <main id="main-content">
+    <section id="top" class="hero">
+      <div class="container">
+        <h1 class="hero-title">Google Photos, unthrottled and yours.</h1>
+        <p class="hero-subtitle">
+          Stock Google Photos by default, with unmetered Pixel backup out of the box and every power tool opt-in, live, and reversible.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn--primary" href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=GPhotos%20Ultimate">
+            Add to Morphe
+          </a>
+          <a id="download-mpp-btn" class="btn btn--secondary" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp">
+            Download patches-1.1.0.mpp
+          </a>
+        </div>
+
+        <div class="release-stage" aria-label="Latest release metadata and checksum verification">
+          <div class="release-meta-row">
+            <div class="release-meta-primary">
+              <a id="release-version-link" class="release-version-link" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">v1.1.0</a>
+              <span id="release-date" class="release-meta-muted">Released 2026-12-08</span>
+              <span id="release-source" class="release-meta-muted">Google Photos 8.0.0.1011730683 stable (+ 8.1 to 8.3 experimental)</span>
+            </div>
+            <span class="release-meta-muted">GPL-3.0 · SHA256SUMS + SLSA provenance</span>
+          </div>
+
+          <div class="checksum-row">
+            <pre class="checksum-pre"><code id="sha256-snippet"><span class="checksum-prompt">$ </span>curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp &amp;&amp; curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/SHA256SUMS &amp;&amp; sha256sum -c SHA256SUMS</code></pre>
+            <button id="copy-sha-btn" class="copy-btn" type="button" aria-label="Copy SHA-256 verification command">
+              Copy command
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section section--compact">
+      <div class="container">
+        <div class="contract-strip" aria-label="Product guarantees">
+          <div class="contract-item">
+            <h3>Stock-first</h3>
+            <p>Install it and Google Photos behaves like stock. Only the unmetered Pixel backup pipeline is default-on; every Ultimate section ships OFF.</p>
+          </div>
+          <div class="contract-item">
+            <h3>Live and reversible</h3>
+            <p>Every toggle switches live inside Photos &gt; Settings &gt; Morphe Settings. No re-patching, no migration, and turning an option off clears its override cleanly.</p>
+          </div>
+          <div class="contract-item">
+            <h3>Honest telemetry</h3>
+            <p>Every counter comes from real Android state: kernel TrafficStats, read-only Photos SQLite, PowerManager, and PackageManager. Zero synthetic metrics.</p>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2 class="section-title">Install in three steps, zero setup</h2>
+          <p class="section-desc">
+            Non-root installs work with Morphe MicroG-RE. Keep the default patch selection for unmetered Original Quality backup, then enable any Ultimate capability whenever you need it.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-panel">
+            <div class="step-index">1</div>
+            <h3>Add the Morphe source</h3>
+            <p>Tap <a href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=GPhotos%20Ultimate">Add to Morphe</a> on your phone, or paste <code>mjyoke1111/gphotos-ultimate</code> into Morphe Manager under Sources &gt; Add Remote.</p>
+          </div>
+          <div class="step-panel">
+            <div class="step-index">2</div>
+            <h3>Patch a supported APK</h3>
+            <p>Pick Google Photos <code>8.0.0.1011730683</code> (stable anchor) or an experimental <code>8.1</code> to <code>8.3</code> build, keep defaults (<code>Morphe Core</code>, <code>AMOLED dark theme</code>, <code>GmsCore support</code>), and install.</p>
+          </div>
+          <div class="step-panel">
+            <div class="step-index">3</div>
+            <h3>Sign in and back up</h3>
+            <p>Install <a href="https://github.com/MorpheApp/MicroG-RE/releases" target="_blank" rel="noopener noreferrer">Morphe MicroG-RE</a> (no root required), sign into your Google account, and open Morphe Settings whenever you want the Ultimate controls.</p>
+          </div>
+        </div>
+
+        <details class="inline-disclosure">
+          <summary>Rooted installs, MicroG requirement, and server-side nuances</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>MicroG-RE vs. root:</strong> Non-root installs require Morphe MicroG-RE. Rooted installs using native Google Play Services can uncheck <code>GmsCore support</code> before patching.</li>
+              <li><strong>Cloud-rendered creations:</strong> Google's server renderer debits real quota. Ultimate inherits MGP creation interception to export Made-For-You creations locally with original EXIF timestamps so they re-upload at 0 bytes.</li>
+              <li><strong>Video Boost and Night Sight Video:</strong> Processed only for eligible physical devices. Switch to <code>Original Device</code> in Morphe Settings for the upload, then switch back to <code>Pixel XL</code> afterwards.</li>
+            </ul>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="engine" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Daily-driver controls that stay out of your way</h2>
+          <p class="section-desc">
+            GPhotos Ultimate keeps 100% of Morphe Google Photos (MGP) intact across four consolidated patches and adds seven opt-in capabilities inside Material 3 Morphe Settings.
+          </p>
+        </div>
+
+        <div class="engine-grid">
+          <article class="engine-panel engine-panel--featured">
+            <div>
+              <h3>Full-Speed Background Network v2</h3>
+              <p>
+                Eliminates Android App Standby, Doze throttling, and Wi-Fi Power-Save Mode slowdown when Google Photos leaves the foreground or the screen turns off — now with one-tap 1h/3h Timed Boost, an interactive Stop Boost notification action, and peak TrafficStats telemetry.
+              </p>
+              <p class="engine-meta" style="margin-top: 14px;">Default: OFF · Foreground DataSync service (notification id 49102)</p>
+            </div>
+            <ul class="engine-specs">
+              <li><strong>Crash-free promotion:</strong> Non-exported <code>FullSpeedNetworkService</code> with <code>START_NOT_STICKY</code>, broadcast Stop Boost action, and Android 15–16 <code>onTimeout</code> safety.</li>
+              <li><strong>Hardware locks:</strong> <code>WIFI_MODE_FULL_LOW_LATENCY</code> (API 29+) / <code>HIGH_PERF</code> plus bounded 10-minute <code>PARTIAL_WAKE_LOCK</code> slices.</li>
+              <li><strong>Thermal governor:</strong> Pauses locks automatically at battery &gt;= 46.0 C or OS critical status, resuming cleanly below 42.0 C.</li>
+            </ul>
+          </article>
+
+          <article class="engine-panel">
+            <div>
+              <h3>Backup Health</h3>
+              <p>Classified backup error console (Identity, Account, Quota, Permission, Network, Server) backed directly by the real <code>MORPHE_BACKUP</code> diagnostic ring buffer, with category counts and one-tap copy.</p>
+            </div>
+            <p class="engine-meta">Default: OFF · Real log ring buffer</p>
+          </article>
+
+          <article class="engine-panel">
+            <div>
+              <h3>Pipeline and Storage Ledger</h3>
+              <p>On-device self-check verifying the active spoof profile, GmsCore detection, patch-time Toolkit bindings, Doze exemption, and real cloud vs. local item counts from read-only Photos SQLite (<code>gphotos*.db</code>).</p>
+            </div>
+            <p class="engine-meta">Default: OFF · Read-only SQLite</p>
+          </article>
+
+          <article class="engine-panel">
+            <div>
+              <h3>Storage Rescue v1 (Dry-Run Planner)</h3>
+              <p>Strictly read-only quota and verified-space planner over real <code>MediaStore</code> and read-only Photos SQLite: computes clearly labelled <code>estimated</code> savings, enforces a fail-closed keep-recent-originals floor (7d / 30d / 90d / Forever), and protects RAW, HEIC, Motion Photos, and optional videos.</p>
+            </div>
+            <p class="engine-meta">Default: OFF · Always dry-run · Zero file writes</p>
+          </article>
+
+          <article class="engine-panel">
+            <div>
+              <h3>Library Power v1 (Audit and Manifest)</h3>
+              <p>Opt-in Smart Library Views (Screenshots, Messaging Media, Large Videos, Local-Only), &gt;24h capture-date drift preview from filenames and Takeout sidecars, and atomic <code>manifest_version: 1</code> Immich/PhotoPrism JSON export.</p>
+            </div>
+            <p class="engine-meta">Default: OFF · Directory-cached · Read-only</p>
+          </article>
+
+          <article class="engine-panel">
+            <div>
+              <h3>Comfort and Cleanup</h3>
+              <p>Seven independent, reversible Phenotype declutter switches in a Material 3 sheet: Memories Explore, Photo Puzzle, Create hero banner, Create suggestion chips, Made-For-You promo shelf, Google One avatar ring, and Gemini blue aura ring.</p>
+            </div>
+            <p class="engine-meta">Default: OFF · Includes one-tap Reset All</p>
+          </article>
+
+          <article class="engine-panel">
+            <div>
+              <h3>Flag Snapshots and Diff</h3>
+              <p>Captures timestamped JSON snapshots of your Phenotype overrides in app-private storage, computes live diffs with risk tiers (Safe UI, Feature Gate, High Impact), supports validated clipboard JSON export/import, and rolls back in one tap.</p>
+            </div>
+            <p class="engine-meta">Local JSON · Clipboard I/O · 1-tap rollback</p>
+          </article>
+
+          <article class="engine-panel engine-panel--featured" style="border-color: var(--border-hairline); background: var(--bg-surface);">
+            <div>
+              <h3>Complete Morphe Google Photos core</h3>
+              <p>
+                Every permanent patch-time choice stays streamlined into four clean patches: <code>Morphe Core</code> (ON), <code>AMOLED dark theme</code> (ON), <code>GmsCore support</code> (ON), and optional <code>Custom branding</code> (OFF).
+              </p>
+            </div>
+            <ul class="engine-specs">
+              <li><strong>Live profiles:</strong> Switch Pixel XL, Pixel 5, and Original Device live with auto-sync.</li>
+              <li><strong>Library control:</strong> Decoupled DCIM and per-folder backup toggles, timeline folder filter, and AI model seeding.</li>
+              <li><strong>Embedded Toolkit:</strong> Includes <code>google_photos_toolkit.user.js</code> v3.3.0 (MIT) and pitch-black <code>#000000</code> OLED surfaces.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="simulator" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Test the background network schedule and guards</h2>
+          <p class="section-desc">
+            Interactive simulator powered by the exact <code>FullSpeedSchedule</code> overnight wrap-around evaluator and <code>ThermalGovernor</code> hysteresis rules shipped in v1.1.0.
+          </p>
+        </div>
+
+        <div class="simulator-shell" aria-label="Full-Speed Background Network schedule and guard simulator">
+          <div class="sim-controls">
+            <div class="control-group">
+              <span class="control-label">Quick presets</span>
+              <div class="segmented" role="radiogroup" aria-label="Schedule window presets">
+                <label class="segmented-option">
+                  <input type="radio" name="sim-preset" value="overnight" checked />
+                  <span>Overnight 23:00-07:00</span>
+                </label>
+                <label class="segmented-option">
+                  <input type="radio" name="sim-preset" value="evening" />
+                  <span>Evening 20:00-02:00</span>
+                </label>
+                <label class="segmented-option">
+                  <input type="radio" name="sim-preset" value="workday" />
+                  <span>Workday 09:00-17:00</span>
+                </label>
+                <label class="segmented-option">
+                  <input type="radio" name="sim-preset" value="always" />
+                  <span>24h Always</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Schedule window</span>
+              <div class="time-pair">
+                <div class="field-stack">
+                  <label for="sim-start">Start time</label>
+                  <input id="sim-start" class="time-input" type="time" value="23:00" />
+                </div>
+                <div class="field-stack">
+                  <label for="sim-end">End time</label>
+                  <input id="sim-end" class="time-input" type="time" value="07:00" />
+                </div>
+              </div>
+            </div>
+
+            <div class="switch-list">
+              <label class="switch-row">
+                <span class="switch-text">
+                  <span class="switch-title">Full-Speed Background Network</span>
+                  <span class="switch-sub">Master switch (ships OFF in APK; enabled here to simulate)</span>
+                </span>
+                <span class="switch-control">
+                  <input id="sim-enabled" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <span class="switch-text">
+                  <span class="switch-title">Restrict to schedule window</span>
+                  <span class="switch-sub">Arm AlarmManager boundary transitions</span>
+                </span>
+                <span class="switch-control">
+                  <input id="sim-schedule-enabled" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <span class="switch-text">
+                  <span class="switch-title">Wi-Fi only guard</span>
+                  <span class="switch-sub">Default ON · pause boost on cellular</span>
+                </span>
+                <span class="switch-control">
+                  <input id="sim-wifi-only" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <span class="switch-text">
+                  <span class="switch-title">Device on Wi-Fi / Ethernet</span>
+                  <span class="switch-sub">Simulated active transport</span>
+                </span>
+                <span class="switch-control">
+                  <input id="sim-on-wifi" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <span class="switch-text">
+                  <span class="switch-title">Charging only guard</span>
+                  <span class="switch-sub">Default OFF · require external power</span>
+                </span>
+                <span class="switch-control">
+                  <input id="sim-charging-only" type="checkbox" />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <span class="switch-text">
+                  <span class="switch-title">Device plugged into power</span>
+                  <span class="switch-sub">Simulated battery charging state</span>
+                </span>
+                <span class="switch-control">
+                  <input id="sim-is-charging" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="sim-temp">
+                <span>Battery temperature</span>
+                <span id="sim-temp-val" class="temp-readout">35.0 C (Cool)</span>
+              </label>
+              <input id="sim-temp" class="range-slider" type="range" min="30" max="50" step="0.5" value="35" />
+              <div class="temp-scale">
+                <span>30 C</span>
+                <span>Resume &lt; 42 C</span>
+                <span>Cut-out 46 C</span>
+                <span>50 C</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-output" aria-live="polite">
+            <div class="sim-state-bar">
+              <span id="sim-state-pill" class="state-pill state-pill--active">Full Active</span>
+              <span id="sim-chip-preview" class="chip-preview">Settings chip: Speed: Full Active</span>
+            </div>
+
+            <div class="timeline-block">
+              <div class="timeline-head">
+                <label class="timeline-clock" for="sim-clock">Simulated clock: <span id="sim-clock-val">01:30</span></label>
+                <span id="sim-window-kind" class="timeline-kind">Overnight wrap-around (23:00-07:00)</span>
+              </div>
+
+              <div id="sim-timeline-track" class="timeline-track" role="presentation" title="Click or drag anywhere on the 24-hour bar to scrub time">
+                <div id="sim-win-a" class="timeline-window"></div>
+                <div id="sim-win-b" class="timeline-window" hidden></div>
+                <div id="sim-needle" class="timeline-needle"></div>
+              </div>
+
+              <input id="sim-clock" class="range-slider" type="range" min="0" max="1435" step="5" value="90" aria-label="Simulated time of day in minutes" />
+
+              <div class="timeline-ticks" aria-hidden="true">
+                <span>00:00</span>
+                <span>06:00</span>
+                <span>12:00</span>
+                <span>18:00</span>
+                <span>24:00</span>
+              </div>
+            </div>
+
+            <div class="engine-telemetry">
+              <div class="telemetry-row">
+                <span class="telemetry-key">Foreground DataSync service</span>
+                <span id="sim-fgs" class="telemetry-val telemetry-val--ok">Running (id 49102, START_NOT_STICKY)</span>
+              </div>
+              <div class="telemetry-row">
+                <span class="telemetry-key">Wi-Fi radio lock</span>
+                <span id="sim-wifilock" class="telemetry-val telemetry-val--ok">WIFI_MODE_FULL_LOW_LATENCY held</span>
+              </div>
+              <div class="telemetry-row">
+                <span class="telemetry-key">CPU WakeLock</span>
+                <span id="sim-wakelock" class="telemetry-val telemetry-val--ok">PARTIAL_WAKE_LOCK held (10m slice)</span>
+              </div>
+              <div class="telemetry-row">
+                <span class="telemetry-key">ThermalGovernor</span>
+                <span id="sim-thermal" class="telemetry-val telemetry-val--ok">Cool (35.0 C) · locks active</span>
+              </div>
+              <div class="telemetry-row">
+                <span class="telemetry-key">Next AlarmManager boundary</span>
+                <span id="sim-alarm" class="telemetry-val">Window ends at 07:00 (in 5h 30m)</span>
+              </div>
+            </div>
+
+            <div class="notif-preview">
+              <span class="notif-title">GPhotos Ultimate · Full-Speed Network</span>
+              <span id="sim-notif-body" class="notif-body">23:00-07:00 · kernel TrafficStats metering active</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Captured on a real Android 10 emulator</h2>
+          <p class="section-desc">
+            Zero mockups. Every screenshot below was captured directly from a patched GPhotos Ultimate APK running with Morphe MicroG-RE during the automated end-to-end suite. Select any frame to inspect full resolution.
+          </p>
+        </div>
+
+        <div class="shots-grid">
+          <button class="shot-trigger" type="button" data-shot-index="0" aria-label="Open Morphe Settings Hub full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-02-settings-top.png" alt="Morphe Settings Hub showing live status chips, Backup, Full-Speed, and Backup Health" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Morphe Settings Hub</h3>
+              <p>Live status chips, Backup, Full-Speed, and Backup Health inside Photos settings.</p>
+            </div>
+          </button>
+
+          <button class="shot-trigger" type="button" data-shot-index="1" aria-label="Open Speed Schedule and Guards full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-03-schedule-dialog.png" alt="Speed Schedule and Guards sheet with time window pickers, quick presets, and Wi-Fi guards" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Speed Schedule and Guards</h3>
+              <p>Native time-window pickers, quick presets, Wi-Fi, charging, and thermal guard controls.</p>
+            </div>
+          </button>
+
+          <button class="shot-trigger" type="button" data-shot-index="2" aria-label="Open Full-Speed Active full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-04-settings-active.png" alt="Morphe Settings showing live Full Active status chip and foreground DataSync boost" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Full-Speed Active</h3>
+              <p>Live Full Active status chip with foreground DataSync transfer priority engaged.</p>
+            </div>
+          </button>
+
+          <button class="shot-trigger" type="button" data-shot-index="3" aria-label="Open Pipeline and Storage Ledger full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-05-pipeline-ledger.png" alt="Pipeline and Storage Ledger displaying Pixel XL spoof, GmsCore detection, Toolkit bindings, and SQLite counts" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Pipeline and Storage Ledger</h3>
+              <p>Real device self-check: Pixel XL spoof, GmsCore detection, Toolkit bindings, and SQLite counts.</p>
+            </div>
+          </button>
+
+          <button class="shot-trigger" type="button" data-shot-index="4" aria-label="Open Comfort and Cleanup full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-06-comfort.png" alt="Comfort and Cleanup sheet showing seven independent Phenotype declutter switches" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Comfort and Cleanup</h3>
+              <p>Seven independent, reversible Phenotype declutter filters plus one-tap Reset All.</p>
+            </div>
+          </button>
+
+          <button class="shot-trigger" type="button" data-shot-index="5" aria-label="Open Flag Snapshots and Diff full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-07-flag-snapshots.png" alt="Flag Snapshots and Diff screen showing timestamped JSON backups, clipboard import, risk tiers, and one-tap restore" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Flag Snapshots and Diff</h3>
+              <p>Timestamped JSON backups, clipboard import/export, live diffs, and one-tap restore.</p>
+            </div>
+          </button>
+
+          <button class="shot-trigger" type="button" data-shot-index="6" aria-label="Open Storage Rescue v1 full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-08-storage-rescue.png" alt="Storage Rescue v1 dry-run quota and verified space planner showing live estimated savings and zero-mutation banner" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Storage Rescue v1</h3>
+              <p>Read-only dry-run quota planner with estimated savings, keep-recent floor, and RAW/video skip lists.</p>
+            </div>
+          </button>
+
+          <button class="shot-trigger" type="button" data-shot-index="7" aria-label="Open Library Power v1 full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-09-library-power.png" alt="Library Power v1 smart library views, filename and Takeout date-drift preview, and v1 manifest export" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Library Power v1</h3>
+              <p>Smart Views, &gt;24h filename/Takeout capture-date drift preview, and Immich/PhotoPrism v1 JSON manifest.</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Modular three-layer patch architecture</h2>
+          <p class="section-desc">
+            Upstream Morphe Google Photos paths remain strictly additive so upstream merges stay mechanical, while Ultimate runtime capabilities run in an isolated Material 3 extension module.
+          </p>
+        </div>
+
+        <button id="poster-trigger" class="poster-trigger" type="button" aria-label="Inspect three-layer architecture diagram at full size">
+          <img src="assets/brand/poster.png" alt="GPhotos Ultimate three-layer architecture diagram covering patch-time Kotlin bindings, injected Material 3 runtime, and native Toolkit resolver ladder" width="1600" height="920" loading="lazy" decoding="async" />
+        </button>
+
+        <div class="arch-layers">
+          <div class="arch-layer">
+            <h3>Patch-time Kotlin bindings</h3>
+            <p><code>SharedExtensionPatch.kt</code> registers non-exported components, injects only standard non-dangerous permissions, and resolves targets via a 4-step symbol resolver ladder.</p>
+          </div>
+          <div class="arch-layer">
+            <h3>Injected Material 3 runtime</h3>
+            <p>Compiled into <code>shared.mpe</code>, hosting Morphe Settings sheets, <code>FullSpeedNetworkService</code>, <code>ThermalGovernor</code>, <code>Backup Health</code>, <code>Storage Rescue</code>, <code>Library Power</code>, <code>Comfort &amp; Cleanup</code>, and <code>Flag Snapshots</code>.</p>
+          </div>
+          <div class="arch-layer">
+            <h3>Native Toolkit and GmsCore</h3>
+            <p>Bundles <code>google_photos_toolkit.user.js</code> v3.3.0 (MIT), live Pixel XL / Pixel 5 / Original profiles, AMOLED pitch-black surfaces, and non-root MicroG-RE integration.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="verification" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Verification evidence, not hand-waving</h2>
+          <p class="section-desc">
+            Nothing is claimed shipped without an automated gate. Every check below executes in GitHub Actions CI or in the reproducible Android 10 emulator harness.
+          </p>
+        </div>
+
+        <div class="evidence-grid">
+          <div class="evidence-item">
+            <div class="evidence-metric">531 / 531</div>
+            <h3>Offline regression checks</h3>
+            <p>193 security assertions, 154 fix checks plus 5 real SQLite timeline queries, and 179 Ultimate engine, Storage Rescue, Library Power, schedule, codec, and Android 15–16 checks on every push.</p>
+          </div>
+          <div class="evidence-item">
+            <div class="evidence-metric">100%</div>
+            <h3>8.0.0 and 8.3.0 bindings</h3>
+            <p>Zero warnings or errors via <code>verify-bindings.sh</code> on both <code>8.0.0.1011730683</code> (stable) and <code>8.3.0.1032258758</code> (latest), using Google-signed stock APKs.</p>
+          </div>
+          <div class="evidence-item">
+            <div class="evidence-metric">48 / 48</div>
+            <h3>Dual-version Android 10 E2E</h3>
+            <p>Verified live on AOSP API 29 with MicroG-RE 7.5.0 and real seeded MediaStore fixtures against both <code>8.0.0.1011730683</code> (24/24) and <code>8.3.0.1032258758</code> (24/24) — <code>v1.1.0</code> pill, Timed Boost 1h + Stop Boost action, DataSync FGS, Storage Rescue dry-run, Library Power smart views + v1 manifest, and 0 fatal crashes.</p>
+          </div>
+          <div class="evidence-item">
+            <div class="evidence-metric">SLSA + SHA</div>
+            <h3>Verified release supply chain</h3>
+            <p>CI-gated <code>semantic-release</code> publishing <code>.mpp</code> bundles, <code>SHA256SUMS</code>, GitHub SLSA build provenance attestations, <code>apksigner</code> v2+v3 checks, and jsDelivr cache purge.</p>
+          </div>
+        </div>
+
+        <details class="inline-disclosure" style="margin-top: 28px;">
+          <summary>Supported Google Photos build matrix (8.0.0 stable anchor through 8.3.0 latest)</summary>
+          <div class="disclosure-body" style="padding-top: 16px;">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Google Photos version</th>
+                    <th scope="col">Channel tier</th>
+                    <th scope="col">Verification status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>8.0.0.1011730683</code></td>
+                    <td><strong>Stable anchor</strong></td>
+                    <td>100% patch-time bindings + 24/24 live Android 10 emulator E2E verified</td>
+                  </tr>
+                  <tr>
+                    <td><code>8.1.0.1020990585</code> .. <code>8.2.1.1030301731</code></td>
+                    <td>Experimental (6 builds)</td>
+                    <td>Targeted and supported in the release bundle</td>
+                  </tr>
+                  <tr>
+                    <td><code>8.3.0.1032258758</code></td>
+                    <td>Experimental (latest)</td>
+                    <td>100% patch-time bindings + 24/24 live Android 10 emulator E2E verified</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <div class="section-head" style="margin-top: clamp(48px, 6vw, 72px);">
+          <h2 class="section-title">Honest shipped-vs-planned ledger</h2>
+          <p class="section-desc">
+            Clear boundary between what ships in v1.1.0 today and roadmap work planned for future minor or major releases.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Section</th>
+                <th scope="col">Status</th>
+                <th scope="col">Shipped in v1.1.0</th>
+                <th scope="col">Planned next</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Full-Speed Background Network</strong></td>
+                <td><span class="status-cell status-cell--shipped">Shipped</span></td>
+                <td>Foreground <code>dataSync</code> engine, 1h/3h Timed Boost, Stop Boost broadcast action, time-window schedule, Wi-Fi/charging guards, <code>ThermalGovernor</code> cut-out, live &amp; peak <code>TrafficStats</code></td>
+                <td>Per-transfer diagnostics (<code>v1.x</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Backup Health</strong></td>
+                <td><span class="status-cell status-cell--shipped">Shipped</span></td>
+                <td>Classified error console over the real <code>MORPHE_BACKUP</code> log path</td>
+                <td>Item-level retry and queue priority (<code>v1.x</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Pipeline and Storage Ledger</strong></td>
+                <td><span class="status-cell status-cell--shipped">Shipped</span></td>
+                <td>Spoof, GmsCore, Toolkit bindings, and Doze self-check plus read-only SQLite counts</td>
+                <td>Historical quota ledger (<code>v1.x</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Storage Rescue</strong></td>
+                <td><span class="status-cell status-cell--shipped">Shipped (v1)</span></td>
+                <td>Strictly read-only dry-run quota &amp; verified-space planner, keep-recent-originals floor, RAW/HEIC/Motion &amp; video skip lists, clipboard report</td>
+                <td>Active Storage Saver re-encode &amp; verified delete execution (<code>v1.2+</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Library Power</strong></td>
+                <td><span class="status-cell status-cell--shipped">Shipped (v1)</span></td>
+                <td>Smart Library Views, &gt;24h filename/Takeout date-drift preview, atomic <code>manifest_version: 1</code> Immich/PhotoPrism JSON export</td>
+                <td>Live date restore apply, visual cloud dedup &amp; custom saved searches (<code>v1.2+</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Comfort and Cleanup</strong></td>
+                <td><span class="status-cell status-cell--shipped">Shipped</span></td>
+                <td>Seven reversible Phenotype-backed declutter filters plus one-tap Reset All</td>
+                <td>Upsell and print-store view suppression (<code>v1.x</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Flag Snapshots and Diff</strong></td>
+                <td><span class="status-cell status-cell--shipped">Shipped</span></td>
+                <td>Local JSON snapshots, validated clipboard JSON export/import, diff with risk tiers, one-tap restore</td>
+                <td>Multi-device profile sync (<code>v1.x</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Automation</strong></td>
+                <td><span class="status-cell status-cell--planned">Planned</span></td>
+                <td>Not in v1.1.0</td>
+                <td>Local IF-THIS-THEN rules on new media (<code>v2.x</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="honesty-note">
+          Planned is not shipped. Unshipped sections are not compiled into the bundle and are never claimed as active capabilities.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand-link" href="#top">
+          <img class="brand-logo" src="assets/brand/logo.svg" alt="" width="28" height="28" />
+          <span>GPhotos Ultimate</span>
+        </a>
+        <p>
+          GPL-3.0 derivative built on <a href="https://github.com/MorpheApp" target="_blank" rel="noopener noreferrer">MorpheApp</a>, derived from <a href="https://github.com/Akash-Sriram/morphe-google-photos" target="_blank" rel="noopener noreferrer">Morphe Google Photos (MGP)</a> and <a href="https://github.com/RookieEnough/De-Vanced" target="_blank" rel="noopener noreferrer">De-Vanced</a>. Embedded <code>google_photos_toolkit.user.js</code> v3.3.0 from <a href="https://github.com/xob0t/Google-Photos-Toolkit" target="_blank" rel="noopener noreferrer">xob0t/Google-Photos-Toolkit</a> is licensed under MIT.
+        </p>
+      </div>
+
+      <ul class="footer-links">
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate" target="_blank" rel="noopener noreferrer">Repository</a></li>
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li>
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture</a></li>
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">Testing Guide</a></li>
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate/blob/main/docs/STATUS.md" target="_blank" rel="noopener noreferrer">Release Ledger</a></li>
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate/blob/main/PATCHES.md" target="_blank" rel="noopener noreferrer">Patch List</a></li>
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate/blob/main/NOTICE.md" target="_blank" rel="noopener noreferrer">Notice</a></li>
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate/blob/main/ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Attribution</a></li>
+        <li><a href="https://github.com/mjyoke1111/gphotos-ultimate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0 License</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" aria-hidden="true">
+    <div class="lightbox-dialog">
+      <div class="lightbox-top">
+        <span id="lightbox-counter" class="lightbox-counter">1 / 8</span>
+        <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close image viewer">Close (Esc)</button>
+      </div>
+
+      <div class="lightbox-stage">
+        <button id="lightbox-prev" class="lightbox-nav" type="button" aria-label="Previous screenshot">&larr;</button>
+        <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+        <button id="lightbox-next" class="lightbox-nav" type="button" aria-label="Next screenshot">&rarr;</button>
+      </div>
+
+      <div class="lightbox-caption">
+        <h3 id="lightbox-title"></h3>
+        <p id="lightbox-desc"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------------
+       * 1. Exact JS port of FullSpeedSchedule.java + ThermalGovernor
+       * ------------------------------------------------------------- */
+      const MINUTES_PER_DAY = 24 * 60;
+
+      function normalizeMinutes(minutes) {
+        const m = minutes % MINUTES_PER_DAY;
+        return m < 0 ? m + MINUTES_PER_DAY : m;
+      }
+
+      function isWithinWindow(nowMinutes, startMinutes, endMinutes) {
+        const now = normalizeMinutes(nowMinutes);
+        const start = normalizeMinutes(startMinutes);
+        const end = normalizeMinutes(endMinutes);
+        if (start === end) return true;
+        if (start < end) return now >= start && now < end;
+        return now >= start || now < end;
+      }
+
+      function minutesUntilNextTransition(nowMinutes, startMinutes, endMinutes) {
+        const now = normalizeMinutes(nowMinutes);
+        const start = normalizeMinutes(startMinutes);
+        const end = normalizeMinutes(endMinutes);
+        if (start === end) return 0;
+        const target = isWithinWindow(now, start, end) ? end : start;
+        let diff = target - now;
+        if (diff <= 0) diff += MINUTES_PER_DAY;
+        return diff;
+      }
+
+      function shouldBoostNow(
+        enabled,
+        scheduleEnabled,
+        nowMinutes,
+        startMinutes,
+        endMinutes,
+        wifiOnly,
+        onWifi,
+        chargingOnly,
+        isCharging
+      ) {
+        if (!enabled) return false;
+        if (wifiOnly && !onWifi) return false;
+        if (chargingOnly && !isCharging) return false;
+        if (scheduleEnabled && !isWithinWindow(nowMinutes, startMinutes, endMinutes)) return false;
+        return true;
+      }
+
+      function formatTime(minutes) {
+        const norm = normalizeMinutes(minutes);
+        const h = Math.floor(norm / 60);
+        const m = norm % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+      }
+
+      function formatWindow(startMinutes, endMinutes) {
+        const start = normalizeMinutes(startMinutes);
+        const end = normalizeMinutes(endMinutes);
+        if (start === end) return '24h (Always)';
+        return formatTime(start) + '-' + formatTime(end);
+      }
+
+      function formatDuration(minutes) {
+        const h = Math.floor(minutes / 60);
+        const m = minutes % 60;
+        if (h === 0) return m + 'm';
+        if (m === 0) return h + 'h';
+        return h + 'h ' + m + 'm';
+      }
+
+      function parseTimeInput(value, fallback) {
+        if (!value || typeof value !== 'string') return fallback;
+        const parts = value.split(':');
+        if (parts.length !== 2) return fallback;
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        if (Number.isNaN(h) || Number.isNaN(m)) return fallback;
+        return normalizeMinutes(h * 60 + m);
+      }
+
+      function thermalTierLabel(batTemp) {
+        if (batTemp >= 46.0) return 'Critical';
+        if (batTemp >= 43.0) return 'Hot';
+        if (batTemp >= 40.5) return 'Warm';
+        if (batTemp >= 38.0) return 'Mild';
+        return 'Cool';
+      }
+
+      /* ---------------------------------------------------------------
+       * 2. Sticky Header & Mobile Drawer
+       * ------------------------------------------------------------- */
+      const headerEl = document.getElementById('site-header');
+      const navToggleEl = document.getElementById('nav-toggle');
+      const mobileDrawerEl = document.getElementById('mobile-drawer');
+
+      function updateHeaderScroll() {
+        headerEl.classList.toggle('is-scrolled', window.scrollY > 16);
+      }
+      updateHeaderScroll();
+      window.addEventListener('scroll', updateHeaderScroll, { passive: true });
+
+      function setDrawerOpen(open) {
+        mobileDrawerEl.classList.toggle('is-open', open);
+        navToggleEl.setAttribute('aria-expanded', String(open));
+      }
+
+      navToggleEl.addEventListener('click', () => {
+        setDrawerOpen(!mobileDrawerEl.classList.contains('is-open'));
+      });
+
+      mobileDrawerEl.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setDrawerOpen(false));
+      });
+
+      /* ---------------------------------------------------------------
+       * 3. Dynamic Release Hydration from patches-bundle.json
+       * ------------------------------------------------------------- */
+      const FALLBACK_BUNDLE = {
+        version: '1.1.0',
+        created_at: '2026-12-08T23:30:00',
+        download_url: 'https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp'
+      };
+
+      const REPO_URL = 'https://github.com/mjyoke1111/gphotos-ultimate';
+      const RAW_BUNDLE_URL = 'https://raw.githubusercontent.com/mjyoke1111/gphotos-ultimate/main/patches-bundle.json';
+
+      const downloadBtnEl = document.getElementById('download-mpp-btn');
+      const versionLinkEl = document.getElementById('release-version-link');
+      const releaseDateEl = document.getElementById('release-date');
+      const shaSnippetEl = document.getElementById('sha256-snippet');
+      const copyShaBtnEl = document.getElementById('copy-sha-btn');
+
+      let currentVerifyCommand = '';
+
+      function buildVerifyCommand(version, fileName) {
+        const tag = 'v' + version;
+        const base = REPO_URL + '/releases/download/' + encodeURIComponent(tag);
+        return (
+          'curl -fsSLO ' + base + '/' + encodeURIComponent(fileName) +
+          ' && curl -fsSLO ' + base + '/SHA256SUMS' +
+          ' && sha256sum -c SHA256SUMS'
+        );
+      }
+
+      function applyReleaseMetadata(raw) {
+        const version = (raw && typeof raw.version === 'string' && /^[0-9A-Za-z._-]+$/.test(raw.version))
+          ? raw.version
+          : FALLBACK_BUNDLE.version;
+        const allowedPrefix = REPO_URL + '/releases/download/';
+        const downloadUrl = (raw && typeof raw.download_url === 'string' && raw.download_url.startsWith(allowedPrefix))
+          ? raw.download_url
+          : (REPO_URL + '/releases/download/v' + version + '/patches-' + version + '.mpp');
+
+        const urlParts = downloadUrl.split('/');
+        const fileName = urlParts[urlParts.length - 1] || ('patches-' + version + '.mpp');
+        const dateStr = (raw && typeof raw.created_at === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.created_at))
+          ? raw.created_at.slice(0, 10)
+          : FALLBACK_BUNDLE.created_at.slice(0, 10);
+
+        downloadBtnEl.href = downloadUrl;
+        downloadBtnEl.textContent = 'Download ' + fileName;
+
+        versionLinkEl.href = REPO_URL + '/releases/tag/v' + encodeURIComponent(version);
+        versionLinkEl.textContent = 'v' + version;
+        releaseDateEl.textContent = 'Released ' + dateStr;
+
+        currentVerifyCommand = buildVerifyCommand(version, fileName);
+        shaSnippetEl.textContent = '';
+        const promptSpan = document.createElement('span');
+        promptSpan.className = 'checksum-prompt';
+        promptSpan.textContent = '$ ';
+        shaSnippetEl.appendChild(promptSpan);
+        shaSnippetEl.appendChild(document.createTextNode(currentVerifyCommand));
+      }
+
+      applyReleaseMetadata(FALLBACK_BUNDLE);
+
+      async function hydrateRelease() {
+        const sources = [RAW_BUNDLE_URL, './patches-bundle.json'];
+        for (const url of sources) {
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 4500);
+            const res = await fetch(url, { signal: controller.signal });
+            clearTimeout(timer);
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (data && data.version && data.download_url) {
+              applyReleaseMetadata(data);
+              return;
+            }
+          } catch (_) {
+            /* Graceful fallback to next source or static v1.1.0 */
+          }
+        }
+      }
+      hydrateRelease();
+
+      let copyResetTimer = null;
+      copyShaBtnEl.addEventListener('click', async () => {
+        const text = currentVerifyCommand;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch (_) {
+            ok = false;
+          }
+        }
+        if (!ok) {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.setAttribute('readonly', '');
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          try {
+            ok = document.execCommand('copy');
+          } catch (_) {
+            ok = false;
+          }
+          document.body.removeChild(area);
+        }
+        copyShaBtnEl.textContent = ok ? 'Copied' : 'Copy failed';
+        copyShaBtnEl.classList.toggle('is-copied', ok);
+        clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(() => {
+          copyShaBtnEl.textContent = 'Copy command';
+          copyShaBtnEl.classList.remove('is-copied');
+        }, 2000);
+      });
+
+      /* ---------------------------------------------------------------
+       * 4. Interactive Full-Speed Simulator UI
+       * ------------------------------------------------------------- */
+      const PRESETS = {
+        overnight: { start: '23:00', end: '07:00', schedule: true },
+        evening:   { start: '20:00', end: '02:00', schedule: true },
+        workday:   { start: '09:00', end: '17:00', schedule: true },
+        always:    { start: '00:00', end: '00:00', schedule: true }
+      };
+
+      const presetRadios = Array.from(document.querySelectorAll('input[name="sim-preset"]'));
+      const startInput = document.getElementById('sim-start');
+      const endInput = document.getElementById('sim-end');
+      const enabledInput = document.getElementById('sim-enabled');
+      const scheduleEnabledInput = document.getElementById('sim-schedule-enabled');
+      const wifiOnlyInput = document.getElementById('sim-wifi-only');
+      const onWifiInput = document.getElementById('sim-on-wifi');
+      const chargingOnlyInput = document.getElementById('sim-charging-only');
+      const isChargingInput = document.getElementById('sim-is-charging');
+      const tempInput = document.getElementById('sim-temp');
+      const tempValEl = document.getElementById('sim-temp-val');
+      const clockInput = document.getElementById('sim-clock');
+      const clockValEl = document.getElementById('sim-clock-val');
+      const timelineTrack = document.getElementById('sim-timeline-track');
+      const winAEl = document.getElementById('sim-win-a');
+      const winBEl = document.getElementById('sim-win-b');
+      const needleEl = document.getElementById('sim-needle');
+
+      const statePillEl = document.getElementById('sim-state-pill');
+      const chipPreviewEl = document.getElementById('sim-chip-preview');
+      const windowKindEl = document.getElementById('sim-window-kind');
+      const fgsEl = document.getElementById('sim-fgs');
+      const wifiLockEl = document.getElementById('sim-wifilock');
+      const wakeLockEl = document.getElementById('sim-wakelock');
+      const thermalEl = document.getElementById('sim-thermal');
+      const alarmEl = document.getElementById('sim-alarm');
+      const notifBodyEl = document.getElementById('sim-notif-body');
+
+      // Real ThermalGovernor + FullSpeedNetworkService hysteresis state
+      let thermalPaused = false;
+
+      function syncPresetSelection() {
+        const s = startInput.value;
+        const e = endInput.value;
+        let matched = null;
+        for (const [key, cfg] of Object.entries(PRESETS)) {
+          if (cfg.start === s && cfg.end === e) {
+            matched = key;
+            break;
+          }
+        }
+        presetRadios.forEach((radio) => {
+          radio.checked = radio.value === matched;
+        });
+      }
+
+      function setTelemetry(el, text, tone) {
+        el.textContent = text;
+        el.className = 'telemetry-val' + (tone ? ' telemetry-val--' + tone : '');
+      }
+
+      function renderSimulator() {
+        const enabled = enabledInput.checked;
+        const scheduleEnabled = scheduleEnabledInput.checked;
+        const startMin = parseTimeInput(startInput.value, 23 * 60);
+        const endMin = parseTimeInput(endInput.value, 7 * 60);
+        const nowMin = normalizeMinutes(parseInt(clockInput.value, 10) || 0);
+        const wifiOnly = wifiOnlyInput.checked;
+        const onWifi = onWifiInput.checked;
+        const chargingOnly = chargingOnlyInput.checked;
+        const isCharging = isChargingInput.checked;
+        const batTemp = parseFloat(tempInput.value);
+
+        startInput.disabled = !scheduleEnabled;
+        endInput.disabled = !scheduleEnabled;
+
+        // Hysteresis logic matching FullSpeedNetworkService.sampleTrafficAndThermal()
+        if (!thermalPaused && batTemp >= 46.0) {
+          thermalPaused = true;
+        } else if (thermalPaused && batTemp < 42.0) {
+          thermalPaused = false;
+        }
+
+        const tier = thermalTierLabel(batTemp);
+        tempValEl.textContent = batTemp.toFixed(1) + ' C (' + tier + ')';
+        clockValEl.textContent = formatTime(nowMin);
+
+        const winLabel = formatWindow(startMin, endMin);
+        if (!scheduleEnabled) {
+          windowKindEl.textContent = 'Schedule disabled (runs whenever guards pass)';
+        } else if (startMin === endMin) {
+          windowKindEl.textContent = '24h continuous window (always inside)';
+        } else if (startMin > endMin) {
+          windowKindEl.textContent = 'Overnight wrap-around (' + winLabel + ')';
+        } else {
+          windowKindEl.textContent = 'Same-day window (' + winLabel + ')';
+        }
+
+        // Render 24h timeline window bar(s)
+        const mutedClass = !enabled;
+        winAEl.classList.toggle('timeline-window--muted', mutedClass);
+        winBEl.classList.toggle('timeline-window--muted', mutedClass);
+
+        if (!scheduleEnabled || startMin === endMin) {
+          winAEl.style.left = '0%';
+          winAEl.style.width = '100%';
+          winAEl.hidden = false;
+          winBEl.hidden = true;
+        } else if (startMin < endMin) {
+          winAEl.style.left = ((startMin / MINUTES_PER_DAY) * 100) + '%';
+          winAEl.style.width = (((endMin - startMin) / MINUTES_PER_DAY) * 100) + '%';
+          winAEl.hidden = false;
+          winBEl.hidden = true;
+        } else {
+          // Overnight wrap-around: [0, end) and [start, 1440)
+          winAEl.style.left = '0%';
+          winAEl.style.width = ((endMin / MINUTES_PER_DAY) * 100) + '%';
+          winAEl.hidden = endMin === 0;
+          winBEl.style.left = ((startMin / MINUTES_PER_DAY) * 100) + '%';
+          winBEl.style.width = (((MINUTES_PER_DAY - startMin) / MINUTES_PER_DAY) * 100) + '%';
+          winBEl.hidden = false;
+        }
+
+        const needlePct = (nowMin / MINUTES_PER_DAY) * 100;
+        needleEl.style.left = needlePct + '%';
+
+        const boostAllowed = shouldBoostNow(
+          enabled,
+          scheduleEnabled,
+          nowMin,
+          startMin,
+          endMin,
+          wifiOnly,
+          onWifi,
+          chargingOnly,
+          isCharging
+        );
+
+        let stateText = '';
+        let stateClass = '';
+        let needleClass = '';
+        let chipText = '';
+
+        if (!enabled) {
+          stateText = 'Off (Stock-first)';
+          stateClass = 'state-pill--off';
+          needleClass = 'timeline-needle--off';
+          chipText = 'Speed: Stock';
+        } else if (!boostAllowed) {
+          if (wifiOnly && !onWifi) {
+            stateText = 'Standby (Waiting for Wi-Fi)';
+          } else if (chargingOnly && !isCharging) {
+            stateText = 'Standby (Waiting for power)';
+          } else {
+            stateText = 'Standby (Outside window)';
+          }
+          stateClass = 'state-pill--standby';
+          needleClass = 'timeline-needle--standby';
+          chipText = scheduleEnabled ? ('Speed: ' + winLabel) : 'Speed: Standby';
+        } else if (thermalPaused) {
+          stateText = 'Thermal Pause';
+          stateClass = 'state-pill--thermal';
+          needleClass = 'timeline-needle--thermal';
+          chipText = 'Speed: Thermal Pause';
+        } else {
+          stateText = 'Full Active';
+          stateClass = 'state-pill--active';
+          needleClass = '';
+          chipText = 'Speed: Full Active';
+        }
+
+        statePillEl.textContent = stateText;
+        statePillEl.className = 'state-pill ' + stateClass;
+        chipPreviewEl.textContent = 'Settings chip: ' + chipText;
+        needleEl.className = 'timeline-needle' + (needleClass ? ' ' + needleClass : '');
+
+        // Detailed OS actions
+        if (!enabled) {
+          setTelemetry(fgsEl, 'Stopped (init returns immediately)', '');
+          setTelemetry(wifiLockEl, 'Not acquired', '');
+          setTelemetry(wakeLockEl, 'Not acquired', '');
+          setTelemetry(thermalEl, tier + ' (' + batTemp.toFixed(1) + ' C) · idle', '');
+          setTelemetry(alarmEl, 'Not armed (stock-first contract)', '');
+          notifBodyEl.textContent = 'No foreground notification shown when disabled.';
+          return;
+        }
+
+        if (!boostAllowed) {
+          setTelemetry(fgsEl, 'Stopped (standing by cleanly)', '');
+          setTelemetry(wifiLockEl, 'Released', '');
+          setTelemetry(wakeLockEl, 'Released', '');
+          const thermalNote = thermalPaused
+            ? (batTemp >= 46.0 ? 'Critical (' + batTemp.toFixed(1) + ' C) · paused' : 'Cooling hysteresis (' + batTemp.toFixed(1) + ' C) · resumes < 42.0 C')
+            : (tier + ' (' + batTemp.toFixed(1) + ' C) · ready');
+          setTelemetry(thermalEl, thermalNote, thermalPaused ? 'crit' : '');
+        } else if (thermalPaused) {
+          setTelemetry(fgsEl, 'Running (id 49102, thermal safety pause)', 'warn');
+          setTelemetry(wifiLockEl, 'Released (thermal protection)', 'crit');
+          setTelemetry(wakeLockEl, 'Released (thermal protection)', 'crit');
+          const hyst = batTemp >= 46.0
+            ? 'Critical (' + batTemp.toFixed(1) + ' C) · cut-out engaged'
+            : 'Cooling hysteresis (' + batTemp.toFixed(1) + ' C) · resumes < 42.0 C';
+          setTelemetry(thermalEl, hyst, 'crit');
+        } else {
+          setTelemetry(fgsEl, 'Running (id 49102, START_NOT_STICKY)', 'ok');
+          setTelemetry(wifiLockEl, 'WIFI_MODE_FULL_LOW_LATENCY held', 'ok');
+          setTelemetry(wakeLockEl, 'PARTIAL_WAKE_LOCK held (10m renewal slice)', 'ok');
+          const tTone = batTemp >= 43.0 ? 'warn' : 'ok';
+          setTelemetry(thermalEl, tier + ' (' + batTemp.toFixed(1) + ' C) · locks active', tTone);
+        }
+
+        // AlarmManager transition calculation
+        if (!scheduleEnabled) {
+          setTelemetry(alarmEl, 'Not armed (schedule window off)', '');
+        } else if (startMin === endMin) {
+          setTelemetry(alarmEl, 'Not needed (24h continuous window)', 'ok');
+        } else {
+          const inWin = isWithinWindow(nowMin, startMin, endMin);
+          const untilMin = minutesUntilNextTransition(nowMin, startMin, endMin);
+          const boundaryTime = inWin ? formatTime(endMin) : formatTime(startMin);
+          const verb = inWin ? 'Window ends at ' : 'Window opens at ';
+          setTelemetry(alarmEl, verb + boundaryTime + ' (in ' + formatDuration(untilMin) + ')', '');
+        }
+
+        const activeWindowText = scheduleEnabled ? winLabel : 'Always active';
+        if (!boostAllowed) {
+          notifBodyEl.textContent = 'Service stopped while in standby. Re-engages automatically when guards and window match.';
+        } else if (thermalPaused) {
+          notifBodyEl.textContent = 'Thermal safety pause · ' + activeWindowText;
+        } else {
+          notifBodyEl.textContent = activeWindowText + ' · kernel TrafficStats metering active';
+        }
+      }
+
+      presetRadios.forEach((radio) => {
+        radio.addEventListener('change', () => {
+          const cfg = PRESETS[radio.value];
+          if (!cfg) return;
+          startInput.value = cfg.start;
+          endInput.value = cfg.end;
+          scheduleEnabledInput.checked = cfg.schedule;
+          renderSimulator();
+        });
+      });
+
+      [startInput, endInput].forEach((input) => {
+        input.addEventListener('input', () => {
+          syncPresetSelection();
+          renderSimulator();
+        });
+      });
+
+      [
+        enabledInput,
+        scheduleEnabledInput,
+        wifiOnlyInput,
+        onWifiInput,
+        chargingOnlyInput,
+        isChargingInput,
+        tempInput,
+        clockInput
+      ].forEach((el) => {
+        el.addEventListener('input', renderSimulator);
+        el.addEventListener('change', renderSimulator);
+      });
+
+      // Click/drag scrubbing directly on the 24-hour timeline bar
+      let isScrubbing = false;
+      function scrubFromPointer(event) {
+        const rect = timelineTrack.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+        const snapped = Math.min(1435, Math.round((ratio * MINUTES_PER_DAY) / 5) * 5);
+        clockInput.value = String(snapped);
+        renderSimulator();
+      }
+
+      timelineTrack.addEventListener('pointerdown', (event) => {
+        isScrubbing = true;
+        timelineTrack.setPointerCapture(event.pointerId);
+        scrubFromPointer(event);
+      });
+
+      timelineTrack.addEventListener('pointermove', (event) => {
+        if (isScrubbing) scrubFromPointer(event);
+      });
+
+      timelineTrack.addEventListener('pointerup', (event) => {
+        if (!isScrubbing) return;
+        isScrubbing = false;
+        if (timelineTrack.hasPointerCapture(event.pointerId)) {
+          timelineTrack.releasePointerCapture(event.pointerId);
+        }
+      });
+
+      timelineTrack.addEventListener('pointercancel', () => {
+        isScrubbing = false;
+      });
+
+      renderSimulator();
+
+      /* ---------------------------------------------------------------
+       * 5. Accessible Screenshots & Architecture Lightbox
+       * ------------------------------------------------------------- */
+      const SHOTS = [
+        {
+          src: 'assets/screenshots/emu-02-settings-top.png',
+          title: 'Morphe Settings Hub',
+          desc: 'Live status chips, Backup, Full-Speed Background Network, and Backup Health inside Google Photos settings.'
+        },
+        {
+          src: 'assets/screenshots/emu-03-schedule-dialog.png',
+          title: 'Speed Schedule and Guards',
+          desc: 'Native time-window pickers, quick presets, Wi-Fi and charging guards, and thermal protection settings.'
+        },
+        {
+          src: 'assets/screenshots/emu-04-settings-active.png',
+          title: 'Full-Speed Active',
+          desc: 'Live Full Active status chip confirming foreground DataSync service priority is running.'
+        },
+        {
+          src: 'assets/screenshots/emu-05-pipeline-ledger.png',
+          title: 'Pipeline and Storage Ledger',
+          desc: 'Real device self-check verifying Pixel XL spoof, GmsCore detection, Toolkit bindings, and read-only SQLite counts.'
+        },
+        {
+          src: 'assets/screenshots/emu-06-comfort.png',
+          title: 'Comfort and Cleanup',
+          desc: 'Seven independent, reversible Phenotype declutter switches plus one-tap Reset All.'
+        },
+        {
+          src: 'assets/screenshots/emu-07-flag-snapshots.png',
+          title: 'Flag Snapshots and Diff',
+          desc: 'Timestamped local JSON snapshots, validated clipboard JSON import/export, live diff with risk tiers, and one-tap rollback.'
+        },
+        {
+          src: 'assets/screenshots/emu-08-storage-rescue.png',
+          title: 'Storage Rescue v1',
+          desc: 'Read-only dry-run quota and verified-space planner with clearly labelled estimated savings, keep-recent floor, and RAW/video skip lists.'
+        },
+        {
+          src: 'assets/screenshots/emu-09-library-power.png',
+          title: 'Library Power v1',
+          desc: 'Smart Library Views, >24h filename and Takeout capture-date drift preview, and atomic Immich/PhotoPrism v1 JSON manifest export.'
+        }
+      ];
+
+      const POSTER_SLIDE = {
+        src: 'assets/brand/poster.png',
+        title: 'Three-Layer Patch Architecture',
+        desc: 'Patch-time Kotlin bindings, injected Material 3 runtime (shared.mpe), and native Toolkit plus 4-step symbol resolver ladder.'
+      };
+
+      const lightboxEl = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxTitle = document.getElementById('lightbox-title');
+      const lightboxDesc = document.getElementById('lightbox-desc');
+      const lightboxCounter = document.getElementById('lightbox-counter');
+      const lightboxPrev = document.getElementById('lightbox-prev');
+      const lightboxNext = document.getElementById('lightbox-next');
+      const lightboxClose = document.getElementById('lightbox-close');
+
+      let activeItems = SHOTS;
+      let activeIndex = 0;
+      let lastTriggerEl = null;
+
+      function renderLightboxSlide() {
+        const item = activeItems[activeIndex];
+        if (!item) return;
+        lightboxImg.src = item.src;
+        lightboxImg.alt = item.title + ': ' + item.desc;
+        lightboxTitle.textContent = item.title;
+        lightboxDesc.textContent = item.desc;
+
+        const multi = activeItems.length > 1;
+        lightboxCounter.textContent = multi ? ((activeIndex + 1) + ' / ' + activeItems.length) : 'Diagram';
+        lightboxPrev.hidden = !multi;
+        lightboxNext.hidden = !multi;
+      }
+
+      function openLightbox(items, index, triggerEl) {
+        activeItems = items;
+        activeIndex = index;
+        lastTriggerEl = triggerEl || document.activeElement;
+        renderLightboxSlide();
+        lightboxEl.classList.add('is-open');
+        lightboxEl.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        lightboxClose.focus();
+      }
+
+      function closeLightbox() {
+        if (!lightboxEl.classList.contains('is-open')) return;
+        lightboxEl.classList.remove('is-open');
+        lightboxEl.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
+          lastTriggerEl.focus();
+        }
+      }
+
+      function stepLightbox(delta) {
+        if (activeItems.length <= 1) return;
+        activeIndex = (activeIndex + delta + activeItems.length) % activeItems.length;
+        renderLightboxSlide();
+      }
+
+      document.querySelectorAll('[data-shot-index]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-shot-index'), 10) || 0;
+          openLightbox(SHOTS, idx, btn);
+        });
+      });
+
+      const posterTrigger = document.getElementById('poster-trigger');
+      if (posterTrigger) {
+        posterTrigger.addEventListener('click', () => {
+          openLightbox([POSTER_SLIDE], 0, posterTrigger);
+        });
+      }
+
+      lightboxPrev.addEventListener('click', () => stepLightbox(-1));
+      lightboxNext.addEventListener('click', () => stepLightbox(1));
+      lightboxClose.addEventListener('click', closeLightbox);
+
+      lightboxEl.addEventListener('click', (event) => {
+        if (event.target === lightboxEl) closeLightbox();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          if (lightboxEl.classList.contains('is-open')) {
+            closeLightbox();
+          } else if (mobileDrawerEl.classList.contains('is-open')) {
+            setDrawerOpen(false);
+            navToggleEl.focus();
+          }
+          return;
+        }
+        if (!lightboxEl.classList.contains('is-open')) return;
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          stepLightbox(-1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          stepLightbox(1);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

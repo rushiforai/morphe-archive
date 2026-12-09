@@ -689,6 +689,6 @@ public final class GboardM3Helper {
 }
 '''
 
-with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java', 'w', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardM3Helper.java', 'w', encoding='utf-8') as f:
     f.write(code)
 print("Updated GboardM3Helper.java successfully!")

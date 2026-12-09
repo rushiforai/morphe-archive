@@ -72,10 +72,20 @@ public final class StoryRowSize {
         int given = Integer.MIN_VALUE;
         int retries;
 
-        Sized(ViewGroup holder) {
+        Sized(ViewGroup holder, int holderRight) {
             this.holder = holder;
-            this.holderRight = holder.getPaddingRight();
+            this.holderRight = holderRight;
         }
+    }
+
+    /**
+     * The right padding [holder] had from Messenger. A new list Messenger puts into a holder whose old list is still
+     * being sized finds the holder carrying that list's padding, and taking it for Messenger's own would leave it on the
+     * holder for good once both have gone.
+     */
+    private static int untouched(ViewGroup holder) {
+        for (Sized other : sized.values()) if (other.holder == holder) return other.holderRight;
+        return holder.getPaddingRight();
     }
 
     /** A Messenger screen coming to the front. */
@@ -122,14 +132,40 @@ public final class StoryRowSize {
         observer.addOnScrollChangedListener(onScroll);
     }
 
-    /** A scroll on [screen]: the row being sized needs nothing, and otherwise it's looked for a few times a second. */
+    /**
+     * A scroll on [screen]: the row being sized needs nothing, the chat list row it was found in coming back on screen
+     * gets its list sized at once, and otherwise it's looked for a few times a second.
+     */
     static void scrolled(View screen) {
         View found = row == null ? null : row.get();
         if (found != null && found.isAttachedToWindow()) return;
+        if (backIn(screen)) return;
         long now = SystemClock.uptimeMillis();
         if (now - lastScrollLook < SCROLL_LOOK_MS && now >= lastScrollLook) return;
         lastScrollLook = now;
         look(screen);
+    }
+
+    /**
+     * The chat list row the stories row was found in, back on screen after a scroll (#240). A list scrolling a row back
+     * in lays it out with no layout of the screen, so nothing else looks at it, and the wait between looks while it
+     * scrolls left the row at Messenger's size until the next one, or for good when the scroll stopped first. Its list
+     * is sized before the frame it's back in is drawn. True when it was.
+     */
+    private static boolean backIn(View screen) {
+        try {
+            View known = home == null ? null : home.get();
+            if (known == null || !known.isAttachedToWindow() || known.getRootView() != screen.getRootView()) return false;
+            if (refused || !Settings.enabled(KEY) || Settings.hideStories()) return false;
+            View list = sideways(known, DEPTH);
+            if (list == null) return false;
+            row = new WeakReference<>(list);
+            size(list);
+            return true;
+        } catch (Throwable error) {
+            Settings.hookFailed(KEY, "Can't size the stories row", error);
+            return false;
+        }
     }
 
     /** Sizes the row that's on [screen], finding it first when the one found before has gone. Off puts it back. */
@@ -145,6 +181,14 @@ public final class StoryRowSize {
                 found = Settings.hideStories() ? null : find(screen);
                 if (found == null) return;
                 row = new WeakReference<>(found);
+            } else {
+                View fresh = rebound(found);
+                if (fresh != null) {
+                    // The old one stays sized while it fades out, and goes back once it leaves the screen.
+                    size(found);
+                    found = fresh;
+                    row = new WeakReference<>(found);
+                }
             }
             size(found);
         } catch (Throwable error) {
@@ -174,6 +218,36 @@ public final class StoryRowSize {
             }
         }
         return null;
+    }
+
+    /**
+     * A stories row Messenger bound again into a new chat list row in the place of the one being sized, while that one
+     * is still on screen fading out (#240). The new row would show at Messenger's size until the old one left. Only at
+     * the top of the chat list, and only a row in the very place of the old one, so another sideways list lower down is
+     * never taken for it. Null when there's none.
+     */
+    private static View rebound(View found) {
+        View known = home == null ? null : home.get();
+        if (known == null || !(known.getParent() instanceof ViewGroup) || !isInside(found, known)) return null;
+        ViewGroup chats = (ViewGroup) known.getParent();
+        if (chats.canScrollVertically(-1)) return null;
+        for (int i = 0; i < chats.getChildCount() && i < TOP_ROWS; i++) {
+            View child = chats.getChildAt(i);
+            if (child == known || child.getTop() != known.getTop()) continue;
+            View list = sideways(child, DEPTH);
+            if (list == null || list == found || sized.containsKey(list)) continue;
+            home = new WeakReference<>(child);
+            android.util.Log.i("HushMessenger", "story_row_size: sized the stories row Messenger bound again");
+            return list;
+        }
+        return null;
+    }
+
+    private static boolean isInside(View view, View ancestor) {
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            if (at == ancestor) return true;
+        }
+        return false;
     }
 
     /** Walks [view] for the biggest list that runs top to bottom. False when a chat's message box is showing. */
@@ -227,7 +301,7 @@ public final class StoryRowSize {
         if (!(list.getParent() instanceof ViewGroup)) return;
         ViewGroup holder = (ViewGroup) list.getParent();
         Sized was = sized.get(list);
-        int right = was == null ? holder.getPaddingRight() : was.holderRight;
+        int right = was == null ? untouched(holder) : was.holderRight;
         int margins = 0;
         if (list.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) list.getLayoutParams();
@@ -239,9 +313,15 @@ public final class StoryRowSize {
         int wide = Math.round(room / scale);
         int padding = right - (wide - room);
         if (was == null) {
-            was = new Sized(holder);
+            was = new Sized(holder, right);
             sized.put(list, was);
             follow(list);
+            ViewGroup tiles = list instanceof ViewGroup ? (ViewGroup) list : null;
+            View first = tiles == null || tiles.getChildCount() == 0 ? null : tiles.getChildAt(0);
+            // What the names under the faces have to fit in, to compare when they go missing (#240).
+            android.util.Log.i("HushMessenger", "story_row_size: sized the stories row at " + picked() + "%, row "
+                + list.getHeight() + " px high, " + (tiles == null ? 0 : tiles.getChildCount()) + " tiles, the first "
+                + (first == null ? 0 : first.getHeight()) + " px high");
         }
         if (holder.getPaddingRight() == padding) {
             if (list.getWidth() != wide && !holder.isLayoutRequested()) {

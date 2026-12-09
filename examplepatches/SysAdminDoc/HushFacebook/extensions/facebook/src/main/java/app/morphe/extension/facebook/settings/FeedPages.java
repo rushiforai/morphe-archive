@@ -8,6 +8,7 @@ package app.morphe.extension.facebook.settings;
 
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakAfterRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakLengthRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakReelsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.category;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.commentOrderRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.commentsHeightRow;
@@ -19,6 +20,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.postAgeRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.info;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.pauseLengthRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.pauseTitleRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reactionCeilingRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.seenKeepRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.startTabRow;
@@ -76,18 +78,22 @@ final class FeedPages {
             Set<PatchFamily> build) {
         // First: it's what happens before anything the other rows change comes on screen.
         PreferenceCategory opening = category(screen, L10n.t("Opening Facebook"));
-        // The length follows the switch and is greyed out until it's on, as the seen posts time is.
+        // The length and the title follow the switch and are greyed out until it's on, as the seen posts time is.
         SwitchPreference pause = toggle(context, Settings.OPENING_PAUSE,
                 L10n.t("Opening Facebook from its icon shows a short countdown first, so you can change your mind. "
                         + "Links, notifications and shares open it straight away, and so does coming back within a minute."));
         Preference pauseLength = pauseLengthRow(context);
+        Preference pauseTitle = pauseTitleRow(context);
         pauseLength.setEnabled(Settings.OPENING_PAUSE.savedValue());
+        pauseTitle.setEnabled(Settings.OPENING_PAUSE.savedValue());
         pause.setOnPreferenceChangeListener((preference, value) -> {
             pauseLength.setEnabled(Boolean.TRUE.equals(value));
+            pauseTitle.setEnabled(Boolean.TRUE.equals(value));
             return true;
         });
         opening.addPreference(pause);
         opening.addPreference(pauseLength);
+        opening.addPreference(pauseTitle);
         // Take breaks (#248), the settings entry's own too, with its two lists following its switch.
         SwitchPreference breaks = toggle(context, Settings.TAKE_BREAKS,
                 L10n.t("After the time you pick on Home, Feeds, Video and Reels, they're covered for a break. "
@@ -107,12 +113,22 @@ final class FeedPages {
         opening.addPreference(breaks);
         opening.addPreference(breakAfter);
         opening.addPreference(breakLength);
+        opening.addPreference(toggle(context, Settings.BREAK_SNOOZE,
+                L10n.t("Adds a 5 more minutes button to the break screen. It works once per break, and the break "
+                        + "then comes back at full length."))
+                .needs(Settings.TAKE_BREAKS));
         if (build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
             // Reels are counted from that family's player hook.
             opening.addPreference(toggle(context, Settings.BREAK_AFTER_REELS,
-                    L10n.t("A break also starts once you've watched 20 reels, if that comes first. "
+                    L10n.t("A break also starts once you've watched the number of reels you pick, if that comes first. "
                             + "A reel counts once it's played for 3 seconds, and ads and live videos don't count."))
                     .needs(Settings.TAKE_BREAKS));
+            // Greyed out by the shared page while either switch above is off.
+            opening.addPreference(breakReelsRow(context));
+            opening.addPreference(toggle(context, Settings.BREAK_REELS_LONGER,
+                    L10n.t("Each break the reels start lasts one more break length than the last, up to an hour. "
+                            + "Closing Facebook all the way starts it over."))
+                    .needs(Settings.TAKE_BREAKS, Settings.BREAK_AFTER_REELS));
         }
         if (build.contains(PatchFamily.MARKETPLACE_ONLY)) {
             // Facebook builds the tab bar once, and the hook is asked then and not again.
@@ -248,6 +264,9 @@ final class FeedPages {
                                 : L10n.t("Hides the row of groups to join between posts. Posts from groups you're in stay.")));
                 feed.addPreference(toggle(context, Settings.HIDE_GROUPS_DISCOVER,
                         L10n.t("Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.")));
+                feed.addPreference(toggle(context, Settings.HIDE_GROUPS_DISCOVER_BUTTON,
+                        L10n.t("Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, "
+                                + "it opens on the first button left.")));
                 feed.addPreference(toggle(context, Settings.HIDE_GROUP_POSTS_NOT_JOINED,
                         L10n.t("Hides posts from groups you haven't joined, like a friend's post in a public group, and a "
                                 + "group post a friend commented on or shared. Posts from your groups stay.")));

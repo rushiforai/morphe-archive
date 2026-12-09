@@ -46,7 +46,7 @@ private val passcodeRelockGraceCompatibility = Compatibility(
     description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x0068FF,
-    targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+    targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
 )
 
 /**
@@ -301,7 +301,12 @@ val passcodeRelockGracePatch = patch(
         val attach = mainApplicationAttachBaseContext()
         val attachReturn = attach.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
         check(attachReturn > attachBaseContextSuperIndex(attach))
-        attach.addInstructions(attachReturn, "invoke-static {p0}, $PASSCODE_TIMEOUT->install(Landroid/content/Context;)V")
+        app.zaxor.patches.shared.insertSafeReturnVoidHook(
+            attach,
+            "invoke-static {p0}, $PASSCODE_TIMEOUT->install(Landroid/content/Context;)V",
+            "Zalo/PasscodeAttachBaseContext",
+            0,
+        )
         registerTouched(PatchId.PASSCODE_RELOCK_GRACE, attach)
     }
 }

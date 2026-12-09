@@ -1,47 +1,137 @@
-name: 🐞 Bug report
-description: Report a bug or an issue.
-title: "bug: "
+name: "🐞 Bug Report / Báo Lỗi"
+description: "Report a crash, patching error, broken switch, UI glitch, or regression / Báo lỗi crash, lỗi vá APK, hỏng công tắc hoặc lỗi giao diện."
+title: "bug(<app>): "
 labels: ["Bug report"]
 body:
   - type: markdown
     attributes:
       value: |
-        # KazeXor Patches bug report
+        ### KazeXor Patches — Structured Bug Report / Báo Lỗi Có Cấu Trúc
+        - **Search existing issues first:** [Open & Closed Issues](https://github.com/k4z3x0r/kazexor-patches/issues?q=is%3Aissue)
+        - **Security vulnerability?** Do **NOT** post here — use [GitHub Private Security Advisories](https://github.com/k4z3x0r/kazexor-patches/security/advisories/new).
+        - **Fastest diagnostics:** Open **In-App Aurora X0R → Support & Diagnostics Center** to export a PII-redacted diagnostic summary.
 
-        Before creating a new bug report, please keep the following in mind:
-
-        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/K4Z3X0R/kazexor-patches/issues?q=is%3Aissue).
-  - type: textarea
+  - type: dropdown
+    id: app
     attributes:
-      label: Bug description
-      description: |
-        - Describe your bug in detail
-        - Add steps to reproduce the bug if possible (Step 1. ... Step 2. ...)
-        - Add images and videos if possible
+      label: "Target Application / Ứng dụng bị lỗi"
+      description: "Select the affected application / Chọn ứng dụng gặp sự cố."
+      options:
+        - "Instagram (com.instagram.android)"
+        - "Discord (com.discord)"
+        - "Messenger (com.facebook.orca)"
+        - "Facebook (com.facebook.katana)"
+        - "Zalo (com.zing.zalo)"
+        - "Locket Widget (com.locket.Locket)"
+        - "Google Maps (com.google.android.apps.maps)"
+        - "CapCut (com.lemon.lvoverseas)"
+        - "SoundCloud (com.soundcloud.android)"
+        - "Netflix (com.netflix.mediaclient)"
+        - "Threads (com.instagram.barcelona)"
+        - "Spotify (com.spotify.music)"
+        - "Chess.com (com.chess)"
+        - "Google Photos (com.google.android.apps.photos)"
+        - "Tinder (com.tinder)"
+        - "Gboard (com.google.android.inputmethod.latin)"
+        - "WhatsApp (com.whatsapp)"
+        - "Reddit (com.reddit.frontpage)"
+        - "Brave Browser (Stable / Beta / Nightly)"
+        - "Telegram (org.telegram.messenger / .web)"
+        - "TikTok / TikTok Lite"
+        - "X (Twitter) (com.twitter.android)"
+        - "YouTube Family (Kids / TV / VR)"
+        - "Shared UI / Aurora X0R v4.0 / Localization"
+        - "Other supported app (specify below)"
     validations:
       required: true
-  - type: textarea
+
+  - type: dropdown
+    id: category
     attributes:
-      label: Error logs
-      description: Exceptions can be captured by running `logcat | grep AndroidRuntime` in a shell.
+      label: "Issue Category / Phân loại lỗi"
+      options:
+        - "Crash / Startup Failure / ANR"
+        - "Patching Failure (Morphe Manager / CLI)"
+        - "Broken Patch or Non-Responsive ON/OFF Switch"
+        - "Floating Window / Mini Chat / Touch & Input Issue"
+        - "Aurora X0R UI / Theme / Rendering / 120Hz"
+        - "Localization / RTL / Text Truncation"
+        - "Login / Coexistence / Clone / Notifications"
+        - "Other"
+    validations:
+      required: true
+
+  - type: input
+    id: bundle_version
+    attributes:
+      label: "KazeXor Patch Bundle Version / Phiên bản gói bản vá"
+      placeholder: "e.g. v1.78.0"
+    validations:
+      required: true
+
+  - type: input
+    id: apk_version
+    attributes:
+      label: "Exact Stock APK Version & Source / Phiên bản APK gốc & nguồn tải"
+      description: "Verify it matches the supported version in README.md / Đối chiếu bảng phiên bản hỗ trợ trong README.md."
+      placeholder: "e.g. 457.0.0.55.73 (APKMirror arm64-v8a)"
+    validations:
+      required: true
+
+  - type: input
+    id: device_env
+    attributes:
+      label: "Android Version, Device Model & Morphe Version / Thiết bị & Android"
+      placeholder: "e.g. Android 15 (One UI 7), Galaxy S24, Morphe Manager 2.x"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: root_status
+    attributes:
+      label: "Device Environment / Môi trường thiết bị"
+      options:
+        - "Non-Root Stock Android (Recommended)"
+        - "Non-Root Android Emulator"
+        - "Rooted / Magisk / KernelSU / LSPosed (Dev)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Bug Description & Steps to Reproduce / Mô tả lỗi & Các bước tái hiện"
+      description: "Provide clear numbered steps, expected behavior vs actual behavior, and whether toggling Master Pause fixes it."
+      placeholder: |
+        1. Open app & enable patch "..."
+        2. Tap / navigate to ...
+        3. Expected: ...
+        4. Actual: ...
+        5. Does Master Pause resolve it? (Yes / No)
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: "Redacted Error Logs / Aurora Diagnostics Export / Log lỗi đã che bí mật"
+      description: "Paste the redacted export from Aurora Support Center or `adb logcat -d *:E`. NEVER paste cookies, Bearer tokens, emails, phone numbers, or passwords."
       render: shell
+
   - type: textarea
+    id: context
     attributes:
-      label: Solution
-      description: If applicable, add a possible solution to the bug.
-  - type: textarea
-    attributes:
-      label: Additional context
-      description: Add additional context here.
+      label: "Screenshots, Screen Recording or Additional Context / Ảnh, Video & Thông tin thêm"
+      description: "Drag & drop screenshots/videos here (blur any personal conversations or private identifiers)."
+
   - type: checkboxes
     id: acknowledgements
     attributes:
-      label: Acknowledgements
-      description: Your bug report will be closed if you don't follow the checklist below.
+      label: "Pre-Submission Verification / Xác nhận trước khi gửi"
       options:
-        - label: I have checked all open and closed bug reports and this is not a duplicate.
+        - label: "I searched open & closed issues and confirmed this is not a duplicate."
           required: true
-        - label: I have chosen an appropriate title.
+        - label: "I used an unmodified official stock APK matching the supported version."
           required: true
-        - label: All requested information has been provided properly.
+        - label: "I verified that my logs and screenshots contain zero secrets, tokens, cookies, or personal PII."
           required: true

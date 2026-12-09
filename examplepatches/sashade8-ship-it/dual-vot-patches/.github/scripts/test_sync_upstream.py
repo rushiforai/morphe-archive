@@ -1381,24 +1381,55 @@ class SyncUpstreamTests(unittest.TestCase):
             "return isEnabled == null || isEnabled.isButtonCurrentlyEnabled();",
             source,
         )
-        self.assertIn(
-            "return (int) buttonControllers.stream().filter("
-            "PlayerOverlayButtonController::isEnabled).count();",
-            source,
-        )
-        self.assertEqual(
-            source.count(
-                "final int effectiveCustomButtons = Math.max(0, "
-                "getNumberOfEnabledButtons()"
-            ),
-            2,
-        )
+        spacing_count = "final int effectiveCustomButtons = Math.max(0, getNumberOfEnabledButtons"
+        spacing_index = "final int buttonNumber = getEnabledButtonIndex"
+        if "private static int getNumberOfEnabledButtons(View source)" in source:
+            # Morphe 2.6.0-dev.6 isolates fullscreen-button sources across layouts.
+            self.assertRegex(
+                source,
+                r"private static int getNumberOfEnabledButtons\(View source\) \{\s*"
+                r"return \(int\) buttonControllers\.stream\(\)\.filter\(controller ->\s*"
+                r"controller\.sourceRef\.get\(\) == source && controller\.isEnabled\(\)\)\.count\(\);",
+            )
+            self.assertRegex(
+                source,
+                r"private int getEnabledButtonIndex\(View source\) \{\s*int count = 0;\s*"
+                r"for \(PlayerOverlayButtonController controller : buttonControllers\) \{\s*"
+                r"if \(controller == this\) \{\s*return count;\s*\}\s*"
+                r"if \(controller\.sourceRef\.get\(\) == source && controller\.isEnabled\(\)\) \{\s*count\+\+;",
+            )
+            self.assertIn(spacing_count + "(source)", source)
+            self.assertIn(spacing_count + "(controlsViewGroup)", source)
+            self.assertIn(spacing_index + "(source)", source)
+            self.assertNotIn("getNumberOfEnabledButtons()", source)
+            self.assertNotIn("getEnabledButtonIndex()", source)
+        else:
+            self.assertIn(
+                "return (int) buttonControllers.stream().filter("
+                "PlayerOverlayButtonController::isEnabled).count();",
+                source,
+            )
+            self.assertEqual(source.count(spacing_count + "()"), 2)
+            self.assertIn(spacing_index + "()", source)
+
         self.assertNotIn(
             "final int effectiveCustomButtons = Math.max(0, buttonControllers.size()",
             source,
         )
-        self.assertIn("final int buttonNumber = getEnabledButtonIndex()", source)
-        self.assertIn("chapterTitleContainer.updateMargin(source.getWidth(), effectiveCustomButtons, spacingPercentage)", source)
+        self.assertIn(
+            "getButtonWidthPercentage(effectiveCustomButtons, source)", source
+        )
+        self.assertIn(
+            "chapterTitleContainer.updateMargin(source.getWidth(), effectiveCustomButtons, spacingPercentage)",
+            source,
+        )
+        self.assertIn(
+            "getButtonWidthPercentage(effectiveCustomButtons, controlsViewGroup)", source
+        )
+        self.assertIn(
+            "chapterTitleContainer.updateMargin(buttonWidth, effectiveCustomButtons, spacingPercentage)",
+            source,
+        )
         if "PlayerIcons.styleText(textOverlay);" in source:
             icons = (
                 root

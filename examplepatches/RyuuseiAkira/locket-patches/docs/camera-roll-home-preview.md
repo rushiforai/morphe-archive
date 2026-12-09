@@ -1,8 +1,8 @@
-# Camera roll home preview
+# Force camera roll home preview
 
-**Patch name:** `Camera roll home preview` · **Default:** `ON` · **In-App Settings:** `Restart` (under **CAMERA & MEDIA**)
+**Patch name:** `Force camera roll home preview` · **Default:** `ON` · **In-App Settings:** `Restart` (under **CAMERA & MEDIA**)
 
-Unlocks the live thumbnail preview of the latest photo in your Camera Roll directly on Locket's home camera screen.
+Forces the live thumbnail preview of the latest photo in your Camera Roll directly on Locket's home camera screen, even if Firebase Remote Config disables `android_camera_roll_home_preview` for your account/cohort.
 
 ## Target
 
@@ -13,8 +13,8 @@ Unlocks the live thumbnail preview of the latest photo in your Camera Roll direc
 ## How it works
 
 1. Guards `androidCameraRollHomePreviewEnabled()` behind `RNFBConfigModule["android_camera_roll_home_preview"]` using `HermesMutation.GuardWithRNFBConfig`.
-2. When active, returns `true` so Locket renders the live latest-photo Camera Roll thumbnail button on the home camera screen instead of hiding it behind a Remote Config flag.
-3. Toggleable under **Locket Patches → CAMERA & MEDIA** (takes effect on restart).
+2. When active, returns `true` so Locket keeps rendering the live latest-photo Camera Roll thumbnail button on the home camera screen even if Remote Config flips it off server-side.
+3. Toggleable under **Akira Patches → CAMERA & MEDIA** (takes effect on restart).
 
 ## Attribution
 

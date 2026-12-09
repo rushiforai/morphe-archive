@@ -107,8 +107,6 @@ Pause, backup and diagnostics	Pausa, copia de seguridad y diagnóstico
 Updates	Actualizaciones
 Jump to a section	Ir a una sección
 Go straight to one group of settings. Back returns to where you were.	Ve directo a un grupo de ajustes. Atrás te devuelve a donde estabas.
-Browse settings	Explorar ajustes
-More settings	Más ajustes
 # context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
 Support HushTumblr	Apoya HushTumblr
 No matching settings	No hay ajustes coincidentes
@@ -128,10 +126,7 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android no indicó qué enlaces se abren aquí. Toca para comprobarlo en los ajustes de Android.
 Selecting links by hand	Seleccionar enlaces a mano
 
-Restart Tumblr to apply this change	Reinicia Tumblr para aplicar este cambio
 Restart Tumblr to apply this change.	Reinicia Tumblr para aplicar este cambio.
-Restart Tumblr to apply %1$d changes	Reinicia Tumblr para aplicar %1$d cambios
-Tumblr closes and reopens on this page.	Tumblr se cierra y se vuelve a abrir en esta página.
 Android verified this app for Tumblr's web addresses, so their links open here.	Android verificó esta app para las direcciones web de Tumblr, así que sus enlaces se abren aquí.
 Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.	No se abrieron los ajustes de Android para esta app. Abre Información de la app desde el icono de Tumblr y luego Abrir de forma predeterminada.
 HushTumblr %1$s on Tumblr %2$s	HushTumblr %1$s en Tumblr %2$s
@@ -376,6 +371,9 @@ Dark background color	Color de fondo oscuro
 Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.	Pone en negro las nuevas pantallas del modo oscuro, o usa el color oscuro elegido al aplicar los parches. Las pantallas abiertas conservan sus colores hasta que reinicies Tumblr.
 Match my wallpaper	Combinar con mi fondo de pantalla
 Takes the dark background from your wallpaper's colors in place of the one picked when patching. Needs Android 12 or newer and Dark background color on. A new wallpaper shows after Tumblr restarts.	Toma el fondo oscuro de los colores de tu fondo de pantalla en lugar del elegido al parchear. Necesita Android 12 o posterior y Color de fondo oscuro activado. Un fondo de pantalla nuevo se ve cuando Tumblr se reinicia.
+# context: Interface page, a switch under Dark background color. A blog's header image is the wide picture a blog sets at the top of its page, above the avatar and name; use Tumblr's own word for it in your language. Dark background color is the switch above, named as it is translated here.
+Hide blog header images	Ocultar las imágenes de cabecera de los blogs
+Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.	Quita la imagen de la parte superior de la página de un blog, también de la tuya, y sube el avatar y el nombre. Ahí se ve el color de la página, negro con Color de fondo oscuro activado.
 # context: the bottom bar's tabs. Hide the Explore tab and Hide the Notifications tab take one tab's button off the bar; Reorder the bottom bar puts the tabs in an order chosen in a list where a tap moves a tab one place up. Use Tumblr's own names for the tabs in your language.
 Hide the Explore tab	Ocultar la pestaña Explorar
 Takes the Explore and search button off the bottom bar.	Quita el botón de Explorar y búsqueda de la barra inferior.
@@ -491,9 +489,6 @@ Show reblogs from %1$s again	Volver a mostrar los reblogs de %1$s
 Show originals from %1$s again	Volver a mostrar los originales de %1$s
 Couldn't update this feed. The blog rule is still saved.	No se pudo actualizar este feed. La regla del blog sigue guardada.
 Unmute post	Dejar de silenciar la publicación
-HushTumblr	HushTumblr
-Your settings	Tus ajustes
-Make Tumblr feel like yours.	Haz que Tumblr sea más tuyo.
 Status	Estado
 Ads, reblogs and word filters	Anuncios, reblogs y filtros de palabras
 Details and post actions	Detalles y acciones de las publicaciones
@@ -507,21 +502,6 @@ Pause, save and troubleshoot	Pausar, guardar y resolver problemas
 Version, help and project details	Versión, ayuda y detalles del proyecto
 Report a problem	Informar de un problema
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Abre un informe en GitHub con tus versiones y ajustes ya puestos. Añade qué pasó.
-Quick setups	Configuración rápida
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	Activa varios interruptores con un toque o devuelve todos los interruptores a como estaban al principio. Mantén pulsada esta fila para ocultarla.
-# context: row on Pause, backup and diagnostics that hides or shows the Quick setups row on the home page, and its two summaries
-Quick setups on the home page	Configuración rápida en la página de inicio
-Shown. Tap to hide it.	Visible. Toca para ocultarla.
-Hidden. Tap to show it again.	Oculta. Toca para mostrarla de nuevo.
-# context: toast after a long press hides Quick setups; the page named is Pause, backup and diagnostics
-Quick setups hidden. Bring it back from %1$s.	Configuración rápida oculta. Vuelve a mostrarla desde %1$s.
-Quiet	Tranquilo
-Hides ads, suggestions, prompts and unread counts.	Oculta anuncios, sugerencias, avisos y contadores de no leídos.
-Stops Tumblr's tracking and screenshot watching. Hides your advertising ID and the share tag on links.	Detiene el rastreo de Tumblr y la vigilancia de capturas de pantalla. Oculta tu ID de publicidad y la etiqueta de compartir de los enlaces.
-Back to defaults	Volver a los valores predeterminados
-Puts every feature switch back the way it started.	Devuelve cada interruptor de función a como estaba al principio.
-Changed %1$d setting	Se cambió %1$d ajuste
-Changed %1$d settings	Se cambiaron %1$d ajustes
 Couldn't update muted posts. Try again.	No se pudieron actualizar las publicaciones silenciadas. Inténtalo de nuevo.
 # context: the Share video links switch on the Posts page, and its summary
 Share video links	Compartir enlaces de videos
@@ -529,6 +509,9 @@ Long-press a video in a post to share or copy its link, or save it.	Mantén puls
 # context: the Fit full-screen videos switch on the Interface page, and its summary. Tall means taller than it is wide
 Fit full-screen videos	Ajustar videos a pantalla completa
 Shows tall videos whole when you open them full screen, instead of cutting off the sides.	Muestra completos los videos verticales al abrirlos a pantalla completa, sin recortar los lados.
+# context: the Full screen stays on the blog switch on the Interface page, and its summary. Full screen is the viewer a photo or video post opens in; related posts are the ones Tumblr picks from other blogs
+Full screen stays on the blog	La pantalla completa se queda en el blog
+When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.	Cuando abres a pantalla completa una publicación de un blog, al deslizar sigues por las publicaciones de ese blog en orden, en lugar de publicaciones relacionadas de otros sitios.
 # context: the Tap to play feed videos switch on the Interface page, and its summary. A stopped video is one not playing right now
 Tap to play feed videos	Tocar para reproducir videos del feed
 Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen.	Toca un video detenido en tu feed para reproducirlo ahí mismo. Tócalo de nuevo mientras se reproduce para abrirlo a pantalla completa.
@@ -588,11 +571,11 @@ HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr est
 Hide the side menu	Ocultar el menú lateral
 the side menu's rows	las filas del menú lateral
 Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Mantiene la cabecera clásica del panel en lugar de la nueva con botón de menú. Mientras el menú siga, deja fuera las pestañas y TumblrMart que hayas ocultado.
-# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard only. Hide community posts in the second summary is the first option's title.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard, Explore, tag pages and search results; a community's own page keeps its posts. Hide community posts in the second summary is the first option's title.
 Hide community posts	Ocultar publicaciones de comunidades
-Takes every post shared to a community out of your dashboard. Communities still show their own posts.	Quita de tu panel todas las publicaciones compartidas en una comunidad. Las comunidades siguen mostrando sus propias publicaciones.
+Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.	Quita de tu panel, de Explorar, de las páginas de etiquetas y de los resultados de búsqueda todas las publicaciones compartidas en una comunidad. La página de una comunidad sigue mostrando sus propias publicaciones.
 Hide posts from communities you haven't joined	Ocultar publicaciones de comunidades a las que no te uniste
-Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.	Quita de tu panel las publicaciones de comunidades en las que no estás y conserva las de comunidades a las que te uniste. No añade nada mientras Ocultar publicaciones de comunidades esté activado.
+Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.	Quita de tu panel, de Explorar, de las páginas de etiquetas y de los resultados de búsqueda las publicaciones de comunidades en las que no estás y conserva las de comunidades a las que te uniste. No añade nada mientras Ocultar publicaciones de comunidades esté activado.
 # context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
 Text posts only from blogs you follow	Publicaciones de texto solo de blogs que sigues
 Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Conserva en tu panel las publicaciones de texto solo de blogs que sigues, de tus propios blogs y de comunidades en las que estás. Funciona sin Ocultar publicaciones de texto.
@@ -601,3 +584,49 @@ Takes text posts shared to a community out of your dashboard and keeps the commu
 # context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
 Hide Join buttons	Ocultar botones Únete
 Takes the Join button out of the header of community posts in your feeds.	Quita el botón Únete de la cabecera de las publicaciones de comunidades en tus feeds.
+# context: title of the notice card at the top of the settings main page
+About your Tumblr account	Sobre tu cuenta de Tumblr
+# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Las condiciones de Tumblr no permiten versiones modificadas de su app como esta, pero hasta ahora no hemos visto ningún informe de cuentas de Tumblr suspendidas o bloqueadas por usar HushTumblr. Los interruptores con un ! rojo cambian lo que la app le dice a Automattic, la empresa detrás de Tumblr, así que puede ver cuándo están activados.
+# context: button on the warning card and in a setting's help sheet; one tap closes it
+Got it	Entendido
+# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
+Version %1$s for Tumblr %2$s	Versión %1$s para Tumblr %2$s
+# context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
+Content	Contenido
+# context: name of a group of categories on the settings main page: how Tumblr looks
+Look	Aspecto
+# context: name of a group of categories on the settings main page: the app itself (links, updates, backup, about)
+App	App
+# context: row on the settings main page; a tap shows every setting in one long list instead of by category
+Show all settings as a list	Mostrar todos los ajustes en una lista
+# context: row at the top of the long list of settings; a tap goes back to the categories
+Show settings by category	Mostrar ajustes por categoría
+# context: row on the settings main page; a tap shows the categories as tiles, two to a row
+Show categories as a grid	Mostrar categorías en cuadrícula
+# context: row on the settings main page; a tap shows the categories as a list again
+Show categories as rows	Mostrar categorías en filas
+# context: row near the end of the settings main page; a tap opens steps for a suspended Tumblr account
+If your account gets suspended	Si suspenden tu cuenta
+# context: title over the steps for a suspended account
+What to do	Qué hacer
+# context: steps for a suspended account: put the Google Play version of Tumblr back, then appeal
+Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.	Vuelve a Tumblr de Google Play y luego apela con el enlace del correo de Tumblr o desde su centro de ayuda.
+# context: row under the steps for a suspended account; a tap opens help.tumblr.com in a browser
+Open Tumblr's help center	Abrir el centro de ayuda de Tumblr
+# context: summary of the help center row
+Search there for suspended accounts to find how to appeal.	Busca allí cuentas suspendidas para saber cómo apelar.
+# context: last row of a category's settings page; a tap puts that page's switches back the way they started
+Reset to defaults	Restablecer valores predeterminados
+# context: message on the bar with Undo after Reset to defaults
+Settings on this page are back to their defaults.	Los ajustes de esta página volvieron a sus valores predeterminados.
+# context: line under Reset to defaults when nothing on the page needed to change
+Everything here is already at its default.	Todo aquí ya tiene su valor predeterminado.
+# context: green button under the settings while a change waits for Tumblr to restart; a tap restarts Tumblr
+Tap to apply changes	Toca para aplicar los cambios
+# context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
+Coffee Ko-fi donate	Café Ko-fi donar
+# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+Tumblr can see this.	Tumblr puede ver esto.
+# context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
+Picture: %1$s, %2$s, then %3$s	Imagen: %1$s, %2$s y luego %3$s

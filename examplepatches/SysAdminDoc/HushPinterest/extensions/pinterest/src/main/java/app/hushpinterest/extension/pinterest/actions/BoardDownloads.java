@@ -347,15 +347,14 @@ public final class BoardDownloads {
                 + "To include more, scroll further down the board first.", PINS);
     }
 
-    /** Moves the [pins] [filter] shows that Download history doesn't have into [fresh], and answers how many it has. */
-    private static int split(List<Object> pins, Set<String> history, GridDownloads.Filter filter, List<Object> fresh) {
-        int known = 0;
+    /** Sorts the [pins] [filter] shows into those Download history has, [known], and the rest, [fresh]. */
+    private static void split(List<Object> pins, Set<String> history, GridDownloads.Filter filter, List<Object> fresh,
+            List<Object> known) {
         for (Object pin : pins) {
             if (!filter.shows(PinMedia.kind(PinMedia.resolve(pin)))) continue;
-            if (history.contains(PinMedia.id(pin))) known++;
+            if (history.contains(PinMedia.id(pin))) known.add(pin);
             else fresh.add(pin);
         }
-        return known;
     }
 
     /**
@@ -367,7 +366,9 @@ public final class BoardDownloads {
         try {
             if (!active() || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
             List<Object> fresh = new ArrayList<>();
-            int known = split(pins, history, GridDownloads.Filter.ALL, fresh);
+            List<Object> had = new ArrayList<>();
+            split(pins, history, GridDownloads.Filter.ALL, fresh, had);
+            int known = had.size();
             GridDownloads.Filter[] filters = GridDownloads.Filter.values();
             int[] counts = new int[filters.length];
             // New pins of each kind whose media can be saved: Queue pins waits for one.
@@ -468,7 +469,8 @@ public final class BoardDownloads {
                 return;
             }
             List<Object> fresh = new ArrayList<>();
-            int known = split(pins, history, filter, fresh);
+            List<Object> known = new ArrayList<>();
+            split(pins, history, filter, fresh, known);
             if (fresh.isEmpty()) {
                 Utils.showToastLong(L10n.t("Download history already has each pin chosen from this board."));
                 return;

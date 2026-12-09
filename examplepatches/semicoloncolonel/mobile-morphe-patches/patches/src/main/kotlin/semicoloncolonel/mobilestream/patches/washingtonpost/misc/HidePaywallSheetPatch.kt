@@ -3,28 +3,33 @@ package semicoloncolonel.mobilestream.patches.washingtonpost.misc
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 import semicoloncolonel.mobilestream.patches.washingtonpost.shared.Constants
 
-// WaPo 7.19.0. The native paywall bottom sheet is the fragment s2f
-// (extends BottomSheetDialogFragment). Its Q1 method is the one that
-// configures the wall and calls show (d0). Returning early from Q1
-// prevents the sheet from ever being displayed.
+// The native paywall bottom sheet is a BottomSheetDialogFragment (s2f in
+// 7.19.0, bef in 7.21.1). Its show method (Q1 in both) stores the wall
+// configuration, writes the "wallName" and "attributionInfo" fragment
+// arguments, and calls show. Returning early from it prevents the sheet from
+// ever being displayed.
+//
+// The class name and the obfuscated parameter types change between releases,
+// so the fingerprint matches on the two argument keys, which only this method
+// writes together, plus the parameter shape with obfuscated types left as "L".
+// The only other method that reads both keys is onCreateView, which returns a
+// View and takes three parameters.
 //
 // This only hides the UI overlay. Article content remains server-gated
 // by the meter response from TetroApiService.evaluate.
 
-private const val PAYWALL_SHEET = "Ls2f;"
-
 internal object PaywallSheetShowFingerprint : Fingerprint(
-    definingClass = PAYWALL_SHEET,
-    name = "Q1",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf(
         "Landroidx/fragment/app/l;",
         "Ljava/lang/String;",
-        "La1f;",
-        "Lj0f\$f;",
+        "L",
+        "L",
         "I",
         "Ljava/lang/String;",
         "Ljava/lang/String;",
@@ -32,9 +37,10 @@ internal object PaywallSheetShowFingerprint : Fingerprint(
         "Ljava/lang/Boolean;",
         "Z",
         "Z",
-        "Lh81;",
+        "L",
         "Ljava/lang/String;",
     ),
+    strings = listOf("wallName", "attributionInfo"),
 )
 
 @Suppress("unused")
@@ -47,7 +53,7 @@ val hidePaywallSheetPatch = bytecodePatch(
 
     execute {
         val showMethod = PaywallSheetShowFingerprint.method
-            ?: throw PatchException("Paywall sheet show method (s2f.Q1) not found")
+            ?: throw PatchException("Paywall sheet show method not found")
 
         showMethod.returnEarly("return-void")
     }

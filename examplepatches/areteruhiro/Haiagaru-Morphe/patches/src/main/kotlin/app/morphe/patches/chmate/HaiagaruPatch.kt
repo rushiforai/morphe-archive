@@ -1777,6 +1777,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchNativeUiTheme(packageMetadata.versionName)
         patchFavoriteThreads(packageMetadata.versionName)
         patchHomeRefreshKeywords(packageMetadata.versionName)
+        patchNativeHomeStartup(packageMetadata.versionName)
         patchClipboardHistory(packageMetadata.versionName)
         patchNgEditGesture(packageMetadata.versionName)
         patchViewingUserAgent(packageMetadata.versionName)
@@ -1824,7 +1825,18 @@ private val haiagaruBytecodePatch = bytecodePatch {
             }.returnProviderStartupDelegate(profile)
         }
 
-        val applicationOnCreate = mutableClassDefBy(profile.applicationClass).methods.single { method ->
+        val applicationMethods = mutableClassDefBy(profile.applicationClass).methods
+        if (packageMetadata.versionName in setOf("0.8.10.191 dev", "0.8.10.226 dev", "0.8.10.242 dev")) {
+            val attachBaseContext = applicationMethods.single { method ->
+                method.name == "attachBaseContext" && method.returnType == "V" &&
+                    method.parameterTypes == listOf("Landroid/content/Context;")
+            }
+            val preload = "Lapp/morphe/extension/chmate/StartupPreferences;->preload(Landroid/content/Context;)V"
+            // The supplied base context is available before the native attach work and
+            // its early returns. Start the read before ChMate enters that code.
+            attachBaseContext.addInstruction(0, "invoke-static/range { p1 .. p1 }, $preload")
+        }
+        val applicationOnCreate = applicationMethods.single { method ->
             method.name == "onCreate"
                 && method.returnType == "V"
                 && method.parameters.isEmpty()

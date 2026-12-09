@@ -143,6 +143,17 @@ public final class TLRPC {
 
     public static class TL_inputChannel extends InputChannel { }
 
+    /** Asking for a channel's messages again, as Telegram does for fresh file references. */
+    public static class TL_channels_getMessages {
+        public InputChannel channel;
+        public java.util.ArrayList<Object> id = new java.util.ArrayList<>();
+    }
+
+    /** Asking for messages outside channels again. */
+    public static class TL_messages_getMessages {
+        public java.util.ArrayList<Object> id = new java.util.ArrayList<>();
+    }
+
     /** Marks a channel or supergroup read up to max_id. */
     public static class TL_channels_readHistory {
         public InputChannel channel;
@@ -265,6 +276,8 @@ public final class TLRPC {
 
     public static class TL_peerChat extends Peer { }
 
+    public static class TL_peerChannel extends Peer { }
+
     public static class Reaction { }
 
     public static class TL_reactionEmoji extends Reaction {
@@ -357,6 +370,12 @@ public final class TLRPC {
 
     /** Marks voice messages and mentions as played or seen, by message id alone. */
     public static class TL_messages_readMessageContents {
+        public java.util.ArrayList<Integer> id = new java.util.ArrayList<>();
+    }
+
+    /** The same in a supergroup or channel, which names the chat too. */
+    public static class TL_channels_readMessageContents {
+        public InputChannel channel;
         public java.util.ArrayList<Integer> id = new java.util.ArrayList<>();
     }
 

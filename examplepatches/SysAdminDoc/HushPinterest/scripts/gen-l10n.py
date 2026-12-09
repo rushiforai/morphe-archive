@@ -29,6 +29,8 @@ into one, so a translator sees the sentence the words sit in.
 Plurals. A count is written as two English keys, the one form and the other form, and
 L10n.quantity picks between them by the phone language's CLDR plural rule. A language with more
 forms keeps each extra one as a row keyed by the other form plus "|" and the CLDR category name.
+A language whose "one" also covers counts past 1 (Russian 21, 31) keeps a "|one" row the same
+way, with the count, for those; 1 itself still reads the one form's own row.
 
 Run from the repository root: python scripts/gen-l10n.py
 """

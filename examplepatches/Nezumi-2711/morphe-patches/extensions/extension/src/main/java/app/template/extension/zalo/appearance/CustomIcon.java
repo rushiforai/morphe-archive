@@ -3,6 +3,7 @@ package app.template.extension.zalo.appearance;
 import android.app.Notification;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
@@ -13,10 +14,12 @@ import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
- * Launcher icon presets. The Custom app icon patch declares one MAIN/LAUNCHER activity-alias per
+ * Launcher icon presets. The Custom app icon and name patch declares one MAIN/LAUNCHER activity-alias per
  * preset ({@code com.zing.zalo.nezumi.icon.<Alias>}, all targeting ZaloLauncherActivity) and enables
- * exactly one. Switching enables the new alias, then disables the others. The enabled alias is the
- * source of truth; {@link NezumiPrefs#APP_ICON} only caches it.
+ * exactly one. When the patch was given an alternate app name, each preset also has a
+ * {@code <Alias>.Alt} sibling labelled with it, so an alias is a (preset, name) pair. Switching enables
+ * the new alias, then disables the others. The enabled alias is the source of truth;
+ * {@link NezumiPrefs#APP_ICON} and {@link NezumiPrefs#APP_NAME_ALT} only cache it.
  *
  * <p>Also called from three Zalo hooks: the notification builder (small icon and accent color), the
  * pinned launcher shortcut and the legacy launcher badge counters (both need the launcher component).
@@ -29,6 +32,9 @@ public final class CustomIcon {
 
     /** Alias class prefix. Fixed, never derived from getPackageName(): Clone package keeps component names. */
     private static final String ALIAS_PREFIX = "com.zing.zalo.nezumi.icon.";
+
+    /** Suffix of the alias that shows the patch's alternate app name. Must match the patch. */
+    private static final String ALT_SUFFIX = ".Alt";
 
     private static final String ORIGINAL_PACKAGE = "com.zing.zalo";
 
@@ -54,6 +60,14 @@ public final class CustomIcon {
     /** Selected preset index, or -1 before the first lookup in this process. */
     private static volatile int selected = -1;
 
+    /** Whether the selected alias is the ".Alt" one; valid once {@link #selected} is set. */
+    private static volatile boolean selectedAlt;
+
+    /** 1 when this build declares ".Alt" aliases, 0 when not, -1 before the first lookup. */
+    private static volatile int altDeclared = -1;
+
+    private static volatile boolean reconcileStarted;
+
     /** [0] stock notification icon id, [1 + preset] the preset's notification icon id (0 for none). */
     private static volatile int[] notificationIds;
 
@@ -61,22 +75,54 @@ public final class CustomIcon {
         return KEYS.length;
     }
 
-    static ComponentName component(Context context, int preset) {
-        return new ComponentName(context.getPackageName(), ALIAS_PREFIX + ALIASES[preset]);
+    private static String aliasClass(int preset, boolean alt) {
+        return ALIAS_PREFIX + ALIASES[preset] + (alt ? ALT_SUFFIX : "");
     }
 
-    /** Manifest info of the preset's alias, or null when this build does not declare it (Custom without images). */
-    static ActivityInfo aliasInfo(Context context, int preset) {
+    static ComponentName component(Context context, int preset, boolean alt) {
+        return new ComponentName(context.getPackageName(), aliasClass(preset, alt));
+    }
+
+    /** Manifest info of the (preset, name) alias, or null when this build does not declare it. */
+    static ActivityInfo aliasInfo(Context context, int preset, boolean alt) {
         try {
-            return context.getPackageManager().getActivityInfo(component(context, preset),
+            return context.getPackageManager().getActivityInfo(component(context, preset, alt),
                 PackageManager.MATCH_DISABLED_COMPONENTS);
         } catch (PackageManager.NameNotFoundException | RuntimeException missing) {
             return null;
         }
     }
 
+    /** Manifest info of the preset's alias in either name variant, or null when the preset is not declared (Custom without images). */
+    static ActivityInfo aliasInfo(Context context, int preset) {
+        ActivityInfo info = aliasInfo(context, preset, false);
+        return info != null ? info : aliasInfo(context, preset, true);
+    }
+
     static boolean exists(Context context, int preset) {
         return aliasInfo(context, preset) != null;
+    }
+
+    /** True when the patch was given an alternate app name, i.e. this build declares ".Alt" aliases. */
+    static boolean hasAltName(Context context) {
+        int cached = altDeclared;
+        if (cached >= 0) return cached == 1;
+        boolean found = false;
+        for (int preset = 0; !found && preset < KEYS.length; preset++) found = aliasInfo(context, preset, true) != null;
+        altDeclared = found ? 1 : 0;
+        return found;
+    }
+
+    /** Launcher label of the active preset's alias in the given name variant, or null when it is not declared. */
+    static CharSequence label(Context context, boolean alt) {
+        ActivityInfo info = aliasInfo(context, selected(context), alt);
+        if (info == null) return null;
+        try {
+            return info.loadLabel(context.getPackageManager());
+        } catch (RuntimeException failure) {
+            NezumiLog.swallowedOnce(Patch.CUSTOM_APP_ICON_AND_NAME, TAG, "launcher label unavailable", failure);
+            return null;
+        }
     }
 
     static Drawable icon(Context context, int preset) {
@@ -85,13 +131,13 @@ public final class CustomIcon {
         try {
             return info.loadIcon(context.getPackageManager());
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CUSTOM_APP_ICON, TAG, "icon of " + KEYS[preset] + " unavailable", failure);
+            NezumiLog.swallowedOnce(Patch.CUSTOM_APP_ICON_AND_NAME, TAG, "icon of " + KEYS[preset] + " unavailable", failure);
             return null;
         }
     }
 
-    private static boolean isEnabled(PackageManager manager, Context context, int preset) {
-        ComponentName component = component(context, preset);
+    private static boolean isEnabled(PackageManager manager, Context context, int preset, boolean alt) {
+        ComponentName component = component(context, preset, alt);
         int state;
         try {
             state = manager.getComponentEnabledSetting(component);
@@ -100,7 +146,7 @@ public final class CustomIcon {
         }
         if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return true;
         if (state != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) return false;
-        ActivityInfo info = aliasInfo(context, preset);
+        ActivityInfo info = aliasInfo(context, preset, alt);
         return info != null && info.enabled;
     }
 
@@ -108,18 +154,61 @@ public final class CustomIcon {
     static int selected(Context context) {
         int cached = selected;
         if (cached >= 0) return cached;
+        resolve(context);
+        return selected;
+    }
+
+    /** True when the active alias shows the alternate app name; resolved and cached with {@link #selected}. */
+    static boolean altSelected(Context context) {
+        if (selected < 0) resolve(context);
+        return selectedAlt;
+    }
+
+    /**
+     * Finds the enabled alias (preferring the cached choice when several are enabled) and caches its
+     * preset and name variant. With none enabled, falls back to the cached choice, then the manifest default.
+     * Several enabled aliases is the state {@link #reconcileLaunchers} repairs, so nothing is persisted then.
+     */
+    private static synchronized void resolve(Context context) {
+        if (selected >= 0) return;
         PackageManager manager = context.getPackageManager();
-        String saved = NezumiPrefs.of(context).getString(NezumiPrefs.APP_ICON, null);
+        SharedPreferences prefs = NezumiPrefs.of(context);
+        String saved = prefs.getString(NezumiPrefs.APP_ICON, null);
+        boolean hasAlt = hasAltName(context);
+        boolean savedAlt = hasAlt && prefs.getBoolean(NezumiPrefs.APP_NAME_ALT, true);
         int found = -1;
+        boolean foundAlt = false;
+        int foundScore = -1;
+        int enabled = 0;
         for (int preset = 0; preset < KEYS.length; preset++) {
-            if (!isEnabled(manager, context, preset)) continue;
-            if (found < 0 || KEYS[preset].equals(saved)) found = preset;
+            for (int variant = 0; variant < (hasAlt ? 2 : 1); variant++) {
+                boolean alt = variant == 1;
+                if (!isEnabled(manager, context, preset, alt)) continue;
+                enabled++;
+                int score = (KEYS[preset].equals(saved) ? 2 : 0) + (alt == savedAlt ? 1 : 0);
+                if (score > foundScore) {
+                    found = preset;
+                    foundAlt = alt;
+                    foundScore = score;
+                }
+            }
         }
-        if (found < 0) found = indexOf(saved);
+        if (found < 0) {
+            found = indexOf(saved);
+            foundAlt = savedAlt;
+        }
         if (found < 0) found = ORIGINAL;
-        if (!KEYS[found].equals(saved)) NezumiPrefs.of(context).edit().putString(NezumiPrefs.APP_ICON, KEYS[found]).apply();
+        if (enabled <= 1) {
+            SharedPreferences.Editor editor = null;
+            if (!KEYS[found].equals(saved)) editor = prefs.edit().putString(NezumiPrefs.APP_ICON, KEYS[found]);
+            if (hasAlt && (!prefs.contains(NezumiPrefs.APP_NAME_ALT) || foundAlt != savedAlt)) {
+                editor = (editor != null ? editor : prefs.edit()).putBoolean(NezumiPrefs.APP_NAME_ALT, foundAlt);
+            }
+            if (editor != null) editor.apply();
+        }
+        // selectedAlt first: readers check selected >= 0, then read selectedAlt.
+        selectedAlt = foundAlt;
         selected = found;
-        return found;
     }
 
     private static int indexOf(String key) {
@@ -129,28 +218,96 @@ public final class CustomIcon {
         return -1;
     }
 
-    /** Enables {@code preset}'s alias, then disables every other one. Returns false if nothing changed. */
+    /** Switches to {@code preset}'s icon, keeping the current name. Returns false if the preset is not declared. */
     static boolean select(Context context, int preset) {
-        if (!exists(context, preset)) return false;
+        return select(context, preset, altSelected(context));
+    }
+
+    /** Switches to the alternate ({@code alt}) or the usual app name, keeping the current icon. */
+    static boolean selectName(Context context, boolean alt) {
+        return select(context, selected(context), alt);
+    }
+
+    /** Enables the (preset, name) alias, then disables every other declared one. Returns false if it is not declared. */
+    private static synchronized boolean select(Context context, int preset, boolean alt) {
+        if (aliasInfo(context, preset, alt) == null) return false;
         PackageManager manager = context.getPackageManager();
         // Enable first so a main activity always exists (otherwise dynamic shortcuts and share targets are dropped).
-        manager.setComponentEnabledSetting(component(context, preset),
+        manager.setComponentEnabledSetting(component(context, preset, alt),
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        boolean hasAlt = hasAltName(context);
         for (int other = 0; other < KEYS.length; other++) {
-            if (other == preset || !exists(context, other)) continue;
-            manager.setComponentEnabledSetting(component(context, other),
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            for (int variant = 0; variant < (hasAlt ? 2 : 1); variant++) {
+                boolean otherAlt = variant == 1;
+                if ((other == preset && otherAlt == alt) || aliasInfo(context, other, otherAlt) == null) continue;
+                manager.setComponentEnabledSetting(component(context, other, otherAlt),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            }
         }
+        selectedAlt = alt;
         selected = preset;
-        NezumiPrefs.of(context).edit().putString(NezumiPrefs.APP_ICON, KEYS[preset]).apply();
-        NezumiLog.i(Patch.CUSTOM_APP_ICON, TAG, "app icon set to " + KEYS[preset]);
+        SharedPreferences.Editor editor = NezumiPrefs.of(context).edit().putString(NezumiPrefs.APP_ICON, KEYS[preset]);
+        if (hasAlt) editor.putBoolean(NezumiPrefs.APP_NAME_ALT, alt);
+        editor.apply();
+        NezumiLog.i(Patch.CUSTOM_APP_ICON_AND_NAME, TAG, "launcher set to " + KEYS[preset] + (alt ? " with the alternate name" : ""));
         return true;
+    }
+
+    /**
+     * Once per process, off the main thread (called from the shared startup hook in
+     * {@code MainApplication.attachBaseContext}). An upgrade from a build without ".Alt" aliases keeps the
+     * old alias explicitly enabled while the manifest now default-enables {@code <Original|Custom>.Alt},
+     * so the launcher shows two entries. When more than one alias is enabled, keeps the chosen icon,
+     * applies the saved name choice (else the alternate name) and disables the rest. Never throws.
+     */
+    public static void reconcileLaunchers(Context context) {
+        try {
+            if (reconcileStarted || context == null) return;
+            reconcileStarted = true;
+            Thread thread = new Thread(() -> {
+                try {
+                    reconcile(context);
+                } catch (Throwable failure) {
+                    NezumiLog.swallowed(Patch.CUSTOM_APP_ICON_AND_NAME, TAG, "launcher alias cleanup failed", failure);
+                }
+            }, "NezumiIconReconcile");
+            thread.setDaemon(true);
+            thread.start();
+        } catch (Throwable failure) {
+            swallow("launcher alias cleanup not started", failure);
+        }
+    }
+
+    private static void reconcile(Context context) {
+        if (!hasAltName(context)) return;
+        PackageManager manager = context.getPackageManager();
+        int enabled = 0;
+        int firstEnabled = -1;
+        int explicitlyEnabled = -1;
+        for (int preset = 0; preset < KEYS.length; preset++) {
+            for (int variant = 0; variant < 2; variant++) {
+                boolean alt = variant == 1;
+                if (!isEnabled(manager, context, preset, alt)) continue;
+                enabled++;
+                if (firstEnabled < 0) firstEnabled = preset;
+                ActivityInfo info = aliasInfo(context, preset, alt);
+                if (explicitlyEnabled < 0 && info != null && !info.enabled) explicitlyEnabled = preset;
+            }
+        }
+        if (enabled <= 1) return;
+        SharedPreferences prefs = NezumiPrefs.of(context);
+        int preset = indexOf(prefs.getString(NezumiPrefs.APP_ICON, null));
+        if (preset < 0 || !exists(context, preset)) preset = explicitlyEnabled >= 0 ? explicitlyEnabled : firstEnabled;
+        boolean alt = prefs.getBoolean(NezumiPrefs.APP_NAME_ALT, true);
+        NezumiLog.i(Patch.CUSTOM_APP_ICON_AND_NAME, TAG, enabled + " launcher aliases enabled, keeping " + KEYS[preset]
+            + (alt ? " with the alternate name" : ""));
+        select(context, preset, alt);
     }
 
     private static Context context() {
         Context context = appContext;
         if (context == null) {
-            context = ZaloEnv.appContext(Patch.CUSTOM_APP_ICON);
+            context = ZaloEnv.appContext(Patch.CUSTOM_APP_ICON_AND_NAME);
             appContext = context;
         }
         return context;
@@ -224,7 +381,8 @@ public final class CustomIcon {
         try {
             Context context = context();
             if (context == null) return original;
-            return ALIAS_PREFIX + ALIASES[selected(context)];
+            int preset = selected(context);
+            return aliasClass(preset, altSelected(context));
         } catch (Throwable failure) {
             swallow("launcher component lookup failed", failure);
             return original;
@@ -239,7 +397,8 @@ public final class CustomIcon {
         try {
             Context context = context();
             if (context == null) return original;
-            return ".nezumi.icon." + ALIASES[selected(context)];
+            int preset = selected(context);
+            return ".nezumi.icon." + ALIASES[preset] + (altSelected(context) ? ALT_SUFFIX : "");
         } catch (Throwable failure) {
             swallow("badge class lookup failed", failure);
             return original;
@@ -248,7 +407,7 @@ public final class CustomIcon {
 
     private static void swallow(String message, Throwable failure) {
         try {
-            NezumiLog.swallowedOnce(Patch.CUSTOM_APP_ICON, TAG, message, failure);
+            NezumiLog.swallowedOnce(Patch.CUSTOM_APP_ICON_AND_NAME, TAG, message, failure);
         } catch (Throwable ignored) {
             // Logging must not break a notification or a launcher broadcast.
         }

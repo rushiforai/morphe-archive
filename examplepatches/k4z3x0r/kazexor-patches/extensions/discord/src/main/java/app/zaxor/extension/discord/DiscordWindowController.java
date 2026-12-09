@@ -68,6 +68,7 @@ public final class DiscordWindowController {
             applyHighRefreshRate(activity);
             applyKeepScreenOn(activity, !isSettings);
             applyNightDimmer(activity);
+            applyOledBurnInGuard(activity, !isSettings);
             if (!isSettings) {
                 applyFloatingPill(activity, isMain);
             }
@@ -106,6 +107,10 @@ public final class DiscordWindowController {
 
     private static void applyHighRefreshRate(Activity activity) {
         if (!DiscordSettings.isFeatureActive(DiscordPatchFeature.HIGH_REFRESH_RATE)) return;
+        if (DiscordNativeWaveO.shouldThrottleForThermalOrBattery(activity)) {
+            DiscordLogger.recordHit("thermal_battery_throttled_hz");
+            return;
+        }
         Window w = activity.getWindow();
         if (w == null) return;
         try {
@@ -212,6 +217,27 @@ public final class DiscordWindowController {
         vg.addView(scrim, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         DiscordLogger.recordHit("oled_night_dimmer");
+    }
+
+    private static void applyOledBurnInGuard(Activity activity, boolean eligible) {
+        Window w = activity.getWindow();
+        if (w == null) return;
+        View decor = w.getDecorView();
+        if (decor == null) return;
+        if (!eligible || !DiscordSettings.isFeatureActive(DiscordPatchFeature.OLED_BURNIN_GUARD)) {
+            if (decor.getTranslationX() != 0f || decor.getTranslationY() != 0f) {
+                decor.setTranslationX(0f);
+                decor.setTranslationY(0f);
+            }
+            return;
+        }
+        // Subtle 1px periodic micro-shift (4-phase 60s orbit) to reduce OLED static chrome wear.
+        int phase = (int) ((SystemClock.elapsedRealtime() / 60_000L) & 3L);
+        float dx = (phase == 1) ? 1f : (phase == 3 ? -1f : 0f);
+        float dy = (phase == 2) ? 1f : (phase == 0 ? 0f : 0f);
+        decor.setTranslationX(dx);
+        decor.setTranslationY(dy);
+        DiscordLogger.recordHit("oled_burnin_guard");
     }
 
     // ---- Back-Stack-Safe Double-Back Exit ----

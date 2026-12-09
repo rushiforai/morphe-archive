@@ -188,6 +188,11 @@ public final class Layer extends Drawable implements Runnable {
         new Handler(Looper.getMainLooper()).postDelayed(work, millis);
     }
 
+    /** Whether its player is on screen. */
+    boolean shown() {
+        return player.isAttachedToWindow();
+    }
+
     /** Sends [line] across, in purple when [highlight]; dropped when every lane is busy. */
     void add(Line line, boolean highlight) {
         if (!player.isAttachedToWindow()) {

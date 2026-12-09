@@ -23,6 +23,8 @@ gmscore_without_microg	แพตช์ GmsCore support ไว้แล้ว แ
 open	เปิด
 open_messenger	เปิด Messenger
 back	ย้อนกลับ
+page_up	เลื่อนขึ้นหนึ่งหน้า
+page_down	เลื่อนลงหนึ่งหน้า
 search_settings	ค้นหาการตั้งค่า
 show_as_list	แสดงการตั้งค่าทั้งหมดเป็นรายการ
 show_by_category	แสดงการตั้งค่าตามหมวดหมู่
@@ -293,7 +295,7 @@ invisible_buttons_group_menu	เมนูและแผงต่างๆ
 invisible_buttons_group_ours	ปุ่มของ HushMessenger
 invisible_buttons_group_other	อื่นๆ
 tab_bar_slide	เลื่อนไปตามแถบแท็บ
-tab_bar_slide_help	เลื่อนนิ้วไปตามแถบแท็บด้านล่าง แล้วไฮไลต์จะตามนิ้วไปทีละแท็บ ปล่อยนิ้วเพื่อเปิดแท็บที่อยู่ใต้นิ้ว การแตะยังใช้ได้เหมือนเดิม และใช้ได้แม้ปิดปัดเพื่อเปลี่ยนแท็บไว้ รีสตาร์ท Messenger หลังจากเปิดใช้
+tab_bar_slide_help	เลื่อนนิ้วไปตามแถบแท็บด้านล่าง แล้วไฮไลต์จะตามนิ้วไปทีละแท็บ แต่ละแท็บจะเปิดทันทีที่ไฮไลต์ไปถึง การแตะยังใช้ได้เหมือนเดิม และใช้ได้แม้ปิดปัดเพื่อเปลี่ยนแท็บไว้ รีสตาร์ท Messenger หลังจากเปิดใช้
 tab_swipe_follow	หน้าเลื่อนตามนิ้ว
 tab_swipe_follow_help	ขณะปัดสลับแท็บ หน้าจะเลื่อนตามนิ้วของคุณ และเมื่อปล่อยนิ้ว แท็บถัดไปจะเลื่อนเข้ามาจากด้านข้าง ถ้าปัดสั้นๆ หน้าจะเด้งกลับที่เดิม แถบแท็บอยู่ที่เดิม
 message_actions_hidden_label	%1$s (ซ่อนอยู่)
@@ -411,7 +413,9 @@ tab_icons_busy	กำลังคัดลอกรูปภาพก่อน�
 tab_icons_timeout	การประมวลผลรูปภาพใช้เวลานานเกินไป โปรดลองอีกครั้ง
 tab_icons_tab_inbox	แชท
 tab_icons_tab_montage	สตอรี่
-tab_icons_tab_people	ผู้คน
+tab_icons_tab_people	ผู้คนหรือสตอรี่
+# context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
+tab_icons_tab_closefriends	เพื่อน (Instants)
 tab_icons_tab_calls	สายโทร
 tab_icons_tab_metaai	Meta AI
 tab_icons_tab_jewel	Facebook
@@ -420,12 +424,15 @@ tab_icons_tab_mesetting	โปรไฟล์ของคุณ
 tab_icons_size	ขนาดไอคอน
 tab_icons_size_help	รูปของคุณและไอคอนลายเส้นจะวาดตามขนาดนี้ %1$s เต็มพื้นที่ที่ Messenger ให้กับไอคอน และ %2$s ใกล้เคียงกับไอคอนเดิมของ Messenger มีผลหลังจากเริ่มต้น Messenger ใหม่
 tab_icons_size_picked	ไอคอนจะเป็น %1$s หลังจาก Messenger รีสตาร์ท
-own_chat_sounds_help	กำลังส่ง จะดังตอนข้อความของคุณกำลังออกไป ส่งแล้ว จะดังเมื่อข้อความส่งถึง และ ข้อความในแอป จะดังเมื่อมีข้อความเข้ามาขณะเปิด Messenger อยู่ เลือกไฟล์ .ogg, .mp3, .m4a หรือ .wav ขนาดไม่เกิน %1$d MB ให้เสียงไหนก็ได้
+own_chat_sounds_help	กำลังส่ง จะดังตอนข้อความของคุณกำลังออกไป ส่งแล้ว จะดังเมื่อข้อความส่งถึง และ ข้อความในแอป จะดังเมื่อมีข้อความเข้ามาขณะเปิด Messenger อยู่ เห็นแล้ว จะดังเมื่อมีคนเห็นข้อความของคุณ และ กำลังพิมพ์ จะดังเมื่อเขาเริ่มพิมพ์ ทั้งสองเสียงดังเฉพาะในแชทที่คุณเปิดอยู่และเฉพาะตอนที่ Messenger จะเล่นเสียงของตัวเอง เลือกไฟล์ .ogg, .mp3, .m4a หรือ .wav ขนาดไม่เกิน %1$d MB ให้เสียงไหนก็ได้ หรือเลือก ไม่มีเสียง เพื่อให้เงียบ ทุกเสียงดังตามระดับเสียงระบบของโทรศัพท์ เหมือนเสียงของ Messenger
 own_chat_sounds_sound_send	กำลังส่ง
 own_chat_sounds_sound_sent	ส่งแล้ว
 own_chat_sounds_sound_in_app	ข้อความในแอป
+own_chat_sounds_sound_seen	เห็นแล้ว
+own_chat_sounds_sound_typing	กำลังพิมพ์
 own_chat_sounds_choose	เลือก
 own_chat_sounds_remove	เอาออก
+own_chat_sounds_silent	ไม่มีเสียง
 own_chat_sounds_stock	เสียงของ Messenger
 own_chat_sounds_yours	เสียงของคุณ
 own_chat_sounds_copying	กำลังคัดลอก...
@@ -438,6 +445,8 @@ own_chat_sounds_unreadable	เปิดไฟล์นั้นไม่ได�
 own_chat_sounds_not_saved	บันทึกเสียงไม่ได้
 own_chat_sounds_busy	กำลังคัดลอกไฟล์ก่อนหน้านี้อยู่
 own_chat_sounds_timeout	ไฟล์ใช้เวลานานเกินไป โปรดลองอีกครั้ง
+own_chat_sounds_silenced	ปิดเสียงนั้นแล้ว
+own_chat_sounds_silence_failed	ปิดเสียงนั้นไม่ได้
 quiet_calls_chosen	เฉพาะแชทที่เลือกเท่านั้น
 quiet_calls_chosen_help	สายโทรเข้าจากแชทที่คุณเปิดไว้ด้านล่างจะโทรเข้าเงียบๆ สายโทรเข้าอื่นๆ จะดังตามปกติ
 quiet_calls_recent_empty	แชทที่โทรหาคุณจะแสดงขึ้นที่นี่ โดยเรียงจากใหม่สุดไปเก่าสุด
@@ -791,6 +800,11 @@ message_log_media_delete	ลบ
 message_log_media_deleted	ลบออกจากบันทึกแล้ว
 message_log_media_delete_failed	ลบไม่ได้ ลองอีกครั้ง
 message_log_media_restore_failed	นำกลับมาไม่ได้
+message_log_space	รูปภาพ วิดีโอ และข้อความเสียงในบันทึกใช้พื้นที่ %s MB
+message_log_space_none	บันทึกไม่ได้เก็บรูปภาพ วิดีโอ หรือข้อความเสียงไว้
+message_log_space_delete	ลบสื่อที่เก็บไว้
+message_log_space_freed	เพิ่มพื้นที่ %s MB แล้ว ข้อความยังอยู่
+message_log_space_restored	นำสื่อที่เก็บไว้กลับมาแล้ว
 message_log_button	ปุ่มที่ด้านบนของหน้าแชท
 message_log_button_help	วางไอคอนนาฬิกาไว้ข้างปุ่มเขียนข้อความใหม่ แตะเพื่อเปิดประวัติข้อความ
 message_log_menu_row	แถวในแท็บเมนู
@@ -824,6 +838,14 @@ auto_reply_wait_60	ชั่วโมงละครั้ง
 auto_reply_wait_picked	ตอบกลับอัตโนมัติ: %1$s
 auto_reply_wait_help	คำตอบทุกครั้งจะลงท้ายด้วยเครื่องหมายที่มองไม่เห็น ข้อความที่มีเครื่องหมายนี้จึงมาจากการตอบกลับอัตโนมัติอื่นและจะไม่ได้รับคำตอบ ข้อความที่มาถึงภายใน 2 วินาทีหลังคำตอบ หรือข้อความที่ซ้ำกับข้อความล่าสุดที่ตอบไปในแชทนั้นก็จะไม่ได้รับคำตอบเช่นกัน แชทหนึ่งได้รับคำตอบไม่เกิน 5 ครั้งต่อนาที โทรศัพท์สองเครื่องจึงตอบกันไปมาไม่รู้จบไม่ได้
 auto_reply_full	บันทึกข้อความตอบกลับได้สูงสุดแล้ว (%s รายการ)
+auto_reply_pick_title	เมื่อมีข้อความตอบกลับที่ตรงกันหลายข้อความ
+auto_reply_pick_first	ข้อความแรกที่ตรง
+auto_reply_pick_turns	สลับกันไป
+auto_reply_pick_help	ข้อความแรกที่ตรงจะส่งข้อความที่อยู่บนสุดของรายการทุกครั้ง สลับกันไปจะให้แต่ละแชทได้รับข้อความตอบกลับที่ตรงถัดจากข้อความที่ได้รับครั้งล่าสุด คนเดิมจึงไม่ได้รับคำเดิมซ้ำ ๆ
+auto_reply_hint_turns	ระบบจะตรวจสอบข้อความตอบกลับจากบนลงล่าง และแต่ละแชทจะได้รับข้อความที่ตรงถัดไปตามลำดับ
+auto_reply_chats_title	แชทที่ตอบกลับ
+auto_reply_chats_help	หากไม่ได้เปิดแชทใดไว้ การตอบกลับอัตโนมัติจะตอบทุกแชท เปิดแชทที่ต้องการเพื่อตอบเฉพาะแชทเหล่านั้น แชทกลุ่มต้องเปิด ตอบกลับในแชทกลุ่มด้วย ใน แก้ไขข้อความตอบกลับ ด้วย
+auto_reply_chats_empty	แชทจะแสดงที่นี่หลังจากส่งข้อความที่ข้อความตอบกลับของคุณจะตอบ
 auto_reply_saved	บันทึกข้อความตอบกลับแล้ว: %s
 auto_reply_saved_none	ยังไม่ได้บันทึกข้อความตอบกลับใดๆ จึงไม่มีการตอบกลับอัตโนมัติ
 auto_reply_picture	รูปภาพ (ไม่บังคับ)
@@ -913,6 +935,10 @@ chat_jump_next	ไม่มีข้อความในวันนั้น �
 chat_jump_none	ไม่มีข้อความในหรือหลังจากวันนั้น
 chat_jump_no_dates	ไม่สามารถอ่านวันที่ในแชทนี้ได้
 chat_jump_no_list	ไม่พบข้อความของแชทนี้
+chat_jump_unread	ข้อความแรกที่ยังไม่ได้อ่าน
+chat_jump_unread_seeking	กำลังค้นหาข้อความแรกที่ยังไม่ได้อ่าน
+chat_jump_unread_found	นี่คือข้อความแรกที่คุณยังไม่ได้อ่าน
+chat_jump_unread_none	ไม่มีข้อความที่ยังไม่ได้อ่านในแชทนี้
 chat_page_buttons	ปุ่มเลื่อนขึ้นและเลื่อนลงทีละหน้า
 chat_page_buttons_help	เพิ่มปุ่มสองปุ่มเหนือลูกศรที่เลื่อนแชทขึ้นหรือลงทีละหนึ่งหน้าจอ ให้อ่านย้อนแชทยาวๆ ได้โดยไม่ต้องปัดซ้ำไปซ้ำมา
 chat_page_up	เลื่อนขึ้นหนึ่งหน้า
@@ -977,7 +1003,7 @@ profile_menu_items.title	ซ่อนรายการเมนูโปรไ�
 profile_menu_items.description	ซ่อนรายการที่คุณเลือกจากเมนูที่ขึ้นเมื่อแตะรูปของใครสักคนข้างข้อความของเขาในแชท แตะรูปหนึ่งครั้ง แล้วรายการของเมนูนั้นจะแสดงใต้สวิตช์นี้ให้เลือก
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	แสดงตัวเลือกลบผู้ติดต่อ
-remove_contact.description	เพิ่มตัวเลือกลบผู้ติดต่อกลับมาในเมนูที่ขึ้นเมื่อกดค้างที่ใครสักคนในแท็บผู้คน รายชื่อติดต่อ หรือการค้นหา สำหรับคนที่ไม่ได้เป็นเพื่อนกับคุณ ตัวเลือกนี้จะนำเขาออกจากผู้ติดต่อใน Messenger โดยไม่บล็อกเขา
+remove_contact.description	เพิ่มตัวเลือกลบผู้ติดต่อกลับมาในเมนูที่ขึ้นเมื่อกดค้างที่แชทกับคนคนเดียว หรือที่ใครสักคนในการค้นหาหรือแถวรายชื่อคนเหนือแชทของคุณ สำหรับคนที่ไม่ได้เป็นเพื่อนกับคุณ ตัวเลือกนี้จะนำเขาออกจากผู้ติดต่อใน Messenger โดยไม่บล็อกเขา
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	ซ่อนปุ่มปรับแต่ง
 hide_customize.description	นำปุ่มปรับแต่งออกจากหน้ารายละเอียดที่เปิดขึ้นเมื่อแตะชื่อแชท ทั้งในแชทกลุ่มและแชทกับคนคนเดียว
@@ -1168,7 +1194,7 @@ restricted_notify.description	ข้อความจากบุคคลท�
 open_chat_sound.title	เสียงในแชทที่เปิดอยู่
 open_chat_sound.description	เล่นเสียงข้อความในแอปของ Messenger เมื่อมีข้อความเข้ามาในแชทที่คุณเปิดอยู่ ซึ่ง Messenger ทำแบบนี้อยู่แล้วกับการกดถูกใจและสติกเกอร์ ถ้าโทรศัพท์ปิดเสียงอยู่หรือปิดเสียงในแอปของ Messenger ไว้ ก็จะยังเงียบเหมือนเดิม
 own_chat_sounds.title	เสียงแชทของคุณเอง
-own_chat_sounds.description	เล่นไฟล์เสียงที่คุณเลือกแทนเสียงของ Messenger ตอนส่งข้อความ ตอนที่ข้อความส่งถึงแล้ว และตอนมีข้อความใหม่ขณะเปิด Messenger อยู่ เลือกได้ที่ด้านล่าง เสียงที่คุณไม่ได้เปลี่ยนจะยังเป็นของ Messenger และ Messenger ยังเป็นผู้ตัดสินใจว่าจะเล่นแต่ละเสียงเมื่อไร
+own_chat_sounds.description	เล่นไฟล์เสียงที่คุณเลือกแทนเสียงของ Messenger ตอนส่งข้อความ ตอนที่ข้อความส่งถึงแล้ว ตอนมีข้อความใหม่ขณะเปิด Messenger อยู่ และตอนที่มีคนเห็นข้อความของคุณหรือเริ่มพิมพ์ในแชทที่คุณเปิดอยู่ เลือกได้ที่ด้านล่าง หรือปิดเสียงไหนก็ได้ เสียงที่คุณไม่ได้เปลี่ยนจะยังเป็นของ Messenger และ Messenger ยังเป็นผู้ตัดสินใจว่าจะเล่นแต่ละเสียงเมื่อไร
 passkey_login.title	ข้ามการลงชื่อเข้าใช้ด้วยพาสคีย์
 passkey_login.description	การลงชื่อเข้าใช้จะไม่เสนอพาสคีย์จากโทรศัพท์เครื่องนี้อีก ดังนั้น Facebook จะย้อนกลับไปให้คุณอนุมัติการเข้าสู่ระบบจากอุปกรณ์อื่นที่คุณลงชื่อเข้าใช้อยู่ เหมือนกับบัญชีที่ไม่มีพาสคีย์ Messenger ที่แพตช์แล้วไม่สามารถผ่านการตรวจพาสคีย์ของ Facebook ได้ และนั่นคือสาเหตุที่การเข้าสู่ระบบบางครั้งวนอยู่ที่การตรวจสอบผ่านเบราว์เซอร์ ขณะที่เปิดอยู่ Messenger ก็ใช้พาสคีย์สำหรับการสำรองข้อมูลแบบเข้ารหัสไม่ได้ด้วย จึงควรปิดไว้เว้นแต่การเข้าสู่ระบบจะติดค้าง กดไอคอน Messenger บนหน้าจอหลักค้างไว้เพื่อเข้าถึงการตั้งค่านี้โดยไม่ต้องลงชื่อเข้าใช้
 recovery_code_row.title	แสดงตัวเลือกรหัส 40 ตัวอักษร

@@ -63,7 +63,8 @@
         { id: 'UCSpycUnuU0IVF7gGIhGojhg', handle: '@letourdefrance', name: 'Tour de France', speed: 1 },
         { id: 'UCe10BxbsFg9Kbmkg-ean_Dg', handle: '@giroditalia', name: 'Giro d\'Italia', speed: 1 },
         { id: 'UCgl60be0ucr6WdpHqG6EA7A', handle: '@sportbuzzer', name: 'Sportbuzzer', speed: 1 },
-        { id: 'UCRfs7Y0wWMjl4pmdvEQgjVA', handle: '@transfermarkt', name: 'Transfermarkt', speed: 1 }
+        { id: 'UCRfs7Y0wWMjl4pmdvEQgjVA', handle: '@transfermarkt', name: 'Transfermarkt', speed: 1 },
+        { id: 'UCSZbXT5TLLW_i-5W8FZpFsg', handle: '@mls', name: 'Major League Soccer', speed: 1 }
     ];
     function copy(value) { return JSON.parse(JSON.stringify(value)); }
     // Regelsätze, die unveränderte Installationen bis Version 6 gespeichert hatten.

@@ -35,7 +35,7 @@ else:
     print("GboardCustomClipboardRetentionActivity target not found in manifest")
 
 # 2. Update GboardCustomClipboardRetentionActivity.java
-act_java_path = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardCustomClipboardRetentionActivity.java'
+act_java_path = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardCustomClipboardRetentionActivity.java'
 with open(act_java_path, 'r', encoding='utf-8') as f:
     act_code = f.read()
 

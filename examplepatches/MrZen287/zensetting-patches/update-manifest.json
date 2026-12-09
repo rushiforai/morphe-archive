@@ -1,0 +1,16 @@
+{
+    "updated_at":  "2026-12-09T15:25:00",
+    "big_update":  {
+                       "version":  "2.3.1.2",
+                       "notes":  "Sửa lỗi bấm Ảnh/Video, File, Link trong Thông tin nhóm: giờ mở được thư viện ảnh."
+                   },
+    "hotfix":  {
+                   "version":  "2.3.1.2",
+                   "min_base_version":  "2.3.1.0",
+                   "max_base_version":  "2.3.1.1",
+                   "dex_url":  "https://github.com/MrZen287/zensetting-patches/releases/download/v2.3.1.2/zen-hotfix-2.3.1.2.dex",
+                   "sha256":  "478b290f6d9031dd1ffa6a4948975878b6349c940245bb41f2cb41b88000bb66",
+                   "size":  23528,
+                   "notes":  "Vá nóng: hàng Ảnh/Video trong Thông tin nhóm mở được thư viện ảnh. Không cần cài lại APK."
+               }
+}

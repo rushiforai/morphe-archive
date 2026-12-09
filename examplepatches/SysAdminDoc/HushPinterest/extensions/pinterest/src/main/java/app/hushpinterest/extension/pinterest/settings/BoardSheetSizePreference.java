@@ -17,7 +17,7 @@ import java.util.Arrays;
 import app.hushpinterest.extension.pinterest.ui.BoardSheet;
 import app.hushpinterest.extension.shared.L10n;
 
-/** Board list height (#33): how far Expand board list opens the Save to sheet. */
+/** Board list height (#33, #48): how far Expand board list opens the Save to sheet. */
 @SuppressWarnings("deprecation") // Framework preferences are what the shared settings page builds on.
 public final class BoardSheetSizePreference extends Preference {
     BoardSheetSizePreference(Context context) {
@@ -45,6 +45,7 @@ public final class BoardSheetSizePreference extends Preference {
     }
 
     private static String label(String size) {
+        if (BoardSheet.OWN.equals(size)) return L10n.t("Pinterest's own height");
         return BoardSheet.FIT.equals(size) ? L10n.t("Fit your boards") : L10n.t("Full screen");
     }
 

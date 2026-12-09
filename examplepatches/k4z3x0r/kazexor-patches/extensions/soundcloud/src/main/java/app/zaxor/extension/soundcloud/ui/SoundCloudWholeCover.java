@@ -75,6 +75,33 @@ public final class SoundCloudWholeCover {
         }
     }
 
+    private static volatile java.lang.reflect.Field widthListenerField;
+    private static volatile boolean widthListenerFieldResolved;
+
+    public static void onArtworkSized(View artwork) {
+        if (artwork == null) return;
+        try {
+            java.lang.reflect.Field field = widthListenerField;
+            if (!widthListenerFieldResolved) {
+                for (java.lang.reflect.Field f : artwork.getClass().getDeclaredFields()) {
+                    if (f.getType().getName().endsWith("$OnWidthChangedListener")) {
+                        f.setAccessible(true);
+                        field = f;
+                        widthListenerField = f;
+                        break;
+                    }
+                }
+                widthListenerFieldResolved = true;
+            }
+            Object listener = field != null ? field.get(artwork) : null;
+            if (listener == null) {
+                skipSlide(artwork);
+            }
+        } catch (Throwable t) {
+            SoundCloudLogger.warn("WholeCover.onArtworkSized failed", t);
+        }
+    }
+
     public static void onArtworkSized(View artwork, Object listener) {
         if (listener == null) {
             skipSlide(artwork);

@@ -69,6 +69,10 @@ public final class ReelLongPress {
     private static MotionEvent lastAsked;
     private static long lastDown;
     private static boolean lastAnswer;
+    /** When the last long press went on to Instagram, by uptime; {@link #NEVER_SEEN} when the last one was dropped. */
+    private static long wentOnAt = NEVER_SEEN;
+    /** How long after a long press went on the sheet it opens may come up and still be that long press's. */
+    static final long SHEET_FOLLOWS_MS = 1000;
 
     private ReelLongPress() {
     }
@@ -129,12 +133,13 @@ public final class ReelLongPress {
      * The hook, first thing in the reel touch listener's onLongPress (and its subclass's), handed the
      * listener and the event GestureDetector gives it, which holds the gesture's down time. True when
      * that gesture's finger already lifted, or went far from where it went down, so the long press
-     * returns before Instagram acts on it; false lets it go on. Never throws.
+     * returns before Instagram acts on it; false lets it go on. Paused, every long press is
+     * Instagram's, and nothing is counted or logged (#991). Never throws.
      */
     public static boolean stale(@Nullable Object listener, @Nullable MotionEvent down) {
         try {
             HookStatus.invoked(FamilyNames.REEL_TAP_AND_VOLUME);
-            if (down == null) return false;
+            if (down == null || (Utils.settingsReady() && HushgramPause.isPaused())) return false;
             long downTime = down.getDownTime();
             long ended;
             float went;
@@ -153,7 +158,7 @@ public final class ReelLongPress {
                 Logger.printDebug(() -> "Reel long press: from " + who(Thread.currentThread().getStackTrace()) + ", a finger was down");
                 answer = false;
             } else {
-                answer = Utils.settingsReady() && !HushgramPause.isPaused();
+                answer = Utils.settingsReady();
                 boolean dropped = answer;
                 String what;
                 if (ended == STILL_DOWN) {
@@ -164,17 +169,34 @@ public final class ReelLongPress {
                     what = "no finger was down (lifted " + (SystemClock.uptimeMillis() - ended) + " ms before)";
                 }
                 Logger.printDebug(() -> "Reel long press: from " + who(Thread.currentThread().getStackTrace()) + ", " + what + ", "
-                        + (dropped ? "dropped" : "left to Instagram while HushGram is paused"));
+                        + (dropped ? "dropped" : "left to Instagram before the settings are read"));
             }
             synchronized (LOCK) {
                 lastAsked = down;
                 lastDown = downTime;
                 lastAnswer = answer;
+                wentOnAt = answer ? NEVER_SEEN : SystemClock.uptimeMillis();
             }
             return answer;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, HOOK, failure);
             return false;
+        }
+    }
+
+    /**
+     * True when a reel's long press went on to Instagram less than {@link #SHEET_FOLLOWS_MS} ago and no
+     * finger went down since, so a sheet showing now is the one that long press opens (#187). A long press
+     * {@link #stale} dropped, a newer touch, or a sheet that comes later (from the three dots, say) isn't.
+     */
+    static boolean pressing() {
+        synchronized (LOCK) {
+            if (lastAsked == null || lastAnswer || wentOnAt == NEVER_SEEN) return false;
+            if (SystemClock.uptimeMillis() - wentOnAt > SHEET_FOLLOWS_MS) return false;
+            for (int at = 0; at < KEPT; at++) {
+                if (used[at] && downs[at] > lastDown) return false;
+            }
+            return true;
         }
     }
 
@@ -232,6 +254,7 @@ public final class ReelLongPress {
             lastAsked = null;
             lastDown = 0;
             lastAnswer = false;
+            wentOnAt = NEVER_SEEN;
         }
     }
 }

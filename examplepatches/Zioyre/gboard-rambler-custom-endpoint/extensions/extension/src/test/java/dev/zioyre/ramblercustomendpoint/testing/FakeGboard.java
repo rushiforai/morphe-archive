@@ -76,7 +76,8 @@ public final class FakeGboard {
     public static final class Agentic {
         public final Context b;
         public final UiManager c = new UiManager();
-        public final Pcn pcn;
+        /** Mutable so tests can model Gboard handing out a new wrapper after a field rebind. */
+        public volatile Pcn pcn;
 
         public Agentic(Context context, Pcn pcn) {
             this.b = context;
@@ -137,7 +138,7 @@ public final class FakeGboard {
     public static final class NativeAgentic {
         public final Context b;
         public final RamblerUiManager c = new DefaultRamblerUiManager();
-        public final Pcn pcn;
+        public volatile Pcn pcn;
         public final java.util.concurrent.atomic.AtomicInteger stockTriggers =
                 new java.util.concurrent.atomic.AtomicInteger();
         public final java.util.concurrent.atomic.AtomicInteger stockAborts =

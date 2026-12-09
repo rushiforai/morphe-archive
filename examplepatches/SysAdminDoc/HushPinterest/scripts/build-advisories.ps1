@@ -100,8 +100,19 @@ function Assert-GradleDistribution {
         throw ("Gradle $($Report.Gradle) is affected by the critical distribution advisory GHSA-3cfg-jpcr-gfp3 " +
             'and the high GHSA-gqrr-4j89-5267 and GHSA-pcp8-98xm-c6pr. Build with the wrapper (Gradle 9.9.1 or later).')
     }
-    Write-Host ("[build advisories] Gradle $($Report.Gradle) is outside the affected versions in the six " +
-        'maintainer distribution advisories dated 2026-10-07 and 2026-11-10. Component results are separate.')
+    # The maintainer records of 2026-11-19, all high: dependency verification skipping transitive
+    # snapshot dependencies, the daemon registry creation race, TestKit's predictable temporary
+    # directory and SFTP repositories skipping host key checks. Each names 8.14.8 and 9.9.2 as the fixes.
+    # https://github.com/gradle/gradle/security/advisories/GHSA-7f7r-77ff-fr6f
+    # https://github.com/gradle/gradle/security/advisories/GHSA-35pj-rg5r-8rpv
+    # https://github.com/gradle/gradle/security/advisories/GHSA-99wf-vhq9-wm2x
+    # https://github.com/gradle/gradle/security/advisories/GHSA-4mf6-7pm2-6wm8
+    if ($gradle -lt [version]'8.14.8' -or ($gradle -ge [version]'9.0' -and $gradle -lt [version]'9.9.2')) {
+        throw ("Gradle $($Report.Gradle) is affected by the high distribution advisories GHSA-7f7r-77ff-fr6f, " +
+            'GHSA-35pj-rg5r-8rpv, GHSA-99wf-vhq9-wm2x and GHSA-4mf6-7pm2-6wm8. Build with the wrapper (Gradle 9.9.2 or later).')
+    }
+    Write-Host ("[build advisories] Gradle $($Report.Gradle) is outside the affected versions in the ten " +
+        'maintainer distribution advisories dated 2026-10-07, 2026-11-10 and 2026-11-19. Component results are separate.')
 }
 
 function Assert-ReviewedToolingResolutions {

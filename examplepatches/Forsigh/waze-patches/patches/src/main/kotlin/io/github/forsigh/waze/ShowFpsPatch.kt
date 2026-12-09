@@ -22,6 +22,7 @@ val showFpsPatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("show-fps-counter")
         recordBoolean("fps", true, "CONFIG_VALUE_MAP_SHOW_FPS_ENABLED")
         println("showFpsPatch: built-in FPS counter forced on")
     }

@@ -29,7 +29,7 @@ val keyboardIconPackPatch = bytecodePatch(
     )
     dependsOn(gboardThemeStudioPatch)
     dependsOn(keyboardIconPackSettingsPatch)
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
 
     execute {
         val softKeyView = mutableClassDefByOrNull(SOFT_KEY_VIEW)

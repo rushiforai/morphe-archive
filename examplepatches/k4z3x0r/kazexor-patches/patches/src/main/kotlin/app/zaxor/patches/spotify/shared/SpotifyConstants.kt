@@ -1,5 +1,5 @@
 // patches/src/main/kotlin/app/zaxor/patches/spotify/shared/SpotifyConstants.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Spotify X0R compatibility metadata & 53 feature IDs
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Spotify X0R compatibility metadata & 68 feature IDs (69 patches)
 
 package app.zaxor.patches.spotify.shared
 
@@ -32,6 +32,7 @@ object SpotifyConstants {
     const val SCROLL_LOCK_CLASS = "${EXTENSION_PREFIX}ui/SpotifyNowPlayingScrollLock;"
     const val MEDIA_FILTER_CLASS = "${EXTENSION_PREFIX}ui/SpotifyMediaFilter;"
     const val PLAYER_THEME_CLASS = "${EXTENSION_PREFIX}ui/SpotifyPlayerTheme;"
+    const val WAVE_V_HELPERS_CLASS = "${EXTENSION_PREFIX}ui/SpotifyWaveVHelpers;"
     const val FONT_MANAGER_CLASS = "${EXTENSION_PREFIX}ui/SpotifyFontManager;"
     const val DIAGNOSTICS_CLASS = "${EXTENSION_PREFIX}SpotifyClientDiagnostics;"
     const val SETTINGS_ACTIVITY_NAME = "app.zaxor.extension.spotify.SpotifySettingsActivity"
@@ -100,6 +101,8 @@ internal object SpotifyFeatureId {
     const val QUEUE_TIME_CALCULATOR = "queue_time_calculator"
     const val PLAY_NEXT_QUEUE = "play_next_queue"
     const val FOCUS_POMODORO_TIMER = "focus_pomodoro_timer"
+    const val SLEEP_TIMER_GENTLE_FADEOUT = "sleep_timer_gentle_fadeout"
+    const val QUEUE_SNAPSHOT_EXPORT = "queue_snapshot_export"
 
     // Section 2: Interface, Navigation & Themes (21)
     const val RESTORE_HOME_SCROLL = "restore_home_scroll"
@@ -123,8 +126,12 @@ internal object SpotifyFeatureId {
     const val HIDE_NPV_COMMENTS_POLLS = "hide_npv_comments_polls"
     const val HIDE_CLIPS_MERCH_MINICHAT = "hide_clips_merch_minichat"
     const val HD_COVER_ART_SAVER = "hd_cover_art_saver"
+    const val GRAYSCALE_FOCUS_MODE = "grayscale_focus_mode"
+    const val PIN_HOME_SHORTCUTS = "pin_home_shortcuts"
+    const val METERED_DATA_ARTWORK_GUARD = "metered_data_artwork_guard"
+    const val HIGH_CONTRAST_NOW_PLAYING = "high_contrast_now_playing"
 
-    // Section 3: Privacy, Navigation & Input (7)
+    // Section 3: Privacy, Navigation & Input (9)
     const val SANITIZE_SHARING_LINKS = "sanitize_sharing_links"
     const val LOCAL_LISTENING_STATS = "local_listening_stats"
     const val BIOMETRIC_APP_LOCK = "biometric_app_lock"
@@ -132,8 +139,10 @@ internal object SpotifyFeatureId {
     const val DISABLE_HAPTICS = "disable_haptics"
     const val VOLUME_KEY_TRACK_SKIP = "volume_key_track_skip"
     const val EAR_HEALTH_GUARD = "ear_health_guard"
+    const val TRACK_NOTES_VAULT = "track_notes_vault"
+    const val PER_APP_PROXY_ROUTER = "per_app_proxy_router"
 
-    // Section 4: Car, Widgets & System (6)
+    // Section 4: Car, Widgets & System (8)
     const val FIX_THIRD_PARTY_WIDGETS = "fix_third_party_widgets"
     const val ANDROID_AUTO_SUPPORT = "android_auto_support"
     const val ORIENTATION_CAR_MODE = "orientation_car_mode"
@@ -141,4 +150,6 @@ internal object SpotifyFeatureId {
     const val CHANGE_PACKAGE_NAME = "change_package_name"
     const val DISABLE_PLAY_AUTO_UPDATES = "disable_play_auto_updates"
     const val DIAGNOSE_CLIENT = "diagnose_client"
+    const val STORAGE_CACHE_CLEANER = "storage_cache_cleaner"
+    const val BLUETOOTH_AUTO_RESUME_GUARD = "bluetooth_auto_resume_guard"
 }

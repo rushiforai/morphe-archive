@@ -1,3 +1,16 @@
+## [1.5.0](https://github.com/tokudai-vs/tokudai-patches/compare/v1.4.0...v1.5.0) (2026-12-09)
+
+### ✨ New Features
+
+* **airtel:** release MyAirtel debloat and RASP bypass patch suite ([cbedcff](https://github.com/tokudai-vs/tokudai-patches/commit/cbedcff00a021064bd1e9ebba40f57ea0cd15d92))
+* **airtel:** working v4.156.2 compatibility patch (14 classes) ([eb3ddba](https://github.com/tokudai-vs/tokudai-patches/commit/eb3ddba7b85d61acf4398f5535ddd37a69ad2ece))
+
+## [1.5.0-dev.1](https://github.com/tokudai-vs/tokudai-patches/compare/v1.4.0...v1.5.0-dev.1) (2026-12-09)
+
+### ✨ New Features
+
+* **airtel:** working v4.156.2 compatibility patch (14 classes) ([eb3ddba](https://github.com/tokudai-vs/tokudai-patches/commit/eb3ddba7b85d61acf4398f5535ddd37a69ad2ece))
+
 ## [1.4.0](https://github.com/tokudai-vs/tokudai-patches/compare/v1.3.0...v1.4.0) (2026-12-07)
 
 ### ✨ New Features

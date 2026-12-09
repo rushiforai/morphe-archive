@@ -136,6 +136,11 @@ fun signBundle(bundle: File, privateKey: String?, publicKey: String) {
  * way to move compressed bytes across without decoding them. That makes the output differ from
  * what the plugin first wrote, which does not matter: what matters is that two runs of this
  * produce the same bytes, and they do, because nothing here reads a clock.
+ *
+ * <p>Every entry also gets the manifest entry's time. Gradle writes all of the jar's entries
+ * at one fixed time, but the patches plugin (2.2.0 and later) adds
+ * META-INF/morphe/patch-classes to the finished jar stamped with the clock, which kept the
+ * build time in the bundle and gave two builds of one commit different hashes.
  */
 fun pinBundleTimestamp(bundle: File, epochSeconds: Long) {
     val stampMillis = epochSeconds * 1000L
@@ -163,13 +168,14 @@ fun pinBundleTimestamp(bundle: File, epochSeconds: Long) {
         throw GradleException("The bundle manifest has no Timestamp line to pin: $bundle")
     }
     contents[manifestName] = pinned.toByteArray(Charsets.UTF_8)
+    val entryTime = times.getValue(manifestName)
 
     val rebuilt = ByteArrayOutputStream()
     ZipOutputStream(rebuilt).use { out ->
         for (name in names) {
             val bytes = contents.getValue(name)
             val entry = ZipEntry(name)
-            entry.time = times.getValue(name)
+            entry.time = entryTime
             entry.method = methods.getValue(name)
             if (entry.method == ZipEntry.STORED) {
                 entry.size = bytes.size.toLong()
@@ -612,9 +618,10 @@ abstract class WriteReleaseSbom : DefaultTask() {
         }
 
         // Written by the plugin itself: the manifest by the jar task, which leaves every library's
-        // own out, and classes.dex by buildAndroid. Every library jar has a manifest too, so a
+        // own out, classes.dex by buildAndroid, and (2.2.0 and later) META-INF/morphe/patch-classes,
+        // its index of this module's patch classes. Every library jar has a manifest too, so a
         // library would otherwise count as carried on the strength of a file that isn't its.
-        val generated = setOf("META-INF/MANIFEST.MF", "classes.dex")
+        val generated = setOf("META-INF/MANIFEST.MF", "classes.dex", "META-INF/morphe/patch-classes")
         val own = ownOutput.files.filter { it.isDirectory }.flatMap { root ->
             root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
         }.toSet()
@@ -763,11 +770,11 @@ patches {
     }
 }
 
-// Morphe patcher 1.12.0 asks for Bouncy Castle 1.77 and the Android build tools it brings ask
-// for 1.79, so this module's graph resolved at 1.79: 1.77 is inside all six advisories
+// The Morphe patcher asks for Bouncy Castle 1.77 and the Android build tools ask for 1.80.2
+// (AGP 9.5.3; AGP 9.1.0 asked for 1.79): 1.77 is inside all six advisories
 // (CVE-2025-8916 1.44 to 1.78, CVE-2026-5588 1.67 to 1.83, CVE-2025-14813, CVE-2026-0636
-// fixed in 1.84, CVE-2026-8763, CVE-2026-13506 fixed in 1.85) and 1.79 is inside all but
-// CVE-2025-8916. None of it reaches the
+// fixed in 1.84, CVE-2026-8763, CVE-2026-13506 fixed in 1.85) and 1.80.2 is inside
+// CVE-2026-8763 and CVE-2026-13506. None of it reaches the
 // payload, and the APK a user gets is
 // signed by their own Manager with its own patcher, so this is the build and signing classpath
 // here rather than anything shipped. The repository's rule is that a known-affected component
@@ -777,7 +784,7 @@ val safeBouncyCastleVersion = libs.versions.bouncycastle.get()
 // What the patcher and the Android build tools are known to ask for. A request for anything
 // else is a version nobody has read the advisories for, and the gate below stops the build on
 // it rather than rewriting it away in silence.
-val reviewedBouncyCastleRequests = setOf("1.77", "1.79", safeBouncyCastleVersion)
+val reviewedBouncyCastleRequests = setOf("1.77", "1.79", "1.80.2", safeBouncyCastleVersion)
 // Guarded by hand rather than with a synchronized collection wrapper: in a Kotlin build script
 // `java` is the Java extension, so the java.util package cannot be named here.
 val requestedBouncyCastleVersions = sortedSetOf<String>()
@@ -1099,7 +1106,10 @@ tasks {
     // writes build/release. scripts/common.ps1 names the same path for every release script.
     val releaseBundleName = "patches-${project.version}.mpp"
     // The repo's own variable first. MORPHE_SIGNING_KEY is shared: another Hush repo's release sets
-    // it to that repo's key, and a shell that kept it would fail the key check here.
+    // it to that repo's key, and a shell that kept it would fail the key check here. The patches
+    // plugin (2.1.0 and later) also signs the build/libs jar inside buildAndroid from
+    // MORPHE_SIGNING_KEY or morphe-signing.key; pinBundleTimestamp writes the release copy again
+    // without that comment, and signBundle signs it here, so only this key reaches build/release.
     val bundleSigningKey = providers.environmentVariable("HUSHPINTEREST_BUNDLE_SIGNING_KEY")
         .orElse(providers.environmentVariable("MORPHE_SIGNING_KEY"))
     val verifyBundle = register<JavaExec>("verifyBundle") {

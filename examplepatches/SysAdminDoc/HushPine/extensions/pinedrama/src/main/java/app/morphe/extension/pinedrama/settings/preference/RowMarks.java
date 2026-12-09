@@ -48,7 +48,8 @@ import app.morphe.extension.pinedrama.settings.Settings;
  *
  * <p>The red "!" and red line go on the switches that change what the app tells TikTok, the company
  * behind PineDrama, so TikTok can see the difference when they're on: on their page, in the list
- * view and in search.
+ * view and in search. The few that might get the account banned say that in their line, and in
+ * their help sheet.
  *
  * <p>The "?" badge goes after a switch's title on a page, and the description waits behind it in a
  * help sheet, so a page reads as a list of switches. A screen reader keeps the description in the
@@ -75,6 +76,19 @@ final class RowMarks {
             // A new Android ID and advertising ID: TikTok sees a phone it hasn't met.
             DeviceIdentityPreference.KEY)));
 
+    /**
+     * The switches TikTok can see that might also get the account banned, by setting key (the
+     * owner's call, 2026-12-08, after HushGram's MetaSees). They wear the same red "!", and their
+     * red line says so, on the page, in the list view, in search and in their help sheet.
+     */
+    static final Set<String> MIGHT_BAN = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            // Analytics, crash and ad tracker reports held back.
+            Settings.DISABLE_ANALYTICS.key,
+            // Account safety puzzles skipped while browsing.
+            Settings.HIDE_CAPTCHA_POPUPS.key,
+            // Unsent messages kept against the sender's recall.
+            Settings.KEEP_UNSENT_MESSAGES.key)));
+
     /** The red on the dark look: Material's error at tone 60, 5.3:1 on the black page. */
     static final int DARK_RED = 0xFFFF5449;
 
@@ -83,7 +97,13 @@ final class RowMarks {
 
     static boolean marked(Preference row) {
         String key = row.getKey();
-        return key != null && TIKTOK_SEES.contains(key);
+        return key != null && (TIKTOK_SEES.contains(key) || MIGHT_BAN.contains(key));
+    }
+
+    /** Whether [row] is one of the switches that might get the account banned. */
+    static boolean mightBan(Preference row) {
+        String key = row.getKey();
+        return key != null && MIGHT_BAN.contains(key);
     }
 
     /** The red for [colors]: its error red on the light look, a brighter one on the dark look. */
@@ -91,9 +111,11 @@ final class RowMarks {
         return colors.light ? colors.error : DARK_RED;
     }
 
-    /** The line under a marked switch. */
-    static String line(Context context) {
-        return L10n.t(context, "TikTok can see this.");
+    /** The line under a marked switch: the ban warning on one of [MIGHT_BAN]'s. */
+    static String line(Context context, Preference row) {
+        return mightBan(row)
+                ? L10n.t(context, "TikTok can see this. Using it might get your account banned.")
+                : L10n.t(context, "TikTok can see this.");
     }
 
     /** Paints the marks [preference] earns on its [row], and takes off those it doesn't. */
@@ -126,11 +148,14 @@ final class RowMarks {
                 : !pictured ? null
                 : preference instanceof TwoStatePreference && preference.getSummary() != null
                 ? preference.getSummary() : "";
+        // The ban warning goes into the help sheet too, under the description it sits beside.
+        if (sheet != null && mightBan(preference)) sheet = withLine(sheet, red, context, preference);
         badge(title, behind || pictured ? preference.getTitle() : null, sheet, preference.getKey(), colors);
         if (pictured && title != null && !title.isEnabled()) keepTappable(title);
         if (summary == null) return;
         if (marked) {
-            summary.setText(behind ? withLine(null, red, context) : withLine(own, red, context));
+            summary.setText(behind ? withLine(null, red, context, preference)
+                    : withLine(own, red, context, preference));
             summary.setVisibility(View.VISIBLE);
         } else if (behind) {
             summary.setVisibility(View.GONE);
@@ -152,12 +177,12 @@ final class RowMarks {
         return preference instanceof TogglePreference && ((TogglePreference) preference).summaryIsStatus();
     }
 
-    /** [own] with the red line after it, on a line of its own. */
-    static CharSequence withLine(CharSequence own, int color, Context context) {
+    /** [own] with [row]'s red line after it, on a line of its own. */
+    static CharSequence withLine(CharSequence own, int color, Context context, Preference row) {
         SpannableStringBuilder text = new SpannableStringBuilder();
         if (!TextUtils.isEmpty(own)) text.append(own).append('\n');
         int start = text.length();
-        text.append(line(context));
+        text.append(line(context, row));
         text.setSpan(new ForegroundColorSpan(color), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return text;
     }

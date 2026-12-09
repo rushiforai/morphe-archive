@@ -50,7 +50,7 @@ val smartBarCaseSwipePatch = bytecodePatch(
             ),
         ),
     )
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
 
     execute {
         val strip = mutableClassDefByOrNull(CANDIDATE_HOLDER_CLASS)

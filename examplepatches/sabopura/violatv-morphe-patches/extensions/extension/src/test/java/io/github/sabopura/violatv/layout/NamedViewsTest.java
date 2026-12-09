@@ -498,4 +498,78 @@ public class NamedViewsTest {
         assertEquals(Boolean.TRUE, PaidPromotion.label(Boolean.TRUE));
         assertTrue(Guard.failed(Features.INTERFACE_HIDE_PAID_PROMOTION_LABEL));
     }
+
+    @Test
+    public void reactNativeTestIdOffersHideAndComeBackWithTheUpsellsSwitch() {
+        int tagKey = "react_test_id".hashCode();
+        View rnTurbo = view(View.class, "rn_unnamed", View.VISIBLE);
+        when(rnTurbo.getId()).thenReturn(View.NO_ID);
+        when(rnTurbo.getTag(tagKey)).thenReturn("channel-profile-turbo-button");
+        View otherTag = view(View.class, "rn_other", View.VISIBLE);
+        when(otherTag.getId()).thenReturn(View.NO_ID);
+        when(otherTag.getTag(tagKey)).thenReturn("channel-profile-analytics-button");
+        View nonStringTag = view(View.class, "rn_non_string", View.VISIBLE);
+        when(nonStringTag.getId()).thenReturn(View.NO_ID);
+        when(nonStringTag.getTag(tagKey)).thenReturn(Integer.valueOf(42));
+        children.add(rnTurbo);
+        children.add(otherTag);
+        children.add(nonStringTag);
+
+        Switches.set(Features.INTERFACE_UPSELLS, true);
+        Upsells.look(activity, decor);
+        assertEquals(View.GONE, rnTurbo.getVisibility());
+        assertEquals(View.VISIBLE, otherTag.getVisibility());
+        assertEquals(View.VISIBLE, nonStringTag.getVisibility());
+
+        // Detached and re-attached while on: comes back to Twitch on detach, hides again on attach.
+        detach(rnTurbo);
+        assertEquals(View.VISIBLE, rnTurbo.getVisibility());
+        attach(rnTurbo);
+        assertEquals(View.GONE, rnTurbo.getVisibility());
+
+        // Switched off: restored to Twitch's visibility.
+        Switches.set(Features.INTERFACE_UPSELLS, false);
+        Upsells.look(activity, decor);
+        assertEquals(View.VISIBLE, rnTurbo.getVisibility());
+
+        // Async React Native recheck hides views mounted after the initial layout, and gone() cancels it.
+        Switches.set(Features.INTERFACE_UPSELLS, true);
+        Upsells.look(activity, decor);
+        Upsells.response("{}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Upsells.recheck();
+        assertEquals(View.GONE, rnTurbo.getVisibility());
+        Upsells.gone(activity);
+        Upsells.recheck();
+        Upsells.gone(mock(Activity.class));
+        Upsells.scheduleRecheck(null);
+        try (org.mockito.MockedStatic<ScreenWatch> watch = org.mockito.Mockito.mockStatic(ScreenWatch.class)) {
+            ArgumentCaptor<ScreenWatch.Look> cap = ArgumentCaptor.forClass(ScreenWatch.Look.class);
+            Upsells.start(mock(Application.class));
+            watch.verify(() -> ScreenWatch.add(any(), cap.capture()));
+            cap.getValue().look(activity, decor);
+            cap.getValue().gone(activity);
+        }
+        Switches.set(Features.INTERFACE_UPSELLS, false);
+        Upsells.look(activity, decor);
+        assertEquals(View.VISIBLE, rnTurbo.getVisibility());
+
+        // Separate app: resources.arsc keeps Twitch's package name even when Activity.getPackageName() is renamed.
+        Activity clone = mock(Activity.class);
+        Resources cloneRes = mock(Resources.class);
+        android.content.pm.ApplicationInfo info = new android.content.pm.ApplicationInfo();
+        info.icon = 12345;
+        when(clone.getResources()).thenReturn(cloneRes);
+        when(clone.getPackageName()).thenReturn("tv.twitch.android.app.violatv");
+        when(clone.getApplicationInfo()).thenReturn(info);
+        when(cloneRes.getIdentifier(anyString(), eq("id"), eq("tv.twitch.android.app.violatv"))).thenReturn(0);
+        when(cloneRes.getResourcePackageName(12345)).thenReturn("tv.twitch.android.app");
+        when(cloneRes.getIdentifier("react_test_id", "id", "tv.twitch.android.app")).thenReturn(tagKey);
+        NamedViews rnOnly = new NamedViews().testIds("channel-profile-turbo-button");
+        rnOnly.look(clone, decor, true);
+        assertEquals(View.GONE, rnTurbo.getVisibility());
+        rnOnly.look(clone, decor, false);
+        assertEquals(View.VISIBLE, rnTurbo.getVisibility());
+        when(cloneRes.getResourcePackageName(12345)).thenThrow(new Resources.NotFoundException("missing"));
+        assertEquals(0, new NamedViews("missing_view").ids(clone).length);
+    }
 }

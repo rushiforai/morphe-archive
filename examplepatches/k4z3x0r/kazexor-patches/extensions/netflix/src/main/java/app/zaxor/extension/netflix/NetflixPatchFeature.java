@@ -743,6 +743,94 @@ public enum NetflixPatchFeature {
             "Local watchlist & episode notes",
             "Lưu tối đa 64 ghi chú phim/tập phim, chấm điểm 1–5 sao và thẻ xem lại hoàn toàn cục bộ trên máy, kèm tìm kiếm và xuất TXT 1 chạm.",
             "Stores up to 64 offline show/episode notes, 1–5 star personal ratings, and rewatch reminders locally with search and 1-tap text export."
+    ),
+    GRAYSCALE_BROWSE_MODE(
+            "grayscale_browse_mode",
+            "nf_grayscale_browse_mode",
+            false,
+            Section.APPEARANCE,
+            false,
+            "Chế độ đơn sắc dịu mắt khi lướt ban đêm",
+            "Grayscale late-night browse mode",
+            "Áp dụng bộ lọc đơn sắc GPU cho màn hình duyệt phim ban đêm, tự động tắt trong trình phát để giữ nguyên màu phim và Widevine L1.",
+            "Applies a GPU hardware-layer monochrome filter on Netflix browse screens while automatically skipping PlayerActivity to preserve cinema colors and Widevine L1."
+    ),
+    CUSTOM_BROWSE_FONT_SCALE(
+            "custom_browse_font_scale",
+            "nf_custom_browse_font_scale",
+            false,
+            Section.APPEARANCE,
+            false,
+            "Tùy chỉnh cỡ chữ giao diện duyệt phim (85%–125%)",
+            "Custom UI font scale for browse cards",
+            "Điều chỉnh tỷ lệ chữ trên trang duyệt phim (85%–125%) dễ đọc hơn, tự động bỏ qua trình phát để không ảnh hưởng phụ đề & video DRM.",
+            "Adjusts browse UI typography scale (85%–125%) for readability or compact rows while strictly skipping PlayerActivity."
+    ),
+    STORAGE_ARTWORK_CLEANER(
+            "storage_artwork_cleaner",
+            "nf_storage_artwork_cleaner",
+            false,
+            Section.APPEARANCE,
+            false,
+            "Dọn bộ nhớ đệm ảnh bìa an toàn (Giữ nguyên Offline/DRM)",
+            "Storage & artwork cache cleaner",
+            "Dọn nhanh bộ nhớ đệm ảnh bìa & thumbnail chỉ với 1 chạm, kiểm tra chống symlink và bảo vệ tuyệt đối phim tải Offline, khóa Widevine DRM & đăng nhập.",
+            "1-tap symlink-safe artwork & thumbnail cache cleaner that strictly protects Widevine DRM licenses, offline downloads, and login state."
+    ),
+    NF_NIGHT_DIALOGUE_LEVELER(
+            "nf_night_dialogue_leveler",
+            "nf_wavev_night_dialogue",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Cân bằng dải động lời thoại ban đêm (Night DRC)",
+            "Night-mode dynamic audio range leveler",
+            "Bật bộ nén dải động Night DRC làm rõ lời thoại nhỏ và giảm tiếng nổ lớn khi xem phim đêm khuya (giữ nguyên Widevine L1).",
+            "Applies multi-band Night Mode dynamic range leveling to clarify quiet dialogue and tame loud peaks without affecting Widevine L1."
+    ),
+    NF_BINGE_SESSION_BREAK_GUARD(
+            "nf_binge_session_break_guard",
+            "nf_wavev_binge_break",
+            false,
+            Section.APPEARANCE,
+            false,
+            "Hẹn giờ cày phim & Nhắc nghỉ mắt cục bộ",
+            "Binge-watch session timer & eye-break notice",
+            "Theo dõi thời gian xem phim liên tục hoàn toàn trên máy và nhắc nghỉ mắt nhẹ nhàng khi chạm ngưỡng phiên.",
+            "Tracks continuous foreground playback duration locally and displays a gentle eye-break notice when your binge budget is reached."
+    ),
+    NF_HIGH_CONTRAST_SUBTITLE_BOX(
+            "nf_high_contrast_subtitle_box",
+            "nf_wavev_hc_subtitles",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Nền phụ đề tương phản cao chuẩn WCAG AA",
+            "High-contrast WCAG AA subtitle backdrop enhancer",
+            "Tăng độ tương phản nền chữ phụ đề đạt chuẩn WCAG AA/AAA dễ đọc trên cảnh sáng và khôi phục nguyên bản khi tắt.",
+            "Enhances subtitle backdrop legibility to WCAG AA/AAA contrast ratios without touching DRM surfaces and restores cleanly when OFF."
+    ),
+    NF_THERMAL_PLAYBACK_GOVERNOR(
+            "nf_thermal_playback_governor",
+            "nf_wavev_thermal_governor",
+            true,
+            Section.APPEARANCE,
+            false,
+            "Điều tiết tần số quét UI theo nhiệt độ khi xem phim",
+            "Thermal-aware UI refresh governor during playback",
+            "Tự động hạ tần số quét giao diện về 60Hz khi máy nóng mức trung bình trở lên để giữ mát máy và ổn định giải mã Widevine L1.",
+            "Steps UI refresh rate down to 60Hz under moderate+ thermal pressure during playback and restores automatically when cool or OFF."
+    ),
+    NF_LOCAL_WATCH_NOTES_VAULT(
+            "nf_local_watch_notes_vault",
+            "nf_wavev_watch_notes",
+            true,
+            Section.APPEARANCE,
+            false,
+            "Kho lưu mốc thời gian tập phim & Ghi chú offline",
+            "Offline episode timecode & watch-notes vault",
+            "Lưu trữ mốc thời gian phân cảnh (HH:MM:SS) và ghi chú tập phim dạng JSON cục bộ hoàn toàn trên máy, không tải lên mạng.",
+            "Stores episode timecodes (HH:MM:SS) and private watch notes locally in UTF-8 JSON with zero telemetry or cloud upload."
     );
 
     public enum Section {

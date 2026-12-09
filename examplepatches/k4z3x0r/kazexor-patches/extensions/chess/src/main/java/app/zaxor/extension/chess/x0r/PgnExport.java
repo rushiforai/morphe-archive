@@ -243,11 +243,15 @@ public final class PgnExport {
 
     public static void onActivityResumed(Activity activity) {
         if (activity == null) return;
-        if (!Features.pgnExportPatched() && !Features.openingExplorerPatched() && !Features.fenStudyVaultPatched()) return;
+        if (!Features.pgnExportPatched() && !Features.openingExplorerPatched()
+            && !Features.fenStudyVaultPatched() && !Features.localPgnNotesVaultPatched()) return;
         boolean showExport = enabled();
         boolean showOpening = OpeningExplorer.enabled();
         boolean showVault = FenStudyVault.enabled();
-        if ((!showExport && !showOpening && !showVault) || !isAllowedPostGameScreen(activity.getClass().getName())) {
+        boolean showPgnNotesVault = Features.localPgnNotesVaultPatched()
+            && Features.isEnabled(Features.CHESS_LOCAL_PGN_NOTES_VAULT);
+        if ((!showExport && !showOpening && !showVault && !showPgnNotesVault)
+            || !isAllowedPostGameScreen(activity.getClass().getName())) {
             // Clear only the global fallback so navigating to Settings never wipes a backstacked review screen.
             lastAllowedFen = null;
             removePillOnly(activity);
@@ -256,7 +260,7 @@ public final class PgnExport {
         View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
         if (!(decor instanceof ViewGroup)) return;
 
-        int mode = (showExport ? 1 : 0) | (showOpening ? 2 : 0) | (showVault ? 4 : 0);
+        int mode = (showExport ? 1 : 0) | (showOpening ? 2 : 0) | (showVault ? 4 : 0) | (showPgnNotesVault ? 8 : 0);
         View existing = PILLS.get(activity);
         if (existing != null && Integer.valueOf(mode).equals(existing.getTag())) {
             return;
@@ -310,6 +314,13 @@ public final class PgnExport {
             TextView star = makeChip(activity, "★ Save", v -> FenStudyVault.promptSaveCurrentPosition(activity, fenFor(activity)));
             star.setTextColor(0xFFFFD54F);
             pill.addView(star);
+            needSep = true;
+        }
+        if (showPgnNotesVault) {
+            if (needSep) pill.addView(makeSep(activity));
+            TextView vaultChip = makeChip(activity, "Notes", v -> ChessWaveVStudio.openPgnStudyVaultDialog(activity));
+            vaultChip.setTextColor(0xFF34D399);
+            pill.addView(vaultChip);
         }
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(

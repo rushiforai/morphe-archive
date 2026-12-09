@@ -50,6 +50,7 @@ import app.zaxor.extension.soundcloud.SoundCloudAppLock;
 import app.zaxor.extension.soundcloud.SoundCloudI18n;
 import app.zaxor.extension.soundcloud.SoundCloudLogger;
 import app.zaxor.extension.soundcloud.SoundCloudSettings;
+import app.zaxor.extension.soundcloud.SoundCloudWaveVController;
 
 /**
  * Displays and saves full-resolution public track cover artwork for SoundCloud.
@@ -110,7 +111,9 @@ public final class SoundCloudCoverArtStudio {
         if (!SoundCloudSettings.isActive("hd_cover_art_saver")) return;
         String cleanTitle = title != null ? title.trim() : "";
         String cleanArtist = artist != null ? artist.trim() : "";
-        String validatedUrl = isAllowedCoverArtUrl(artUri) ? artUri.trim() : null;
+        String validatedUrl = isAllowedCoverArtUrl(artUri)
+                ? SoundCloudWaveVController.rewriteArtworkUrlLive(artUri.trim())
+                : null;
 
         final long gen;
         synchronized (STATE_LOCK) {
@@ -423,7 +426,7 @@ public final class SoundCloudCoverArtStudio {
             title = lastTitle;
             artist = lastArtist;
             origUrl = lastArtworkUrl;
-            hdUrl = upgradeToHdUrl(origUrl);
+            hdUrl = SoundCloudWaveVController.rewriteArtworkUrlLive(upgradeToHdUrl(origUrl));
             fallbackBytes = lastBitmapPngBytes;
         }
 

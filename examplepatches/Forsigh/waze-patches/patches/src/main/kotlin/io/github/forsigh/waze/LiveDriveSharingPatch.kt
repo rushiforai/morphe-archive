@@ -22,6 +22,7 @@ val liveDriveSharingPatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("live-drive-sharing")
         // The map entry point ANDs these two; forcing only the feature flag left the button hidden
         // whenever the server's entry-point switch is off.
         recordBoolean(

@@ -43,6 +43,12 @@ private val START_METHODS = mapOf(
     ("startActivityForResult" to listOf(INTENT, "I", BUNDLE)) to "(Ljava/lang/Object;${INTENT}I$BUNDLE)V",
 )
 
+/** The share-only replacement for each start method, which cleans ACTION_SEND intents alone. */
+private val SHARE_METHODS = mapOf(
+    "startActivity" to "startShare",
+    "startActivityForResult" to "startShareForResult",
+)
+
 private fun Instruction.startMethodDescriptor(): Pair<String, String>? {
     if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
     val reference = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return null
@@ -81,13 +87,14 @@ private fun Instruction.registers(): String = when (this) {
  * Routes the app's outbound links through AffiliateLinkCleaner. Returns the
  * number of call sites changed.
  */
-internal fun BytecodePatchContext.routeLinksThroughCleaner(): Int {
+internal fun BytecodePatchContext.routeLinksThroughCleaner(sharesOnly: Boolean = false): Int {
     val targets = mutableListOf<String>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lsemicoloncolonel/")) return@classDefForEach
         if (classDef.methods.any { method ->
                 method.implementation?.instructions?.any {
-                    it.startMethodDescriptor() != null || it.isWebViewLoadUrl() || it.isSetPrimaryClip()
+                    it.startMethodDescriptor() != null || it.isSetPrimaryClip() ||
+                        (!sharesOnly && it.isWebViewLoadUrl())
                 } == true
             }
         ) targets += classDef.type
@@ -101,10 +108,11 @@ internal fun BytecodePatchContext.routeLinksThroughCleaner(): Int {
                 val start = instruction.startMethodDescriptor()
                 if (start != null) {
                     val range = if (instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE) "/range" else ""
+                    val name = if (sharesOnly) SHARE_METHODS.getValue(start.first) else start.first
                     method.replaceInstruction(
                         index,
                         "invoke-static$range { ${instruction.registers()} }, " +
-                            "$AFFILIATE_LINK_CLEANER->${start.first}${start.second}",
+                            "$AFFILIATE_LINK_CLEANER->$name${start.second}",
                     )
                     changed++
                 } else if (instruction.isSetPrimaryClip()) {
@@ -115,7 +123,7 @@ internal fun BytecodePatchContext.routeLinksThroughCleaner(): Int {
                             "$AFFILIATE_LINK_CLEANER->setPrimaryClip(Ljava/lang/Object;Landroid/content/ClipData;)V",
                     )
                     changed++
-                } else if (instruction.isWebViewLoadUrl()) {
+                } else if (!sharesOnly && instruction.isWebViewLoadUrl()) {
                     val range = if (instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE) "/range" else ""
                     method.replaceInstruction(
                         index,
@@ -145,4 +153,28 @@ internal fun stripAffiliateLinksPatch(
     category("Privacy")
     extendWith("extensions/extension.mpe")
     execute { routeLinksThroughCleaner() }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Strip tracking from shared links, for apps that are not deal apps.
+//
+// The same call sites are routed through AffiliateLinkCleaner, but to its
+// share-only methods: a shared link (ACTION_SEND, directly or in a chooser)
+// and a copied link are cleaned, and every other intent starts as the app
+// built it. WebView.loadUrl calls are left alone.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** The shared "Strip tracking from shared links" patch for one app. */
+internal fun stripShareTrackingPatch(
+    compatibility: Compatibility,
+    description: String,
+) = bytecodePatch(
+    name = "Strip tracking from shared links (experimental)",
+    description = description,
+    default = false,
+) {
+    compatibleWith(compatibility)
+    category("Privacy")
+    extendWith("extensions/extension.mpe")
+    execute { routeLinksThroughCleaner(sharesOnly = true) }
 }

@@ -101,18 +101,23 @@ val hideMapWatermarkPatch = bytecodePatch(
             .filter { it.value.opcode == Opcode.RETURN_VOID }
             .map { it.index }
         if (returns.isEmpty()) throw PatchException("Hide map watermark: updater has no return-void")
-        // Use addInstructionsAtLabel + move-object/from16 so ALL branches targeting return-void execute
-        // the check AND p0 >= v16 never overflows 4-bit iget-object encoding.
+        // Capture p0->watermarkView at index 0 before D8/R8 reuses p0 for unrelated locals
+        // (e.g., `iget-object v6, v6, Lrio;->e:Lrhf;` in Maps 26.49), then invoke the zero-arg
+        // exit helper at every return-void label so ART verification passes with 0 VerifyErrors.
         for (retIdx in returns.asReversed()) {
             updater.addInstructionsAtLabel(
                 retIdx,
-                """
-                    move-object/from16 v0, p0
-                    iget-object v0, v0, ${viewField.definingClass}->${viewField.name}:Landroid/view/View;
-                    invoke-static/range { v0 .. v0 }, $UI_TWEAKS->applyWatermarkVisibility(Landroid/view/View;)V
-                """.trimIndent(),
+                "invoke-static {}, $UI_TWEAKS->applyPendingWatermarkVisibility()V",
             )
         }
+        updater.addInstructionsAtLabel(
+            0,
+            """
+                move-object/from16 v0, p0
+                iget-object v0, v0, ${viewField.definingClass}->${viewField.name}:Landroid/view/View;
+                invoke-static/range { v0 .. v0 }, $UI_TWEAKS->pushPendingWatermarkView(Landroid/view/View;)V
+            """.trimIndent(),
+        )
 
         markZaxorPatched("hideWatermarkPatched")
     }

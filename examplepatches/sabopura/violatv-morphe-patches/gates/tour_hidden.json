@@ -35,6 +35,7 @@
                      "bits_user_education_title", "add_bits_title"]}
       ]
     },
+    "interface.hide_chat_follow": {"skip": "Follow above the chat is a Compose button with no resource id of its own, and the stream info's Follow button on the same screen keeps the same label."},
     "chat.hide_highlights": {
       "rules": [
         {"name": "leaderboard", "screens": ["stream.*"],
@@ -63,6 +64,8 @@
       ]
     },
     "chat.hide_badges": {"skip": "Badges are pictures inside a chat line's text: uiautomator sees the line, not the pictures in it."},
+    "chat.hide_alerts": {"skip": "Watch streak pop-ups and celebrations come only after the viewer's own streak or a channel's event; the tour can't make them happen."},
+    "chat.hide_replies": {"skip": "A reply header shows only when someone in chat replies; whether the line has one is not in what uiautomator sees."},
     "privacy.cookie_notice": {"skip": "Twitch asks for cookie consent only in some countries and once; the emulator's Twitch never shows it."},
     "ads.ad_notice": {"skip": "The line shows only during an ad break, which the tour does not wait for (gates/ads_probe.py and the ad watch tools do)."},
     "ads.cover": {"skip": "It covers an ad in the stream, which the tour does not wait for (gates/ads_probe.py and the ad watch tools do)."},

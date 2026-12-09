@@ -383,7 +383,7 @@ public class RamblerBanglaRuntimeTest {
         Assert.assertNull(RamblerAutoUpdater.parseExpectedSha256(sums, "missing.apk"));
 
         // About → App auto-updates section routes directly to SECTION_UPDATES
-        Assert.assertEquals("40.1.0", RamblerAutoUpdater.CURRENT_VERSION);
+        Assert.assertEquals("40.10.0", RamblerAutoUpdater.CURRENT_VERSION);
         Assert.assertTrue(RamblerAutoUpdater.isNewerVersion("v38.0.0", "37.4.0"));
         Assert.assertEquals(
                 RamblerEnhancementsActivity.SECTION_UPDATES,
@@ -850,6 +850,44 @@ public class RamblerBanglaRuntimeTest {
         long elapsedMs = (System.nanoTime() - t0) / 1_000_000L;
         Assert.assertEquals("hi aaaaaaaaaaaaaaaaaaaaaaaaaaaaa!", res);
         Assert.assertTrue("ReDoS guard must return promptly (<500ms), took " + elapsedMs + "ms", elapsedMs < 500L);
+    }
+
+    @Test
+    public void v4020BanglaVoiceCommandsNormalizationAndProseGuard() {
+        // 1. Standalone Bangla & English command normalization handles Bengali dari & punctuation
+        Assert.assertEquals("বাদ দাও",
+                RamblerVoiceCommandRuntime.normalizeCommandUtterance("  বাদ দাও।  "));
+        Assert.assertEquals("সব মুছে দাও",
+                RamblerVoiceCommandRuntime.normalizeCommandUtterance("সব   মুছে দাও!"));
+        Assert.assertEquals("delete last word",
+                RamblerVoiceCommandRuntime.normalizeCommandUtterance("Delete Last Word."));
+
+        // 2. Unicode Bengali word & sentence boundary helpers preserve combining marks cleanly
+        String bnWords = "আমি ঢাকা যাচ্ছি।";
+        int wordDel = RamblerVoiceCommandRuntime.computeDeleteLastWordLength(bnWords);
+        Assert.assertEquals("আমি ঢাকা ", bnWords.substring(0, bnWords.length() - wordDel));
+
+        String bnSentences = "আমি ভাত খাই। তুমি কি খাও?";
+        int sentDel = RamblerVoiceCommandRuntime.computeDeleteLastSentenceLength(bnSentences);
+        Assert.assertEquals("আমি ভাত খাই।", bnSentences.substring(0, bnSentences.length() - sentDel));
+
+        // 3. Pure-JVM Bangla processCommitText (ctx == null) still converts prose cleanly without false triggers
+        boolean prevPhonetic = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
+        boolean prevProd = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
+        try {
+            RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = true;
+            RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "ime_bengali_bangladesh");
+            GboardRamblerScriptFix.jvmLayoutKind = 1;
+            String out = RamblerTextPipeline.processCommitText(null, "ami sob muche fela uchit mone kori na");
+            Assert.assertNotNull(out);
+            Assert.assertTrue("Expected Bengali prose conversion: " + out, containsBengali(out));
+        } finally {
+            RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = prevPhonetic;
+            RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = prevProd;
+            GboardRamblerScriptFix.jvmLayoutKind = 0;
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
     }
 
     private static boolean containsBengali(String s) {

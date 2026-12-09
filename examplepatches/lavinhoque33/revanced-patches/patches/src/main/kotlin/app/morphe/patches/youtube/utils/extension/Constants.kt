@@ -28,6 +28,7 @@ internal object Constants {
     const val GENERAL_CLASS_DESCRIPTOR = "$GENERAL_PATH/GeneralPatch;"
     const val PLAYER_CLASS_DESCRIPTOR = "$PLAYER_PATH/PlayerPatch;"
     const val SHORTS_CLASS_DESCRIPTOR = "$SHORTS_PATH/ShortsPatch;"
+    const val SUBSCRIPTIONS_RAIL_CLASS_DESCRIPTOR = "$FEED_PATH/SubscriptionsRailPatch;"
 
     const val PATCH_STATUS_CLASS_DESCRIPTOR = "$UTILS_PATH/PatchStatus;"
 }

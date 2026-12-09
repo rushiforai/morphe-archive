@@ -57,11 +57,25 @@ internal class FacebookRunState {
     var feedFunnelHooked = false
     var analyticsEventsHooked = false
     var jewelCountHooked = false
+    var x86TranslatedStartHooked = false
+    var browserLiteHooked = false
+    var dispatchTouchHooked = false
+    var grootPlayerHooked = false
+    var videoPlayerParamsHooked = false
+    var reelPagesHooked = false
+    var searchResultsHooked = false
+    var postMenuHooked = false
+    var shareSheetHooked = false
+    var tabBarFilterHooked = false
+    var darkModeHooked = false
+    var themeResolversHooked = false
     var originalVersionCode = 0
     var cloneTargetPkg = PACKAGE_NAME
     val appliedFeatures = linkedSetOf<String>()
     val appliedDefaults = linkedSetOf<String>()
     val neuteredMethods = linkedSetOf<String>()
+    val hookedMethods = linkedSetOf<String>()
+    val hookedPluginSockets = linkedSetOf<String>()
     val stockProviderAuthorities = linkedSetOf<String>()
 }
 

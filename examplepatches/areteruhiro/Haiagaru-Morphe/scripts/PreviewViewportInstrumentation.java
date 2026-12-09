@@ -4,7 +4,7 @@ import android.app.*;import android.content.*;import android.os.*;import android
 /** Real ListView and 242's native RecyclerView, delayed text/thumbnail sizes and footer rows. */
 public final class PreviewViewportInstrumentation extends Instrumentation {
  public static final class Fragment {final View view;Fragment(View view){this.view=view;}public View getView(){return view;}}
- int checks;Activity host;Dialog dialog;ViewGroup list;Object adapter;Class<?> position;int[] heights=new int[60];boolean recycler;boolean had;boolean enabled;SharedPreferences prefs;
+ int checks;Activity host;Dialog dialog;ViewGroup list;Object adapter;Class<?> position;int[] heights=new int[60];boolean recycler;boolean had;boolean enabled;boolean hadCards;boolean cards;SharedPreferences prefs;
  void ok(boolean v,String why){if(!v)throw new AssertionError(why);checks++;}
  Method method(Class<?> c,String name,Class<?>...p)throws Exception{Method m=c.getDeclaredMethod(name,p);m.setAccessible(true);return m;}
  Object call(Object target,String name,Class<?>[] types,Object...args)throws Exception{return target.getClass().getMethod(name,types).invoke(target,args);}
@@ -84,13 +84,48 @@ public final class PreviewViewportInstrumentation extends Instrumentation {
    }finally{sessions.remove(key);method(sessionType,"close").invoke(session);}return null;
   });
  }
+ void unreadAndEnd(boolean useRecycler,int padding)throws Exception {
+  setup(useRecycler,padding);
+  main(()->{
+   if(list instanceof ListView)((ListView)list).setDivider(null);
+   int viewport=list.getHeight()-list.getPaddingTop()-list.getPaddingBottom();
+   int rowHeight=viewport/30;
+   for(int row=30;row<59;row++)heights[row]=rowHeight;
+   heights[59]=viewport-rowHeight*29;
+   notifyRows();
+   select(30,0);
+   return null;
+  });pause();
+  main(()->{
+   View boundary=child(30),footer=child(59);
+   ok(boundary!=null&&Math.abs(boundary.getTop()-list.getPaddingTop())<=1,
+      "fixture unread marker is at the top");
+   ok(footer!=null&&Math.abs(footer.getBottom()-(list.getHeight()-padding))<=1,
+      "fixture end marker also fits: "+(footer==null?"absent":footer.getBottom())+" / "+(list.getHeight()-padding));
+   change(31,heights[31]+300,"SiteCards");
+   notifyRows();return null;
+  });pause();
+  main(()->{
+   View marker=child(30);
+   ok(marker!=null&&Math.abs(marker.getTop()-list.getPaddingTop())<=1,
+      "unread marker wins over a simultaneous end marker after card expansion");
+   return null;
+  });
+ }
  Field field(Class<?> c,String n)throws Exception{Field f=c.getDeclaredField(n);f.setAccessible(true);return f;}
- public void onCreate(Bundle args){super.onCreate(args);start();}
+ boolean focused;
+ public void onCreate(Bundle args){super.onCreate(args);focused=args!=null&&"true".equals(args.getString("unreadAndEnd"));start();}
  public void onStart(){Bundle result=new Bundle();try{
   Context app=getTargetContext();ok(app.getPackageName().matches(".*\\.reporter(191|226|242)"),"isolated reporter only");position=app.getClassLoader().loadClass("app.morphe.extension.chmate.XPostPreviewPosition");
-  Class<?> options=app.getClassLoader().loadClass("app.morphe.extension.chmate.WacchoiSearchOptions");String pref=(String)field(options,"PREFS").get(null);prefs=app.getSharedPreferences(pref,0);had=prefs.contains("previewScrollPositionRetention");enabled=prefs.getBoolean("previewScrollPositionRetention",true);prefs.edit().putBoolean("previewScrollPositionRetention",true).commit();
+  Class<?> options=app.getClassLoader().loadClass("app.morphe.extension.chmate.WacchoiSearchOptions");String pref=(String)field(options,"PREFS").get(null);prefs=app.getSharedPreferences(pref,0);had=prefs.contains("previewScrollPositionRetention");enabled=prefs.getBoolean("previewScrollPositionRetention",true);hadCards=prefs.contains("siteCardsEnabled");cards=prefs.getBoolean("siteCardsEnabled",false);prefs.edit().putBoolean("previewScrollPositionRetention",true).putBoolean("siteCardsEnabled",true).commit();
   host=startActivitySync(new Intent().setClassName(app.getPackageName(),"jp.syoboi.a2chMate.activity.HomeActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));main(()->{host.setShowWhenLocked(true);host.setTurnScreenOn(true);return null;});
-  exercise(false,0);exercise(false,96);if(app.getPackageName().endsWith("242")){exercise(true,0);exercise(true,96);}
+  if(focused){
+   unreadAndEnd(false,0);
+   if(app.getPackageName().endsWith("242"))unreadAndEnd(true,96);
+  }else{
+   exercise(false,0);exercise(false,96);
+   if(app.getPackageName().endsWith("242")){exercise(true,0);exercise(true,96);}
+  }
   result.putString("result","PASS "+checks+" real viewport/footer/async-resize checks");finish(Activity.RESULT_OK,result);
- }catch(Throwable e){result.putString("error",android.util.Log.getStackTraceString(e));finish(Activity.RESULT_CANCELED,result);}finally{try{main(()->{if(list!=null)stat("cancel",new Class<?>[]{View.class},list);if(dialog!=null)dialog.dismiss();if(host!=null)host.finish();return null;});}catch(Exception ignored){}if(prefs!=null){SharedPreferences.Editor edit=prefs.edit();if(had)edit.putBoolean("previewScrollPositionRetention",enabled);else edit.remove("previewScrollPositionRetention");edit.commit();}}}
+ }catch(Throwable e){result.putString("error",android.util.Log.getStackTraceString(e));finish(Activity.RESULT_CANCELED,result);}finally{try{main(()->{if(list!=null)stat("cancel",new Class<?>[]{View.class},list);if(dialog!=null)dialog.dismiss();if(host!=null)host.finish();return null;});}catch(Exception ignored){}if(prefs!=null){SharedPreferences.Editor edit=prefs.edit();if(had)edit.putBoolean("previewScrollPositionRetention",enabled);else edit.remove("previewScrollPositionRetention");if(hadCards)edit.putBoolean("siteCardsEnabled",cards);else edit.remove("siteCardsEnabled");edit.commit();}}}
 }

@@ -19,7 +19,7 @@ for arg in "$@"; do
         -h|--help)
             echo "Usage: ./build.sh [options]"
             echo "Options:"
-            echo "  -r, --rebuild    Recompile patch bundle from pixelboard-patches/ using Gradle"
+            echo "  -r, --rebuild    Recompile patch bundle from gboardpro-patches/ using Gradle"
             echo "  -h, --help       Show this help message"
             echo ""
             echo "By default, ./build.sh runs 100% offline using the pre-bundled patches/Gboard_Pro.mpp."
@@ -28,21 +28,21 @@ for arg in "$@"; do
     esac
 done
 
-PATCH_VERSION=$(grep -E "^version\s*=" pixelboard-patches/gradle.properties | cut -d'=' -f2 | tr -d ' ')
+PATCH_VERSION=$(grep -E "^version\s*=" gboardpro-patches/gradle.properties | cut -d'=' -f2 | tr -d ' ')
 MPP_PATH="patches/Gboard_Pro.mpp"
 
 if [[ "$REBUILD_PATCH" == true ]] || [[ ! -f "$MPP_PATH" ]]; then
     echo "=== 🎹 Compiling Gboard_Pro Patch Bundle from Source ==="
-    cd pixelboard-patches
+    cd gboardpro-patches
     ./gradlew :patches:buildAndroid
     cd "$SCRIPT_DIR"
 
-    COMPILED_MPP="pixelboard-patches/patches/build/libs/patches-${PATCH_VERSION}.mpp"
+    COMPILED_MPP="gboardpro-patches/patches/build/libs/patches-${PATCH_VERSION}.mpp"
     if [[ ! -f "$COMPILED_MPP" ]]; then
-        COMPILED_MPP=$(ls pixelboard-patches/patches/build/libs/patches-*.mpp 2>/dev/null | grep -v 'javadoc' | grep -v 'sources' | head -n 1)
+        COMPILED_MPP=$(ls gboardpro-patches/patches/build/libs/patches-*.mpp 2>/dev/null | grep -v 'javadoc' | grep -v 'sources' | head -n 1)
     fi
     if [[ -z "${COMPILED_MPP:-}" ]] || [[ ! -f "$COMPILED_MPP" ]]; then
-        echo "❌ Error: Patch bundle failed to build at pixelboard-patches/patches/build/libs/"
+        echo "❌ Error: Patch bundle failed to build at gboardpro-patches/patches/build/libs/"
         exit 1
     fi
     mkdir -p patches

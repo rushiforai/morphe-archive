@@ -51,7 +51,7 @@ public final class TapConfirmation {
     }
 
     public static boolean follow(View view) {
-        Object video = CurrentVideoAuthor.getAweme();
+        Object video = videoOf(view);
         Object user = Reflect.property(video, "getAuthor", "author");
         Object status = Reflect.property(user, "getFollowStatus", "followStatus");
         String id = Reflect.string(video, "getAid", "aid");
@@ -63,11 +63,20 @@ public final class TapConfirmation {
     }
 
     public static boolean like(View view) {
-        Object video = CurrentVideoAuthor.getAweme();
+        Object video = videoOf(view);
         String id = Reflect.string(video, "getAid", "aid");
         boolean enabled = Settings.CONFIRM_LIKE.get() && id != null
                 && !Boolean.TRUE.equals(Reflect.invoke(video, "isLike"));
         return allow(view, "like", id, enabled);
+    }
+
+    /**
+     * The video a feed control was tapped on: the one bound to the comment button in the same
+     * cell (the feed button hooks keep those bindings), else the playing one where that's known.
+     */
+    private static Object videoOf(View view) {
+        Object beside = GestureActions.awemeBeside(view);
+        return beside != null ? beside : CurrentVideoAuthor.getAweme();
     }
 
     /**

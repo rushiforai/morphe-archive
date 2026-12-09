@@ -126,7 +126,16 @@ private val clonePackageResources = patch{
                             }
                         }
                     })) {
-                    element.setAttribute("android:label", cloneName)
+                    // Custom app icon and name: its alternate name (its ".Alt" aliases and the application label) wins
+                    // over the clone name, whichever of the two patches runs first.
+                    val aliasName = element.getAttribute("android:name")
+                    val keepsAltName = if (element.tagName == "application") {
+                        element.getAttribute("android:label") == ALT_NAME_LABEL
+                    } else {
+                        element.tagName == "activity-alias" && aliasName.startsWith(ICON_ALIAS_PREFIX) &&
+                            aliasName.endsWith(ALT_NAME_ALIAS_SUFFIX)
+                    }
+                    if (!keepsAltName) element.setAttribute("android:label", cloneName)
                 }
             }
             manifest.setAttribute("package", clonePackage)

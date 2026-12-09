@@ -511,6 +511,26 @@ Gate data unavailable,门数据不可用
 Gate details,登机门详情
 Generated defaults,生成的默认值
 Gestures,手势
+"Double tap","双击"
+"Like or unlike the video","喜欢或取消喜欢视频"
+"Open comments","打开评论"
+"Do nothing","什么也不做"
+"Save the original sound","保存原始声音"
+"Copy the video link","复制视频链接"
+"Copy the sound link","复制声音链接"
+"Find the sound on YouTube Music","在 YouTube Music 上查找声音"
+"Set a sleep timer that closes PineDrama","设置关闭 PineDrama 的睡眠定时器"
+"Save the frame on screen as a photo","将屏幕上的帧保存为照片"
+"Save the video's cover","保存视频的封面"
+"Open the search page","打开搜索页面"
+"Speed up this video, double tap again to undo","加快该视频的速度，再次双击即可撤消"
+"Turn Clear display on or off","开启或关闭清除显示"
+"Double tap by corner","按角落双击"
+"Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.","为视频的四个角落区域分别设置双击操作。关闭时使用上方的“双击”一行."
+"Top left double tap","左上角双击"
+"Top right double tap","右上角双击"
+"Bottom left double tap","左下角双击"
+"Bottom right double tap","右下角双击"
 Ghost mode,幽灵模式
 Ghost mode diagnostics,幽灵模式诊断
 "Give each commenter's name a color of its own, the same one every time you see that account, so a long thread is easier to follow.",为每个评论者的名字赋予自己的颜色，每次你看到该账号时都使用相同的颜色，这样很长的线索就更容易理解.
@@ -683,6 +703,12 @@ Keep a streak going,保持连胜
 Keep going,继续前进
 Keep long press from quick sharing,长按可快速分享
 Keep long press from reposting,长按禁止转发
+"Confirm before following","关注前确认"
+"Confirm before liking","点赞前先确认"
+"Confirm before liking a comment","点赞评论前先确认"
+"Tap the feed Follow button twice within %1$d seconds.","在 %1$d 秒内点击信息流 Follow 按钮两次."
+"Tap the like heart twice within %1$d seconds. Removing a like stays immediate.","在 %1$d 秒内点击相似的心两次。立即删除点赞."
+"Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.","在 %1$d 秒内点击评论的心两次。双击评论还需要第二次。立即删除点赞."
 Keep offline videos out of the feed,将离线视频排除在信息流之外
 Keep offline videos until you delete them,保留离线视频，直到你将其删除
 Keep playing in the background,继续在后台播放
@@ -754,6 +780,14 @@ Logging diagnostics until %1$s,记录诊断直到 %1$s
 Logging until %1$s. Tap to stop now.,记录直到 %1$s。点击立即停止.
 "Logs for 15 minutes, then stops on its own. Restarting PineDrama doesn't move the end, and the switch above stays as you set it.",记录 15 分钟，然后自行停止。重新启动 PineDrama 不会移动结尾，并且上面的开关保持你设置的状态.
 Long press,长按
+"Like the video","喜欢视频"
+"Only on the sides of the video","仅在视频两侧"
+"Your Long press choice runs only on the left and right thirds of the video. A press in the middle still does what PineDrama does. It needs a Long press choice other than PineDrama default.","长按所选的操作只在视频的左侧和右侧三分之一生效。在中间长按仍按 PineDrama 自己的方式处理。需要把长按设为 PineDrama 默认以外的选项."
+"Seek from the edges","从边缘拖动"
+"Press and hold the left or right third of the screen to jump back or forward. The middle third keeps the Long press action.","按住屏幕的左侧或右侧三分之一可向后或向前跳。中间三分之一保持长按动作."
+"Seek by","寻找依据"
+"How far each edge press moves the video.","每次边缘按压会使视频移动多远."
+"%1$s s","%1$s s"
 Long-press menu on every post,在每个帖子上长按菜单
 Lowest,最低
 "Makes PineDrama see the country and carrier you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make PineDrama keep your current region. Restart PineDrama to see the change.",使 PineDrama 查看你选择作为 SIM 卡的国家/地区和运营商。你的 IP 地址、账号历史记录和语言不会改变，其中任何一项都可以使 PineDrama 保留你当前的地区。重新启动 PineDrama 以查看更改.
@@ -1302,6 +1336,8 @@ Start typing,开始打字
 Starts after %1$s other saves,在 %1$s 其他保存后开始
 Starts after one other save,在另一次保存后开始
 Stay on the video in full screen,保持全屏观看视频
+"Stop video looping","停止视频循环"
+"Stop videos at the end instead of replaying them.","最后停止视频而不是重播它们."
 Staying on a video,停留在视频上
 Sticker,贴纸
 Sticker destination,贴纸目的地
@@ -1530,6 +1566,8 @@ PineDrama closed during these saves,PineDrama 在这些保存期间关闭
 PineDrama closed. What was recorded is saved to %1$s,PineDrama 已关闭。录制的内容保存到 %1$s
 PineDrama closes at %1$s,PineDrama 收盘于 %1$s
 PineDrama default,PineDrama 默认值
+"Swipe left","向左滑动"
+"PineDrama default (open the creator's profile)","PineDrama 默认（打开创建者的个人资料）"
 PineDrama didn't accept the feedback. Try again later.,PineDrama 未接受反馈。稍后再试.
 Didn't block %1$s. Try again in a moment.,PineDrama 没有阻止 %1$s。稍后再试一次.
 Didn't unblock %1$s. Try again in a moment.,PineDrama 未解锁 %1$s。稍后再试一次.
@@ -1861,6 +1899,29 @@ What to do,怎么办
 TikTok's help page for banned accounts,TikTok 关于被封禁账号的帮助页面
 On,开启
 "Picture: %1$s, %2$s, then %3$s",图片：%1$s，%2$s，然后 %3$s
-"TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.",PineDrama 背后的公司 TikTok 不允许使用像这样修改过的应用版本。到目前为止，我们还没有看到任何 PineDrama 账号因使用 HushPine 而被封禁的报告。标有红色 ! 的开关会改变应用告诉 TikTok 的内容，因此 TikTok 能看出这些开关已打开。如果你想稳妥一些，请保持关闭.
+"TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on, and the ones that say so might get your account banned. Leave those off if you'd rather play it safe.",PineDrama 背后的公司 TikTok 不允许使用像这样修改过的应用版本。到目前为止，我们还没有看到任何 PineDrama 账号因使用 HushPine 而被封禁的报告。标有红色 ! 的开关会改变应用告诉 TikTok 的内容，因此 TikTok 能看出这些开关已打开，注明了这一点的开关可能会让你的账号被封禁。如果你想稳妥一些，请保持关闭.
 "Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.",在 PineDrama 中打开封禁通知，如果有“申诉”选项就点击它。PineDrama 由 TikTok 开发，下方 TikTok 的帮助页面说明了复核是怎么进行的。等待期间请暂停 HushPine.
 "%1$s, new","%1$s，新"
+Stop analytics and tracking,停止分析和跟踪
+Stops PineDrama from sending usage and crash reports to TikTok and the ad trackers it uses. Its own diagnostic tools go quiet too. The settings it downloads to check its own requests still come through.,阻止 PineDrama 向 TikTok 及其使用的广告跟踪服务发送使用报告和崩溃报告。它自己的诊断工具也会安静下来。它为检查自身请求而下载的设置仍会照常送达.
+Hide CAPTCHA popups,隐藏验证码弹出窗口
+"Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.",在浏览时跳过 PineDrama 显示的谜题。在你点赞、关注或评论后，谜题仍然会显示，登录、SMS 和两步检查也是如此。如果某些东西停止工作，请将其关闭.
+Hide CAPTCHA popups in HushPine skips these,HushPine 的“隐藏验证码弹出窗口”可跳过此类验证
+Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.,已隐藏 CAPTCHA，卡住请关闭“隐藏验证码弹出窗口”.
+Unsent messages,已撤回的消息
+Keep unsent messages,保留已撤回的消息
+"When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.",有人撤回消息时，该消息会保留在你的聊天中，而不是消失。你自己撤回的消息仍会被删除.
+Kept so far: %1$d,目前已保留：%1$d
+Mark kept messages,标记保留的消息
+"Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.",在保留的消息文字后面加上（已撤回），方便你把它和其他消息区分开.
+(unsent),(已撤回)
+Clear kept messages,清除保留的消息
+Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.,删除所有保留的消息。每个聊天都会显示 PineDrama 惯常的“消息已撤回”提示.
+Nothing has been kept,没有保留任何消息
+Removing the kept messages,正在删除保留的消息
+Removed: %1$d,已删除：%1$d
+"Some are still there. Open your Inbox, then try again.",有些仍在。请打开收件箱，然后重试.
+PineDrama isn't ready. Open your Inbox first.,PineDrama 尚未准备好。请先打开收件箱.
+TikTok can see this. Using it might get your account banned.,TikTok 能看到这一点。使用它可能会让你的账号被封禁.
+Hide the share prompt after a like,点赞后隐藏分享提示
+Stop the bubble that asks you to share a video with friends after you like it.,停止要求你在喜欢视频后与朋友分享的气泡.

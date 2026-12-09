@@ -39,6 +39,19 @@ public final class FeedSeek {
     private FeedSeek() {}
 
     /**
+     * {@code PlayerController.onPlayProgressChange(sourceId, position, duration)}. The source
+     * id is the video's own id. A tick with no id belongs to a player holding nothing, and a
+     * length of zero leaves a seek with nothing to clamp against, so neither is worth keeping.
+     */
+    public static void recordProgress(Object controller, String sourceId, long position, long duration) {
+        if (controller == null || sourceId == null || sourceId.isEmpty() || duration <= 0) return;
+        player = new WeakReference<>(controller);
+        source = sourceId;
+        positionMs = position;
+        durationMs = duration;
+    }
+
+    /**
      * Where {@code videoId} was at its last progress tick, in milliseconds, or -1 when the ticks
      * describe another video or none at all. Ticks come several times a second, so it can trail
      * the picture by a fraction of one.

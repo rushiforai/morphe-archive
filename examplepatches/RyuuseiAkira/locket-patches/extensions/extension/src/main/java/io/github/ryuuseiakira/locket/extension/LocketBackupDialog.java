@@ -19,7 +19,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -85,8 +84,13 @@ final class LocketBackupDialog extends Dialog {
         if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
             return;
         }
-        super.show();
-        LocketLifecycle.registerDialog(this);
+        try {
+            super.show();
+            LocketLifecycle.registerDialog(this);
+        } catch (RuntimeException t) {
+            LocketLifecycle.unregisterDialog(this);
+            LocketPatchesLogger.warn("Dialog", "LocketBackupDialog show failed: " + t.getClass().getSimpleName());
+        }
     }
 
     @Override
@@ -106,16 +110,7 @@ final class LocketBackupDialog extends Dialog {
         LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow());
         LocketSheetComponents.applyBottomSheetWindowInsets(
                 backdropView, sheetContainer, theme.dp(32), 0);
-        if (sheetContainer != null) {
-            sheetContainer.setTranslationY(theme.dp(48));
-            sheetContainer.setAlpha(0f);
-            sheetContainer.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(190L)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
-        }
+        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 190L);
     }
 
     private void buildUi() {
@@ -153,9 +148,7 @@ final class LocketBackupDialog extends Dialog {
         title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(title);
 
-        View closeBtn = ui.buildIconBadge(
-                "ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(32), theme.dp(15));
-        closeBtn.setOnClickListener(v -> dismiss());
+        View closeBtn = ui.buildCloseButton("Close backup and restore", this::dismiss);
         header.addView(closeBtn);
         dragHandle.addView(header);
         attachSwipeToDismiss(dragHandle);
@@ -235,6 +228,7 @@ final class LocketBackupDialog extends Dialog {
         LinearLayout row = new LinearLayout(hostActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(theme.dp(48));
         row.setPadding(theme.dp(14), theme.dp(12), theme.dp(14), theme.dp(12));
         row.setBackground(theme.buildRowRipple());
 
@@ -263,6 +257,7 @@ final class LocketBackupDialog extends Dialog {
         toggle.setOnToggleListener(checked -> includeUnsentVault = checked);
         row.setOnClickListener(v -> toggle.toggle());
         row.addView(toggle);
+        LocketSheetComponents.bindSwitchAccessibility(row, toggle, null);
 
         card.addView(row);
     }
@@ -336,22 +331,40 @@ final class LocketBackupDialog extends Dialog {
     }
 
     private void performShareBackupText(final boolean withVault) {
-        String json = null;
-        try {
-            json = LocketBackupManager.exportBackupJson(hostActivity, withVault);
-            Intent share = new Intent(Intent.ACTION_SEND);
-            share.setType("text/plain");
-            share.putExtra(Intent.EXTRA_SUBJECT, LocketBackupManager.DEFAULT_FILENAME);
-            share.putExtra(Intent.EXTRA_TEXT, json);
-            hostActivity.startActivity(Intent.createChooser(share, "Share Akira Patches backup"));
-        } catch (RuntimeException ex) {
-            LocketPatchesLogger.warn("Backup", "Share backup failed: " + ex.getMessage());
-            if (isOversizedPayloadFailure(ex, json)) {
-                toast("Backup too large to share as text — use \"Save backup to file\"");
-            } else {
-                toast("Could not share backup — try \"Save backup to file\"");
+        IO_EXECUTOR.execute(() -> {
+            String json = null;
+            try {
+                json = LocketBackupManager.exportBackupJson(appContext, withVault);
+                final String payload = json;
+                mainHandler.post(() -> {
+                    Activity liveHost = resolveLiveHostActivity();
+                    if (liveHost == null) {
+                        return;
+                    }
+                    try {
+                        Intent share = new Intent(Intent.ACTION_SEND);
+                        share.setType("text/plain");
+                        share.putExtra(Intent.EXTRA_SUBJECT, LocketBackupManager.DEFAULT_FILENAME);
+                        share.putExtra(Intent.EXTRA_TEXT, payload);
+                        liveHost.startActivity(Intent.createChooser(share, "Share Akira Patches backup"));
+                    } catch (RuntimeException ex) {
+                        LocketPatchesLogger.warn("Backup", "Share backup failed: " + ex.getMessage());
+                        if (isOversizedPayloadFailure(ex, payload)) {
+                            toast("Backup too large to share as text — use \"Save backup to file\"");
+                        } else {
+                            toast("Could not share backup — try \"Save backup to file\"");
+                        }
+                    }
+                });
+            } catch (RuntimeException ex) {
+                LocketPatchesLogger.warn("Backup", "Share backup failed: " + ex.getMessage());
+                if (isOversizedPayloadFailure(ex, json)) {
+                    postToast("Backup too large to share as text — use \"Save backup to file\"");
+                } else {
+                    postToast("Could not share backup — try \"Save backup to file\"");
+                }
             }
-        }
+        });
     }
 
     private void copyBackupToClipboard() {
@@ -368,24 +381,40 @@ final class LocketBackupDialog extends Dialog {
     }
 
     private void performCopyBackupToClipboard(final boolean withVault) {
-        String json = null;
-        try {
-            json = LocketBackupManager.exportBackupJson(hostActivity, withVault);
-            ClipboardManager cm = (ClipboardManager) hostActivity.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("Akira Patches Backup", json));
-                toast("Copied backup JSON to clipboard");
-            } else {
-                toast("Clipboard unavailable");
+        IO_EXECUTOR.execute(() -> {
+            String json = null;
+            try {
+                json = LocketBackupManager.exportBackupJson(appContext, withVault);
+                final String payload = json;
+                mainHandler.post(() -> {
+                    try {
+                        Activity liveHost = resolveLiveHostActivity();
+                        Context targetCtx = liveHost != null ? liveHost : appContext;
+                        ClipboardManager cm = (ClipboardManager) targetCtx.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(ClipData.newPlainText("Akira Patches Backup", payload));
+                            toast("Copied backup JSON to clipboard");
+                        } else {
+                            toast("Clipboard unavailable");
+                        }
+                    } catch (RuntimeException ex) {
+                        LocketPatchesLogger.warn("Backup", "Copy backup to clipboard failed: " + ex.getMessage());
+                        if (isOversizedPayloadFailure(ex, payload)) {
+                            toast("Backup too large for clipboard — use \"Save backup to file\"");
+                        } else {
+                            toast("Clipboard copy failed: " + (ex.getMessage() != null ? ex.getMessage() : "unexpected error"));
+                        }
+                    }
+                });
+            } catch (RuntimeException ex) {
+                LocketPatchesLogger.warn("Backup", "Copy backup to clipboard failed: " + ex.getMessage());
+                if (isOversizedPayloadFailure(ex, json)) {
+                    postToast("Backup too large for clipboard — use \"Save backup to file\"");
+                } else {
+                    postToast("Clipboard copy failed: " + (ex.getMessage() != null ? ex.getMessage() : "unexpected error"));
+                }
             }
-        } catch (RuntimeException ex) {
-            LocketPatchesLogger.warn("Backup", "Copy backup to clipboard failed: " + ex.getMessage());
-            if (isOversizedPayloadFailure(ex, json)) {
-                toast("Backup too large for clipboard — use \"Save backup to file\"");
-            } else {
-                toast("Clipboard copy failed: " + (ex.getMessage() != null ? ex.getMessage() : "unexpected error"));
-            }
-        }
+        });
     }
 
     private static boolean isOversizedPayloadFailure(Throwable ex, String json) {
@@ -600,17 +629,9 @@ final class LocketBackupDialog extends Dialog {
                     isDraggingSheet = false;
                     float dragged = sheetContainer.getTranslationY();
                     if (dragged >= dismissThreshold) {
-                        sheetContainer.animate()
-                                .translationY(sheetContainer.getHeight())
-                                .setDuration(160L)
-                                .withEndAction(this::dismiss)
-                                .start();
+                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
                     } else {
-                        sheetContainer.animate()
-                                .translationY(0f)
-                                .setDuration(180L)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .start();
+                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
                     }
                     return true;
                 default:

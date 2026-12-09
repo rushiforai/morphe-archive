@@ -133,6 +133,14 @@ val keepDeletedPatch = bytecodePatch(
         if (secretTimed.missing == null) {
             applyKeepSecretTimed(secretTimed)
             enableCapability("keepSecretTimed")
+            // The other person's deletes in a secret chat, held under the same switch (#120).
+            val secretDeletes = resolveKeepSecretDeletes()
+            if (secretDeletes.missing == null) {
+                applyKeepSecretDeletes(secretDeletes)
+                enableCapability("keepSecretDeletes")
+            } else {
+                patchLog.warning("Keep deleted messages: ${secretDeletes.missing}. The patch goes on with secret chat deletes left to Telegram.")
+            }
         } else {
             patchLog.warning("Keep deleted messages: ${secretTimed.missing}. The patch goes on without Keep self-destructing secret chat messages.")
         }
@@ -414,6 +422,8 @@ private val API = listOf(
     Api(BASE_CONTROLLER, "getMessagesStorage", "", STORAGE),
     Api(BASE_CONTROLLER, "getNotificationsController", "", NOTIFICATIONS),
     Api(BASE_CONTROLLER, "getUserConfig", "", USER_CONFIG),
+    // A secret chat's deletes find their account through SecretChatHelper, a BaseController (#120).
+    Api(BASE_CONTROLLER, "getMessagesController", "", MESSAGES_CONTROLLER),
     Api(BASE_CONTROLLER, "getNotificationCenter", "", NOTIFICATION_CENTER),
     Api(NOTIFICATION_CENTER, "postNotificationName", "I[$OBJECT", "V"),
     Api(MESSAGES_CONTROLLER, "deleteMessagesByPush", "J${LIST}J", "V", reordered = "JJ$LIST"),

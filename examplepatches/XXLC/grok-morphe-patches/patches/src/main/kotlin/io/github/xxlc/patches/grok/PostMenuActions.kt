@@ -39,9 +39,9 @@ internal fun MutableMethod.appendCopyPromptAction() {
     requireRegisters(returnIndex, 0)
     // v0 is list; preserve p0=v26 and v10/v24 of original path.
     // v1..v6 are dead at final return; block creates its own list copy.
-    // Only add when current media is finished and unmoderated (Ll70/f0;->D != null and
-    // Le8/o;->s() == false): on error/generating D returns null; moderated media is still Le8/o; but
-    // s() returns true, where the app displays Retry so Copy prompt must not be inserted.
+    // Only add when current media is finished and unmoderated (Lwc0/a;->B != null and
+    // Lj8/o;->j() == false): on error/generating B returns null; moderated media is still Lj8/o; but
+    // j() returns true, where the app displays Retry so Copy prompt must not be inserted.
     addInstructionsWithLabels(
         returnIndex,
         """
@@ -76,8 +76,8 @@ internal fun MutableMethod.appendCopyPromptAction() {
 }
 
 internal fun MutableMethod.labelCopyPromptAction(stringId: Int) {
-    requireRegisterCount(10)
-    // At entry only p0=v9 is live. Original path re-initializes v0 before reading.
+    requireRegisterCount(15)
+    // At entry only p0=v14 is live. Original path re-initializes v0 before reading.
     addInstructionsWithLabels(
         0,
         """
@@ -88,8 +88,8 @@ internal fun MutableMethod.labelCopyPromptAction(stringId: Int) {
             iget-boolean v0, v0, ${GrokNames.COPY_PROMPT_FLAG}
             if-eqz v0, :d2_copy_label_original
             new-instance v3, ${GrokNames.MENU_LABEL}
-            const/4 v7, 0x0
-            sget-object v8, ${GrokNames.COPY_ICON}
+            sget-object v7, ${GrokNames.COPY_ICON}
+            const/4 v8, 0x0
             const/16 v6, 0xc
             const v4, $stringId
             const/4 v5, 0x0

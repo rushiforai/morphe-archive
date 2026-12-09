@@ -4,17 +4,29 @@ import android.content.Context;
 import android.util.Log;
 import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointsContribution;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
+import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarLanguageNavigator;
 
 import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsAccessPointContribution;
 import dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsAccessPointContribution;
+import dev.jason.gboardpatches.extension.autofill.GboardAutofillAccessPointContribution;
 import dev.jason.gboardpatches.extension.websearch.GboardFloatingWebSearchAccessPointContribution;
 
 public final class GboardAccessPointContributionsRuntime {
     private static final String TAG = "GboardPatches";
+    private static final Map<Object, WeakReference<Context>> CONTROLLERS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    private static volatile String lastLocalizedTag = null;
 
     private GboardAccessPointContributionsRuntime() {
     }
@@ -62,10 +74,25 @@ public final class GboardAccessPointContributionsRuntime {
         } catch (Throwable failure) {
             logFailure("Typing stats catalog contribution failed", failure);
         }
+        try {
+            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_AUTOFILL_TOOLBAR_BUTTON)) {
+                result = GboardAutofillAccessPointContribution.INSTANCE
+                        .extendOrderCatalog(context, result);
+            }
+        } catch (Throwable failure) {
+            logFailure("Autofill toolbar catalog contribution failed", failure);
+        }
         return result;
     }
 
     public static void afterControllerCreated(Object controller, Context context) {
+        if (controller != null && context != null) {
+            CONTROLLERS.put(controller, new WeakReference<>(context));
+            String tag = GboardSpacebarLanguageNavigator.resolveCurrentLanguageTag(context);
+            if (tag != null && !tag.isEmpty()) {
+                lastLocalizedTag = tag;
+            }
+        }
         try {
             synchronizeControllerOrderCatalog(controller, context);
         } catch (Throwable failure) {
@@ -109,6 +136,81 @@ public final class GboardAccessPointContributionsRuntime {
             }
         } catch (Throwable failure) {
             logFailure("Typing stats controller contribution failed", failure);
+        }
+        try {
+            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_AUTOFILL_TOOLBAR_BUTTON)) {
+                GboardAutofillAccessPointContribution.INSTANCE.register(controller, context);
+            }
+        } catch (Throwable failure) {
+            logFailure("Autofill toolbar controller contribution failed", failure);
+        }
+    }
+
+    public static String resolveKeyboardTileLabel(Context context, int resId) {
+        try {
+            String tag = GboardSpacebarLanguageNavigator.resolveCurrentLanguageTag(context);
+            if (tag != null && !tag.isEmpty()) {
+                String localized = GboardSettingsText.getInLanguage(resId, tag);
+                if (localized != null && !localized.isEmpty()) {
+                    return localized;
+                }
+                String english = GboardSettingsText.getInLanguage(resId, "en");
+                if (english != null && !english.isEmpty()) {
+                    return english;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        String english = GboardSettingsText.getInLanguage(resId, "en");
+        return (english != null && !english.isEmpty())
+                ? english
+                : GboardSettingsText.get(context, resId);
+    }
+
+    public static void refreshLocalizedLabelsIfNeeded(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String tag = GboardSpacebarLanguageNavigator.resolveCurrentLanguageTag(context);
+            if (tag == null || tag.isEmpty()) {
+                tag = "en";
+            }
+            if (tag.equals(lastLocalizedTag)) {
+                return;
+            }
+            lastLocalizedTag = tag;
+            List<Map.Entry<Object, WeakReference<Context>>> snapshot;
+            synchronized (CONTROLLERS) {
+                snapshot = new ArrayList<>(CONTROLLERS.entrySet());
+            }
+            for (Map.Entry<Object, WeakReference<Context>> entry : snapshot) {
+                Object controller = entry.getKey();
+                Context ctrlCtx = entry.getValue() == null ? null : entry.getValue().get();
+                if (controller == null) {
+                    continue;
+                }
+                Context effective = ctrlCtx != null ? ctrlCtx : context;
+                try {
+                    if (hasFeature(effective, GboardPatchesFeatureAvailability.FEATURE_TEXT_SHORTCUTS)) {
+                        GboardTextShortcutsAccessPointContribution.INSTANCE.register(controller, effective);
+                    }
+                } catch (Throwable ignored) {
+                }
+                try {
+                    if (hasFeature(effective, GboardPatchesFeatureAvailability.FEATURE_TYPING_STATS)) {
+                        GboardTypingStatsAccessPointContribution.INSTANCE.register(controller, effective);
+                    }
+                } catch (Throwable ignored) {
+                }
+                try {
+                    if (hasFeature(effective, GboardPatchesFeatureAvailability.FEATURE_AUTOFILL_TOOLBAR_BUTTON)) {
+                        GboardAutofillAccessPointContribution.INSTANCE.register(controller, effective);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 

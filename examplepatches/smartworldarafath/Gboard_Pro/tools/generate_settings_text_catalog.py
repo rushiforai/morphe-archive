@@ -1,7 +1,7 @@
 import xml.etree.ElementTree as ET
 import os
 
-xml_path = 'pixelboard-patches/extensions/extension/src/main/settings-text/gboard_settings_text.xml'
+xml_path = 'gboardpro-patches/extensions/extension/src/main/settings-text/gboard_settings_text.xml'
 tree = ET.parse(xml_path)
 root = tree.getroot()
 
@@ -100,7 +100,7 @@ lines.extend([
     ""
 ])
 
-target_path = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardSettingsTextCatalog.java'
+target_path = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardSettingsTextCatalog.java'
 os.makedirs(os.path.dirname(target_path), exist_ok=True)
 with open(target_path, 'w', encoding='utf-8') as f:
     f.write('\n'.join(lines))

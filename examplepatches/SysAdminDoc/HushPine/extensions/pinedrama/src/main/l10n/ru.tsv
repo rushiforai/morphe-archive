@@ -177,6 +177,8 @@ Refreshing PineDrama's current values…	Обновление текущих з�
 Restart PineDrama to apply this	Перезапустите PineDrama, чтобы это применить
 Save report	Сохранить отчёт
 Stay on the video in full screen	Оставаться на видео в полноэкранном режиме
+Stop video looping	Останавливать зацикливание видео
+Stop videos at the end instead of replaying them.	Останавливать видео в конце вместо повторного воспроизведения.
 Stickers can't be saved to the folder in that file, so your sticker folder was kept	Стикеры нельзя сохранить в папку из этого файла, поэтому ваша папка для стикеров осталась прежней
 Stop PineDrama's speed tests	Остановить тесты скорости PineDrama
 Skipped a creator pattern that could stall: %1$s	Пропущен шаблон автора, который мог зависнуть: %1$s
@@ -397,6 +399,12 @@ Keep For You on a Home tap	Оставлять Рекомендации при н
 Keep For You on a pull down	Оставлять Рекомендации при свайпе вниз
 Keep long press from quick sharing	Отключить быстрое «Поделиться» по долгому нажатию
 Keep long press from reposting	Отключить репост по долгому нажатию
+Confirm before following	Подтверждать перед подпиской
+Confirm before liking	Подтверждать перед лайком
+Confirm before liking a comment	Подтверждать перед лайком комментария
+Tap the feed Follow button twice within %1$d seconds.	Дважды нажмите кнопку «Подписаться» в ленте в течение %1$d секунд.
+Tap the like heart twice within %1$d seconds. Removing a like stays immediate.	Дважды нажмите на сердечко лайка в течение %1$d секунд. Снятие лайка остаётся мгновенным.
+Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.	Дважды нажмите на сердечко комментария в течение %1$d секунд. Двойное нажатие на сам комментарий тоже потребует повтора. Снятие лайка остаётся мгновенным.
 Disabled	Отключено
 Discard edits	Отменить изменения
 Dismissed %1$s suggested accounts	Отклонено предложенных аккаунтов: %1$s
@@ -497,6 +505,26 @@ Gate data unavailable	Данные о переключателях недост�
 Gate details	Сведения о переключателе
 Generated defaults	Сгенерированные значения по умолчанию
 Gestures	Жесты
+Double tap	Двойное нажатие
+Like or unlike the video	Лайкнуть видео или убрать лайк
+Open comments	Открыть комментарии
+Do nothing	Ничего не делать
+Save the original sound	Сохранять оригинальный звук
+Copy the video link	Скопировать ссылку на видео
+Copy the sound link	Скопировать ссылку на звук
+Find the sound on YouTube Music	Найти звук в YouTube Music
+Set a sleep timer that closes PineDrama	Таймер сна, который закрывает PineDrama
+Save the frame on screen as a photo	Сохранять кадр с экрана как фото
+Save the video's cover	Сохранять обложку видео
+Open the search page	Открыть страницу поиска
+Speed up this video, double tap again to undo	Ускорить это видео, двойное нажатие ещё раз отменяет
+Turn Clear display on or off	Включить или выключить чистый вид
+Double tap by corner	Двойное нажатие по углам
+Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.	Своё действие двойного нажатия для каждой четверти видео. Пока это выключено, действует строка «Двойное нажатие» выше.
+Top left double tap	Двойное нажатие вверху слева
+Top right double tap	Двойное нажатие вверху справа
+Bottom left double tap	Двойное нажатие внизу слева
+Bottom right double tap	Двойное нажатие внизу справа
 Ghost mode	Режим призрака
 Hand-off	Передача
 Handle or id	Имя или ID
@@ -646,6 +674,14 @@ Loading gates…	Загрузка переключателей…
 Creators hidden on this phone	Авторы, скрытые на этом телефоне
 Lock today's budget	Зафиксировать сегодняшний бюджет
 Long press	Долгое нажатие
+Like the video	Лайкнуть видео
+Only on the sides of the video	Только по бокам видео
+Your Long press choice runs only on the left and right thirds of the video. A press in the middle still does what PineDrama does. It needs a Long press choice other than PineDrama default.	Выбранное действие для долгого нажатия работает только на левой и правой трети видео. Нажатие посередине по-прежнему работает так, как в PineDrama. Нужен вариант долгого нажатия, отличный от стандарта PineDrama.
+Seek from the edges	Перематывать от краёв экрана
+Press and hold the left or right third of the screen to jump back or forward. The middle third keeps the Long press action.	Нажмите и удерживайте левую или правую треть экрана, чтобы перемотать назад или вперёд. Средняя треть сохраняет действие долгого нажатия.
+Seek by	Перемотка на
+How far each edge press moves the video.	На сколько каждое нажатие у края сдвигает видео.
+%1$s s	%1$s с
 Lowest	Самое низкое
 Manager	Менеджер
 Marked as not interested	Отмечено как «не интересно»
@@ -1091,6 +1127,8 @@ No link to send, so PineDrama saves it instead	Нет ссылки для отп
 This video has no original sound to save	У видео нет оригинального звука для сохранения
 This video has no sound of its own	У этого видео нет собственного звука
 PineDrama default	Стандарт PineDrama
+Swipe left	Свайп влево
+PineDrama default (open the creator's profile)	Стандарт PineDrama (открыть профиль автора)
 Didn't block %1$s. Try again in a moment.	PineDrama не заблокировал %1$s. Повторите позже.
 Didn't unblock %1$s. Try again in a moment.	PineDrama не снял блокировку с %1$s. Повторите позже.
 PineDrama didn't accept the feedback. Try again later.	PineDrama не принял отзыв. Повторите попытку позже.
@@ -2051,9 +2089,45 @@ TikTok's help page for banned accounts	Справка TikTok о заблокир
 # context: the help sheet behind a switch's ?. On names a switch's on state under its picture; the Picture line is read aloud by screen readers: the setting's name, then its two ends (Off, then On)
 On	Включено
 Picture: %1$s, %2$s, then %3$s	Картинка: %1$s, %2$s, затем %3$s
-# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far
-TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.	TikTok, компания, которой принадлежит PineDrama, не разрешает изменённые версии своих приложений, такие как эта. Пока мы не видели ни одного сообщения о блокировке аккаунта PineDrama из-за HushPine. Переключатели с красным ! меняют то, что приложение сообщает TikTok, поэтому TikTok видит, когда они включены. Если не хотите рисковать, не включайте их.
+# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far. The switches that say so are the ones whose red line says they might get the account banned
+TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on, and the ones that say so might get your account banned. Leave those off if you'd rather play it safe.	TikTok, компания, которой принадлежит PineDrama, не разрешает изменённые версии своих приложений, такие как эта. Пока мы не видели ни одного сообщения о блокировке аккаунта PineDrama из-за HushPine. Переключатели с красным ! меняют то, что приложение сообщает TikTok, поэтому TikTok видит, когда они включены, а те, где это сказано, могут привести к блокировке аккаунта. Если не хотите рисковать, не включайте их.
 # context: the steps under If your account gets suspended. Appeal is the button on PineDrama's ban notice, written as TikTok labels it in this language; the help page below is TikTok's, since PineDrama has none
 Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.	Откройте уведомление о блокировке в PineDrama и нажмите «Обжаловать», если такая кнопка есть. PineDrama делает TikTok, и его страница помощи ниже объясняет, как проходит пересмотр. Пока ждёте, поставьте HushPine на паузу.
 # context: what screen readers say for a setting an update added, next to its dot; %1$s is the setting's title
 %1$s, new	%1$s, новое
+# context: Privacy, the switch that stops PineDrama's analytics and crash reports
+Stop analytics and tracking	Останавливать аналитику и трекинг
+Stops PineDrama from sending usage and crash reports to TikTok and the ad trackers it uses. Its own diagnostic tools go quiet too. The settings it downloads to check its own requests still come through.	PineDrama перестаёт отправлять отчёты об использовании и о сбоях в TikTok и рекламным трекерам, которые использует. Его собственные средства диагностики тоже затихают. Настройки, которые он загружает для проверки своих запросов, по-прежнему приходят.
+# context: Feed screen, the switch that skips the CAPTCHA puzzle PineDrama shows while browsing
+Hide CAPTCHA popups	Скрывать всплывающие окна CAPTCHA
+Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.	Пропускает головоломку, которую PineDrama показывает, пока вы просто листаете. Головоломка сразу после лайка, подписки или комментария по-прежнему показывается, как и проверки входа, SMS и двухэтапной защиты. Если что-то перестанет работать, выключите это.
+# context: a one-time toast over a PineDrama puzzle while Hide CAPTCHA popups is off; names that switch, which would have skipped the puzzle
+Hide CAPTCHA popups in HushPine skips these	Такое скрывает «Скрывать всплывающие окна CAPTCHA»
+# context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
+Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Сбой? Выключите «Скрывать всплывающие окна CAPTCHA».
+# context: Inbox, the heading over the rows for messages someone unsent
+Unsent messages	Отозванные сообщения
+Keep unsent messages	Сохранять отозванные сообщения
+When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Когда кто-то отзывает сообщение, оно остаётся в вашем чате и не исчезает. Сообщения, которые вы отзываете сами, по-прежнему удаляются.
+# context: the status line under Keep unsent messages; %1$d is how many messages are kept
+Kept so far: %1$d	Сохранено на данный момент: %1$d
+Mark kept messages	Помечать сохранённые сообщения
+Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Добавляет (отозвано) после текста сохранённого сообщения, чтобы вы отличали его от остальных.
+# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
+(unsent)	(отозвано)
+# context: Inbox, the row that removes every kept message, and its toasts
+Clear kept messages	Удалить сохранённые сообщения
+Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Удаляет все сохранённые сообщения. В каждом чате появится обычное уведомление PineDrama о том, что сообщение отозвано.
+Nothing has been kept	Ничего не сохранено
+Removing the kept messages	Удаляем сохранённые сообщения
+# context: toast after Clear kept messages removed them all; %1$d is how many
+Removed: %1$d	Удалено: %1$d
+# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
+Some are still there. Open your Inbox, then try again.	Некоторые остались. Откройте Входящие и повторите.
+# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
+PineDrama isn't ready. Open your Inbox first.	PineDrama не готов. Сначала откройте Входящие.
+# context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
+TikTok can see this. Using it might get your account banned.	TikTok это видит. Из-за этого ваш аккаунт могут заблокировать.
+# context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
+Hide the share prompt after a like	Скрывать предложение поделиться после лайка
+Stop the bubble that asks you to share a video with friends after you like it.	Останавливать всплывающую подсказку, которая предлагает поделиться видео с друзьями после того, как вы его лайкнули.

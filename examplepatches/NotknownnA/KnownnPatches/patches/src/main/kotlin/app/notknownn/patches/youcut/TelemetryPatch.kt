@@ -10,8 +10,7 @@ import app.notknownn.patches.youcut.Constants.COMPATIBILITY_YOUCUT
 @Suppress("unused")
 val youcutTelemetryPatch = patch(
     name = "Disable telemetry",
-    description = "Disables in-app analytics and Crashlytics collection. " +
-        "Remote Config, FCM, Installations and App Check keep working.",
+    description = "Disables analytics and crash reporting.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_YOUCUT)

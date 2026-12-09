@@ -62,7 +62,7 @@ private val reactFontLoaderFingerprint = Fingerprint(
 @Suppress("unused")
 val customFontPatch = patch(
     name = "Custom font",
-    description = "Replaces Locket's UI text with a system font chosen in Akira Patches Settings while preserving all vector icon fonts. [Toggle in Settings: Restart, default OFF]",
+    description = "Replaces Locket's UI text with a chosen system font or your own imported .ttf / .otf font file in Akira Patches Settings while preserving all vector icon fonts. [Toggle in Settings: Restart, default OFF]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

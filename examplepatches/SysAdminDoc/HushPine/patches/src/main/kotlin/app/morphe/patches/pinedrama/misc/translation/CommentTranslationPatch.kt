@@ -235,23 +235,13 @@ val commentTranslationPatch = bytecodePatch(
             println("[Translate comments] Left out the newer comment path on ${packageMetadata.buildName}: ${problem.message}")
         }
 
-        // The languages TikTok's automatic translation leaves alone (#121). Required on a declared
-        // build, where DoNotAutoTranslateAnchorsTest holds it, and left out with a note on any
-        // other, so a reworked translation service doesn't take comment translation down with it.
-        val doNotAutoTranslate = try {
-            hookDoNotAutoTranslate()
-            true
-        } catch (problem: Exception) {
-            if (packageMetadata.buildName in declaredVersions()) throw problem
-            println("[Translate comments] Left out Don't auto translate on ${packageMetadata.buildName}: ${problem.message}")
-            false
-        }
-        if (doNotAutoTranslate) {
-            SettingsStatusLoadFingerprint.method.addInstruction(
-                0,
-                "invoke-static {}, Lapp/morphe/extension/pinedrama/settings/SettingsStatus;->enableDoNotAutoTranslate()V",
-            )
-        }
+        // The languages PineDrama's automatic translation leaves alone (#121). Read off 48.0.4's
+        // dex, where DoNotAutoTranslateAnchorsTest holds it, so a missing read stops the patch.
+        hookDoNotAutoTranslate()
+        SettingsStatusLoadFingerprint.method.addInstruction(
+            0,
+            "invoke-static {}, Lapp/morphe/extension/pinedrama/settings/SettingsStatus;->enableDoNotAutoTranslate()V",
+        )
 
         // The language translations come out in. Held to declared builds the same way, by
         // TranslateIntoAnchorsTest.

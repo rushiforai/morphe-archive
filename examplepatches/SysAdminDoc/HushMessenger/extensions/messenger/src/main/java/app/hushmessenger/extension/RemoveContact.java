@@ -3,11 +3,13 @@ package app.hushmessenger.extension;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.widget.Toast;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -16,16 +18,23 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Remove contact, back in the menu you get by holding a person in People, your contacts or search (#253). Messenger took
- * the row out but kept the removal behind it, which fetches the contact and queues its delete_contact operation. Each of
- * those menus hands its finished rows here, and a person who isn't a friend gets a Remove contact row. Its tap starts
- * Messenger's own removal with the menu's screen, account and person, and a toast says how it went once the delete is
- * done. Friends, pages and a friendship Messenger hasn't worked out yet get no row, and neither does search's menu for
- * people who aren't contacts at all. It never blocks or unfriends anyone.
+ * Remove contact, back in the menu you get by holding a chat with one person, or a person in search or the row of people
+ * at the top of the chat list (#253). Messenger took the row out but kept the removal behind it, which fetches the
+ * contact and queues its delete_contact operation. Each of those menus hands its finished rows here, and a person who
+ * isn't a friend gets a Remove contact row. Its tap starts Messenger's own removal with the menu's screen, account and
+ * person, and a toast says how it went once the delete is done. Friends, pages and a friendship Messenger hasn't worked
+ * out yet get no row, and neither does search's menu for people who aren't contacts at all. It never blocks or unfriends
+ * anyone.
+ *
+ * The contact list itself has no menu in 588 and 589 (#339): the menu controller still builds one for
+ * "contact_manager_long_click", but nothing passes that source any more, so holding someone there opens nothing at all.
+ * The chat list's menu keeps the screen, the account and the chat's other person just like the contact menus do.
  */
 public final class RemoveContact {
     static final String KEY = "remove_contact";
     static final String ROW = "remove_contact_row";
+    /** The chat menu row's name, which Hide chat menu items leaves alone as one of ours. */
+    static final String CHAT_ROW_NAME = "hush_remove_contact";
     static final String DONE = "remove_contact_done";
     static final String FAILED = "remove_contact_failed";
     /** "Hu" and the issue number. Messenger's own rows use small ids, so this one can't be mistaken for any of them. */
@@ -35,6 +44,7 @@ public final class RemoveContact {
     /** How long the contact's fetch, and then the delete, each get before the toast says it didn't work. */
     static final long WAIT_SECONDS = 60;
 
+    private static final String TAG = "HushMessenger";
     private static final String CONTEXT = "android.content.Context";
     private static final String SESSION = "com.facebook.auth.usersession.FbUserSession";
     private static final String USER = "com.facebook.user.model.User";
@@ -84,9 +94,47 @@ public final class RemoveContact {
             }
             if (sample == null) return;
             list.add(row(sample.getClass(), label()));
+            Log.i(TAG, "remove_contact: the row is in a contact menu");
         } catch (Throwable error) {
             Settings.hookFailed(KEY, "Can't add the Remove contact row", error);
         }
+    }
+
+    /**
+     * The chat list's press-and-hold menu, for a chat with just one other person who isn't a friend. The row takes the
+     * first empty slot the way the other rows HushMessenger adds there do, and its tap comes back through
+     * {@link ChatHiding#menuTapped}.
+     */
+    static void chatMenuRow(ChatHiding.Route target, Object menu, Object chat, ArrayList<Object> rows) {
+        try {
+            if (!Settings.wouldUse(KEY)) return;
+            Object person = StrangerSend.held(menu, USER);
+            String them = person == null ? null : userId(person);
+            if (them == null || !StrangerSend.stranger(person) || !onlyWith(target, chat, them)) return;
+            Object row = target.row(ROW_ID, CHAT_ROW_NAME, label(), ICONS);
+            if (row == null) return;
+            ChatHiding.place(rows, row);
+            Settings.enabled(KEY);
+            Log.i(TAG, "remove_contact: the row is in the chat menu");
+        } catch (Throwable error) {
+            Settings.hookFailed(KEY, "Can't add Remove contact to the chat menu", error);
+        }
+    }
+
+    /** Whether the chat's people are this account and [them] alone. A group's menu can carry a person too. */
+    private static boolean onlyWith(ChatHiding.Route target, Object chat, String them) throws IllegalAccessException {
+        Object everyone = chat == null ? null : target.participants.get(chat);
+        if (!(everyone instanceof Iterable)) return false;
+        int people = 0;
+        boolean found = false;
+        for (Object one : (Iterable<?>) everyone) {
+            if (!target.participant.getDeclaringClass().isInstance(one)) return false;
+            people++;
+            Object info = target.participant.get(one);
+            Object account = info == null ? null : target.user.get(info);
+            if (account != null && them.equals(String.valueOf(target.userId.get(account)))) found = true;
+        }
+        return people == 2 && found;
     }
 
     /** A contact menu's tap, asked first. False for Messenger's own rows, which it then handles as before. True for ours. */
@@ -104,6 +152,7 @@ public final class RemoveContact {
                 throw new IllegalStateException("Messenger's removal didn't start");
             Future<?> removed = (Future<?>) started[0];
             Future<?> fetched = (Future<?>) started[1];
+            Log.i(TAG, "remove_contact: Messenger's removal started");
             worker.execute(() -> done(context, waitFor(fetched, removed)));
         } catch (Throwable error) {
             Settings.hookFailedPrivately(KEY, "Can't start removing a contact", error);

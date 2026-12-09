@@ -24,7 +24,7 @@ public final class L10nTranslations {
     }
 
     /** The language tags with a table, lower case. */
-    static final String[] LANGUAGES = {"de", "es", "in", "pt-rbr", "tr"};
+    static final String[] LANGUAGES = {"de", "es", "in", "pt-rbr", "ru", "tr"};
 
     /**
      * The table for one language tag, or null when nothing was translated into it.
@@ -42,6 +42,8 @@ public final class L10nTranslations {
                 return buildIn();
             case "pt-rbr":
                 return buildPt_rBR();
+            case "ru":
+                return buildRu();
             case "tr":
                 return buildTr();
             default:
@@ -50,7 +52,7 @@ public final class L10nTranslations {
     }
 
     private static Map<String, String> buildDe() {
-        Map<String, String> table = new HashMap<>(1098);
+        Map<String, String> table = new HashMap<>(1110);
         fillDe0(table);
         fillDe1(table);
         fillDe2(table);
@@ -109,6 +111,8 @@ public final class L10nTranslations {
                 "Etwa ein halber Bildschirm");
         table.put("About two screens",
                 "Etwa zwei Bildschirme");
+        table.put("About your Tumblr account",
+                "\u00dcber dein Tumblr-Konto");
         table.put("Account",
                 "Konto");
         table.put("Accounts",
@@ -139,6 +143,8 @@ public final class L10nTranslations {
                 "Android hat diese App f\u00fcr die Webadressen von Tumblr best\u00e4tigt, deshalb \u00f6ffnen sich ihre Links hier.");
         table.put("Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.",
                 "Die Android-Einstellungen f\u00fcr diese App lie\u00dfen sich nicht \u00f6ffnen. \u00d6ffne die App-Info \u00fcber das Tumblr-Symbol, dann \u201eStandardm\u00e4\u00dfig \u00f6ffnen\u201c.");
+        table.put("App",
+                "App");
         table.put("App font",
                 "App-Schriftart");
         table.put("Asks GitHub for the newest release right now, even with the switch above off.",
@@ -147,8 +153,6 @@ public final class L10nTranslations {
                 "Automatische Wiedergabe");
         table.put("Back",
                 "Zur\u00fcck");
-        table.put("Back to defaults",
-                "Zur\u00fcck zum Standard");
         table.put("Back to the phone's font.",
                 "Wieder die Schriftart des Telefons.");
         table.put("Back up before changing builds",
@@ -159,14 +163,8 @@ public final class L10nTranslations {
                 "Erinnerung an Blog-Benachrichtigungen");
         table.put("Blog rule removed",
                 "Blog-Regel entfernt");
-        table.put("Browse settings",
-                "Einstellungen durchsuchen");
         table.put("Cancel",
                 "Abbrechen");
-        table.put("Changed %1$d setting",
-                "%1$d Einstellung ge\u00e4ndert");
-        table.put("Changed %1$d settings",
-                "%1$d Einstellungen ge\u00e4ndert");
         table.put("Changes are saved only when you tap Save.",
                 "\u00c4nderungen werden erst gespeichert, wenn du auf Speichern tippst.");
         table.put("Check for new HushTumblr releases",
@@ -185,19 +183,21 @@ public final class L10nTranslations {
                 "W\u00e4hle, wo Tumblr-Links ge\u00f6ffnet werden");
         table.put("Clear diagnostic data",
                 "Diagnosedaten l\u00f6schen");
-    }
-
-    private static void fillDe1(Map<String, String> table) {
         table.put("Clear muted posts",
                 "Stummgeschaltete Posts l\u00f6schen");
         table.put("Clear search",
                 "Suche l\u00f6schen");
+    }
+
+    private static void fillDe1(Map<String, String> table) {
         table.put("Clear the example",
                 "Beispiel leeren");
         table.put("Clearing diagnostic data",
                 "Diagnosedaten werden gel\u00f6scht");
         table.put("Clears the saved log and patch check results that a report would include.",
                 "Leert das gespeicherte Protokoll und die Patch-Pr\u00fcfergebnisse, die ein Bericht enthalten w\u00fcrde.");
+        table.put("Coffee Ko-fi donate",
+                "Kaffee Ko-fi spenden");
         table.put("Collapse long posts",
                 "Lange Beitr\u00e4ge k\u00fcrzen");
         table.put("Collapsed post length",
@@ -208,6 +208,8 @@ public final class L10nTranslations {
                 "Kommentare");
         table.put("Communities",
                 "Communitys");
+        table.put("Content",
+                "Inhalte");
         table.put("Controls managed by Tumblr",
                 "Von Tumblr verwaltete Einstellungen");
         table.put("Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.",
@@ -319,6 +321,8 @@ public final class L10nTranslations {
                 "Jeder Schalter au\u00dfer der Debug-Protokollierung verh\u00e4lt sich, als w\u00e4re er aus, und was beim Patchen festgelegt wurde, bleibt aktiv. Deine Einstellungen bleiben, wie sie sind.");
         table.put("Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.",
                 "Jeder Schalter hier gilt f\u00fcr alle Konten in dieser Tumblr-App, nicht nur f\u00fcr das gerade ge\u00f6ffnete.");
+        table.put("Everything here is already at its default.",
+                "Hier ist schon alles auf dem Standardwert.");
         table.put("Explore",
                 "Entdecken");
         table.put("Explore's sponsored header",
@@ -355,6 +359,8 @@ public final class L10nTranslations {
                 "Vergisst die gew\u00e4hlte Schriftdatei.");
         table.put("Full report saved to %1$s",
                 "Vollst\u00e4ndiger Bericht gespeichert unter %1$s");
+        table.put("Full screen stays on the blog",
+                "Vollbild bleibt im Blog");
         table.put("GPL-3.0, with the notices of the projects this is built on",
                 "GPL-3.0, mit den Hinweisen der Projekte, auf denen es aufbaut");
         table.put("Gift purchase popup",
@@ -363,12 +369,14 @@ public final class L10nTranslations {
                 "GitHub weist Anfragen aus diesem Netz gerade ab. Versuche es sp\u00e4ter noch einmal.");
         table.put("GitHub sent back something HushTumblr couldn't read. Try again later.",
                 "GitHub hat etwas geschickt, das HushTumblr nicht lesen konnte. Versuche es sp\u00e4ter noch einmal.");
+        table.put("Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.",
+                "Installiere wieder Tumblr aus Google Play und lege dann \u00fcber den Link in der E-Mail von Tumblr oder im Hilfecenter Einspruch ein.");
         table.put("Go straight to one group of settings. Back returns to where you were.",
                 "Direkt zu einer Gruppe von Einstellungen. Zur\u00fcck bringt dich dorthin, wo du warst.");
+        table.put("Got it",
+                "Verstanden");
         table.put("Hidden and allowed words use the same selected fields. Other post filters still apply.",
                 "Ausgeblendete und erlaubte W\u00f6rter nutzen dieselben gew\u00e4hlten Felder. Andere Beitragsfilter gelten weiter.");
-        table.put("Hidden. Tap to show it again.",
-                "Ausgeblendet. Tippe, um sie wieder einzublenden.");
         table.put("Hide Blaze prompts",
                 "Blaze-Hinweise ausblenden");
         table.put("Hide Featured posts",
@@ -387,6 +395,8 @@ public final class L10nTranslations {
                 "Werbe-ID verbergen");
         table.put("Hide ask notifications",
                 "Fragebenachrichtigungen ausblenden");
+        table.put("Hide blog header images",
+                "Blog-Headerbilder ausblenden");
         table.put("Hide blog notification reminders",
                 "Erinnerungen an Blog-Benachrichtigungen ausblenden");
         table.put("Hide boop notifications",
@@ -423,6 +433,9 @@ public final class L10nTranslations {
                 "\u201eBeitr\u00e4ge mit diesen W\u00f6rtern ausblenden\u201c ist aus, deshalb blendet der Wortfilter noch nichts aus.");
         table.put("Hide reblog notifications",
                 "Reblog-Benachrichtigungen ausblenden");
+    }
+
+    private static void fillDe3(Map<String, String> table) {
         table.put("Hide reblogs",
                 "Reblogs ausblenden");
         table.put("Hide reblogs from %1$s",
@@ -431,9 +444,6 @@ public final class L10nTranslations {
                 "Reblogs deiner Beitr\u00e4ge ausblenden");
         table.put("Hide reply notifications",
                 "Antwortbenachrichtigungen ausblenden");
-    }
-
-    private static void fillDe3(Map<String, String> table) {
         table.put("Hide suggested blogs",
                 "Vorgeschlagene Blogs ausblenden");
         table.put("Hide suggested communities",
@@ -482,8 +492,6 @@ public final class L10nTranslations {
                 "Videobeitr\u00e4ge ausblenden");
         table.put("Hide your own reblogs",
                 "Eigene Reblogs ausblenden");
-        table.put("Hides ads, suggestions, prompts and unread counts.",
-                "Blendet Werbung, Vorschl\u00e4ge, Hinweise und Z\u00e4hler f\u00fcr Ungelesenes aus.");
         table.put("Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.",
                 "Blendet die Blaze-Schaltfl\u00e4chen und -Banner, den Hinweis, einen Beitrag nach dem Teilen zu bewerben, und Blaze in Beitragsmen\u00fcs und im Teilen-Men\u00fc aus.");
         table.put("Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.",
@@ -506,8 +514,6 @@ public final class L10nTranslations {
                 "Originale von %1$s werden ausgeblendet");
         table.put("Hiding reblogs from %1$s",
                 "Reblogs von %1$s werden ausgeblendet");
-        table.put("HushTumblr",
-                "HushTumblr");
         table.put("HushTumblr %1$s is out. Update it in Morphe Manager.",
                 "HushTumblr %1$s ist erschienen. Aktualisiere es im Morphe Manager.");
         table.put("HushTumblr %1$s on Tumblr %2$s",
@@ -530,6 +536,8 @@ public final class L10nTranslations {
                 "HushTumblr ist wieder aktiv, sobald Tumblr neu startet.");
         table.put("If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.",
                 "Wenn du dich \u00fcber Google registriert hast oder dein Tumblr-Passwort nicht kennst, fordere auf dem Anmeldebildschirm von Tumblr ein neues Passwort an. Gib die E-Mail-Adresse ein, die bereits mit diesem Konto verkn\u00fcpft ist. Lege dann \u00fcber den Link in der E-Mail ein Tumblr-Passwort fest. Es ist unabh\u00e4ngig von deinem Google-Passwort.");
+        table.put("If your account gets suspended",
+                "Wenn dein Konto gesperrt wird");
         table.put("Import",
                 "Importieren");
         table.put("Import settings",
@@ -548,21 +556,23 @@ public final class L10nTranslations {
                 "Es unterst\u00fctzt Tumblr %1$s.");
         table.put("Jump to a section",
                 "Zu einem Abschnitt springen");
+    }
+
+    private static void fillDe4(Map<String, String> table) {
         table.put("Keep Blaze posts",
                 "Blaze-Beitr\u00e4ge behalten");
         table.put("Keep reblogs in communities",
                 "Reblogs in Communities behalten");
         table.put("Keep reblogs with added content",
                 "Reblogs mit eigenem Inhalt behalten");
-    }
-
-    private static void fillDe4(Map<String, String> table) {
         table.put("Keep tagged reblogs",
                 "Reblogs mit Tags behalten");
         table.put("Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.",
                 "Beh\u00e4lt Textbeitr\u00e4ge in deinem Dashboard nur von Blogs, denen du folgst, deinen eigenen Blogs und Communitys, in denen du bist. Funktioniert auch ohne \u201eTextbeitr\u00e4ge ausblenden\u201c.");
         table.put("Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.",
                 "Beh\u00e4lt den klassischen Kopfbereich des Dashboards statt des neuen mit Men\u00fctaste. Solange das Men\u00fc bleibt, fehlen darin die Tabs und TumblrMart, die du ausgeblendet hast.");
+        table.put("Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.",
+                "L\u00e4sst das Bild oben auf der Seite eines Blogs weg, auch auf deiner eigenen, und r\u00fcckt Avatar und Name nach oben. Dort zeigt sich die Farbe der Seite, schwarz, wenn Dunkle Hintergrundfarbe an ist.");
         table.put("Lets a patched Tumblr sign up for push notifications when Google would turn it away.",
                 "L\u00e4sst ein gepatchtes Tumblr sich f\u00fcr Push-Benachrichtigungen anmelden, wenn Google es sonst abweisen w\u00fcrde.");
         table.put("Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.",
@@ -585,10 +595,10 @@ public final class L10nTranslations {
                 "L\u00e4dt Bilder in Beitr\u00e4gen in h\u00f6herer Aufl\u00f6sung. Verbraucht mehr Daten.");
         table.put("Long-press a video in a post to share or copy its link, or save it.",
                 "Halte ein Video in einem Beitrag gedr\u00fcckt, um seinen Link zu teilen oder zu kopieren oder es zu speichern.");
+        table.put("Look",
+                "Aussehen");
         table.put("Looks for: %1$s",
                 "Sucht nach: %1$s");
-        table.put("Make Tumblr feel like yours.",
-                "Mach Tumblr zu deinem Tumblr.");
         table.put("Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.",
                 "Macht den Text in Tumblr gr\u00f6\u00dfer oder kleiner, als die Schriftgr\u00f6\u00dfe deines Telefons ihn macht. Darunter w\u00e4hlst du, wie gro\u00df.");
         table.put("Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.",
@@ -611,8 +621,6 @@ public final class L10nTranslations {
                 "Sucht nach ganzen W\u00f6rtern oder Wortgruppen in den gew\u00e4hlten Feldern. Gro\u00df- und Kleinschreibung spielt keine Rolle.");
         table.put("More images per post",
                 "Mehr Bilder pro Beitrag");
-        table.put("More settings",
-                "Weitere Einstellungen");
         table.put("Mute posts locally",
                 "Posts lokal stummschalten");
         table.put("Mute this post locally",
@@ -661,6 +669,8 @@ public final class L10nTranslations {
                 "Ein Wort oder eine Wortgruppe pro Zeile");
         table.put("Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.",
                 "Nur einige Webadressen von Tumblr sind f\u00fcr diese App ausgew\u00e4hlt, und Links zu den \u00fcbrigen \u00f6ffnen sich woanders. Tippe, um sie in den Android-Einstellungen auszuw\u00e4hlen.");
+        table.put("Open Tumblr's help center",
+                "Hilfecenter von Tumblr \u00f6ffnen");
         table.put("Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.",
                 "\u00d6ffne Tumblrs Einstellungen \u00fcber das Zahnrad im Konto-Tab. HushTumblr \u00e4ndert keine davon.");
         table.put("Open link settings",
@@ -669,6 +679,9 @@ public final class L10nTranslations {
                 "\u00d6ffne die Installationsanleitung auf GitHub.");
         table.put("Opening supported links is off for this app in Android's settings. Tap to turn it on.",
                 "\u201eUnterst\u00fctzte Links \u00f6ffnen\u201c ist f\u00fcr diese App in den Android-Einstellungen aus. Tippe, um es einzuschalten.");
+    }
+
+    private static void fillDe5(Map<String, String> table) {
         table.put("Opens a GitHub report with your versions and settings filled in. Add what happened.",
                 "\u00d6ffnet eine GitHub-Meldung, in der deine Versionen und Einstellungen schon stehen. Erg\u00e4nze, was passiert ist.");
         table.put("Optional help with sign-in, supported links, patch choices and backups.",
@@ -677,9 +690,6 @@ public final class L10nTranslations {
                 "Originale von %1$s");
         table.put("Other filters can still hide it.",
                 "Andere Filter k\u00f6nnen ihn trotzdem ausblenden.");
-    }
-
-    private static void fillDe5(Map<String, String> table) {
         table.put("Pause",
                 "Pausieren");
         table.put("Pause HushTumblr",
@@ -690,6 +700,8 @@ public final class L10nTranslations {
                 "Pausieren, sichern und Probleme beheben");
         table.put("Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.",
                 "W\u00e4hle die Patches in Morphe Manager aus, wenn du die App patchst. Die Schalter hier steuern nur Patches, die in deinem Build enthalten sind. Ein Schalter f\u00fcgt keinen Patch hinzu und entfernt keinen. Pause beh\u00e4lt deine gespeicherte Auswahl, aber alles, was beim Patchen festgelegt wurde, bleibt in der App.");
+        table.put("Picture: %1$s, %2$s, then %3$s",
+                "Bild: %1$s, %2$s, dann %3$s");
         table.put("Post",
                 "Post");
         table.put("Post dates",
@@ -708,20 +720,10 @@ public final class L10nTranslations {
                 "Push-Hinweise");
         table.put("Push notifications",
                 "Push-Benachrichtigungen");
-        table.put("Puts every feature switch back the way it started.",
-                "Setzt jeden Funktionsschalter auf seinen Ausgangszustand zur\u00fcck.");
         table.put("Puts the bottom bar's tabs in the order set below.",
                 "Ordnet die Tabs der unteren Leiste in der unten gew\u00e4hlten Reihenfolge an.");
         table.put("Putting diagnostic data back",
                 "Diagnosedaten werden wiederhergestellt");
-        table.put("Quick setups",
-                "Schnelleinstellungen");
-        table.put("Quick setups hidden. Bring it back from %1$s.",
-                "Schnelleinstellungen ausgeblendet. Du findest sie wieder unter \u201e%1$s\u201c.");
-        table.put("Quick setups on the home page",
-                "Schnelleinstellungen auf der Startseite");
-        table.put("Quiet",
-                "Ruhig");
         table.put("Read HushTumblr releases on GitHub. Nothing is downloaded here.",
                 "Lies die HushTumblr-Versionshinweise auf GitHub. Hier wird nichts heruntergeladen.");
         table.put("Reading muted posts",
@@ -748,12 +750,10 @@ public final class L10nTranslations {
                 "Ersetzt Tumblrs eigene Schriftart durch die deines Telefons oder durch eine Schriftdatei, die du unten ausw\u00e4hlst. Schriftarten, die der Autor eines Beitrags gew\u00e4hlt hat, bleiben unver\u00e4ndert.");
         table.put("Report a problem",
                 "Problem melden");
-        table.put("Restart Tumblr to apply %1$d changes",
-                "Starte Tumblr neu, um %1$d \u00c4nderungen zu \u00fcbernehmen");
+        table.put("Reset to defaults",
+                "Auf Standard zur\u00fccksetzen");
         table.put("Restart Tumblr to apply these settings.",
                 "Starte Tumblr neu, um diese Einstellungen anzuwenden.");
-        table.put("Restart Tumblr to apply this change",
-                "Starte Tumblr neu, um diese \u00c4nderung zu \u00fcbernehmen");
         table.put("Restart Tumblr to apply this change.",
                 "Starte Tumblr neu, um diese \u00c4nderung zu \u00fcbernehmen.");
         table.put("Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.",
@@ -788,6 +788,8 @@ public final class L10nTranslations {
                 "Wird in Downloads gespeichert");
         table.put("Search settings",
                 "Einstellungen suchen");
+        table.put("Search there for suspended accounts to find how to appeal.",
+                "Suche dort nach gesperrten Konten, um zu erfahren, wie du Einspruch einlegst.");
         table.put("Selecting links by hand",
                 "Links von Hand ausw\u00e4hlen");
         table.put("Set when you patched",
@@ -809,6 +811,8 @@ public final class L10nTranslations {
                 "Einstellungen importiert. %1$d Einstellung wurde ge\u00e4ndert.");
         table.put("Settings imported. %1$d settings changed.",
                 "Einstellungen importiert. %1$d Einstellungen wurden ge\u00e4ndert.");
+        table.put("Settings on this page are back to their defaults.",
+                "Die Einstellungen auf dieser Seite sind wieder auf Standard.");
         table.put("Setup and backup guide",
                 "Hilfe zur Einrichtung und Sicherung");
         table.put("Share video link",
@@ -817,6 +821,12 @@ public final class L10nTranslations {
                 "Videolinks teilen");
         table.put("Sharper images",
                 "Sch\u00e4rfere Bilder");
+        table.put("Show all settings as a list",
+                "Alle Einstellungen als Liste zeigen");
+        table.put("Show categories as a grid",
+                "Kategorien als Raster zeigen");
+        table.put("Show categories as rows",
+                "Kategorien als Zeilen zeigen");
         table.put("Show mutual markers",
                 "Gegenseitige Follows markieren");
         table.put("Show originals from %1$s again",
@@ -825,8 +835,8 @@ public final class L10nTranslations {
                 "Beitragszeitstempel anzeigen");
         table.put("Show reblogs from %1$s again",
                 "Reblogs von %1$s wieder anzeigen");
-        table.put("Shown. Tap to hide it.",
-                "Angezeigt. Tippe, um sie auszublenden.");
+        table.put("Show settings by category",
+                "Einstellungen nach Kategorie zeigen");
         table.put("Shows Tumblr's own timestamps on newly drawn post cards.",
                 "Zeigt Tumblrs eigene Zeitstempel auf neu dargestellten Beitragskarten.");
         table.put("Shows author-provided image descriptions below images.",
@@ -857,8 +867,6 @@ public final class L10nTranslations {
                 "Tumblr achtet nicht mehr auf Screenshots und bietet nicht mehr an, den Beitrag als Bild zu speichern.");
         table.put("Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.",
                 "Beendet Tumblrs eigenes Tracking und die Werbemessung und l\u00e4sst den Tracker von LiveRamp nicht starten. Crashlytics-Absturzberichte bleiben aus, solange das an ist. Die Datenerfassung von Firebase und Google Analytics bleibt aus, bis du ohne diesen Patch neu patchst.");
-        table.put("Stops Tumblr's tracking and screenshot watching. Hides your advertising ID and the share tag on links.",
-                "Stoppt Tumblrs Tracking und das Beobachten von Screenshots. Verbirgt deine Werbe-ID und das Teilen-Kennzeichen an Links.");
         table.put("Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.",
                 "Verhindert das Pop-up, das fragt, was du von der Tumblr-App h\u00e4ltst, und dann um eine Bewertung oder Feedback bittet.");
         table.put("Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.",
@@ -885,14 +893,14 @@ public final class L10nTranslations {
                 "Entfernt die Watch-it-Reihen und Video-Hub-Karten von Tumblr TV samt ihren \u00dcberschriften aus deinem Dashboard und anderen Feeds.");
         table.put("Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.",
                 "Entfernt Werbung und bezahlte Blaze-Beitr\u00e4ge aus deinem Dashboard und anderen Feeds. Sobald Tumblr neu gestartet wurde, fragt es keine Werbung mehr an und seine Werbenetzwerke starten nicht.");
-        table.put("Takes every post shared to a community out of your dashboard. Communities still show their own posts.",
-                "Entfernt alle Beitr\u00e4ge, die in einer Community geteilt wurden, aus deinem Dashboard. Communitys zeigen ihre eigenen Beitr\u00e4ge weiterhin.");
+        table.put("Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.",
+                "Entfernt alle Beitr\u00e4ge, die in einer Community geteilt wurden, aus deinem Dashboard, aus Entdecken, von Tag-Seiten und aus Suchergebnissen. Die Seite einer Community zeigt ihre eigenen Beitr\u00e4ge weiterhin.");
         table.put("Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.",
                 "Entfernt die Reblogs anderer Leute von deinen Beitr\u00e4gen aus deinem Dashboard. Dein Blog und der Rest von Tumblr zeigen sie weiterhin.");
         table.put("Takes posts from blogs you follow out of the For you tab. Following still shows them.",
                 "Entfernt Beitr\u00e4ge von Blogs, denen du folgst, aus dem Tab \u201eF\u00fcr dich\u201c. \u201eFolge ich\u201c zeigt sie weiterhin.");
-        table.put("Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.",
-                "Entfernt Beitr\u00e4ge aus Communitys, in denen du nicht bist, aus deinem Dashboard und beh\u00e4lt die aus Communitys, denen du beigetreten bist. Bewirkt nichts zus\u00e4tzlich, solange \u201eCommunity-Beitr\u00e4ge ausblenden\u201c an ist.");
+        table.put("Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.",
+                "Entfernt Beitr\u00e4ge aus Communitys, in denen du nicht bist, aus deinem Dashboard, aus Entdecken, von Tag-Seiten und aus Suchergebnissen und beh\u00e4lt die aus Communitys, denen du beigetreten bist. Bewirkt nichts zus\u00e4tzlich, solange \u201eCommunity-Beitr\u00e4ge ausblenden\u201c an ist.");
         table.put("Takes posts out of your feeds when a hidden word matches one of the selected fields below.",
                 "Entfernt Posts aus deinen Feeds, wenn ein ausgeblendetes Wort in einem der unten ausgew\u00e4hlten Felder vorkommt.");
         table.put("Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.",
@@ -917,15 +925,15 @@ public final class L10nTranslations {
                 "Entfernt das Raster \u201eMehr Beitr\u00e4ge wie dieser\u201c samt \u00dcberschrift unter einem Beitrag, den du \u00f6ffnest.");
         table.put("Takes the Notifications button off the bottom bar.",
                 "Entfernt die Schaltfl\u00e4che Benachrichtigungen aus der unteren Leiste.");
+    }
+
+    private static void fillDe7(Map<String, String> table) {
         table.put("Takes the Save button out of the footer under posts, when Tumblr shows one.",
                 "Nimmt den Speichern-Button aus der Leiste unter Beitr\u00e4gen, wenn Tumblr einen zeigt.");
         table.put("Takes the Search Tumblr text off Explore's search bar and leaves the icon.",
                 "Entfernt den Text \u201eTumblr durchsuchen\u201c aus der Suchleiste in Entdecken und l\u00e4sst das Symbol stehen.");
         table.put("Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.",
                 "Entfernt den Tumblr-TV-Tab aus der unteren Leiste und verhindert, dass dich die Registrierung dorthin schickt.");
-    }
-
-    private static void fillDe7(Map<String, String> table) {
         table.put("Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.",
                 "Entfernt die Blogs, denen du laut Tumblr folgen sollst, samt ihren \u00dcberschriften aus deinem Dashboard und anderen Feeds.");
         table.put("Takes the comment button out of the footer under posts.",
@@ -958,6 +966,8 @@ public final class L10nTranslations {
                 "Tippe auf ein angehaltenes Video in deinem Feed, um es direkt dort abzuspielen. Tippe noch einmal, w\u00e4hrend es l\u00e4uft, um es im Vollbild zu \u00f6ffnen.");
         table.put("Tap a tab to move it up",
                 "Tippe auf einen Tab, um ihn nach oben zu schieben");
+        table.put("Tap to apply changes",
+                "Tippen, um \u00c4nderungen zu \u00fcbernehmen");
         table.put("Tap to play feed videos",
                 "Videos im Feed per Tippen abspielen");
         table.put("Tap to turn it back on.",
@@ -1038,6 +1048,9 @@ public final class L10nTranslations {
                 "Dieses Ger\u00e4t speichert Listen stummgeschalteter Posts f\u00fcr acht Konten. Wenn ein neuntes Konto einen Post stummschaltet, wird die Liste gel\u00f6scht, die am l\u00e4ngsten unver\u00e4ndert ist.");
         table.put("This list is too large for a settings backup. Shorten it before saving. Your draft is still here.",
                 "Diese Liste ist zu gro\u00df f\u00fcr eine Einstellungssicherung. K\u00fcrze sie vor dem Speichern. Dein Entwurf bleibt hier.");
+    }
+
+    private static void fillDe8(Map<String, String> table) {
         table.put("This phone has no file picker, so there's no way to choose a file here.",
                 "Dieses Handy hat keine Dateiauswahl, hier l\u00e4sst sich also keine Datei w\u00e4hlen.");
         table.put("Tracking and app permissions",
@@ -1046,9 +1059,6 @@ public final class L10nTranslations {
                 "Versuch ein anderes Wort oder l\u00f6sche die Suche.");
         table.put("Try again, or go back to Tumblr.",
                 "Versuche es noch einmal oder kehre zu Tumblr zur\u00fcck.");
-    }
-
-    private static void fillDe8(Map<String, String> table) {
         table.put("Try it on a post",
                 "An einem Beitrag ausprobieren");
         table.put("Tumblr TV",
@@ -1057,8 +1067,8 @@ public final class L10nTranslations {
                 "Tumblr und die Werbefirmen darin sehen eine leere Werbe-ID mit eingeschr\u00e4nktem Werbe-Tracking, so als h\u00e4ttest du deine Werbe-ID in den Android-Einstellungen gel\u00f6scht.");
         table.put("Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.",
                 "Tumblr kann die Werbe-ID-Berechtigung von Google und die Werbedienste von Android nicht mehr nutzen. Das wurde beim Patchen festgelegt. Patche erneut ohne diesen Patch, um sie zur\u00fcckzubekommen.");
-        table.put("Tumblr closes and reopens on this page.",
-                "Tumblr schlie\u00dft sich und \u00f6ffnet sich wieder auf dieser Seite.");
+        table.put("Tumblr can see this.",
+                "Tumblr kann das sehen.");
         table.put("Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.",
                 "Tumblr ist dreimal hintereinander innerhalb einer Minute nach dem Start abgest\u00fcrzt oder h\u00e4ngen geblieben, deshalb hat sich HushTumblr selbst pausiert.");
         table.put("Tumblr data export help",
@@ -1079,14 +1089,14 @@ public final class L10nTranslations {
                 "Tumblrs eigene Einstellungen");
         table.put("Tumblr's own switch for hiding the date on every post.",
                 "Tumblrs eigener Schalter, der das Datum an jedem Beitrag ausblendet.");
+        table.put("Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.",
+                "Die Nutzungsbedingungen von Tumblr erlauben keine ver\u00e4nderten Versionen der App wie diese, aber bisher haben wir keine Berichte gesehen, dass Tumblr-Konten wegen HushTumblr gesperrt oder gebannt wurden. Schalter mit einem roten ! \u00e4ndern, was die App Automattic mitteilt, der Firma hinter Tumblr. Automattic sieht also, wenn sie an sind.");
         table.put("Tumblr's web addresses are selected for this app in Android's settings, so their links open here.",
                 "Die Webadressen von Tumblr sind in den Android-Einstellungen f\u00fcr diese App ausgew\u00e4hlt, deshalb \u00f6ffnen sich ihre Links hier.");
         table.put("TumblrMart buttons",
                 "TumblrMart-Buttons");
         table.put("Turn off screenshot sharing",
                 "Screenshot-Teilen ausschalten");
-        table.put("Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.",
-                "Schalte mehrere Schalter mit einem Tippen ein oder setze alle Schalter auf ihren Ausgangszustand zur\u00fcck. Halte gedr\u00fcckt, um diese Zeile auszublenden.");
         table.put("Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.",
                 "Schaltet beim n\u00e4chsten Start von Tumblr jeden HushTumblr-Schalter au\u00dfer der Debug-Protokollierung aus. Was du beim Patchen gew\u00e4hlt hast, bleibt, und deine Auswahl bleibt gespeichert.");
         table.put("Turns the white Follow button at the top of a blog dark.",
@@ -1129,6 +1139,8 @@ public final class L10nTranslations {
                 "%1$s wird verwendet. Tippe, um eine andere auszuw\u00e4hlen.");
         table.put("Version",
                 "Version");
+        table.put("Version %1$s for Tumblr %2$s",
+                "Version %1$s f\u00fcr Tumblr %2$s");
         table.put("Version, help and project details",
                 "Version, Hilfe und Projektdetails");
         table.put("Video link",
@@ -1139,6 +1151,8 @@ public final class L10nTranslations {
                 "In Downloads gespeichert");
         table.put("Visible image descriptions",
                 "Sichtbare Bildbeschreibungen");
+        table.put("What to do",
+                "Was du tun kannst");
         table.put("When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.",
                 "Beh\u00e4lt Beitr\u00e4ge, f\u00fcr die jemand mit Blaze bezahlt hat, wenn Werbung ausgeblendet ist. Andere Werbung und Beitragsfilter gelten weiter.");
         table.put("When reblogs are hidden, keep ones shared to a community. Other post filters still apply.",
@@ -1147,6 +1161,8 @@ public final class L10nTranslations {
                 "Beh\u00e4lt Reblogs, bei denen jemand etwas Eigenes hinzugef\u00fcgt hat, wenn Reblogs ausgeblendet sind. Andere Beitragsfilter gelten weiter.");
         table.put("When reblogs are hidden, keep ones with tags. Other post filters still apply.",
                 "Beh\u00e4lt Reblogs mit Tags, wenn Reblogs ausgeblendet sind. Andere Beitragsfilter gelten weiter.");
+        table.put("When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.",
+                "Wenn du einen Beitrag eines Blogs im Vollbild \u00f6ffnest, wischst du der Reihe nach durch die Beitr\u00e4ge dieses Blogs statt durch \u00e4hnliche Beitr\u00e4ge von anderswo.");
         table.put("Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.",
                 "Ob \u201eFolge ich\u201c die besten Beitr\u00e4ge zuerst zeigt und welche vorgeschlagenen Beitr\u00e4ge Tumblr in dein Dashboard mischt.");
         table.put("Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.",
@@ -1155,6 +1171,9 @@ public final class L10nTranslations {
                 "Welche Aktivit\u00e4t dir eine Benachrichtigung schickt, f\u00fcr alle Blogs oder f\u00fcr einen.");
         table.put("Words saved",
                 "W\u00f6rter gespeichert");
+    }
+
+    private static void fillDe9(Map<String, String> table) {
         table.put("Words to hide",
                 "Auszublendende W\u00f6rter");
         table.put("You have the newest HushTumblr release.",
@@ -1167,11 +1186,6 @@ public final class L10nTranslations {
                 "Deine Auswahl bleibt gespeichert. Tippe auf Fortsetzen und starte Tumblr dann neu.");
         table.put("Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.",
                 "Deine gespeicherten Listen sind zu gro\u00df f\u00fcr eine Einstellungssicherung. K\u00fcrze sie vor dem Exportieren. Die vorhandene Datei wurde nicht ge\u00e4ndert.");
-        table.put("Your settings",
-                "Deine Einstellungen");
-    }
-
-    private static void fillDe9(Map<String, String> table) {
         table.put("Your settings already match that file, so nothing will change.",
                 "Deine Einstellungen entsprechen bereits dieser Datei, es \u00e4ndert sich also nichts.");
         table.put("Your switches are working.",
@@ -1193,7 +1207,7 @@ public final class L10nTranslations {
     }
 
     private static Map<String, String> buildEs() {
-        Map<String, String> table = new HashMap<>(1098);
+        Map<String, String> table = new HashMap<>(1110);
         fillEs0(table);
         fillEs1(table);
         fillEs2(table);
@@ -1252,6 +1266,8 @@ public final class L10nTranslations {
                 "M\u00e1s o menos media pantalla");
         table.put("About two screens",
                 "M\u00e1s o menos dos pantallas");
+        table.put("About your Tumblr account",
+                "Sobre tu cuenta de Tumblr");
         table.put("Account",
                 "Cuenta");
         table.put("Accounts",
@@ -1282,6 +1298,8 @@ public final class L10nTranslations {
                 "Android verific\u00f3 esta app para las direcciones web de Tumblr, as\u00ed que sus enlaces se abren aqu\u00ed.");
         table.put("Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.",
                 "No se abrieron los ajustes de Android para esta app. Abre Informaci\u00f3n de la app desde el icono de Tumblr y luego Abrir de forma predeterminada.");
+        table.put("App",
+                "App");
         table.put("App font",
                 "Fuente de la app");
         table.put("Asks GitHub for the newest release right now, even with the switch above off.",
@@ -1290,8 +1308,6 @@ public final class L10nTranslations {
                 "Reproducci\u00f3n autom\u00e1tica");
         table.put("Back",
                 "Atr\u00e1s");
-        table.put("Back to defaults",
-                "Volver a los valores predeterminados");
         table.put("Back to the phone's font.",
                 "De vuelta a la fuente del tel\u00e9fono.");
         table.put("Back up before changing builds",
@@ -1302,14 +1318,8 @@ public final class L10nTranslations {
                 "Recordatorio de notificaciones de un blog");
         table.put("Blog rule removed",
                 "Regla del blog eliminada");
-        table.put("Browse settings",
-                "Explorar ajustes");
         table.put("Cancel",
                 "Cancelar");
-        table.put("Changed %1$d setting",
-                "Se cambi\u00f3 %1$d ajuste");
-        table.put("Changed %1$d settings",
-                "Se cambiaron %1$d ajustes");
         table.put("Changes are saved only when you tap Save.",
                 "Los cambios solo se guardan cuando tocas Guardar.");
         table.put("Check for new HushTumblr releases",
@@ -1328,19 +1338,21 @@ public final class L10nTranslations {
                 "Elige d\u00f3nde se abren los enlaces de Tumblr");
         table.put("Clear diagnostic data",
                 "Borrar datos de diagn\u00f3stico");
-    }
-
-    private static void fillEs1(Map<String, String> table) {
         table.put("Clear muted posts",
                 "Vaciar publicaciones silenciadas");
         table.put("Clear search",
                 "Borrar b\u00fasqueda");
+    }
+
+    private static void fillEs1(Map<String, String> table) {
         table.put("Clear the example",
                 "Borrar el ejemplo");
         table.put("Clearing diagnostic data",
                 "Borrando datos de diagn\u00f3stico");
         table.put("Clears the saved log and patch check results that a report would include.",
                 "Borra el registro guardado y los resultados de las comprobaciones de parches que incluir\u00eda un informe.");
+        table.put("Coffee Ko-fi donate",
+                "Caf\u00e9 Ko-fi donar");
         table.put("Collapse long posts",
                 "Acortar publicaciones largas");
         table.put("Collapsed post length",
@@ -1351,6 +1363,8 @@ public final class L10nTranslations {
                 "Comentarios");
         table.put("Communities",
                 "Comunidades");
+        table.put("Content",
+                "Contenido");
         table.put("Controls managed by Tumblr",
                 "Ajustes que gestiona Tumblr");
         table.put("Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.",
@@ -1462,6 +1476,8 @@ public final class L10nTranslations {
                 "Todos los interruptores, salvo el Registro de depuraci\u00f3n, funcionan como si estuvieran desactivados, y lo que se aplic\u00f3 al parchear se mantiene. Tu configuraci\u00f3n no cambia.");
         table.put("Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.",
                 "Cada interruptor de aqu\u00ed se aplica a todas las cuentas de esta app de Tumblr, no solo a la que tienes abierta.");
+        table.put("Everything here is already at its default.",
+                "Todo aqu\u00ed ya tiene su valor predeterminado.");
         table.put("Explore",
                 "Explorar");
         table.put("Explore's sponsored header",
@@ -1498,6 +1514,8 @@ public final class L10nTranslations {
                 "Olvida el archivo de fuente elegido.");
         table.put("Full report saved to %1$s",
                 "Informe completo guardado en %1$s");
+        table.put("Full screen stays on the blog",
+                "La pantalla completa se queda en el blog");
         table.put("GPL-3.0, with the notices of the projects this is built on",
                 "GPL-3.0, con los avisos de los proyectos en los que se basa");
         table.put("Gift purchase popup",
@@ -1506,12 +1524,14 @@ public final class L10nTranslations {
                 "GitHub est\u00e1 rechazando por ahora las consultas desde esta red. Int\u00e9ntalo de nuevo m\u00e1s tarde.");
         table.put("GitHub sent back something HushTumblr couldn't read. Try again later.",
                 "GitHub devolvi\u00f3 algo que HushTumblr no pudo leer. Int\u00e9ntalo de nuevo m\u00e1s tarde.");
+        table.put("Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.",
+                "Vuelve a Tumblr de Google Play y luego apela con el enlace del correo de Tumblr o desde su centro de ayuda.");
         table.put("Go straight to one group of settings. Back returns to where you were.",
                 "Ve directo a un grupo de ajustes. Atr\u00e1s te devuelve a donde estabas.");
+        table.put("Got it",
+                "Entendido");
         table.put("Hidden and allowed words use the same selected fields. Other post filters still apply.",
                 "Las palabras ocultas y permitidas usan los mismos campos seleccionados. Los dem\u00e1s filtros siguen aplic\u00e1ndose.");
-        table.put("Hidden. Tap to show it again.",
-                "Oculta. Toca para mostrarla de nuevo.");
         table.put("Hide Blaze prompts",
                 "Ocultar avisos de Blaze");
         table.put("Hide Featured posts",
@@ -1530,6 +1550,8 @@ public final class L10nTranslations {
                 "Ocultar el ID de publicidad");
         table.put("Hide ask notifications",
                 "Ocultar notificaciones de preguntas");
+        table.put("Hide blog header images",
+                "Ocultar las im\u00e1genes de cabecera de los blogs");
         table.put("Hide blog notification reminders",
                 "Ocultar recordatorios de notificaciones de blogs");
         table.put("Hide boop notifications",
@@ -1566,6 +1588,9 @@ public final class L10nTranslations {
                 "\u201cOcultar publicaciones con estas palabras\u201d est\u00e1 desactivado, as\u00ed que el filtro de palabras todav\u00eda no oculta nada.");
         table.put("Hide reblog notifications",
                 "Ocultar notificaciones de reblogs");
+    }
+
+    private static void fillEs3(Map<String, String> table) {
         table.put("Hide reblogs",
                 "Ocultar reblogs");
         table.put("Hide reblogs from %1$s",
@@ -1574,9 +1599,6 @@ public final class L10nTranslations {
                 "Ocultar reblogs de tus publicaciones");
         table.put("Hide reply notifications",
                 "Ocultar notificaciones de respuestas");
-    }
-
-    private static void fillEs3(Map<String, String> table) {
         table.put("Hide suggested blogs",
                 "Ocultar blogs sugeridos");
         table.put("Hide suggested communities",
@@ -1625,8 +1647,6 @@ public final class L10nTranslations {
                 "Ocultar publicaciones con video");
         table.put("Hide your own reblogs",
                 "Ocultar tus propios reblogs");
-        table.put("Hides ads, suggestions, prompts and unread counts.",
-                "Oculta anuncios, sugerencias, avisos y contadores de no le\u00eddos.");
         table.put("Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.",
                 "Oculta los botones y banners de Blaze, el aviso para promocionar una publicaci\u00f3n despu\u00e9s de compartirla y Blaze en los men\u00fas de las publicaciones y en el men\u00fa para compartir.");
         table.put("Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.",
@@ -1649,8 +1669,6 @@ public final class L10nTranslations {
                 "Ocultando originales de %1$s");
         table.put("Hiding reblogs from %1$s",
                 "Ocultando reblogs de %1$s");
-        table.put("HushTumblr",
-                "HushTumblr");
         table.put("HushTumblr %1$s is out. Update it in Morphe Manager.",
                 "Ya sali\u00f3 HushTumblr %1$s. Actual\u00edzalo en Morphe Manager.");
         table.put("HushTumblr %1$s on Tumblr %2$s",
@@ -1673,6 +1691,8 @@ public final class L10nTranslations {
                 "HushTumblr vuelve a activarse cuando Tumblr se reinicie.");
         table.put("If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.",
                 "Si te registraste con Google o no sabes tu contrase\u00f1a de Tumblr, pide restablecer la contrase\u00f1a en la pantalla de inicio de sesi\u00f3n de Tumblr. Introduce el correo ya vinculado a esa cuenta y usa el enlace enviado a tu correo para establecer una contrase\u00f1a de Tumblr. Es distinta de tu contrase\u00f1a de Google.");
+        table.put("If your account gets suspended",
+                "Si suspenden tu cuenta");
         table.put("Import",
                 "Importar");
         table.put("Import settings",
@@ -1691,21 +1711,23 @@ public final class L10nTranslations {
                 "Es compatible con Tumblr %1$s.");
         table.put("Jump to a section",
                 "Ir a una secci\u00f3n");
+    }
+
+    private static void fillEs4(Map<String, String> table) {
         table.put("Keep Blaze posts",
                 "Conservar publicaciones de Blaze");
         table.put("Keep reblogs in communities",
                 "Conservar reblogs en comunidades");
         table.put("Keep reblogs with added content",
                 "Conservar reblogs con contenido a\u00f1adido");
-    }
-
-    private static void fillEs4(Map<String, String> table) {
         table.put("Keep tagged reblogs",
                 "Conservar reblogs con etiquetas");
         table.put("Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.",
                 "Conserva en tu panel las publicaciones de texto solo de blogs que sigues, de tus propios blogs y de comunidades en las que est\u00e1s. Funciona sin Ocultar publicaciones de texto.");
         table.put("Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.",
                 "Mantiene la cabecera cl\u00e1sica del panel en lugar de la nueva con bot\u00f3n de men\u00fa. Mientras el men\u00fa siga, deja fuera las pesta\u00f1as y TumblrMart que hayas ocultado.");
+        table.put("Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.",
+                "Quita la imagen de la parte superior de la p\u00e1gina de un blog, tambi\u00e9n de la tuya, y sube el avatar y el nombre. Ah\u00ed se ve el color de la p\u00e1gina, negro con Color de fondo oscuro activado.");
         table.put("Lets a patched Tumblr sign up for push notifications when Google would turn it away.",
                 "Permite que un Tumblr parcheado se registre para recibir notificaciones push cuando Google lo rechazar\u00eda.");
         table.put("Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.",
@@ -1728,10 +1750,10 @@ public final class L10nTranslations {
                 "Carga las im\u00e1genes de las publicaciones en mayor resoluci\u00f3n. Usa m\u00e1s datos.");
         table.put("Long-press a video in a post to share or copy its link, or save it.",
                 "Mant\u00e9n pulsado un video en una publicaci\u00f3n para compartir o copiar su enlace, o guardarlo.");
+        table.put("Look",
+                "Aspecto");
         table.put("Looks for: %1$s",
                 "Busca: %1$s");
-        table.put("Make Tumblr feel like yours.",
-                "Haz que Tumblr sea m\u00e1s tuyo.");
         table.put("Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.",
                 "Hace el texto de Tumblr m\u00e1s grande o m\u00e1s peque\u00f1o que el tama\u00f1o de fuente de tu tel\u00e9fono. Elige el tama\u00f1o abajo.");
         table.put("Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.",
@@ -1754,8 +1776,6 @@ public final class L10nTranslations {
                 "Busca palabras o frases completas en los campos que elegiste. No distingue entre may\u00fasculas y min\u00fasculas.");
         table.put("More images per post",
                 "M\u00e1s im\u00e1genes por publicaci\u00f3n");
-        table.put("More settings",
-                "M\u00e1s ajustes");
         table.put("Mute posts locally",
                 "Silenciar publicaciones localmente");
         table.put("Mute this post locally",
@@ -1804,6 +1824,8 @@ public final class L10nTranslations {
                 "Una palabra o frase por l\u00ednea");
         table.put("Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.",
                 "Solo algunas direcciones web de Tumblr est\u00e1n seleccionadas para esta app, y los enlaces a las dem\u00e1s se abren en otro sitio. Toca para seleccionarlas en los ajustes de Android.");
+        table.put("Open Tumblr's help center",
+                "Abrir el centro de ayuda de Tumblr");
         table.put("Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.",
                 "Abre la configuraci\u00f3n de Tumblr desde el engranaje de tu pesta\u00f1a de cuenta. HushTumblr no cambia ninguna de estas opciones.");
         table.put("Open link settings",
@@ -1812,6 +1834,9 @@ public final class L10nTranslations {
                 "Abre los pasos de instalaci\u00f3n en GitHub.");
         table.put("Opening supported links is off for this app in Android's settings. Tap to turn it on.",
                 "\u201cAbrir enlaces compatibles\u201d est\u00e1 desactivado para esta app en los ajustes de Android. Toca para activarlo.");
+    }
+
+    private static void fillEs5(Map<String, String> table) {
         table.put("Opens a GitHub report with your versions and settings filled in. Add what happened.",
                 "Abre un informe en GitHub con tus versiones y ajustes ya puestos. A\u00f1ade qu\u00e9 pas\u00f3.");
         table.put("Optional help with sign-in, supported links, patch choices and backups.",
@@ -1820,9 +1845,6 @@ public final class L10nTranslations {
                 "Originales de %1$s");
         table.put("Other filters can still hide it.",
                 "Otros filtros a\u00fan pueden ocultarla.");
-    }
-
-    private static void fillEs5(Map<String, String> table) {
         table.put("Pause",
                 "Pausar");
         table.put("Pause HushTumblr",
@@ -1833,6 +1855,8 @@ public final class L10nTranslations {
                 "Pausar, guardar y resolver problemas");
         table.put("Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.",
                 "Elige los parches en Morphe Manager cuando parchees la app. Los interruptores de aqu\u00ed solo controlan los parches que est\u00e1n en tu versi\u00f3n. Cambiar un interruptor no a\u00f1ade ni quita ning\u00fan parche. Pausa conserva tus elecciones guardadas, pero lo que se defini\u00f3 al parchear se queda en la app.");
+        table.put("Picture: %1$s, %2$s, then %3$s",
+                "Imagen: %1$s, %2$s y luego %3$s");
         table.put("Post",
                 "Publicaci\u00f3n");
         table.put("Post dates",
@@ -1851,20 +1875,10 @@ public final class L10nTranslations {
                 "Alertas push");
         table.put("Push notifications",
                 "Notificaciones push");
-        table.put("Puts every feature switch back the way it started.",
-                "Devuelve cada interruptor de funci\u00f3n a como estaba al principio.");
         table.put("Puts the bottom bar's tabs in the order set below.",
                 "Pone las pesta\u00f1as de la barra inferior en el orden elegido abajo.");
         table.put("Putting diagnostic data back",
                 "Restaurando datos de diagn\u00f3stico");
-        table.put("Quick setups",
-                "Configuraci\u00f3n r\u00e1pida");
-        table.put("Quick setups hidden. Bring it back from %1$s.",
-                "Configuraci\u00f3n r\u00e1pida oculta. Vuelve a mostrarla desde %1$s.");
-        table.put("Quick setups on the home page",
-                "Configuraci\u00f3n r\u00e1pida en la p\u00e1gina de inicio");
-        table.put("Quiet",
-                "Tranquilo");
         table.put("Read HushTumblr releases on GitHub. Nothing is downloaded here.",
                 "Lee las notas de las versiones de HushTumblr en GitHub. Aqu\u00ed no se descarga nada.");
         table.put("Reading muted posts",
@@ -1891,12 +1905,10 @@ public final class L10nTranslations {
                 "Cambia la fuente de Tumblr por la de tu tel\u00e9fono o por un archivo de fuente que elijas abajo. Las fuentes que eligi\u00f3 el autor de una publicaci\u00f3n se quedan como est\u00e1n.");
         table.put("Report a problem",
                 "Informar de un problema");
-        table.put("Restart Tumblr to apply %1$d changes",
-                "Reinicia Tumblr para aplicar %1$d cambios");
+        table.put("Reset to defaults",
+                "Restablecer valores predeterminados");
         table.put("Restart Tumblr to apply these settings.",
                 "Reinicia Tumblr para aplicar estos ajustes.");
-        table.put("Restart Tumblr to apply this change",
-                "Reinicia Tumblr para aplicar este cambio");
         table.put("Restart Tumblr to apply this change.",
                 "Reinicia Tumblr para aplicar este cambio.");
         table.put("Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.",
@@ -1931,6 +1943,8 @@ public final class L10nTranslations {
                 "Guardando en Descargas");
         table.put("Search settings",
                 "Buscar ajustes");
+        table.put("Search there for suspended accounts to find how to appeal.",
+                "Busca all\u00ed cuentas suspendidas para saber c\u00f3mo apelar.");
         table.put("Selecting links by hand",
                 "Seleccionar enlaces a mano");
         table.put("Set when you patched",
@@ -1952,6 +1966,8 @@ public final class L10nTranslations {
                 "Configuraci\u00f3n importada. Cambi\u00f3 %1$d ajuste.");
         table.put("Settings imported. %1$d settings changed.",
                 "Configuraci\u00f3n importada. Cambiaron %1$d ajustes.");
+        table.put("Settings on this page are back to their defaults.",
+                "Los ajustes de esta p\u00e1gina volvieron a sus valores predeterminados.");
         table.put("Setup and backup guide",
                 "Gu\u00eda de configuraci\u00f3n y copias de seguridad");
         table.put("Share video link",
@@ -1960,6 +1976,12 @@ public final class L10nTranslations {
                 "Compartir enlaces de videos");
         table.put("Sharper images",
                 "Im\u00e1genes m\u00e1s n\u00edtidas");
+        table.put("Show all settings as a list",
+                "Mostrar todos los ajustes en una lista");
+        table.put("Show categories as a grid",
+                "Mostrar categor\u00edas en cuadr\u00edcula");
+        table.put("Show categories as rows",
+                "Mostrar categor\u00edas en filas");
         table.put("Show mutual markers",
                 "Mostrar seguidores mutuos");
         table.put("Show originals from %1$s again",
@@ -1968,8 +1990,8 @@ public final class L10nTranslations {
                 "Mostrar fechas de publicaciones");
         table.put("Show reblogs from %1$s again",
                 "Volver a mostrar los reblogs de %1$s");
-        table.put("Shown. Tap to hide it.",
-                "Visible. Toca para ocultarla.");
+        table.put("Show settings by category",
+                "Mostrar ajustes por categor\u00eda");
         table.put("Shows Tumblr's own timestamps on newly drawn post cards.",
                 "Muestra las fechas de Tumblr en las tarjetas de publicaciones que se dibujen.");
         table.put("Shows author-provided image descriptions below images.",
@@ -2000,8 +2022,6 @@ public final class L10nTranslations {
                 "Tumblr deja de vigilar las capturas de pantalla y de ofrecer guardar la publicaci\u00f3n como imagen.");
         table.put("Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.",
                 "Detiene el seguimiento propio de Tumblr y la medici\u00f3n de anuncios, y no deja que se inicie el rastreador de LiveRamp. Los informes de fallos de Crashlytics siguen desactivados mientras esto est\u00e9 activado. La recopilaci\u00f3n de Firebase y Google Analytics sigue desactivada hasta que vuelvas a parchear sin \u00e9l.");
-        table.put("Stops Tumblr's tracking and screenshot watching. Hides your advertising ID and the share tag on links.",
-                "Detiene el rastreo de Tumblr y la vigilancia de capturas de pantalla. Oculta tu ID de publicidad y la etiqueta de compartir de los enlaces.");
         table.put("Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.",
                 "Evita la ventana emergente que pregunta qu\u00e9 opinas de la app de Tumblr y luego pide una valoraci\u00f3n o comentarios.");
         table.put("Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.",
@@ -2028,14 +2048,14 @@ public final class L10nTranslations {
                 "Quita las filas de Watch it y las tarjetas de video de Tumblr TV, y sus encabezados, de tu panel y otros feeds.");
         table.put("Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.",
                 "Quita los anuncios y las publicaciones pagadas con Blaze de tu panel y de otros feeds. Cuando Tumblr se reinicia, deja de pedir anuncios y sus redes de anuncios no se inician.");
-        table.put("Takes every post shared to a community out of your dashboard. Communities still show their own posts.",
-                "Quita de tu panel todas las publicaciones compartidas en una comunidad. Las comunidades siguen mostrando sus propias publicaciones.");
+        table.put("Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.",
+                "Quita de tu panel, de Explorar, de las p\u00e1ginas de etiquetas y de los resultados de b\u00fasqueda todas las publicaciones compartidas en una comunidad. La p\u00e1gina de una comunidad sigue mostrando sus propias publicaciones.");
         table.put("Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.",
                 "Quita de tu panel los reblogs que otras personas hacen de tus publicaciones. Tu blog y el resto de Tumblr los siguen mostrando.");
         table.put("Takes posts from blogs you follow out of the For you tab. Following still shows them.",
                 "Quita de la pesta\u00f1a A tu medida las publicaciones de los blogs que sigues. Siguiendo las sigue mostrando.");
-        table.put("Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.",
-                "Quita de tu panel las publicaciones de comunidades en las que no est\u00e1s y conserva las de comunidades a las que te uniste. No a\u00f1ade nada mientras Ocultar publicaciones de comunidades est\u00e9 activado.");
+        table.put("Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.",
+                "Quita de tu panel, de Explorar, de las p\u00e1ginas de etiquetas y de los resultados de b\u00fasqueda las publicaciones de comunidades en las que no est\u00e1s y conserva las de comunidades a las que te uniste. No a\u00f1ade nada mientras Ocultar publicaciones de comunidades est\u00e9 activado.");
         table.put("Takes posts out of your feeds when a hidden word matches one of the selected fields below.",
                 "Quita publicaciones de tus feeds cuando una palabra oculta coincide en uno de los campos seleccionados abajo.");
         table.put("Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.",
@@ -2060,15 +2080,15 @@ public final class L10nTranslations {
                 "Quita la cuadr\u00edcula M\u00e1s publicaciones como esta, con su t\u00edtulo, de debajo de una publicaci\u00f3n que abres.");
         table.put("Takes the Notifications button off the bottom bar.",
                 "Quita el bot\u00f3n de Notificaciones de la barra inferior.");
+    }
+
+    private static void fillEs7(Map<String, String> table) {
         table.put("Takes the Save button out of the footer under posts, when Tumblr shows one.",
                 "Quita el bot\u00f3n Guardar del pie de las publicaciones, cuando Tumblr lo muestra.");
         table.put("Takes the Search Tumblr text off Explore's search bar and leaves the icon.",
                 "Quita el texto Buscar en Tumblr de la barra de b\u00fasqueda de Explorar y deja el icono.");
         table.put("Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.",
                 "Quita la pesta\u00f1a de Tumblr TV de la barra inferior y evita que el registro te lleve all\u00ed.");
-    }
-
-    private static void fillEs7(Map<String, String> table) {
         table.put("Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.",
                 "Quita los blogs que Tumblr te sugiere seguir, y sus encabezados, de tu panel y otros feeds.");
         table.put("Takes the comment button out of the footer under posts.",
@@ -2101,6 +2121,8 @@ public final class L10nTranslations {
                 "Toca un video detenido en tu feed para reproducirlo ah\u00ed mismo. T\u00f3calo de nuevo mientras se reproduce para abrirlo a pantalla completa.");
         table.put("Tap a tab to move it up",
                 "Toca una pesta\u00f1a para subirla");
+        table.put("Tap to apply changes",
+                "Toca para aplicar los cambios");
         table.put("Tap to play feed videos",
                 "Tocar para reproducir videos del feed");
         table.put("Tap to turn it back on.",
@@ -2181,6 +2203,9 @@ public final class L10nTranslations {
                 "Este dispositivo guarda listas de publicaciones silenciadas para ocho cuentas. Cuando una novena cuenta silencia una publicaci\u00f3n, se elimina la lista que lleva m\u00e1s tiempo sin cambios.");
         table.put("This list is too large for a settings backup. Shorten it before saving. Your draft is still here.",
                 "Esta lista es demasiado grande para una copia de los ajustes. Ac\u00f3rtala antes de guardarla. Tu borrador sigue aqu\u00ed.");
+    }
+
+    private static void fillEs8(Map<String, String> table) {
         table.put("This phone has no file picker, so there's no way to choose a file here.",
                 "Este tel\u00e9fono no tiene selector de archivos, as\u00ed que aqu\u00ed no hay forma de elegir un archivo.");
         table.put("Tracking and app permissions",
@@ -2189,9 +2214,6 @@ public final class L10nTranslations {
                 "Prueba otra palabra o borra la b\u00fasqueda.");
         table.put("Try again, or go back to Tumblr.",
                 "Int\u00e9ntalo de nuevo o vuelve a Tumblr.");
-    }
-
-    private static void fillEs8(Map<String, String> table) {
         table.put("Try it on a post",
                 "Pru\u00e9balo con una publicaci\u00f3n");
         table.put("Tumblr TV",
@@ -2200,8 +2222,8 @@ public final class L10nTranslations {
                 "Tumblr y las empresas de publicidad que lleva dentro ven un ID de publicidad vac\u00edo con el seguimiento de anuncios limitado, como si hubieras borrado tu ID de publicidad en los ajustes de Android.");
         table.put("Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.",
                 "Tumblr ya no puede usar el permiso de ID de publicidad de Google ni los servicios de anuncios de Android. Esto se defini\u00f3 al parchear. Vuelve a parchear sin \u00e9l para recuperarlos.");
-        table.put("Tumblr closes and reopens on this page.",
-                "Tumblr se cierra y se vuelve a abrir en esta p\u00e1gina.");
+        table.put("Tumblr can see this.",
+                "Tumblr puede ver esto.");
         table.put("Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.",
                 "Tres veces seguidas, Tumblr fall\u00f3 o se congel\u00f3 durante el primer minuto tras iniciarse, as\u00ed que HushTumblr se paus\u00f3 solo.");
         table.put("Tumblr data export help",
@@ -2222,14 +2244,14 @@ public final class L10nTranslations {
                 "Configuraci\u00f3n propia de Tumblr");
         table.put("Tumblr's own switch for hiding the date on every post.",
                 "El interruptor propio de Tumblr para ocultar la fecha de cada publicaci\u00f3n.");
+        table.put("Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.",
+                "Las condiciones de Tumblr no permiten versiones modificadas de su app como esta, pero hasta ahora no hemos visto ning\u00fan informe de cuentas de Tumblr suspendidas o bloqueadas por usar HushTumblr. Los interruptores con un ! rojo cambian lo que la app le dice a Automattic, la empresa detr\u00e1s de Tumblr, as\u00ed que puede ver cu\u00e1ndo est\u00e1n activados.");
         table.put("Tumblr's web addresses are selected for this app in Android's settings, so their links open here.",
                 "Las direcciones web de Tumblr est\u00e1n seleccionadas para esta app en los ajustes de Android, as\u00ed que sus enlaces se abren aqu\u00ed.");
         table.put("TumblrMart buttons",
                 "los botones de TumblrMart");
         table.put("Turn off screenshot sharing",
                 "Desactivar compartir capturas de pantalla");
-        table.put("Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.",
-                "Activa varios interruptores con un toque o devuelve todos los interruptores a como estaban al principio. Mant\u00e9n pulsada esta fila para ocultarla.");
         table.put("Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.",
                 "Desactiva todos los interruptores de HushTumblr, salvo el Registro de depuraci\u00f3n, la pr\u00f3xima vez que se abra Tumblr. Lo que elegiste al parchear se mantiene y tus preferencias quedan guardadas.");
         table.put("Turns the white Follow button at the top of a blog dark.",
@@ -2272,6 +2294,8 @@ public final class L10nTranslations {
                 "Usando %1$s. Toca para elegir otro.");
         table.put("Version",
                 "Versi\u00f3n");
+        table.put("Version %1$s for Tumblr %2$s",
+                "Versi\u00f3n %1$s para Tumblr %2$s");
         table.put("Version, help and project details",
                 "Versi\u00f3n, ayuda y detalles del proyecto");
         table.put("Video link",
@@ -2282,6 +2306,8 @@ public final class L10nTranslations {
                 "Video guardado en Descargas");
         table.put("Visible image descriptions",
                 "Descripciones de im\u00e1genes visibles");
+        table.put("What to do",
+                "Qu\u00e9 hacer");
         table.put("When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.",
                 "Al ocultar anuncios, conserva las publicaciones que alguien pag\u00f3 para promocionar con Blaze. Los dem\u00e1s anuncios y filtros siguen aplic\u00e1ndose.");
         table.put("When reblogs are hidden, keep ones shared to a community. Other post filters still apply.",
@@ -2290,6 +2316,8 @@ public final class L10nTranslations {
                 "Al ocultar reblogs, conserva aquellos en los que quien rebloguea a\u00f1adi\u00f3 algo propio. Los dem\u00e1s filtros siguen aplic\u00e1ndose.");
         table.put("When reblogs are hidden, keep ones with tags. Other post filters still apply.",
                 "Al ocultar reblogs, conserva los que tengan etiquetas. Los dem\u00e1s filtros siguen aplic\u00e1ndose.");
+        table.put("When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.",
+                "Cuando abres a pantalla completa una publicaci\u00f3n de un blog, al deslizar sigues por las publicaciones de ese blog en orden, en lugar de publicaciones relacionadas de otros sitios.");
         table.put("Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.",
                 "Si Siguiendo muestra primero las mejores publicaciones y qu\u00e9 publicaciones sugeridas a\u00f1ade Tumblr a tu panel.");
         table.put("Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.",
@@ -2298,6 +2326,9 @@ public final class L10nTranslations {
                 "Qu\u00e9 actividad te env\u00eda una notificaci\u00f3n, para todos los blogs o para uno.");
         table.put("Words saved",
                 "Palabras guardadas");
+    }
+
+    private static void fillEs9(Map<String, String> table) {
         table.put("Words to hide",
                 "Palabras para ocultar");
         table.put("You have the newest HushTumblr release.",
@@ -2310,11 +2341,6 @@ public final class L10nTranslations {
                 "Tus preferencias est\u00e1n guardadas. Toca Reanudar y luego reinicia Tumblr.");
         table.put("Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.",
                 "Tus listas guardadas son demasiado grandes para una copia de los ajustes. Ac\u00f3rtalas antes de exportarlas. El archivo existente no se ha cambiado.");
-        table.put("Your settings",
-                "Tus ajustes");
-    }
-
-    private static void fillEs9(Map<String, String> table) {
         table.put("Your settings already match that file, so nothing will change.",
                 "Tus ajustes ya coinciden con ese archivo, as\u00ed que no cambiar\u00e1 nada.");
         table.put("Your switches are working.",
@@ -2336,7 +2362,7 @@ public final class L10nTranslations {
     }
 
     private static Map<String, String> buildIn() {
-        Map<String, String> table = new HashMap<>(1098);
+        Map<String, String> table = new HashMap<>(1110);
         fillIn0(table);
         fillIn1(table);
         fillIn2(table);
@@ -2395,6 +2421,8 @@ public final class L10nTranslations {
                 "Sekitar setengah layar");
         table.put("About two screens",
                 "Sekitar dua layar");
+        table.put("About your Tumblr account",
+                "Tentang akun Tumblr-mu");
         table.put("Account",
                 "Akun");
         table.put("Accounts",
@@ -2425,6 +2453,8 @@ public final class L10nTranslations {
                 "Android telah memverifikasi aplikasi ini untuk alamat web Tumblr, jadi tautannya terbuka di sini.");
         table.put("Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.",
                 "Pengaturan Android untuk aplikasi ini tidak terbuka. Buka Info aplikasi dari ikon Tumblr, lalu Buka secara default.");
+        table.put("App",
+                "Aplikasi");
         table.put("App font",
                 "Font aplikasi");
         table.put("Asks GitHub for the newest release right now, even with the switch above off.",
@@ -2433,8 +2463,6 @@ public final class L10nTranslations {
                 "Putar otomatis");
         table.put("Back",
                 "Kembali");
-        table.put("Back to defaults",
-                "Kembali ke bawaan");
         table.put("Back to the phone's font.",
                 "Kembali ke font ponsel.");
         table.put("Back up before changing builds",
@@ -2445,14 +2473,8 @@ public final class L10nTranslations {
                 "Pengingat notifikasi blog");
         table.put("Blog rule removed",
                 "Aturan blog dihapus");
-        table.put("Browse settings",
-                "Jelajahi pengaturan");
         table.put("Cancel",
                 "Batal");
-        table.put("Changed %1$d setting",
-                "%1$d pengaturan diubah");
-        table.put("Changed %1$d settings",
-                "%1$d pengaturan diubah");
         table.put("Changes are saved only when you tap Save.",
                 "Perubahan hanya disimpan setelah Anda mengetuk Simpan.");
         table.put("Check for new HushTumblr releases",
@@ -2471,19 +2493,21 @@ public final class L10nTranslations {
                 "Pilih tempat tautan Tumblr dibuka");
         table.put("Clear diagnostic data",
                 "Hapus data diagnostik");
-    }
-
-    private static void fillIn1(Map<String, String> table) {
         table.put("Clear muted posts",
                 "Hapus postingan yang dibisukan");
         table.put("Clear search",
                 "Hapus pencarian");
+    }
+
+    private static void fillIn1(Map<String, String> table) {
         table.put("Clear the example",
                 "Hapus contoh");
         table.put("Clearing diagnostic data",
                 "Menghapus data diagnostik");
         table.put("Clears the saved log and patch check results that a report would include.",
                 "Menghapus log tersimpan dan hasil pemeriksaan patch yang akan dimuat dalam laporan.");
+        table.put("Coffee Ko-fi donate",
+                "Kopi Ko-fi donasi");
         table.put("Collapse long posts",
                 "Ciutkan postingan panjang");
         table.put("Collapsed post length",
@@ -2494,6 +2518,8 @@ public final class L10nTranslations {
                 "Komentar");
         table.put("Communities",
                 "Komunitas");
+        table.put("Content",
+                "Konten");
         table.put("Controls managed by Tumblr",
                 "Pengaturan yang dikelola Tumblr");
         table.put("Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.",
@@ -2605,6 +2631,8 @@ public final class L10nTranslations {
                 "Semua sakelar kecuali Pencatatan debug dianggap nonaktif, dan yang diatur saat Anda menambal tetap aktif. Pengaturan Anda tetap seperti semula.");
         table.put("Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.",
                 "Setiap sakelar di sini berlaku untuk semua akun di aplikasi Tumblr ini, bukan hanya akun yang sedang Anda buka.");
+        table.put("Everything here is already at its default.",
+                "Semua di sini sudah menggunakan nilai bawaan.");
         table.put("Explore",
                 "Jelajahi");
         table.put("Explore's sponsored header",
@@ -2641,6 +2669,8 @@ public final class L10nTranslations {
                 "Melupakan file font yang dipilih.");
         table.put("Full report saved to %1$s",
                 "Laporan lengkap disimpan ke %1$s");
+        table.put("Full screen stays on the blog",
+                "Layar penuh tetap di blog");
         table.put("GPL-3.0, with the notices of the projects this is built on",
                 "GPL-3.0, beserta pemberitahuan dari proyek yang menjadi dasarnya");
         table.put("Gift purchase popup",
@@ -2649,12 +2679,14 @@ public final class L10nTranslations {
                 "GitHub sedang menolak pemeriksaan dari jaringan ini. Coba lagi nanti.");
         table.put("GitHub sent back something HushTumblr couldn't read. Try again later.",
                 "GitHub mengirim sesuatu yang tidak bisa dibaca HushTumblr. Coba lagi nanti.");
+        table.put("Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.",
+                "Kembali ke Tumblr dari Google Play, lalu ajukan banding lewat tautan di email Tumblr atau pusat bantuannya.");
         table.put("Go straight to one group of settings. Back returns to where you were.",
                 "Langsung ke satu kelompok setelan. Kembali membawamu ke tempat semula.");
+        table.put("Got it",
+                "Mengerti");
         table.put("Hidden and allowed words use the same selected fields. Other post filters still apply.",
                 "Kata tersembunyi dan yang diizinkan memakai bidang pilihan yang sama. Filter postingan lainnya tetap berlaku.");
-        table.put("Hidden. Tap to show it again.",
-                "Disembunyikan. Ketuk untuk menampilkannya lagi.");
         table.put("Hide Blaze prompts",
                 "Sembunyikan ajakan Blaze");
         table.put("Hide Featured posts",
@@ -2673,6 +2705,8 @@ public final class L10nTranslations {
                 "Sembunyikan ID iklan");
         table.put("Hide ask notifications",
                 "Sembunyikan notifikasi pertanyaan");
+        table.put("Hide blog header images",
+                "Sembunyikan gambar header blog");
         table.put("Hide blog notification reminders",
                 "Sembunyikan pengingat notifikasi blog");
         table.put("Hide boop notifications",
@@ -2709,6 +2743,9 @@ public final class L10nTranslations {
                 "\u201cSembunyikan postingan dengan kata ini\u201d nonaktif, jadi filter kata belum menyembunyikan apa pun.");
         table.put("Hide reblog notifications",
                 "Sembunyikan notifikasi reblog");
+    }
+
+    private static void fillIn3(Map<String, String> table) {
         table.put("Hide reblogs",
                 "Sembunyikan reblog");
         table.put("Hide reblogs from %1$s",
@@ -2717,9 +2754,6 @@ public final class L10nTranslations {
                 "Sembunyikan reblog postinganmu");
         table.put("Hide reply notifications",
                 "Sembunyikan notifikasi balasan");
-    }
-
-    private static void fillIn3(Map<String, String> table) {
         table.put("Hide suggested blogs",
                 "Sembunyikan blog yang disarankan");
         table.put("Hide suggested communities",
@@ -2768,8 +2802,6 @@ public final class L10nTranslations {
                 "Sembunyikan postingan video");
         table.put("Hide your own reblogs",
                 "Sembunyikan reblog milikmu");
-        table.put("Hides ads, suggestions, prompts and unread counts.",
-                "Menyembunyikan iklan, saran, ajakan, dan penghitung belum dibaca.");
         table.put("Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.",
                 "Menyembunyikan tombol dan banner Blaze, ajakan untuk mempromosikan postingan setelah kamu membagikannya, serta Blaze di menu postingan dan menu berbagi.");
         table.put("Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.",
@@ -2792,8 +2824,6 @@ public final class L10nTranslations {
                 "Menyembunyikan postingan asli dari %1$s");
         table.put("Hiding reblogs from %1$s",
                 "Menyembunyikan reblog dari %1$s");
-        table.put("HushTumblr",
-                "HushTumblr");
         table.put("HushTumblr %1$s is out. Update it in Morphe Manager.",
                 "HushTumblr %1$s sudah dirilis. Perbarui di Morphe Manager.");
         table.put("HushTumblr %1$s on Tumblr %2$s",
@@ -2816,6 +2846,8 @@ public final class L10nTranslations {
                 "HushTumblr aktif lagi saat Tumblr dimulai ulang.");
         table.put("If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.",
                 "Jika Anda mendaftar melalui Google atau tidak tahu kata sandi Tumblr Anda, minta reset kata sandi di layar login Tumblr. Masukkan email yang sudah terhubung ke akun tersebut, lalu gunakan tautan yang dikirim ke email Anda untuk menetapkan kata sandi Tumblr. Kata sandi ini berbeda dari kata sandi Google Anda.");
+        table.put("If your account gets suspended",
+                "Jika akunmu ditangguhkan");
         table.put("Import",
                 "Impor");
         table.put("Import settings",
@@ -2834,21 +2866,23 @@ public final class L10nTranslations {
                 "Rilis ini mendukung Tumblr %1$s.");
         table.put("Jump to a section",
                 "Lompat ke bagian");
+    }
+
+    private static void fillIn4(Map<String, String> table) {
         table.put("Keep Blaze posts",
                 "Pertahankan postingan Blaze");
         table.put("Keep reblogs in communities",
                 "Pertahankan reblog di komunitas");
         table.put("Keep reblogs with added content",
                 "Pertahankan reblog dengan konten tambahan");
-    }
-
-    private static void fillIn4(Map<String, String> table) {
         table.put("Keep tagged reblogs",
                 "Pertahankan reblog bertag");
         table.put("Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.",
                 "Mempertahankan postingan teks di dasbor hanya dari blog yang kamu ikuti, blogmu sendiri, dan komunitas tempat kamu bergabung. Berfungsi tanpa Sembunyikan postingan teks.");
         table.put("Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.",
                 "Mempertahankan header klasik dasbor, bukan header baru dengan tombol menu. Selama menu masih ada, tab dan TumblrMart yang kamu sembunyikan tidak ditampilkan di dalamnya.");
+        table.put("Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.",
+                "Menghilangkan gambar di bagian atas halaman blog, termasuk blogmu, dan menaikkan avatar serta nama. Di sana tampak warna halaman, hitam jika Warna latar gelap aktif.");
         table.put("Lets a patched Tumblr sign up for push notifications when Google would turn it away.",
                 "Memungkinkan Tumblr yang ditambal mendaftar untuk notifikasi push saat Google akan menolaknya.");
         table.put("Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.",
@@ -2871,10 +2905,10 @@ public final class L10nTranslations {
                 "Memuat gambar di postingan dengan resolusi lebih tinggi. Memakai lebih banyak data.");
         table.put("Long-press a video in a post to share or copy its link, or save it.",
                 "Tekan lama video di postingan untuk membagikan atau menyalin tautannya, atau menyimpannya.");
+        table.put("Look",
+                "Tampilan");
         table.put("Looks for: %1$s",
                 "Mencari: %1$s");
-        table.put("Make Tumblr feel like yours.",
-                "Buat Tumblr sesuai keinginanmu.");
         table.put("Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.",
                 "Membuat teks Tumblr lebih besar atau lebih kecil dari ukuran font ponselmu. Pilih ukurannya di bawah.");
         table.put("Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.",
@@ -2897,8 +2931,6 @@ public final class L10nTranslations {
                 "Cocokkan kata atau frasa utuh pada bidang yang Anda pilih. Huruf besar dan kecil tidak dibedakan.");
         table.put("More images per post",
                 "Lebih banyak gambar per postingan");
-        table.put("More settings",
-                "Pengaturan lainnya");
         table.put("Mute posts locally",
                 "Bisukan postingan secara lokal");
         table.put("Mute this post locally",
@@ -2947,6 +2979,8 @@ public final class L10nTranslations {
                 "Satu kata atau frasa per baris");
         table.put("Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.",
                 "Hanya sebagian alamat web Tumblr yang dipilih untuk aplikasi ini, dan tautan ke alamat lainnya terbuka di tempat lain. Ketuk untuk memilihnya di pengaturan Android.");
+        table.put("Open Tumblr's help center",
+                "Buka pusat bantuan Tumblr");
         table.put("Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.",
                 "Buka pengaturan Tumblr dari ikon roda gigi di tab akun. HushTumblr tidak mengubah satu pun pengaturan ini.");
         table.put("Open link settings",
@@ -2955,6 +2989,9 @@ public final class L10nTranslations {
                 "Buka langkah pemasangan di GitHub.");
         table.put("Opening supported links is off for this app in Android's settings. Tap to turn it on.",
                 "\u201cBuka link yang didukung\u201d nonaktif untuk aplikasi ini di pengaturan Android. Ketuk untuk mengaktifkannya.");
+    }
+
+    private static void fillIn5(Map<String, String> table) {
         table.put("Opens a GitHub report with your versions and settings filled in. Add what happened.",
                 "Membuka laporan GitHub dengan versi dan pengaturan Anda yang sudah terisi. Tambahkan apa yang terjadi.");
         table.put("Optional help with sign-in, supported links, patch choices and backups.",
@@ -2963,9 +3000,6 @@ public final class L10nTranslations {
                 "Postingan asli dari %1$s");
         table.put("Other filters can still hide it.",
                 "Filter lain masih bisa menyembunyikannya.");
-    }
-
-    private static void fillIn5(Map<String, String> table) {
         table.put("Pause",
                 "Jeda");
         table.put("Pause HushTumblr",
@@ -2976,6 +3010,8 @@ public final class L10nTranslations {
                 "Jeda, simpan, dan atasi masalah");
         table.put("Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.",
                 "Pilih patch di Morphe Manager saat Anda menambal aplikasi. Sakelar di sini hanya mengatur patch yang ada di build Anda. Mengubah sakelar tidak menambah atau menghapus patch. Jeda menyimpan pilihan Anda, tetapi apa pun yang diatur saat menambal tetap ada di aplikasi.");
+        table.put("Picture: %1$s, %2$s, then %3$s",
+                "Gambar: %1$s, %2$s, lalu %3$s");
         table.put("Post",
                 "Postingan");
         table.put("Post dates",
@@ -2994,20 +3030,10 @@ public final class L10nTranslations {
                 "Peringatan push");
         table.put("Push notifications",
                 "Notifikasi push");
-        table.put("Puts every feature switch back the way it started.",
-                "Mengembalikan setiap sakelar fitur seperti semula.");
         table.put("Puts the bottom bar's tabs in the order set below.",
                 "Menyusun tab di bilah bawah sesuai urutan yang diatur di bawah.");
         table.put("Putting diagnostic data back",
                 "Memulihkan data diagnostik");
-        table.put("Quick setups",
-                "Penyiapan cepat");
-        table.put("Quick setups hidden. Bring it back from %1$s.",
-                "Penyiapan cepat disembunyikan. Tampilkan lagi dari %1$s.");
-        table.put("Quick setups on the home page",
-                "Penyiapan cepat di beranda");
-        table.put("Quiet",
-                "Tenang");
         table.put("Read HushTumblr releases on GitHub. Nothing is downloaded here.",
                 "Baca rilis HushTumblr di GitHub. Tidak ada yang diunduh di sini.");
         table.put("Reading muted posts",
@@ -3034,12 +3060,10 @@ public final class L10nTranslations {
                 "Mengganti font bawaan Tumblr dengan font ponselmu atau file font yang kamu pilih di bawah. Font yang dipilih penulis postingan tetap seperti aslinya.");
         table.put("Report a problem",
                 "Laporkan masalah");
-        table.put("Restart Tumblr to apply %1$d changes",
-                "Mulai ulang Tumblr untuk menerapkan %1$d perubahan");
+        table.put("Reset to defaults",
+                "Setel ulang ke bawaan");
         table.put("Restart Tumblr to apply these settings.",
                 "Mulai ulang Tumblr untuk menerapkan pengaturan ini.");
-        table.put("Restart Tumblr to apply this change",
-                "Mulai ulang Tumblr untuk menerapkan perubahan ini");
         table.put("Restart Tumblr to apply this change.",
                 "Mulai ulang Tumblr untuk menerapkan perubahan ini.");
         table.put("Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.",
@@ -3074,6 +3098,8 @@ public final class L10nTranslations {
                 "Menyimpan ke Unduhan");
         table.put("Search settings",
                 "Cari pengaturan");
+        table.put("Search there for suspended accounts to find how to appeal.",
+                "Cari akun yang ditangguhkan di sana untuk mengetahui cara mengajukan banding.");
         table.put("Selecting links by hand",
                 "Memilih tautan secara manual");
         table.put("Set when you patched",
@@ -3095,6 +3121,8 @@ public final class L10nTranslations {
                 "Pengaturan diimpor. %1$d pengaturan berubah.");
         table.put("Settings imported. %1$d settings changed.",
                 "Pengaturan diimpor. %1$d pengaturan berubah.");
+        table.put("Settings on this page are back to their defaults.",
+                "Pengaturan di halaman ini kembali ke bawaan.");
         table.put("Setup and backup guide",
                 "Panduan penyiapan dan pencadangan");
         table.put("Share video link",
@@ -3103,6 +3131,12 @@ public final class L10nTranslations {
                 "Bagikan tautan video");
         table.put("Sharper images",
                 "Gambar lebih tajam");
+        table.put("Show all settings as a list",
+                "Tampilkan semua pengaturan sebagai daftar");
+        table.put("Show categories as a grid",
+                "Tampilkan kategori sebagai kisi");
+        table.put("Show categories as rows",
+                "Tampilkan kategori sebagai baris");
         table.put("Show mutual markers",
                 "Tampilkan penanda saling mengikuti");
         table.put("Show originals from %1$s again",
@@ -3111,8 +3145,8 @@ public final class L10nTranslations {
                 "Tampilkan waktu postingan");
         table.put("Show reblogs from %1$s again",
                 "Tampilkan lagi reblog dari %1$s");
-        table.put("Shown. Tap to hide it.",
-                "Ditampilkan. Ketuk untuk menyembunyikannya.");
+        table.put("Show settings by category",
+                "Tampilkan pengaturan per kategori");
         table.put("Shows Tumblr's own timestamps on newly drawn post cards.",
                 "Menampilkan waktu bawaan Tumblr pada kartu postingan yang baru ditampilkan.");
         table.put("Shows author-provided image descriptions below images.",
@@ -3143,8 +3177,6 @@ public final class L10nTranslations {
                 "Tumblr berhenti memantau tangkapan layar dan menawarkan untuk menyimpan postingan sebagai gambar.");
         table.put("Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.",
                 "Menghentikan pelacakan dan pengukuran iklan milik Tumblr, dan mencegah pelacak LiveRamp berjalan. Laporan crash Crashlytics tetap mati selama ini aktif. Pengumpulan data Firebase dan Google Analytics tetap mati sampai kamu menambal ulang tanpanya.");
-        table.put("Stops Tumblr's tracking and screenshot watching. Hides your advertising ID and the share tag on links.",
-                "Menghentikan pelacakan Tumblr dan pemantauan tangkapan layar. Menyembunyikan ID iklan Anda dan tanda berbagi pada tautan.");
         table.put("Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.",
                 "Menghentikan pop-up yang menanyakan pendapatmu tentang aplikasi Tumblr lalu meminta rating atau masukan.");
         table.put("Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.",
@@ -3171,14 +3203,14 @@ public final class L10nTranslations {
                 "Menghapus baris Watch it dan kartu video hub dari Tumblr TV, beserta judulnya, dari dasbor dan feed lainnya.");
         table.put("Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.",
                 "Menghapus iklan dan postingan Blaze berbayar dari dasbor dan feed lainnya. Setelah Tumblr dimulai ulang, Tumblr berhenti meminta iklan dan jaringan iklannya tidak dijalankan.");
-        table.put("Takes every post shared to a community out of your dashboard. Communities still show their own posts.",
-                "Menghapus semua postingan yang dibagikan ke komunitas dari dasbor. Komunitas tetap menampilkan postingannya sendiri.");
+        table.put("Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.",
+                "Menghapus semua postingan yang dibagikan ke komunitas dari dasbor, Jelajahi, halaman tag, dan hasil pencarian. Halaman komunitas itu sendiri tetap menampilkan postingannya.");
         table.put("Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.",
                 "Menghapus reblog orang lain atas postinganmu dari dasbor. Blogmu dan bagian lain Tumblr tetap menampilkannya.");
         table.put("Takes posts from blogs you follow out of the For you tab. Following still shows them.",
                 "Menghapus postingan dari blog yang kamu ikuti dari tab Untuk Anda. Mengikuti tetap menampilkannya.");
-        table.put("Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.",
-                "Menghapus postingan dari komunitas yang belum kamu masuki dari dasbor, dan mempertahankan postingan dari komunitas tempat kamu bergabung. Tidak menambah apa pun selama Sembunyikan postingan komunitas aktif.");
+        table.put("Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.",
+                "Menghapus postingan dari komunitas yang belum kamu masuki dari dasbor, Jelajahi, halaman tag, dan hasil pencarian, dan mempertahankan postingan dari komunitas tempat kamu bergabung. Tidak menambah apa pun selama Sembunyikan postingan komunitas aktif.");
         table.put("Takes posts out of your feeds when a hidden word matches one of the selected fields below.",
                 "Menghapus postingan dari feed jika kata tersembunyi cocok dengan salah satu bidang yang dipilih di bawah.");
         table.put("Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.",
@@ -3203,15 +3235,15 @@ public final class L10nTranslations {
                 "Menghapus kisi Postingan lain seperti ini beserta judulnya dari bawah postingan yang kamu buka.");
         table.put("Takes the Notifications button off the bottom bar.",
                 "Menghapus tombol Notifikasi dari bilah bawah.");
+    }
+
+    private static void fillIn7(Map<String, String> table) {
         table.put("Takes the Save button out of the footer under posts, when Tumblr shows one.",
                 "Menghapus tombol simpan dari bagian bawah postingan, saat Tumblr menampilkannya.");
         table.put("Takes the Search Tumblr text off Explore's search bar and leaves the icon.",
                 "Menghapus teks Cari Tumblr dari bilah pencarian Jelajahi dan menyisakan ikonnya.");
         table.put("Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.",
                 "Menghapus tab Tumblr TV dari bilah bawah dan mencegah pendaftaran mengarahkanmu ke sana.");
-    }
-
-    private static void fillIn7(Map<String, String> table) {
         table.put("Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.",
                 "Menghapus blog yang disarankan Tumblr untuk kamu ikuti, beserta judulnya, dari dasbor dan feed lainnya.");
         table.put("Takes the comment button out of the footer under posts.",
@@ -3244,6 +3276,8 @@ public final class L10nTranslations {
                 "Ketuk video yang berhenti di feed Anda untuk memutarnya di tempat. Ketuk lagi saat diputar untuk membukanya di layar penuh.");
         table.put("Tap a tab to move it up",
                 "Ketuk tab untuk memindahkannya ke atas");
+        table.put("Tap to apply changes",
+                "Ketuk untuk menerapkan perubahan");
         table.put("Tap to play feed videos",
                 "Ketuk untuk memutar video feed");
         table.put("Tap to turn it back on.",
@@ -3324,6 +3358,9 @@ public final class L10nTranslations {
                 "Perangkat ini menyimpan daftar postingan yang dibisukan untuk delapan akun. Saat akun kesembilan membisukan postingan, daftar yang paling lama tidak berubah akan dihapus.");
         table.put("This list is too large for a settings backup. Shorten it before saving. Your draft is still here.",
                 "Daftar ini terlalu besar untuk cadangan pengaturan. Persingkat sebelum menyimpan. Draf Anda masih ada di sini.");
+    }
+
+    private static void fillIn8(Map<String, String> table) {
         table.put("This phone has no file picker, so there's no way to choose a file here.",
                 "Ponsel ini tidak memiliki pemilih file, jadi file tidak dapat dipilih di sini.");
         table.put("Tracking and app permissions",
@@ -3332,9 +3369,6 @@ public final class L10nTranslations {
                 "Coba kata lain atau hapus pencarian.");
         table.put("Try again, or go back to Tumblr.",
                 "Coba lagi, atau kembali ke Tumblr.");
-    }
-
-    private static void fillIn8(Map<String, String> table) {
         table.put("Try it on a post",
                 "Coba pada sebuah postingan");
         table.put("Tumblr TV",
@@ -3343,8 +3377,8 @@ public final class L10nTranslations {
                 "Tumblr dan perusahaan iklan di dalamnya melihat ID iklan kosong dengan pelacakan iklan dibatasi, seolah Anda menghapus ID iklan di setelan Android.");
         table.put("Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.",
                 "Tumblr tidak lagi bisa memakai izin ID iklan Google atau layanan iklan Android. Ini diatur saat Anda menambal. Tambal ulang tanpanya untuk mengembalikannya.");
-        table.put("Tumblr closes and reopens on this page.",
-                "Tumblr ditutup lalu dibuka lagi di halaman ini.");
+        table.put("Tumblr can see this.",
+                "Tumblr bisa melihat ini.");
         table.put("Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.",
                 "Tumblr berhenti mendadak atau macet dalam satu menit setelah dibuka, tiga kali berturut-turut, jadi HushTumblr menjeda dirinya sendiri.");
         table.put("Tumblr data export help",
@@ -3365,14 +3399,14 @@ public final class L10nTranslations {
                 "Pengaturan Tumblr sendiri");
         table.put("Tumblr's own switch for hiding the date on every post.",
                 "Tombol milik Tumblr sendiri untuk menyembunyikan tanggal di setiap postingan.");
+        table.put("Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.",
+                "Ketentuan Tumblr tidak mengizinkan versi aplikasi yang diubah seperti ini, tetapi sejauh ini kami belum melihat laporan akun Tumblr yang ditangguhkan atau diblokir karena memakai HushTumblr. Sakelar dengan ! merah mengubah apa yang diberitahukan aplikasi kepada Automattic, perusahaan di balik Tumblr, jadi Automattic bisa melihat saat sakelar itu aktif.");
         table.put("Tumblr's web addresses are selected for this app in Android's settings, so their links open here.",
                 "Alamat web Tumblr dipilih untuk aplikasi ini di pengaturan Android, jadi tautannya terbuka di sini.");
         table.put("TumblrMart buttons",
                 "tombol TumblrMart");
         table.put("Turn off screenshot sharing",
                 "Matikan berbagi tangkapan layar");
-        table.put("Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.",
-                "Nyalakan sekumpulan sakelar dengan sekali ketuk, atau kembalikan semua sakelar seperti semula. Tekan dan tahan untuk menyembunyikan baris ini.");
         table.put("Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.",
                 "Mematikan semua sakelar HushTumblr kecuali Pencatatan debug saat Tumblr dibuka berikutnya. Yang Anda pilih saat menambal tetap berlaku, dan pilihan Anda tersimpan.");
         table.put("Turns the white Follow button at the top of a blog dark.",
@@ -3415,6 +3449,8 @@ public final class L10nTranslations {
                 "Memakai %1$s. Ketuk untuk memilih yang lain.");
         table.put("Version",
                 "Versi");
+        table.put("Version %1$s for Tumblr %2$s",
+                "Versi %1$s untuk Tumblr %2$s");
         table.put("Version, help and project details",
                 "Versi, bantuan, dan detail proyek");
         table.put("Video link",
@@ -3425,6 +3461,8 @@ public final class L10nTranslations {
                 "Video disimpan ke Unduhan");
         table.put("Visible image descriptions",
                 "Deskripsi gambar terlihat");
+        table.put("What to do",
+                "Yang perlu dilakukan");
         table.put("When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.",
                 "Saat iklan disembunyikan, pertahankan postingan yang dipromosikan dengan bayaran lewat Blaze. Iklan dan filter postingan lainnya tetap berlaku.");
         table.put("When reblogs are hidden, keep ones shared to a community. Other post filters still apply.",
@@ -3433,6 +3471,8 @@ public final class L10nTranslations {
                 "Saat reblog disembunyikan, pertahankan yang diberi tambahan sendiri oleh pembuat reblog. Filter postingan lainnya tetap berlaku.");
         table.put("When reblogs are hidden, keep ones with tags. Other post filters still apply.",
                 "Saat reblog disembunyikan, pertahankan yang memiliki tag. Filter postingan lainnya tetap berlaku.");
+        table.put("When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.",
+                "Saat kamu membuka postingan sebuah blog di layar penuh, geseran berlanjut ke postingan blog itu secara berurutan, bukan postingan terkait dari tempat lain.");
         table.put("Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.",
                 "Apakah Mengikuti menampilkan postingan terbaik lebih dulu, dan postingan saran mana yang ditambahkan Tumblr ke dasbormu.");
         table.put("Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.",
@@ -3441,6 +3481,9 @@ public final class L10nTranslations {
                 "Aktivitas mana yang mengirimimu notifikasi, untuk semua blog atau satu blog.");
         table.put("Words saved",
                 "Kata disimpan");
+    }
+
+    private static void fillIn9(Map<String, String> table) {
         table.put("Words to hide",
                 "Kata yang disembunyikan");
         table.put("You have the newest HushTumblr release.",
@@ -3453,11 +3496,6 @@ public final class L10nTranslations {
                 "Pilihan Anda tersimpan. Ketuk Lanjutkan, lalu mulai ulang Tumblr.");
         table.put("Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.",
                 "Daftar tersimpan terlalu besar untuk cadangan pengaturan. Persingkat sebelum mengekspor. Berkas yang ada tidak diubah.");
-        table.put("Your settings",
-                "Pengaturanmu");
-    }
-
-    private static void fillIn9(Map<String, String> table) {
         table.put("Your settings already match that file, so nothing will change.",
                 "Pengaturan Anda sudah sesuai dengan file itu, jadi tidak ada yang akan berubah.");
         table.put("Your switches are working.",
@@ -3479,7 +3517,7 @@ public final class L10nTranslations {
     }
 
     private static Map<String, String> buildPt_rBR() {
-        Map<String, String> table = new HashMap<>(1098);
+        Map<String, String> table = new HashMap<>(1110);
         fillPt_rBR0(table);
         fillPt_rBR1(table);
         fillPt_rBR2(table);
@@ -3538,6 +3576,8 @@ public final class L10nTranslations {
                 "Cerca de meia tela");
         table.put("About two screens",
                 "Cerca de duas telas");
+        table.put("About your Tumblr account",
+                "Sobre sua conta do Tumblr");
         table.put("Account",
                 "Conta");
         table.put("Accounts",
@@ -3568,6 +3608,8 @@ public final class L10nTranslations {
                 "O Android verificou este app para os endere\u00e7os web do Tumblr, ent\u00e3o os links deles abrem aqui.");
         table.put("Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.",
                 "As configura\u00e7\u00f5es do Android para este app n\u00e3o abriram. Abra Informa\u00e7\u00f5es do app pelo \u00edcone do Tumblr e depois Abrir por padr\u00e3o.");
+        table.put("App",
+                "App");
         table.put("App font",
                 "Fonte do app");
         table.put("Asks GitHub for the newest release right now, even with the switch above off.",
@@ -3576,8 +3618,6 @@ public final class L10nTranslations {
                 "Reprodu\u00e7\u00e3o autom\u00e1tica");
         table.put("Back",
                 "Voltar");
-        table.put("Back to defaults",
-                "Voltar ao padr\u00e3o");
         table.put("Back to the phone's font.",
                 "De volta \u00e0 fonte do celular.");
         table.put("Back up before changing builds",
@@ -3588,14 +3628,8 @@ public final class L10nTranslations {
                 "Lembrete de notifica\u00e7\u00f5es de um blog");
         table.put("Blog rule removed",
                 "Regra do blog removida");
-        table.put("Browse settings",
-                "Explorar configura\u00e7\u00f5es");
         table.put("Cancel",
                 "Cancelar");
-        table.put("Changed %1$d setting",
-                "%1$d configura\u00e7\u00e3o alterada");
-        table.put("Changed %1$d settings",
-                "%1$d configura\u00e7\u00f5es alteradas");
         table.put("Changes are saved only when you tap Save.",
                 "As altera\u00e7\u00f5es s\u00f3 s\u00e3o salvas quando voc\u00ea toca em Salvar.");
         table.put("Check for new HushTumblr releases",
@@ -3614,19 +3648,21 @@ public final class L10nTranslations {
                 "Escolha onde os links do Tumblr abrem");
         table.put("Clear diagnostic data",
                 "Limpar dados de diagn\u00f3stico");
-    }
-
-    private static void fillPt_rBR1(Map<String, String> table) {
         table.put("Clear muted posts",
                 "Limpar posts silenciados");
         table.put("Clear search",
                 "Limpar busca");
+    }
+
+    private static void fillPt_rBR1(Map<String, String> table) {
         table.put("Clear the example",
                 "Limpar o exemplo");
         table.put("Clearing diagnostic data",
                 "Limpando dados de diagn\u00f3stico");
         table.put("Clears the saved log and patch check results that a report would include.",
                 "Apaga o registro salvo e os resultados das verifica\u00e7\u00f5es dos patches que um relat\u00f3rio incluiria.");
+        table.put("Coffee Ko-fi donate",
+                "Caf\u00e9 Ko-fi doar");
         table.put("Collapse long posts",
                 "Recolher posts longos");
         table.put("Collapsed post length",
@@ -3637,6 +3673,8 @@ public final class L10nTranslations {
                 "Coment\u00e1rios");
         table.put("Communities",
                 "Comunidades");
+        table.put("Content",
+                "Conte\u00fado");
         table.put("Controls managed by Tumblr",
                 "Configura\u00e7\u00f5es gerenciadas pelo Tumblr");
         table.put("Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.",
@@ -3748,6 +3786,8 @@ public final class L10nTranslations {
                 "Todas as op\u00e7\u00f5es, exceto Registro de depura\u00e7\u00e3o, funcionam como se estivessem desativadas, e o que foi definido ao aplicar os patches permanece ativo. Suas configura\u00e7\u00f5es n\u00e3o s\u00e3o alteradas.");
         table.put("Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.",
                 "Cada op\u00e7\u00e3o aqui vale para todas as contas deste app do Tumblr, n\u00e3o s\u00f3 para a que est\u00e1 aberta.");
+        table.put("Everything here is already at its default.",
+                "Tudo aqui j\u00e1 est\u00e1 no padr\u00e3o.");
         table.put("Explore",
                 "Explorar");
         table.put("Explore's sponsored header",
@@ -3784,6 +3824,8 @@ public final class L10nTranslations {
                 "Esquece o arquivo de fonte escolhido.");
         table.put("Full report saved to %1$s",
                 "Relat\u00f3rio completo salvo em %1$s");
+        table.put("Full screen stays on the blog",
+                "Tela cheia fica no blog");
         table.put("GPL-3.0, with the notices of the projects this is built on",
                 "GPL-3.0, com os avisos dos projetos em que o HushTumblr se baseia");
         table.put("Gift purchase popup",
@@ -3792,12 +3834,14 @@ public final class L10nTranslations {
                 "O GitHub est\u00e1 recusando consultas desta rede por enquanto. Tente novamente mais tarde.");
         table.put("GitHub sent back something HushTumblr couldn't read. Try again later.",
                 "O GitHub enviou algo que o HushTumblr n\u00e3o conseguiu ler. Tente de novo mais tarde.");
+        table.put("Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.",
+                "Volte ao Tumblr do Google Play e depois recorra pelo link no e-mail do Tumblr ou na central de ajuda.");
         table.put("Go straight to one group of settings. Back returns to where you were.",
                 "V\u00e1 diretamente para um grupo de configura\u00e7\u00f5es. Voltar leva voc\u00ea de volta ao ponto em que estava.");
+        table.put("Got it",
+                "Entendi");
         table.put("Hidden and allowed words use the same selected fields. Other post filters still apply.",
                 "As palavras ocultas e permitidas usam os mesmos campos selecionados. Os outros filtros continuam valendo.");
-        table.put("Hidden. Tap to show it again.",
-                "Oculta. Toque para mostrar de novo.");
         table.put("Hide Blaze prompts",
                 "Ocultar avisos do Blaze");
         table.put("Hide Featured posts",
@@ -3816,6 +3860,8 @@ public final class L10nTranslations {
                 "Ocultar ID de publicidade");
         table.put("Hide ask notifications",
                 "Ocultar notifica\u00e7\u00f5es de perguntas");
+        table.put("Hide blog header images",
+                "Ocultar as imagens de cabe\u00e7alho dos blogs");
         table.put("Hide blog notification reminders",
                 "Ocultar lembretes de notifica\u00e7\u00f5es de blogs");
         table.put("Hide boop notifications",
@@ -3852,6 +3898,9 @@ public final class L10nTranslations {
                 "\u201cOcultar posts com estas palavras\u201d est\u00e1 desativado, ent\u00e3o o filtro de palavras ainda n\u00e3o oculta nada.");
         table.put("Hide reblog notifications",
                 "Ocultar notifica\u00e7\u00f5es de reblogs");
+    }
+
+    private static void fillPt_rBR3(Map<String, String> table) {
         table.put("Hide reblogs",
                 "Ocultar reblogs");
         table.put("Hide reblogs from %1$s",
@@ -3860,9 +3909,6 @@ public final class L10nTranslations {
                 "Ocultar reblogs dos seus posts");
         table.put("Hide reply notifications",
                 "Ocultar notifica\u00e7\u00f5es de respostas");
-    }
-
-    private static void fillPt_rBR3(Map<String, String> table) {
         table.put("Hide suggested blogs",
                 "Ocultar blogs sugeridos");
         table.put("Hide suggested communities",
@@ -3911,8 +3957,6 @@ public final class L10nTranslations {
                 "Ocultar posts de v\u00eddeo");
         table.put("Hide your own reblogs",
                 "Ocultar seus pr\u00f3prios reblogs");
-        table.put("Hides ads, suggestions, prompts and unread counts.",
-                "Oculta an\u00fancios, sugest\u00f5es, avisos e contadores de n\u00e3o lidos.");
         table.put("Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.",
                 "Esconde os bot\u00f5es e banners do Blaze, o aviso para promover um post depois que voc\u00ea o compartilha e o Blaze nos menus dos posts e na tela de compartilhar.");
         table.put("Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.",
@@ -3935,8 +3979,6 @@ public final class L10nTranslations {
                 "Ocultando originais de %1$s");
         table.put("Hiding reblogs from %1$s",
                 "Ocultando reblogs de %1$s");
-        table.put("HushTumblr",
-                "HushTumblr");
         table.put("HushTumblr %1$s is out. Update it in Morphe Manager.",
                 "O HushTumblr %1$s est\u00e1 dispon\u00edvel. Atualize-o pelo Morphe Manager.");
         table.put("HushTumblr %1$s on Tumblr %2$s",
@@ -3959,6 +4001,8 @@ public final class L10nTranslations {
                 "O HushTumblr ser\u00e1 reativado quando o Tumblr for reiniciado.");
         table.put("If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.",
                 "Se voc\u00ea se cadastrou pelo Google ou n\u00e3o sabe sua senha do Tumblr, pe\u00e7a a redefini\u00e7\u00e3o de senha na tela de login do Tumblr. Informe o e-mail j\u00e1 vinculado a essa conta e use o link enviado por e-mail para definir uma senha do Tumblr. Ela \u00e9 diferente da sua senha do Google.");
+        table.put("If your account gets suspended",
+                "Se sua conta for suspensa");
         table.put("Import",
                 "Importar");
         table.put("Import settings",
@@ -3977,21 +4021,23 @@ public final class L10nTranslations {
                 "Compat\u00edvel com o Tumblr %1$s.");
         table.put("Jump to a section",
                 "Ir para uma se\u00e7\u00e3o");
+    }
+
+    private static void fillPt_rBR4(Map<String, String> table) {
         table.put("Keep Blaze posts",
                 "Manter posts do Blaze");
         table.put("Keep reblogs in communities",
                 "Manter reblogs em comunidades");
         table.put("Keep reblogs with added content",
                 "Manter reblogs com conte\u00fado adicionado");
-    }
-
-    private static void fillPt_rBR4(Map<String, String> table) {
         table.put("Keep tagged reblogs",
                 "Manter reblogs com tags");
         table.put("Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.",
                 "Mant\u00e9m no seu painel s\u00f3 os posts de texto de blogs que voc\u00ea segue, dos seus pr\u00f3prios blogs e das comunidades em que voc\u00ea est\u00e1. Funciona sem Ocultar posts de texto.");
         table.put("Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.",
                 "Mant\u00e9m o cabe\u00e7alho cl\u00e1ssico do painel no lugar do novo com bot\u00e3o de menu. Enquanto o menu ficar, ele deixa de fora as abas e o TumblrMart que voc\u00ea ocultou.");
+        table.put("Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.",
+                "Tira a imagem do topo da p\u00e1gina de um blog, inclusive do seu, e sobe o avatar e o nome. Ali aparece a cor da p\u00e1gina, preta com Cor de fundo escura ativada.");
         table.put("Lets a patched Tumblr sign up for push notifications when Google would turn it away.",
                 "Permite que um Tumblr com patches se cadastre para receber notifica\u00e7\u00f5es push quando o Google o recusaria.");
         table.put("Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.",
@@ -4014,10 +4060,10 @@ public final class L10nTranslations {
                 "Carrega as imagens das publica\u00e7\u00f5es em resolu\u00e7\u00e3o maior. Usa mais dados.");
         table.put("Long-press a video in a post to share or copy its link, or save it.",
                 "Toque e segure um v\u00eddeo em uma publica\u00e7\u00e3o para compartilhar ou copiar o link, ou salv\u00e1-lo.");
+        table.put("Look",
+                "Apar\u00eancia");
         table.put("Looks for: %1$s",
                 "Procura: %1$s");
-        table.put("Make Tumblr feel like yours.",
-                "Deixe o Tumblr com a sua cara.");
         table.put("Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.",
                 "Deixa o texto do Tumblr maior ou menor do que o tamanho de fonte do seu celular. Escolha o tamanho abaixo.");
         table.put("Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.",
@@ -4040,8 +4086,6 @@ public final class L10nTranslations {
                 "Busca palavras ou frases inteiras nos campos que voc\u00ea escolheu. N\u00e3o diferencia mai\u00fasculas de min\u00fasculas.");
         table.put("More images per post",
                 "Mais imagens por post");
-        table.put("More settings",
-                "Mais configura\u00e7\u00f5es");
         table.put("Mute posts locally",
                 "Silenciar posts localmente");
         table.put("Mute this post locally",
@@ -4090,6 +4134,8 @@ public final class L10nTranslations {
                 "Uma palavra ou frase por linha");
         table.put("Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.",
                 "S\u00f3 alguns endere\u00e7os web do Tumblr est\u00e3o selecionados para este app, e os links para os outros abrem em outro lugar. Toque para selecion\u00e1-los nas configura\u00e7\u00f5es do Android.");
+        table.put("Open Tumblr's help center",
+                "Abrir a central de ajuda do Tumblr");
         table.put("Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.",
                 "Abra as configura\u00e7\u00f5es do Tumblr pela engrenagem na sua aba de conta. O HushTumblr n\u00e3o muda nenhuma delas.");
         table.put("Open link settings",
@@ -4098,6 +4144,9 @@ public final class L10nTranslations {
                 "Abra as etapas de instala\u00e7\u00e3o no GitHub.");
         table.put("Opening supported links is off for this app in Android's settings. Tap to turn it on.",
                 "\u201cAbrir links compat\u00edveis\u201d est\u00e1 desativado para este app nas configura\u00e7\u00f5es do Android. Toque para ativar.");
+    }
+
+    private static void fillPt_rBR5(Map<String, String> table) {
         table.put("Opens a GitHub report with your versions and settings filled in. Add what happened.",
                 "Abre um relato no GitHub com suas vers\u00f5es e configura\u00e7\u00f5es j\u00e1 preenchidas. Conte o que aconteceu.");
         table.put("Optional help with sign-in, supported links, patch choices and backups.",
@@ -4106,9 +4155,6 @@ public final class L10nTranslations {
                 "Originais de %1$s");
         table.put("Other filters can still hide it.",
                 "Outros filtros ainda podem ocult\u00e1-lo.");
-    }
-
-    private static void fillPt_rBR5(Map<String, String> table) {
         table.put("Pause",
                 "Pausar");
         table.put("Pause HushTumblr",
@@ -4119,6 +4165,8 @@ public final class L10nTranslations {
                 "Pausar, salvar e resolver problemas");
         table.put("Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.",
                 "Escolha os patches no Morphe Manager ao aplicar os patches ao app. As op\u00e7\u00f5es daqui s\u00f3 controlam os patches que est\u00e3o na sua vers\u00e3o. Mudar uma op\u00e7\u00e3o n\u00e3o adiciona nem remove patches. Pausar mant\u00e9m suas escolhas salvas, mas o que foi definido ao aplicar os patches continua no app.");
+        table.put("Picture: %1$s, %2$s, then %3$s",
+                "Imagem: %1$s, %2$s e depois %3$s");
         table.put("Post",
                 "Post");
         table.put("Post dates",
@@ -4137,20 +4185,10 @@ public final class L10nTranslations {
                 "Alertas push");
         table.put("Push notifications",
                 "Notifica\u00e7\u00f5es push");
-        table.put("Puts every feature switch back the way it started.",
-                "Volta cada op\u00e7\u00e3o de recurso ao estado inicial.");
         table.put("Puts the bottom bar's tabs in the order set below.",
                 "Coloca as abas da barra de baixo na ordem escolhida abaixo.");
         table.put("Putting diagnostic data back",
                 "Restaurando dados de diagn\u00f3stico");
-        table.put("Quick setups",
-                "Configura\u00e7\u00f5es r\u00e1pidas");
-        table.put("Quick setups hidden. Bring it back from %1$s.",
-                "Configura\u00e7\u00f5es r\u00e1pidas ocultas. Traga de volta em %1$s.");
-        table.put("Quick setups on the home page",
-                "Configura\u00e7\u00f5es r\u00e1pidas na p\u00e1gina inicial");
-        table.put("Quiet",
-                "Tranquilo");
         table.put("Read HushTumblr releases on GitHub. Nothing is downloaded here.",
                 "Leia as vers\u00f5es do HushTumblr no GitHub. Nada \u00e9 baixado aqui.");
         table.put("Reading muted posts",
@@ -4177,12 +4215,10 @@ public final class L10nTranslations {
                 "Troca a fonte pr\u00f3pria do Tumblr pela fonte do seu celular ou por um arquivo de fonte que voc\u00ea escolher abaixo. As fontes que o autor de um post escolheu continuam como est\u00e3o.");
         table.put("Report a problem",
                 "Relatar um problema");
-        table.put("Restart Tumblr to apply %1$d changes",
-                "Reinicie o Tumblr para aplicar %1$d altera\u00e7\u00f5es");
+        table.put("Reset to defaults",
+                "Restaurar padr\u00f5es");
         table.put("Restart Tumblr to apply these settings.",
                 "Reinicie o Tumblr para aplicar essas configura\u00e7\u00f5es.");
-        table.put("Restart Tumblr to apply this change",
-                "Reinicie o Tumblr para aplicar esta altera\u00e7\u00e3o");
         table.put("Restart Tumblr to apply this change.",
                 "Reinicie o Tumblr para aplicar esta altera\u00e7\u00e3o.");
         table.put("Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.",
@@ -4217,6 +4253,8 @@ public final class L10nTranslations {
                 "Salvando em Downloads");
         table.put("Search settings",
                 "Buscar configura\u00e7\u00f5es");
+        table.put("Search there for suspended accounts to find how to appeal.",
+                "Pesquise l\u00e1 por contas suspensas para saber como recorrer.");
         table.put("Selecting links by hand",
                 "Selecionar links manualmente");
         table.put("Set when you patched",
@@ -4238,6 +4276,8 @@ public final class L10nTranslations {
                 "Configura\u00e7\u00f5es importadas. %1$d configura\u00e7\u00e3o foi alterada.");
         table.put("Settings imported. %1$d settings changed.",
                 "Configura\u00e7\u00f5es importadas. %1$d configura\u00e7\u00f5es foram alteradas.");
+        table.put("Settings on this page are back to their defaults.",
+                "As configura\u00e7\u00f5es desta p\u00e1gina voltaram ao padr\u00e3o.");
         table.put("Setup and backup guide",
                 "Guia de configura\u00e7\u00e3o e backup");
         table.put("Share video link",
@@ -4246,6 +4286,12 @@ public final class L10nTranslations {
                 "Compartilhar links de v\u00eddeos");
         table.put("Sharper images",
                 "Imagens mais n\u00edtidas");
+        table.put("Show all settings as a list",
+                "Mostrar todas as configura\u00e7\u00f5es em lista");
+        table.put("Show categories as a grid",
+                "Mostrar categorias em grade");
+        table.put("Show categories as rows",
+                "Mostrar categorias em linhas");
         table.put("Show mutual markers",
                 "Mostrar seguidores m\u00fatuos");
         table.put("Show originals from %1$s again",
@@ -4254,8 +4300,8 @@ public final class L10nTranslations {
                 "Mostrar datas dos posts");
         table.put("Show reblogs from %1$s again",
                 "Mostrar os reblogs de %1$s de novo");
-        table.put("Shown. Tap to hide it.",
-                "Vis\u00edvel. Toque para ocultar.");
+        table.put("Show settings by category",
+                "Mostrar configura\u00e7\u00f5es por categoria");
         table.put("Shows Tumblr's own timestamps on newly drawn post cards.",
                 "Mostra as datas do pr\u00f3prio Tumblr nos cart\u00f5es de posts exibidos a partir de agora.");
         table.put("Shows author-provided image descriptions below images.",
@@ -4286,8 +4332,6 @@ public final class L10nTranslations {
                 "O Tumblr para de observar capturas de tela e de oferecer salvar o post como imagem.");
         table.put("Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.",
                 "Para o rastreamento pr\u00f3prio do Tumblr e a medi\u00e7\u00e3o de an\u00fancios, e impede que o rastreador da LiveRamp inicie. Os relat\u00f3rios de falhas do Crashlytics ficam desligados enquanto isto estiver ativado. A coleta do Firebase e do Google Analytics continua desligada at\u00e9 voc\u00ea aplicar o patch de novo sem ele.");
-        table.put("Stops Tumblr's tracking and screenshot watching. Hides your advertising ID and the share tag on links.",
-                "Interrompe o rastreamento do Tumblr e a vigil\u00e2ncia de capturas de tela. Oculta seu ID de publicidade e a marca de compartilhamento dos links.");
         table.put("Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.",
                 "Impede o pop-up que pergunta o que voc\u00ea acha do app do Tumblr e depois pede uma avalia\u00e7\u00e3o ou feedback.");
         table.put("Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.",
@@ -4314,14 +4358,14 @@ public final class L10nTranslations {
                 "Tira do seu painel e de outros feeds as linhas do Watch it e os cards de v\u00eddeo do Tumblr TV, junto com os t\u00edtulos deles.");
         table.put("Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.",
                 "Tira an\u00fancios e posts pagos com Blaze do seu painel e de outros feeds. Depois que o Tumblr reinicia, ele para de pedir an\u00fancios e as redes de an\u00fancios dele n\u00e3o iniciam.");
-        table.put("Takes every post shared to a community out of your dashboard. Communities still show their own posts.",
-                "Tira do seu painel todos os posts compartilhados em uma comunidade. As comunidades continuam mostrando os pr\u00f3prios posts.");
+        table.put("Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.",
+                "Tira do seu painel, do Explorar, das p\u00e1ginas de tags e dos resultados de busca todos os posts compartilhados em uma comunidade. A p\u00e1gina de uma comunidade continua mostrando os pr\u00f3prios posts.");
         table.put("Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.",
                 "Tira do seu painel os reblogs que outras pessoas fazem dos seus posts. Seu blog e o resto do Tumblr continuam mostrando esses reblogs.");
         table.put("Takes posts from blogs you follow out of the For you tab. Following still shows them.",
                 "Tira da aba Para voc\u00ea os posts dos blogs que voc\u00ea segue. Seguindo continua mostrando esses posts.");
-        table.put("Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.",
-                "Tira do seu painel os posts de comunidades em que voc\u00ea n\u00e3o est\u00e1 e mant\u00e9m os das comunidades em que voc\u00ea entrou. N\u00e3o muda nada enquanto Ocultar posts de comunidades estiver ativado.");
+        table.put("Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.",
+                "Tira do seu painel, do Explorar, das p\u00e1ginas de tags e dos resultados de busca os posts de comunidades em que voc\u00ea n\u00e3o est\u00e1 e mant\u00e9m os das comunidades em que voc\u00ea entrou. N\u00e3o muda nada enquanto Ocultar posts de comunidades estiver ativado.");
         table.put("Takes posts out of your feeds when a hidden word matches one of the selected fields below.",
                 "Remove posts dos seus feeds quando uma palavra oculta corresponde a um dos campos selecionados abaixo.");
         table.put("Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.",
@@ -4346,15 +4390,15 @@ public final class L10nTranslations {
                 "Tira a grade Mais posts como este, com o t\u00edtulo, de baixo de um post que voc\u00ea abre.");
         table.put("Takes the Notifications button off the bottom bar.",
                 "Tira o bot\u00e3o de Notifica\u00e7\u00f5es da barra de baixo.");
+    }
+
+    private static void fillPt_rBR7(Map<String, String> table) {
         table.put("Takes the Save button out of the footer under posts, when Tumblr shows one.",
                 "Tira o bot\u00e3o de salvar do rodap\u00e9 dos posts, quando o Tumblr mostra um.");
         table.put("Takes the Search Tumblr text off Explore's search bar and leaves the icon.",
                 "Tira o texto Buscar no Tumblr da barra de busca do Explorar e deixa o \u00edcone.");
         table.put("Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.",
                 "Tira a aba do Tumblr TV da barra inferior e impede que o cadastro mande voc\u00ea para l\u00e1.");
-    }
-
-    private static void fillPt_rBR7(Map<String, String> table) {
         table.put("Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.",
                 "Tira do seu painel e de outros feeds os blogs que o Tumblr sugere que voc\u00ea siga, junto com os t\u00edtulos deles.");
         table.put("Takes the comment button out of the footer under posts.",
@@ -4387,6 +4431,8 @@ public final class L10nTranslations {
                 "Toque em um v\u00eddeo parado no seu feed para reproduzi-lo ali mesmo. Toque de novo enquanto ele estiver passando para abrir em tela cheia.");
         table.put("Tap a tab to move it up",
                 "Toque em uma aba para subi-la");
+        table.put("Tap to apply changes",
+                "Toque para aplicar as altera\u00e7\u00f5es");
         table.put("Tap to play feed videos",
                 "Tocar para reproduzir v\u00eddeos do feed");
         table.put("Tap to turn it back on.",
@@ -4467,6 +4513,9 @@ public final class L10nTranslations {
                 "Este dispositivo mant\u00e9m listas de posts silenciados para oito contas. Quando uma nona conta silencia um post, a lista que est\u00e1 h\u00e1 mais tempo sem mudan\u00e7as \u00e9 apagada.");
         table.put("This list is too large for a settings backup. Shorten it before saving. Your draft is still here.",
                 "Esta lista \u00e9 grande demais para um backup das configura\u00e7\u00f5es. Reduza-a antes de salvar. Seu rascunho continua aqui.");
+    }
+
+    private static void fillPt_rBR8(Map<String, String> table) {
         table.put("This phone has no file picker, so there's no way to choose a file here.",
                 "Este dispositivo n\u00e3o tem seletor de arquivos, ent\u00e3o n\u00e3o \u00e9 poss\u00edvel escolher um arquivo aqui.");
         table.put("Tracking and app permissions",
@@ -4475,9 +4524,6 @@ public final class L10nTranslations {
                 "Tente outra palavra ou limpe a busca.");
         table.put("Try again, or go back to Tumblr.",
                 "Tente novamente ou volte para o Tumblr.");
-    }
-
-    private static void fillPt_rBR8(Map<String, String> table) {
         table.put("Try it on a post",
                 "Teste em um post");
         table.put("Tumblr TV",
@@ -4486,8 +4532,8 @@ public final class L10nTranslations {
                 "O Tumblr e as empresas de an\u00fancios dentro dele veem um ID de publicidade vazio, com o rastreamento de an\u00fancios limitado, como se voc\u00ea tivesse apagado seu ID de publicidade nas configura\u00e7\u00f5es do Android.");
         table.put("Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.",
                 "O Tumblr n\u00e3o pode mais usar a permiss\u00e3o de ID de publicidade do Google nem os servi\u00e7os de an\u00fancios do Android. Isso foi definido ao aplicar os patches. Aplique de novo sem ele para recuper\u00e1-los.");
-        table.put("Tumblr closes and reopens on this page.",
-                "O Tumblr fecha e abre de novo nesta p\u00e1gina.");
+        table.put("Tumblr can see this.",
+                "O Tumblr consegue ver isso.");
         table.put("Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.",
                 "O Tumblr fechou com erro ou travou no primeiro minuto ap\u00f3s iniciar, tr\u00eas vezes seguidas, ent\u00e3o o HushTumblr foi pausado automaticamente.");
         table.put("Tumblr data export help",
@@ -4508,14 +4554,14 @@ public final class L10nTranslations {
                 "Configura\u00e7\u00f5es do pr\u00f3prio Tumblr");
         table.put("Tumblr's own switch for hiding the date on every post.",
                 "A op\u00e7\u00e3o do pr\u00f3prio Tumblr para ocultar a data de cada post.");
+        table.put("Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.",
+                "Os termos do Tumblr n\u00e3o permitem vers\u00f5es modificadas do app como esta, mas at\u00e9 agora n\u00e3o vimos nenhum relato de contas do Tumblr suspensas ou banidas por usar o HushTumblr. Op\u00e7\u00f5es com um ! vermelho mudam o que o app informa \u00e0 Automattic, a empresa por tr\u00e1s do Tumblr, ent\u00e3o ela consegue ver quando est\u00e3o ativadas.");
         table.put("Tumblr's web addresses are selected for this app in Android's settings, so their links open here.",
                 "Os endere\u00e7os web do Tumblr est\u00e3o selecionados para este app nas configura\u00e7\u00f5es do Android, ent\u00e3o os links deles abrem aqui.");
         table.put("TumblrMart buttons",
                 "os bot\u00f5es da TumblrMart");
         table.put("Turn off screenshot sharing",
                 "Desativar compartilhamento de capturas de tela");
-        table.put("Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.",
-                "Ative um conjunto de op\u00e7\u00f5es com um toque ou volte todas as op\u00e7\u00f5es ao estado inicial. Toque e segure para ocultar esta linha.");
         table.put("Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.",
                 "Desliga todas as op\u00e7\u00f5es do HushTumblr, menos o Registro de depura\u00e7\u00e3o, na pr\u00f3xima vez que o Tumblr abrir. O que voc\u00ea escolheu ao aplicar os patches continua, e suas escolhas ficam salvas.");
         table.put("Turns the white Follow button at the top of a blog dark.",
@@ -4558,6 +4604,8 @@ public final class L10nTranslations {
                 "Usando %1$s. Toque para escolher outro.");
         table.put("Version",
                 "Vers\u00e3o");
+        table.put("Version %1$s for Tumblr %2$s",
+                "Vers\u00e3o %1$s para o Tumblr %2$s");
         table.put("Version, help and project details",
                 "Vers\u00e3o, ajuda e detalhes do projeto");
         table.put("Video link",
@@ -4568,6 +4616,8 @@ public final class L10nTranslations {
                 "V\u00eddeo salvo em Downloads");
         table.put("Visible image descriptions",
                 "Descri\u00e7\u00f5es de imagens vis\u00edveis");
+        table.put("What to do",
+                "O que fazer");
         table.put("When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.",
                 "Ao ocultar an\u00fancios, mant\u00e9m os posts que algu\u00e9m pagou para promover com o Blaze. Os outros an\u00fancios e filtros continuam valendo.");
         table.put("When reblogs are hidden, keep ones shared to a community. Other post filters still apply.",
@@ -4576,6 +4626,8 @@ public final class L10nTranslations {
                 "Ao ocultar reblogs, mant\u00e9m aqueles em que quem reblogou adicionou algo pr\u00f3prio. Os outros filtros continuam valendo.");
         table.put("When reblogs are hidden, keep ones with tags. Other post filters still apply.",
                 "Ao ocultar reblogs, mant\u00e9m os que t\u00eam tags. Os outros filtros continuam valendo.");
+        table.put("When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.",
+                "Quando voc\u00ea abre um post de um blog em tela cheia, deslizar continua pelos posts desse blog em ordem, em vez de posts relacionados de outros lugares.");
         table.put("Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.",
                 "Se Seguindo mostra primeiro os melhores posts e quais posts sugeridos o Tumblr coloca no seu painel.");
         table.put("Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.",
@@ -4584,6 +4636,9 @@ public final class L10nTranslations {
                 "Qual atividade envia uma notifica\u00e7\u00e3o para voc\u00ea, para todos os blogs ou para um s\u00f3.");
         table.put("Words saved",
                 "Palavras salvas");
+    }
+
+    private static void fillPt_rBR9(Map<String, String> table) {
         table.put("Words to hide",
                 "Palavras para ocultar");
         table.put("You have the newest HushTumblr release.",
@@ -4596,11 +4651,6 @@ public final class L10nTranslations {
                 "Suas escolhas est\u00e3o salvas. Toque em Retomar e depois reinicie o Tumblr.");
         table.put("Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.",
                 "Suas listas salvas s\u00e3o grandes demais para um backup das configura\u00e7\u00f5es. Reduza-as antes de exportar. O arquivo existente n\u00e3o foi alterado.");
-        table.put("Your settings",
-                "Suas configura\u00e7\u00f5es");
-    }
-
-    private static void fillPt_rBR9(Map<String, String> table) {
         table.put("Your settings already match that file, so nothing will change.",
                 "Suas configura\u00e7\u00f5es j\u00e1 correspondem \u00e0s desse arquivo, ent\u00e3o nada ser\u00e1 alterado.");
         table.put("Your switches are working.",
@@ -4621,8 +4671,1183 @@ public final class L10nTranslations {
                 "as linhas do menu lateral");
     }
 
+    private static Map<String, String> buildRu() {
+        Map<String, String> table = new HashMap<>(1130);
+        fillRu0(table);
+        fillRu1(table);
+        fillRu2(table);
+        fillRu3(table);
+        fillRu4(table);
+        fillRu5(table);
+        fillRu6(table);
+        fillRu7(table);
+        fillRu8(table);
+        fillRu9(table);
+        return table;
+    }
+
+    private static void fillRu0(Map<String, String> table) {
+        table.put("%1$d item in that file isn't a setting this version of HushTumblr knows, so it'll be left out.",
+                "%1$d \u044d\u043b\u0435\u043c\u0435\u043d\u0442 \u0432 \u044d\u0442\u043e\u043c \u0444\u0430\u0439\u043b\u0435 \u043d\u0435 \u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u043e\u0439, \u0438\u0437\u0432\u0435\u0441\u0442\u043d\u043e\u0439 \u044d\u0442\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 HushTumblr, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043e\u043d \u0431\u0443\u0434\u0435\u0442 \u043f\u0440\u043e\u043f\u0443\u0449\u0435\u043d.");
+        table.put("%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.",
+                "%1$d \u044d\u043b\u0435\u043c\u0435\u043d\u0442\u043e\u0432 \u0432 \u044d\u0442\u043e\u043c \u0444\u0430\u0439\u043b\u0435 \u043d\u0435 \u044f\u0432\u043b\u044f\u044e\u0442\u0441\u044f \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u043c\u0438, \u0438\u0437\u0432\u0435\u0441\u0442\u043d\u044b\u043c\u0438 \u044d\u0442\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 HushTumblr, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043e\u043d\u0438 \u0431\u0443\u0434\u0443\u0442 \u043f\u0440\u043e\u043f\u0443\u0449\u0435\u043d\u044b.");
+        table.put("%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.|few",
+                "%1$d \u044d\u043b\u0435\u043c\u0435\u043d\u0442\u0430 \u0432 \u044d\u0442\u043e\u043c \u0444\u0430\u0439\u043b\u0435 \u043d\u0435 \u044f\u0432\u043b\u044f\u044e\u0442\u0441\u044f \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u043c\u0438, \u0438\u0437\u0432\u0435\u0441\u0442\u043d\u044b\u043c\u0438 \u044d\u0442\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 HushTumblr, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043e\u043d\u0438 \u0431\u0443\u0434\u0443\u0442 \u043f\u0440\u043e\u043f\u0443\u0449\u0435\u043d\u044b.");
+        table.put("%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.|many",
+                "%1$d \u044d\u043b\u0435\u043c\u0435\u043d\u0442\u043e\u0432 \u0432 \u044d\u0442\u043e\u043c \u0444\u0430\u0439\u043b\u0435 \u043d\u0435 \u044f\u0432\u043b\u044f\u044e\u0442\u0441\u044f \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u043c\u0438, \u0438\u0437\u0432\u0435\u0441\u0442\u043d\u044b\u043c\u0438 \u044d\u0442\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 HushTumblr, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043e\u043d\u0438 \u0431\u0443\u0434\u0443\u0442 \u043f\u0440\u043e\u043f\u0443\u0449\u0435\u043d\u044b.");
+        table.put("%1$d setting found",
+                "\u041d\u0430\u0439\u0434\u0435\u043d\u0430 %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430");
+        table.put("%1$d setting will change.",
+                "\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u0441\u044f %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430.");
+        table.put("%1$d settings found",
+                "\u041d\u0430\u0439\u0434\u0435\u043d\u043e %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a");
+        table.put("%1$d settings found|few",
+                "\u041d\u0430\u0439\u0434\u0435\u043d\u043e %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438");
+        table.put("%1$d settings found|many",
+                "\u041d\u0430\u0439\u0434\u0435\u043d\u043e %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a");
+        table.put("%1$d settings will change.",
+                "\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u0441\u044f %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a.");
+        table.put("%1$d settings will change.|few",
+                "\u0418\u0437\u043c\u0435\u043d\u044f\u0442\u0441\u044f %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438.");
+        table.put("%1$d settings will change.|many",
+                "\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u0441\u044f %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a.");
+        table.put("%1$s (%2$s to %3$s)",
+                "%1$s (\u0431\u044b\u043b\u043e: %2$s, \u0441\u0442\u0430\u043d\u0435\u0442: %3$s)");
+        table.put("%1$s is already first.",
+                "\u0412\u043a\u043b\u0430\u0434\u043a\u0430 \u00ab%1$s\u00bb \u0443\u0436\u0435 \u043f\u0435\u0440\u0432\u0430\u044f.");
+        table.put("%1$s moved to position %2$d of %3$d.",
+                "\u0412\u043a\u043b\u0430\u0434\u043a\u0430 \u00ab%1$s\u00bb \u0442\u0435\u043f\u0435\u0440\u044c \u043d\u0430 \u043c\u0435\u0441\u0442\u0435 %2$d \u0438\u0437 %3$d.");
+        table.put("%1$s of your phone's text size. Tap to change.",
+                "%1$s \u043e\u0442 \u0440\u0430\u0437\u043c\u0435\u0440\u0430 \u0442\u0435\u043a\u0441\u0442\u0430 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c.");
+        table.put("%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.",
+                "%1$s. \u042d\u0442\u043e \u0437\u0430\u0434\u0430\u043d\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043f\u0430\u0443\u0437\u0430 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u044d\u0442\u043e \u043e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c. \u0427\u0442\u043e\u0431\u044b \u0438\u0441\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u044d\u0442\u043e, \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0438\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0437\u0430\u043d\u043e\u0432\u043e \u0431\u0435\u0437 \u044d\u0442\u043e\u0433\u043e \u043f\u0430\u0442\u0447\u0430.");
+        table.put("%1$s. Tap to change.",
+                "%1$s. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c.");
+        table.put("%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.",
+                "%1$s. \u042d\u0442\u043e \u0437\u0430\u0434\u0430\u043d\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043f\u0430\u0443\u0437\u0430 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u044d\u0442\u043e \u043e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c. \u0427\u0442\u043e\u0431\u044b \u0438\u0441\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043e\u0434\u0438\u043d \u0438\u0437 \u043f\u0443\u043d\u043a\u0442\u043e\u0432, \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0438\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0437\u0430\u043d\u043e\u0432\u043e \u0431\u0435\u0437 \u043f\u0430\u0442\u0447\u0430, \u0443\u043a\u0430\u0437\u0430\u043d\u043d\u043e\u0433\u043e \u0432 \u0441\u043a\u043e\u0431\u043a\u0430\u0445 \u043f\u043e\u0441\u043b\u0435 \u043d\u0435\u0433\u043e.");
+        table.put("%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.|few",
+                "%1$s. \u042d\u0442\u043e \u0437\u0430\u0434\u0430\u043d\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043f\u0430\u0443\u0437\u0430 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u044d\u0442\u043e \u043e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c. \u0427\u0442\u043e\u0431\u044b \u0438\u0441\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043e\u0434\u0438\u043d \u0438\u0437 \u043f\u0443\u043d\u043a\u0442\u043e\u0432, \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0438\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0437\u0430\u043d\u043e\u0432\u043e \u0431\u0435\u0437 \u043f\u0430\u0442\u0447\u0430, \u0443\u043a\u0430\u0437\u0430\u043d\u043d\u043e\u0433\u043e \u0432 \u0441\u043a\u043e\u0431\u043a\u0430\u0445 \u043f\u043e\u0441\u043b\u0435 \u043d\u0435\u0433\u043e.");
+        table.put("%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.|many",
+                "%1$s. \u042d\u0442\u043e \u0437\u0430\u0434\u0430\u043d\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043f\u0430\u0443\u0437\u0430 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u044d\u0442\u043e \u043e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c. \u0427\u0442\u043e\u0431\u044b \u0438\u0441\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043e\u0434\u0438\u043d \u0438\u0437 \u043f\u0443\u043d\u043a\u0442\u043e\u0432, \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0438\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0437\u0430\u043d\u043e\u0432\u043e \u0431\u0435\u0437 \u043f\u0430\u0442\u0447\u0430, \u0443\u043a\u0430\u0437\u0430\u043d\u043d\u043e\u0433\u043e \u0432 \u0441\u043a\u043e\u0431\u043a\u0430\u0445 \u043f\u043e\u0441\u043b\u0435 \u043d\u0435\u0433\u043e.");
+        table.put("%1$s: the value in that file can't be used, so it'll be left out.",
+                "%1$s: \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u0432 \u044d\u0442\u043e\u043c \u0444\u0430\u0439\u043b\u0435 \u043d\u0435\u043b\u044c\u0437\u044f \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043e\u043d\u043e \u0431\u0443\u0434\u0435\u0442 \u043f\u0440\u043e\u043f\u0443\u0449\u0435\u043d\u043e.");
+        table.put("A diagnostic report is already being saved.",
+                "\u0414\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043e\u0442\u0447\u0451\u0442 \u0443\u0436\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442\u0441\u044f.");
+        table.put("A file named %1$s in %2$s paused HushTumblr.",
+                "\u0424\u0430\u0439\u043b %1$s \u0432 \u043f\u0430\u043f\u043a\u0435 %2$s \u043f\u043e\u0441\u0442\u0430\u0432\u0438\u043b HushTumblr \u043d\u0430 \u043f\u0430\u0443\u0437\u0443.");
+        table.put("About",
+                "\u041e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0438");
+        table.put("About 10 lines",
+                "\u041e\u043a\u043e\u043b\u043e 10 \u0441\u0442\u0440\u043e\u043a");
+        table.put("About 5 lines",
+                "\u041e\u043a\u043e\u043b\u043e 5 \u0441\u0442\u0440\u043e\u043a");
+        table.put("About a screen",
+                "\u041e\u043a\u043e\u043b\u043e \u044d\u043a\u0440\u0430\u043d\u0430");
+        table.put("About half a screen",
+                "\u041e\u043a\u043e\u043b\u043e \u043f\u043e\u043b\u043e\u0432\u0438\u043d\u044b \u044d\u043a\u0440\u0430\u043d\u0430");
+        table.put("About two screens",
+                "\u041e\u043a\u043e\u043b\u043e \u0434\u0432\u0443\u0445 \u044d\u043a\u0440\u0430\u043d\u043e\u0432");
+        table.put("About your Tumblr account",
+                "\u041e \u0432\u0430\u0448\u0435\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438 Tumblr");
+        table.put("Account",
+                "\u0423\u0447\u0451\u0442\u043d\u0430\u044f \u0437\u0430\u043f\u0438\u0441\u044c");
+        table.put("Accounts",
+                "\u0423\u0447\u0451\u0442\u043d\u044b\u0435 \u0437\u0430\u043f\u0438\u0441\u0438");
+        table.put("Activity filters and push alerts",
+                "\u0424\u0438\u043b\u044c\u0442\u0440\u044b \u0430\u043a\u0442\u0438\u0432\u043d\u043e\u0441\u0442\u0438 \u0438 push-\u043e\u043f\u043e\u0432\u0435\u0449\u0435\u043d\u0438\u044f");
+        table.put("Ad tracking",
+                "\u0420\u0435\u043a\u043b\u0430\u043c\u043d\u043e\u0435 \u043e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u043d\u0438\u0435");
+        table.put("Add posts to a private list from their menu. Originals and their reblogs stay hidden for this account. On the dashboard, the menu can also hide one blog's reblogs or originals.",
+                "\u0414\u043e\u0431\u0430\u0432\u043b\u044f\u0439\u0442\u0435 \u043f\u043e\u0441\u0442\u044b \u0432 \u043b\u0438\u0447\u043d\u044b\u0439 \u0441\u043f\u0438\u0441\u043e\u043a \u0447\u0435\u0440\u0435\u0437 \u0438\u0445 \u043c\u0435\u043d\u044e. \u041e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044b \u0438 \u0438\u0445 \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u043e\u0441\u0442\u0430\u043d\u0443\u0442\u0441\u044f \u0441\u043a\u0440\u044b\u0442\u044b\u043c\u0438 \u0434\u043b\u044f \u044d\u0442\u043e\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438. \u0412 \u043b\u0435\u043d\u0442\u0435 \u043c\u0435\u043d\u044e \u0442\u0430\u043a\u0436\u0435 \u043c\u043e\u0436\u0435\u0442 \u0441\u043a\u0440\u044b\u0442\u044c \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0438\u043b\u0438 \u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044c\u043d\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u043e\u0434\u043d\u043e\u0433\u043e \u0431\u043b\u043e\u0433\u0430.");
+        table.put("Ads, reblogs and word filters",
+                "\u0420\u0435\u043a\u043b\u0430\u043c\u0430, \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0438 \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u0441\u043b\u043e\u0432");
+        table.put("Allowed words",
+                "\u0420\u0430\u0437\u0440\u0435\u0448\u0451\u043d\u043d\u044b\u0435 \u0441\u043b\u043e\u0432\u0430");
+        table.put("Allowed words keep a post when the word filter would hide it. Other filters still apply.",
+                "\u0420\u0430\u0437\u0440\u0435\u0448\u0451\u043d\u043d\u044b\u0435 \u0441\u043b\u043e\u0432\u0430 \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u044e\u0442 \u043f\u043e\u0441\u0442, \u043a\u043e\u0442\u043e\u0440\u044b\u0439 \u0444\u0438\u043b\u044c\u0442\u0440 \u0441\u043b\u043e\u0432 \u0441\u043a\u0440\u044b\u043b \u0431\u044b. \u0414\u0440\u0443\u0433\u0438\u0435 \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u044e\u0442 \u0434\u0435\u0439\u0441\u0442\u0432\u043e\u0432\u0430\u0442\u044c.");
+        table.put("An update signed with the same key keeps the app's data. A build signed with a different key can't update this one, and Android may refuse to install an older version. If an update is refused, keep the installed app and its data.",
+                "\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435, \u043f\u043e\u0434\u043f\u0438\u0441\u0430\u043d\u043d\u043e\u0435 \u0442\u0435\u043c \u0436\u0435 \u043a\u043b\u044e\u0447\u043e\u043c, \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f. \u0421\u0431\u043e\u0440\u043a\u0430 \u0441 \u0434\u0440\u0443\u0433\u0438\u043c \u043a\u043b\u044e\u0447\u043e\u043c \u043d\u0435 \u0441\u043c\u043e\u0436\u0435\u0442 \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u044d\u0442\u0443, \u0430 \u0431\u043e\u043b\u0435\u0435 \u0441\u0442\u0430\u0440\u0443\u044e \u0432\u0435\u0440\u0441\u0438\u044e Android \u043c\u043e\u0436\u0435\u0442 \u043e\u0442\u043a\u0430\u0437\u0430\u0442\u044c\u0441\u044f \u0443\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0442\u044c. \u0415\u0441\u043b\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u043e, \u043e\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u043e\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0438 \u0435\u0433\u043e \u0434\u0430\u043d\u043d\u044b\u0435.");
+        table.put("Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.",
+                "Android 11 \u0438 \u0431\u043e\u043b\u0435\u0435 \u0440\u0430\u043d\u043d\u0438\u0435 \u0432\u0435\u0440\u0441\u0438\u0438 \u043d\u0435 \u0441\u043e\u043e\u0431\u0449\u0430\u044e\u0442, \u043a\u0430\u043a\u0438\u0435 \u0441\u0441\u044b\u043b\u043a\u0438 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0437\u0434\u0435\u0441\u044c. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u044d\u0442\u043e\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f, \u0437\u0430\u0442\u0435\u043c \u00ab\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e\u00bb.");
+        table.put("Android didn't say which links open here. Tap to check in Android's settings.",
+                "Android \u043d\u0435 \u0441\u043e\u043e\u0431\u0449\u0438\u043b, \u043a\u0430\u043a\u0438\u0435 \u0441\u0441\u044b\u043b\u043a\u0438 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0437\u0434\u0435\u0441\u044c. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Android.");
+        table.put("Android may not trust a patched app's links on its own. You can choose the web addresses in Android's Open by default settings.",
+                "Android \u043c\u043e\u0436\u0435\u0442 \u0441\u0430\u043c \u043d\u0435 \u0434\u043e\u0432\u0435\u0440\u044f\u0442\u044c \u0441\u0441\u044b\u043b\u043a\u0430\u043c \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0435\u043d\u043d\u043e\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f. \u0412\u0435\u0431-\u0430\u0434\u0440\u0435\u0441\u0430 \u043c\u043e\u0436\u043d\u043e \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Android \u0432 \u0440\u0430\u0437\u0434\u0435\u043b\u0435 \u00ab\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e\u00bb.");
+        table.put("Android sends tumblr.com links to a patched Tumblr only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.",
+                "Android \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u0442 \u0441\u0441\u044b\u043b\u043a\u0438 tumblr.com \u0432 \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0435\u043d\u043d\u044b\u0439 Tumblr, \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0441\u043b\u0438 \u0432\u044b \u0432\u044b\u0431\u0440\u0430\u043b\u0438 \u0434\u043b\u044f \u043d\u0435\u0433\u043e \u044d\u0442\u0438 \u0430\u0434\u0440\u0435\u0441\u0430. \u041f\u043e\u0441\u043b\u0435 \u0432\u044b\u0431\u043e\u0440\u0430 \u0438\u0445 \u0441\u0441\u044b\u043b\u043a\u0438 \u0431\u0443\u0434\u0443\u0442 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0442\u044c\u0441\u044f \u0437\u0434\u0435\u0441\u044c. \u041e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u0441\u044b\u043b\u043e\u043a \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u044f\u0442\u0441\u044f.");
+        table.put("Android verified this app for Tumblr's web addresses, so their links open here.",
+                "Android \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u043b \u044d\u0442\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0434\u043b\u044f \u0432\u0435\u0431-\u0430\u0434\u0440\u0435\u0441\u043e\u0432 Tumblr, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0441\u0441\u044b\u043b\u043a\u0438 \u043d\u0430 \u043d\u0438\u0445 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0437\u0434\u0435\u0441\u044c.");
+        table.put("Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Android \u0434\u043b\u044f \u044d\u0442\u043e\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u00ab\u041e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0438\u00bb \u0447\u0435\u0440\u0435\u0437 \u0437\u043d\u0430\u0447\u043e\u043a Tumblr, \u0437\u0430\u0442\u0435\u043c \u00ab\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e\u00bb.");
+        table.put("App",
+                "\u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435");
+        table.put("App font",
+                "\u0428\u0440\u0438\u0444\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f");
+        table.put("Asks GitHub for the newest release right now, even with the switch above off.",
+                "\u0421\u0440\u0430\u0437\u0443 \u0437\u0430\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0435\u0442 \u0443 GitHub \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u044e\u044e \u0432\u0435\u0440\u0441\u0438\u044e, \u0434\u0430\u0436\u0435 \u0435\u0441\u043b\u0438 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c \u0432\u044b\u0448\u0435 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d.");
+        table.put("Autoplay",
+                "\u0410\u0432\u0442\u043e\u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u0435\u0434\u0435\u043d\u0438\u0435");
+        table.put("Back",
+                "\u041d\u0430\u0437\u0430\u0434");
+        table.put("Back to the phone's font.",
+                "\u0421\u043d\u043e\u0432\u0430 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442\u0441\u044f \u0448\u0440\u0438\u0444\u0442 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430.");
+        table.put("Back up before changing builds",
+                "\u0421\u0434\u0435\u043b\u0430\u0439\u0442\u0435 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0443\u044e \u043a\u043e\u043f\u0438\u044e \u043f\u0435\u0440\u0435\u0434 \u0441\u043c\u0435\u043d\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0438");
+        table.put("Blaze buttons on posts",
+                "\u041a\u043d\u043e\u043f\u043a\u0438 Blaze \u043d\u0430 \u043f\u043e\u0441\u0442\u0430\u0445");
+        table.put("Blog notification reminder",
+                "\u041d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u043d\u0438\u0435 \u043e\u0431 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f\u0445 \u0431\u043b\u043e\u0433\u0430");
+        table.put("Blog rule removed",
+                "\u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0434\u043b\u044f \u0431\u043b\u043e\u0433\u0430 \u0443\u0434\u0430\u043b\u0435\u043d\u043e");
+        table.put("Cancel",
+                "\u041e\u0442\u043c\u0435\u043d\u0430");
+        table.put("Changes are saved only when you tap Save.",
+                "\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u044e\u0442\u0441\u044f, \u0442\u043e\u043b\u044c\u043a\u043e \u043a\u043e\u0433\u0434\u0430 \u0432\u044b \u043d\u0430\u0436\u043c\u0451\u0442\u0435 \u00ab\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c\u00bb.");
+        table.put("Check for new HushTumblr releases",
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u044f\u0442\u044c \u043d\u043e\u0432\u044b\u0435 \u0432\u0435\u0440\u0441\u0438\u0438 HushTumblr");
+        table.put("Check now",
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0441\u0435\u0439\u0447\u0430\u0441");
+    }
+
+    private static void fillRu1(Map<String, String> table) {
+        table.put("Checking GitHub now.",
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u044f\u0435\u043c GitHub.");
+        table.put("Choose a font file",
+                "\u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0444\u0430\u0439\u043b \u0448\u0440\u0438\u0444\u0442\u0430");
+        table.put("Choose a settings file. Review each setting's name and old and new values before importing. Your choices apply to all accounts in this Tumblr app.",
+                "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0444\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a. \u041f\u0435\u0440\u0435\u0434 \u0438\u043c\u043f\u043e\u0440\u0442\u043e\u043c \u043f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043a\u0430\u0436\u0434\u043e\u0439 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438, \u0435\u0451 \u0441\u0442\u0430\u0440\u043e\u0435 \u0438 \u043d\u043e\u0432\u043e\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435. \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u044e\u0442 \u043d\u0430 \u0432\u0441\u0435 \u0443\u0447\u0451\u0442\u043d\u044b\u0435 \u0437\u0430\u043f\u0438\u0441\u0438 \u0432 \u044d\u0442\u043e\u043c \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0438 Tumblr.");
+        table.put("Choose another file",
+                "\u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0434\u0440\u0443\u0433\u043e\u0439 \u0444\u0430\u0439\u043b");
+        table.put("Choose where Tumblr links open",
+                "\u0413\u0434\u0435 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0441\u0441\u044b\u043b\u043a\u0438 Tumblr");
+        table.put("Clear diagnostic data",
+                "\u041e\u0447\u0438\u0441\u0442\u0438\u0442\u044c \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u0434\u0430\u043d\u043d\u044b\u0435");
+        table.put("Clear muted posts",
+                "\u041e\u0447\u0438\u0441\u0442\u0438\u0442\u044c \u0441\u043a\u0440\u044b\u0442\u044b\u0435 \u043f\u043e\u0441\u0442\u044b");
+        table.put("Clear search",
+                "\u041e\u0447\u0438\u0441\u0442\u0438\u0442\u044c \u043f\u043e\u0438\u0441\u043a");
+        table.put("Clear the example",
+                "\u041e\u0447\u0438\u0441\u0442\u0438\u0442\u044c \u043f\u0440\u0438\u043c\u0435\u0440");
+        table.put("Clearing diagnostic data",
+                "\u041e\u0447\u0438\u0441\u0442\u043a\u0430 \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0445 \u0434\u0430\u043d\u043d\u044b\u0445");
+        table.put("Clears the saved log and patch check results that a report would include.",
+                "\u0423\u0434\u0430\u043b\u044f\u0435\u0442 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0439 \u0436\u0443\u0440\u043d\u0430\u043b \u0438 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 \u043f\u0430\u0442\u0447\u0435\u0439, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u043f\u043e\u043f\u0430\u043b\u0438 \u0431\u044b \u0432 \u043e\u0442\u0447\u0451\u0442.");
+        table.put("Coffee Ko-fi donate",
+                "\u041a\u043e\u0444\u0435 Ko-fi \u043f\u043e\u0436\u0435\u0440\u0442\u0432\u043e\u0432\u0430\u0442\u044c \u0434\u043e\u043d\u0430\u0442");
+        table.put("Collapse long posts",
+                "\u0421\u0432\u043e\u0440\u0430\u0447\u0438\u0432\u0430\u0442\u044c \u0434\u043b\u0438\u043d\u043d\u044b\u0435 \u043f\u043e\u0441\u0442\u044b");
+        table.put("Collapsed post length",
+                "\u0414\u043b\u0438\u043d\u0430 \u0441\u0432\u0451\u0440\u043d\u0443\u0442\u043e\u0433\u043e \u043f\u043e\u0441\u0442\u0430");
+        table.put("Color palette",
+                "\u0426\u0432\u0435\u0442\u043e\u0432\u0430\u044f \u043f\u0430\u043b\u0438\u0442\u0440\u0430");
+        table.put("Comments",
+                "\u041a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0438");
+        table.put("Communities",
+                "\u0421\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430");
+        table.put("Content",
+                "\u041a\u043e\u043d\u0442\u0435\u043d\u0442");
+        table.put("Controls managed by Tumblr",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438, \u043a\u043e\u0442\u043e\u0440\u044b\u043c\u0438 \u0443\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u0442 Tumblr");
+        table.put("Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.",
+                "\u0421\u043a\u043e\u043f\u0438\u0440\u0443\u0439\u0442\u0435 \u043a\u0440\u0430\u0442\u043a\u0438\u0439 \u043e\u0442\u0447\u0451\u0442 \u0438\u043b\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u0435 \u043f\u043e\u043b\u043d\u044b\u0439 \u0432 %1$s. \u0421\u0441\u044b\u043b\u043a\u0438, \u0438\u0434\u0435\u043d\u0442\u0438\u0444\u0438\u043a\u0430\u0442\u043e\u0440\u044b, \u0444\u0430\u0439\u043b\u044b cookie \u0438 \u0442\u043e\u043a\u0435\u043d\u044b \u0432\u0445\u043e\u0434\u0430 \u0432 \u043d\u0435\u0433\u043e \u043d\u0435 \u043f\u043e\u043f\u0430\u0434\u0430\u044e\u0442. \u041f\u0435\u0440\u0435\u0434 \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u043e\u0439 \u043f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435, \u043d\u0435\u0442 \u043b\u0438 \u0432 \u043d\u0451\u043c \u0434\u0440\u0443\u0433\u043e\u0439 \u043b\u0438\u0447\u043d\u043e\u0439 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u0438.");
+        table.put("Copy a short report to the clipboard.",
+                "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043a\u0440\u0430\u0442\u043a\u0438\u0439 \u043e\u0442\u0447\u0451\u0442 \u0432 \u0431\u0443\u0444\u0435\u0440 \u043e\u0431\u043c\u0435\u043d\u0430.");
+        table.put("Copy link",
+                "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0441\u0441\u044b\u043b\u043a\u0443");
+        table.put("Copy quick report",
+                "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043a\u0440\u0430\u0442\u043a\u0438\u0439 \u043e\u0442\u0447\u0451\u0442");
+        table.put("Copy video link",
+                "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0441\u0441\u044b\u043b\u043a\u0443 \u043d\u0430 \u0432\u0438\u0434\u0435\u043e");
+        table.put("Couldn't change the font. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043c\u0435\u043d\u0438\u0442\u044c \u0448\u0440\u0438\u0444\u0442. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't clear the diagnostic data. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0447\u0438\u0441\u0442\u0438\u0442\u044c \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u0434\u0430\u043d\u043d\u044b\u0435. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't copy the link. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0441\u0441\u044b\u043b\u043a\u0443. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't import the settings, and couldn't put back the ones you had. Check the settings on this screen.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0438 \u0432\u0435\u0440\u043d\u0443\u0442\u044c \u043f\u0440\u0435\u0436\u043d\u0438\u0435. \u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043d\u0430 \u044d\u0442\u043e\u043c \u044d\u043a\u0440\u0430\u043d\u0435.");
+        table.put("Couldn't import the settings. Nothing was changed.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("Couldn't open that file. Nothing was changed.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u044d\u0442\u043e\u0442 \u0444\u0430\u0439\u043b. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("Couldn't open the file picker. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0432\u044b\u0431\u043e\u0440 \u0444\u0430\u0439\u043b\u0430. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't open the setup guide. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0440\u0443\u043a\u043e\u0432\u043e\u0434\u0441\u0442\u0432\u043e \u043f\u043e \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0435. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't put back the diagnostic data. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0432\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u0434\u0430\u043d\u043d\u044b\u0435. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't reach GitHub. Try again later.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u0442\u044c\u0441\u044f \u043a GitHub. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u043f\u043e\u0437\u0436\u0435.");
+        table.put("Couldn't read that file. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u0440\u043e\u0447\u0438\u0442\u0430\u0442\u044c \u044d\u0442\u043e\u0442 \u0444\u0430\u0439\u043b. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't read this account's muted posts. Nothing was changed or deleted.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u0440\u043e\u0447\u0438\u0442\u0430\u0442\u044c \u0441\u043a\u0440\u044b\u0442\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u044d\u0442\u043e\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e \u0438 \u043d\u0435 \u0443\u0434\u0430\u043b\u0435\u043d\u043e.");
+        table.put("Couldn't restore muted posts. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0432\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u0441\u043a\u0440\u044b\u0442\u044b\u0435 \u043f\u043e\u0441\u0442\u044b. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't save the length. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0434\u043b\u0438\u043d\u0443. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't save the release check. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0443 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 \u0432\u0435\u0440\u0441\u0438\u0439. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't save the settings file. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0444\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't save the size. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0440\u0430\u0437\u043c\u0435\u0440. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't save the tab order. Your earlier order is unchanged. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u0432\u043a\u043b\u0430\u0434\u043e\u043a. \u041f\u0440\u0435\u0436\u043d\u0438\u0439 \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0451\u043d. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't save the video",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0432\u0438\u0434\u0435\u043e");
+        table.put("Couldn't save the words. Your earlier list is unchanged. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0441\u043b\u043e\u0432\u0430. \u041f\u0440\u0435\u0436\u043d\u0438\u0439 \u0441\u043f\u0438\u0441\u043e\u043a \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0451\u043d. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't start that. Try again in a moment.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u044d\u0442\u043e \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437 \u0447\u0443\u0442\u044c \u043f\u043e\u0437\u0436\u0435.");
+        table.put("Couldn't start the report export. Try again shortly.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043d\u0430\u0447\u0430\u0442\u044c \u044d\u043a\u0441\u043f\u043e\u0440\u0442 \u043e\u0442\u0447\u0451\u0442\u0430. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437 \u0447\u0443\u0442\u044c \u043f\u043e\u0437\u0436\u0435.");
+        table.put("Couldn't turn HushTumblr back on. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043d\u043e\u0432\u0430 \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c HushTumblr. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't undo the import or restore the imported settings. Check the settings on this screen.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043d\u0438 \u043e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u0438\u043c\u043f\u043e\u0440\u0442, \u043d\u0438 \u0432\u0435\u0440\u043d\u0443\u0442\u044c \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438. \u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043d\u0430 \u044d\u0442\u043e\u043c \u044d\u043a\u0440\u0430\u043d\u0435.");
+        table.put("Couldn't undo the import. Your imported settings are unchanged.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u0438\u043c\u043f\u043e\u0440\u0442. \u0418\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0438\u043b\u0438\u0441\u044c.");
+        table.put("Couldn't update muted posts",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u0441\u043a\u0440\u044b\u0442\u044b\u0435 \u043f\u043e\u0441\u0442\u044b");
+        table.put("Couldn't update muted posts. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u0441\u043a\u0440\u044b\u0442\u044b\u0435 \u043f\u043e\u0441\u0442\u044b. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("Couldn't update this feed. The blog rule is still saved.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u044d\u0442\u0443 \u043b\u0435\u043d\u0442\u0443. \u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0434\u043b\u044f \u0431\u043b\u043e\u0433\u0430 \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e.");
+        table.put("Couldn't update this feed. The post is still muted locally.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u044d\u0442\u0443 \u043b\u0435\u043d\u0442\u0443. \u041f\u043e\u0441\u0442 \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u0441\u043a\u0440\u044b\u0442 \u043d\u0430 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435.");
+        table.put("Crashlytics at launch",
+                "Crashlytics \u043f\u0440\u0438 \u0437\u0430\u043f\u0443\u0441\u043a\u0435");
+        table.put("Cuts long posts with a Read more row, at the length below. Tap it to open the whole post.",
+                "\u041e\u0431\u0440\u0435\u0437\u0430\u0435\u0442 \u0434\u043b\u0438\u043d\u043d\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u0434\u043e \u0434\u043b\u0438\u043d\u044b, \u0437\u0430\u0434\u0430\u043d\u043d\u043e\u0439 \u043d\u0438\u0436\u0435, \u0438 \u0434\u043e\u0431\u0430\u0432\u043b\u044f\u0435\u0442 \u0441\u0442\u0440\u043e\u043a\u0443 \u00ab\u0427\u0438\u0442\u0430\u0442\u044c \u0434\u0430\u043b\u044c\u0448\u0435\u00bb. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u043d\u0435\u0451, \u0447\u0442\u043e\u0431\u044b \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043f\u043e\u0441\u0442 \u0446\u0435\u043b\u0438\u043a\u043e\u043c.");
+        table.put("Dark Follow button on blogs",
+                "\u0422\u0451\u043c\u043d\u0430\u044f \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u0427\u0438\u0442\u0430\u0442\u044c\u00bb \u0432 \u0431\u043b\u043e\u0433\u0430\u0445");
+        table.put("Dark background color",
+                "\u0422\u0451\u043c\u043d\u044b\u0439 \u0446\u0432\u0435\u0442 \u0444\u043e\u043d\u0430");
+        table.put("Dark search bar",
+                "\u0422\u0451\u043c\u043d\u0430\u044f \u0441\u0442\u0440\u043e\u043a\u0430 \u043f\u043e\u0438\u0441\u043a\u0430");
+        table.put("Dark search bar and Follow button",
+                "\u0422\u0451\u043c\u043d\u0430\u044f \u0441\u0442\u0440\u043e\u043a\u0430 \u043f\u043e\u0438\u0441\u043a\u0430 \u0438 \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u0427\u0438\u0442\u0430\u0442\u044c\u00bb");
+        table.put("Dashboard",
+                "\u041b\u0435\u043d\u0442\u0430");
+    }
+
+    private static void fillRu2(Map<String, String> table) {
+        table.put("Dashboard order and suggestions",
+                "\u041f\u043e\u0440\u044f\u0434\u043e\u043a \u043b\u0435\u043d\u0442\u044b \u0438 \u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0430\u0446\u0438\u0438");
+        table.put("Debug logging",
+                "\u0416\u0443\u0440\u043d\u0430\u043b \u043e\u0442\u043b\u0430\u0434\u043a\u0438");
+        table.put("Details and post actions",
+                "\u0414\u0435\u0442\u0430\u043b\u0438 \u0438 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f \u0441 \u043f\u043e\u0441\u0442\u0430\u043c\u0438");
+        table.put("Diagnostic data cleared. Tap again to put it back.",
+                "\u0414\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u043e\u0447\u0438\u0449\u0435\u043d\u044b. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437, \u0447\u0442\u043e\u0431\u044b \u0432\u0435\u0440\u043d\u0443\u0442\u044c \u0438\u0445.");
+        table.put("Diagnostic data put back.",
+                "\u0414\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0432\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u044b.");
+        table.put("Diagnostic report copied to the clipboard.",
+                "\u0414\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043e\u0442\u0447\u0451\u0442 \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d \u0432 \u0431\u0443\u0444\u0435\u0440 \u043e\u0431\u043c\u0435\u043d\u0430.");
+        table.put("Disable analytics",
+                "\u041e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0430\u043d\u0430\u043b\u0438\u0442\u0438\u043a\u0443");
+        table.put("Disable update prompts",
+                "\u041e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c\u0441\u044f");
+        table.put("Done",
+                "\u0413\u043e\u0442\u043e\u0432\u043e");
+        table.put("Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.",
+                "\u0420\u0438\u0441\u0443\u0435\u0442 \u0442\u043e\u043d\u043a\u0443\u044e \u043b\u0438\u043d\u0438\u044e \u0432 \u043f\u0440\u043e\u043c\u0435\u0436\u0443\u0442\u043a\u0435 \u043c\u0435\u0436\u0434\u0443 \u043f\u043e\u0441\u0442\u0430\u043c\u0438, \u0447\u0442\u043e\u0431\u044b \u0431\u044b\u043b\u043e \u043f\u0440\u043e\u0449\u0435 \u0432\u0438\u0434\u0435\u0442\u044c, \u0433\u0434\u0435 \u0437\u0430\u043a\u0430\u043d\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u043e\u0434\u0438\u043d \u0438 \u043d\u0430\u0447\u0438\u043d\u0430\u0435\u0442\u0441\u044f \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439.");
+        table.put("Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.",
+                "\u0412\u0441\u0435 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438, \u043a\u0440\u043e\u043c\u0435 \u00ab\u0416\u0443\u0440\u043d\u0430\u043b\u0430 \u043e\u0442\u043b\u0430\u0434\u043a\u0438\u00bb, \u0440\u0430\u0431\u043e\u0442\u0430\u044e\u0442 \u0442\u0430\u043a, \u0431\u0443\u0434\u0442\u043e \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u044b, \u0430 \u0437\u0430\u0434\u0430\u043d\u043d\u043e\u0435 \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435 \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f. \u0412\u0430\u0448\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043d\u0435 \u043c\u0435\u043d\u044f\u044e\u0442\u0441\u044f.");
+        table.put("Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.",
+                "\u041a\u0430\u0436\u0434\u044b\u0439 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c \u0437\u0434\u0435\u0441\u044c \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0434\u043b\u044f \u0432\u0441\u0435\u0445 \u0443\u0447\u0451\u0442\u043d\u044b\u0445 \u0437\u0430\u043f\u0438\u0441\u0435\u0439 \u0432 \u044d\u0442\u043e\u043c \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0438 Tumblr, \u0430 \u043d\u0435 \u0442\u043e\u043b\u044c\u043a\u043e \u0434\u043b\u044f \u043e\u0442\u043a\u0440\u044b\u0442\u043e\u0439 \u0441\u0435\u0439\u0447\u0430\u0441.");
+        table.put("Everything here is already at its default.",
+                "\u0417\u0434\u0435\u0441\u044c \u0432\u0441\u0451 \u0443\u0436\u0435 \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e.");
+        table.put("Explore",
+                "\u041e\u0431\u0437\u043e\u0440");
+        table.put("Explore's sponsored header",
+                "\u0441\u043f\u043e\u043d\u0441\u043e\u0440\u0441\u043a\u0438\u0439 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043e\u043a \u0432 \u00ab\u041e\u0431\u0437\u043e\u0440\u0435\u00bb");
+        table.put("Export diagnostic report",
+                "\u042d\u043a\u0441\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043e\u0442\u0447\u0451\u0442");
+        table.put("Export settings",
+                "\u042d\u043a\u0441\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438");
+        table.put("Export settings saves HushTumblr's settings, including word lists and tab order. It doesn't include your Tumblr account, posts, downloaded files, local mute list or Morphe Manager's signing key. Keep the settings file and a backup of Manager's signing key somewhere you can find them.",
+                "\u00ab\u042d\u043a\u0441\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438\u00bb \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 HushTumblr, \u0432\u043a\u043b\u044e\u0447\u0430\u044f \u0441\u043f\u0438\u0441\u043a\u0438 \u0441\u043b\u043e\u0432 \u0438 \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u0432\u043a\u043b\u0430\u0434\u043e\u043a. \u0412 \u0444\u0430\u0439\u043b \u043d\u0435 \u0432\u0445\u043e\u0434\u044f\u0442 \u0432\u0430\u0448\u0430 \u0443\u0447\u0451\u0442\u043d\u0430\u044f \u0437\u0430\u043f\u0438\u0441\u044c Tumblr, \u043f\u043e\u0441\u0442\u044b, \u0441\u043a\u0430\u0447\u0430\u043d\u043d\u044b\u0435 \u0444\u0430\u0439\u043b\u044b, \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u044b\u0439 \u0441\u043f\u0438\u0441\u043e\u043a \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u043f\u043e\u0441\u0442\u043e\u0432 \u0438 \u043a\u043b\u044e\u0447 \u043f\u043e\u0434\u043f\u0438\u0441\u0438 Morphe Manager. \u0425\u0440\u0430\u043d\u0438\u0442\u0435 \u0444\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a \u0438 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0443\u044e \u043a\u043e\u043f\u0438\u044e \u043a\u043b\u044e\u0447\u0430 \u043f\u043e\u0434\u043f\u0438\u0441\u0438 Manager \u0442\u0430\u043c, \u0433\u0434\u0435 \u0441\u043c\u043e\u0436\u0435\u0442\u0435 \u0438\u0445 \u043d\u0430\u0439\u0442\u0438.");
+        table.put("Feed",
+                "\u041b\u0435\u043d\u0442\u0430");
+        table.put("Filter activity notifications",
+                "\u0424\u0438\u043b\u044c\u0442\u0440\u043e\u0432\u0430\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u0430\u043a\u0442\u0438\u0432\u043d\u043e\u0441\u0442\u0438");
+        table.put("Filtered tags and words",
+                "\u0424\u0438\u043b\u044c\u0442\u0440 \u0442\u0435\u0433\u043e\u0432 \u0438 \u0441\u043b\u043e\u0432");
+        table.put("Finding them",
+                "\u0413\u0434\u0435 \u0438\u0445 \u043d\u0430\u0439\u0442\u0438");
+        table.put("Firebase and Google Analytics collection is turned off",
+                "\u0421\u0431\u043e\u0440 \u0434\u0430\u043d\u043d\u044b\u0445 Firebase \u0438 Google Analytics \u043e\u0442\u043a\u043b\u044e\u0447\u0451\u043d");
+        table.put("Fit full-screen videos",
+                "\u0412\u043f\u0438\u0441\u044b\u0432\u0430\u0442\u044c \u0432\u0438\u0434\u0435\u043e \u0432 \u043f\u043e\u043b\u043d\u043e\u044d\u043a\u0440\u0430\u043d\u043d\u043e\u043c \u0440\u0435\u0436\u0438\u043c\u0435");
+        table.put("Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and shades the box you type in when you search a blog so the words show over a bright header.",
+                "\u0412\u043c\u0435\u0449\u0430\u0435\u0442 \u0441\u0432\u044f\u0437\u0430\u043d\u043d\u044b\u0435 \u0442\u0435\u0433\u0438 \u043f\u043e\u0434 \u043f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u043e\u0439 \u0442\u0435\u043c\u043e\u0439 \u043f\u0440\u0438 \u043a\u0440\u0443\u043f\u043d\u043e\u043c \u0442\u0435\u043a\u0441\u0442\u0435, \u0433\u0434\u0435 Tumblr \u043e\u0431\u0440\u0435\u0437\u0430\u0435\u0442 \u0438\u0445 \u043d\u0430\u043f\u043e\u043b\u043e\u0432\u0438\u043d\u0443, \u0438 \u0437\u0430\u0442\u0435\u043c\u043d\u044f\u0435\u0442 \u043f\u043e\u043b\u0435 \u0432\u0432\u043e\u0434\u0430 \u043f\u0440\u0438 \u043f\u043e\u0438\u0441\u043a\u0435 \u043f\u043e \u0431\u043b\u043e\u0433\u0443, \u0447\u0442\u043e\u0431\u044b \u0441\u043b\u043e\u0432\u0430 \u0431\u044b\u043b\u0438 \u0432\u0438\u0434\u043d\u044b \u043d\u0430 \u0441\u0432\u0435\u0442\u043b\u043e\u043c \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0435.");
+        table.put("Fix hard-to-read text",
+                "\u0418\u0441\u043f\u0440\u0430\u0432\u043b\u044f\u0442\u044c \u043f\u043b\u043e\u0445\u043e \u0447\u0438\u0442\u0430\u0435\u043c\u044b\u0439 \u0442\u0435\u043a\u0441\u0442");
+        table.put("Fix push notifications",
+                "\u0418\u0441\u043f\u0440\u0430\u0432\u0438\u0442\u044c push-\u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f");
+        table.put("Font file saved.",
+                "\u0424\u0430\u0439\u043b \u0448\u0440\u0438\u0444\u0442\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d.");
+        table.put("Font file saved. Turn on App font to use it.",
+                "\u0424\u0430\u0439\u043b \u0448\u0440\u0438\u0444\u0442\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d. \u0427\u0442\u043e\u0431\u044b \u0435\u0433\u043e \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c, \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u0435 \u00ab\u0428\u0440\u0438\u0444\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f\u00bb.");
+        table.put("Forgets the chosen font file.",
+                "\u0417\u0430\u0431\u044b\u0432\u0430\u0435\u0442 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u0444\u0430\u0439\u043b \u0448\u0440\u0438\u0444\u0442\u0430.");
+        table.put("Full report saved to %1$s",
+                "\u041f\u043e\u043b\u043d\u044b\u0439 \u043e\u0442\u0447\u0451\u0442 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d \u0432 %1$s");
+        table.put("Full screen stays on the blog",
+                "\u041f\u043e\u043b\u043d\u043e\u044d\u043a\u0440\u0430\u043d\u043d\u044b\u0439 \u0440\u0435\u0436\u0438\u043c \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u0432 \u0431\u043b\u043e\u0433\u0435");
+        table.put("GPL-3.0, with the notices of the projects this is built on",
+                "GPL-3.0, \u0441 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f\u043c\u0438 \u043f\u0440\u043e\u0435\u043a\u0442\u043e\u0432, \u043d\u0430 \u043a\u043e\u0442\u043e\u0440\u044b\u0445 \u043e\u043d \u043e\u0441\u043d\u043e\u0432\u0430\u043d");
+        table.put("Gift purchase popup",
+                "\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u043a\u0443\u043f\u0438\u0442\u044c \u043f\u043e\u0434\u0430\u0440\u043e\u043a");
+        table.put("GitHub is turning away checks from this network for now. Try again later.",
+                "GitHub \u043f\u043e\u043a\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u044f\u0435\u0442 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 \u0438\u0437 \u044d\u0442\u043e\u0439 \u0441\u0435\u0442\u0438. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u043f\u043e\u0437\u0436\u0435.");
+        table.put("GitHub sent back something HushTumblr couldn't read. Try again later.",
+                "GitHub \u0432\u0435\u0440\u043d\u0443\u043b \u043e\u0442\u0432\u0435\u0442, \u043a\u043e\u0442\u043e\u0440\u044b\u0439 HushTumblr \u043d\u0435 \u0441\u043c\u043e\u0433 \u043f\u0440\u043e\u0447\u0438\u0442\u0430\u0442\u044c. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u043f\u043e\u0437\u0436\u0435.");
+        table.put("Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.",
+                "\u0412\u0435\u0440\u043d\u0438\u0442\u0435\u0441\u044c \u043a \u0432\u0435\u0440\u0441\u0438\u0438 Tumblr \u0438\u0437 Google Play, \u0430 \u0437\u0430\u0442\u0435\u043c \u043e\u0431\u0436\u0430\u043b\u0443\u0439\u0442\u0435 \u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u043a\u0443 \u043f\u043e \u0441\u0441\u044b\u043b\u043a\u0435 \u0438\u0437 \u043f\u0438\u0441\u044c\u043c\u0430 Tumblr \u0438\u043b\u0438 \u0432 \u0435\u0433\u043e \u0441\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u043e\u043c \u0446\u0435\u043d\u0442\u0440\u0435.");
+        table.put("Go straight to one group of settings. Back returns to where you were.",
+                "\u0421\u0440\u0430\u0437\u0443 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043d\u0443\u0436\u043d\u0443\u044e \u0433\u0440\u0443\u043f\u043f\u0443 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a. \u041a\u043d\u043e\u043f\u043a\u0430 \u00ab\u041d\u0430\u0437\u0430\u0434\u00bb \u0432\u0435\u0440\u043d\u0451\u0442 \u0442\u0443\u0434\u0430, \u0433\u0434\u0435 \u0432\u044b \u0431\u044b\u043b\u0438.");
+        table.put("Got it",
+                "\u041f\u043e\u043d\u044f\u0442\u043d\u043e");
+        table.put("Hidden and allowed words use the same selected fields. Other post filters still apply.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u043c\u044b\u0435 \u0438 \u0440\u0430\u0437\u0440\u0435\u0448\u0451\u043d\u043d\u044b\u0435 \u0441\u043b\u043e\u0432\u0430 \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u044e\u0442\u0441\u044f \u0432 \u043e\u0434\u043d\u0438\u0445 \u0438 \u0442\u0435\u0445 \u0436\u0435 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0445 \u043f\u043e\u043b\u044f\u0445. \u0414\u0440\u0443\u0433\u0438\u0435 \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u043f\u043e\u0441\u0442\u043e\u0432 \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u044e\u0442 \u0434\u0435\u0439\u0441\u0442\u0432\u043e\u0432\u0430\u0442\u044c.");
+        table.put("Hide Blaze prompts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f Blaze");
+        table.put("Hide Featured posts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u00ab\u0420\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u043c\u044b\u0435\u00bb");
+        table.put("Hide Join buttons",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043a\u043d\u043e\u043f\u043a\u0438 \u00ab\u041f\u0440\u0438\u0441\u043e\u0435\u0434\u0438\u043d\u0438\u0442\u044c\u0441\u044f\u00bb");
+        table.put("Hide More posts like this",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u00ab\u0411\u043e\u043b\u044c\u0448\u0435 \u043f\u043e\u0445\u043e\u0436\u0438\u0445 \u043f\u043e\u0441\u0442\u043e\u0432\u00bb");
+        table.put("Hide Tumblr TV",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c Tumblr TV");
+        table.put("Hide Watch it rows",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0440\u044f\u0434\u044b Watch it");
+        table.put("Hide ads",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0440\u0435\u043a\u043b\u0430\u043c\u0443");
+        table.put("Hide advertising ID",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u044b\u0439 \u0438\u0434\u0435\u043d\u0442\u0438\u0444\u0438\u043a\u0430\u0442\u043e\u0440");
+        table.put("Hide ask notifications",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043e \u0432\u043e\u043f\u0440\u043e\u0441\u0430\u0445");
+        table.put("Hide blog header images",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u044f \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0430 \u0431\u043b\u043e\u0433\u043e\u0432");
+        table.put("Hide blog notification reminders",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u043d\u0438\u044f \u043e\u0431 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f\u0445 \u0431\u043b\u043e\u0433\u043e\u0432");
+        table.put("Hide boop notifications",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043e \u0442\u044b\u043a\u0430\u0445");
+        table.put("Hide community posts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432");
+        table.put("Hide filtered posts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043e\u0442\u0444\u0438\u043b\u044c\u0442\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0435 \u043f\u043e\u0441\u0442\u044b");
+        table.put("Hide follow notifications",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043e \u043d\u043e\u0432\u044b\u0445 \u0447\u0438\u0442\u0430\u0442\u0435\u043b\u044f\u0445");
+        table.put("Hide followed blogs in For you",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0438 \u0432 \u00ab\u0414\u043b\u044f \u0432\u0430\u0441\u00bb");
+        table.put("Hide gift purchase popups",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u043a\u0443\u043f\u0438\u0442\u044c \u043f\u043e\u0434\u0430\u0440\u043e\u043a");
+        table.put("Hide hashtags",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0445\u0435\u0448\u0442\u0435\u0433\u0438");
+        table.put("Hide liked posts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u043d\u0440\u0430\u0432\u0438\u0432\u0448\u0438\u0435\u0441\u044f \u043f\u043e\u0441\u0442\u044b");
+        table.put("Hide likes",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043e\u0442\u043c\u0435\u0442\u043a\u0438 \u00ab\u041d\u0440\u0430\u0432\u0438\u0442\u0441\u044f\u00bb");
+    }
+
+    private static void fillRu3(Map<String, String> table) {
+        table.put("Hide mention notifications",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043e\u0431 \u0443\u043f\u043e\u043c\u0438\u043d\u0430\u043d\u0438\u044f\u0445");
+        table.put("Hide note counts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0441\u0447\u0451\u0442\u0447\u0438\u043a\u0438 \u0437\u0430\u043c\u0435\u0442\u043e\u043a");
+        table.put("Hide originals from %1$s",
+                "\u0421\u043a\u0440\u044b\u0442\u044c \u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044c\u043d\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u0431\u043b\u043e\u0433\u0430 %1$s");
+        table.put("Hide photo posts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u0441 \u0444\u043e\u0442\u043e");
+        table.put("Hide posts from communities you haven't joined",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432, \u0432 \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u044b \u043d\u0435 \u0432\u0441\u0442\u0443\u043f\u0438\u043b\u0438");
+        table.put("Hide posts with these words",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u0441 \u044d\u0442\u0438\u043c\u0438 \u0441\u043b\u043e\u0432\u0430\u043c\u0438");
+        table.put("Hide posts with these words is off, so the word filter hides nothing yet.",
+                "\u00ab\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u0441 \u044d\u0442\u0438\u043c\u0438 \u0441\u043b\u043e\u0432\u0430\u043c\u0438\u00bb \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u043e, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0444\u0438\u043b\u044c\u0442\u0440 \u0441\u043b\u043e\u0432 \u043f\u043e\u043a\u0430 \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442.");
+        table.put("Hide reblog notifications",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043e \u0440\u0435\u0431\u043b\u043e\u0433\u0430\u0445");
+        table.put("Hide reblogs",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0440\u0435\u0431\u043b\u043e\u0433\u0438");
+        table.put("Hide reblogs from %1$s",
+                "\u0421\u043a\u0440\u044b\u0442\u044c \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0431\u043b\u043e\u0433\u0430 %1$s");
+        table.put("Hide reblogs of your posts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0432\u0430\u0448\u0438\u0445 \u043f\u043e\u0441\u0442\u043e\u0432");
+        table.put("Hide reply notifications",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043e\u0431 \u043e\u0442\u0432\u0435\u0442\u0430\u0445");
+        table.put("Hide suggested blogs",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0435\u043c\u044b\u0435 \u0431\u043b\u043e\u0433\u0438");
+        table.put("Hide suggested communities",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0435\u043c\u044b\u0435 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430");
+        table.put("Hide suggested tags",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0435\u043c\u044b\u0435 \u0442\u0435\u0433\u0438");
+        table.put("Hide text posts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0442\u0435\u043a\u0441\u0442\u043e\u0432\u044b\u0435 \u043f\u043e\u0441\u0442\u044b");
+        table.put("Hide text posts in communities",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0442\u0435\u043a\u0441\u0442\u043e\u0432\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u0432 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430\u0445");
+        table.put("Hide the Communities count",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u0432\u043a\u043b\u0430\u0434\u043a\u0438 \u00ab\u0421\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430\u00bb");
+        table.put("Hide the Communities tab",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443 \u00ab\u0421\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430\u00bb");
+        table.put("Hide the Dashboard count",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u0432\u043a\u043b\u0430\u0434\u043a\u0438 \u00ab\u041b\u0435\u043d\u0442\u0430\u00bb");
+        table.put("Hide the Explore tab",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443 \u00ab\u041e\u0431\u0437\u043e\u0440\u00bb");
+        table.put("Hide the Follow button",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u0427\u0438\u0442\u0430\u0442\u044c\u00bb");
+        table.put("Hide the Notifications count",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u0432\u043a\u043b\u0430\u0434\u043a\u0438 \u00ab\u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f\u00bb");
+        table.put("Hide the Notifications tab",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443 \u00ab\u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f\u00bb");
+        table.put("Hide the Save button",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c\u00bb");
+        table.put("Hide the Search Tumblr label",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043d\u0430\u0434\u043f\u0438\u0441\u044c \u00ab\u041f\u043e\u0438\u0441\u043a \u0432 Tumblr\u00bb");
+        table.put("Hide the ad-free banner",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0431\u0430\u043d\u043d\u0435\u0440 \u00ab\u0411\u0435\u0437 \u0440\u0435\u043a\u043b\u0430\u043c\u044b\u00bb");
+        table.put("Hide the comment button",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043a\u043d\u043e\u043f\u043a\u0443 \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0435\u0432");
+        table.put("Hide the diamond and TumblrMart",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0431\u0440\u0438\u043b\u043b\u0438\u0430\u043d\u0442 \u0438 TumblrMart");
+        table.put("Hide the like button",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u041d\u0440\u0430\u0432\u0438\u0442\u0441\u044f\u00bb");
+        table.put("Hide the reblog button",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043a\u043d\u043e\u043f\u043a\u0443 \u0440\u0435\u0431\u043b\u043e\u0433\u0430");
+        table.put("Hide the share button",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f\u00bb");
+        table.put("Hide the side menu",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0431\u043e\u043a\u043e\u0432\u043e\u0435 \u043c\u0435\u043d\u044e");
+        table.put("Hide unread dots",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0442\u043e\u0447\u043a\u0438 \u043d\u0435\u043f\u0440\u043e\u0447\u0438\u0442\u0430\u043d\u043d\u043e\u0433\u043e");
+        table.put("Hide video posts",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u0441 \u0432\u0438\u0434\u0435\u043e");
+        table.put("Hide your own reblogs",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0441\u0432\u043e\u0438 \u0440\u0435\u0431\u043b\u043e\u0433\u0438");
+        table.put("Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043a\u043d\u043e\u043f\u043a\u0438 \u0438 \u0431\u0430\u043d\u043d\u0435\u0440\u044b Blaze, \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u043f\u0440\u043e\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u043f\u043e\u0441\u0442 \u043f\u043e\u0441\u043b\u0435 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438 \u0438 Blaze \u0432 \u043c\u0435\u043d\u044e \u043f\u043e\u0441\u0442\u043e\u0432 \u0438 \u0432 \u043c\u0435\u043d\u044e \u00ab\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f\u00bb.");
+        table.put("Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0431\u0440\u0438\u043b\u043b\u0438\u0430\u043d\u0442 \u041f\u0440\u0435\u043c\u0438\u0443\u043c \u0432 \u043b\u0435\u043d\u0442\u0435, \u00ab\u041e\u0431\u0437\u043e\u0440\u0435\u00bb \u0438 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f\u0445, \u043a\u043e\u0433\u0434\u0430 \u0432\u044b \u043a \u043d\u0438\u043c \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442\u0435\u0441\u044c. \u041d\u0430 \u043e\u0442\u043a\u0440\u044b\u0442\u044b\u0445 \u044d\u043a\u0440\u0430\u043d\u0430\u0445 \u043a\u043d\u043e\u043f\u043a\u0430 TumblrMart \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u0434\u043e \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a\u0430 Tumblr.");
+        table.put("Hides the dashboard banner that asks you to pay for Ad-Free Browsing.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0431\u0430\u043d\u043d\u0435\u0440 \u0432 \u043b\u0435\u043d\u0442\u0435, \u043a\u043e\u0442\u043e\u0440\u044b\u0439 \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0435\u0442 \u0437\u0430\u043f\u043b\u0430\u0442\u0438\u0442\u044c \u0437\u0430 \u00abTumblr \u0431\u0435\u0437 \u0440\u0435\u043a\u043b\u0430\u043c\u044b\u00bb.");
+        table.put("Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0432\u0441\u043f\u043b\u044b\u0432\u0430\u044e\u0449\u0435\u0435 \u043e\u043a\u043d\u043e \u0441 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435\u043c \u043a\u0443\u043f\u0438\u0442\u044c \u043f\u043e\u0434\u0430\u0440\u043e\u043a \u0434\u043b\u044f \u0431\u043b\u043e\u0433\u0430. \u041e\u0442\u043a\u0440\u044b\u0442\u044c \u043f\u043e\u0434\u0430\u0440\u043a\u0438 \u0432\u044b \u0432\u0441\u0451 \u0440\u0430\u0432\u043d\u043e \u043c\u043e\u0436\u0435\u0442\u0435 \u0441\u0430\u043c\u0438.");
+        table.put("Hides the pop-up suggesting you turn on notifications for a blog. Your subscriptions and notification settings stay as they are.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0432\u0441\u043f\u043b\u044b\u0432\u0430\u044e\u0449\u0435\u0435 \u043e\u043a\u043d\u043e \u0441 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435\u043c \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043e\u0442 \u0431\u043b\u043e\u0433\u0430. \u0412\u0430\u0448\u0438 \u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0438 \u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0439 \u043d\u0435 \u043c\u0435\u043d\u044f\u044e\u0442\u0441\u044f.");
+        table.put("Hides the unread count on the bottom bar's Communities tab. One already showing goes when Tumblr next updates its counts.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u043d\u0435\u043f\u0440\u043e\u0447\u0438\u0442\u0430\u043d\u043d\u043e\u0433\u043e \u043d\u0430 \u0432\u043a\u043b\u0430\u0434\u043a\u0435 \u00ab\u0421\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430\u00bb \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438. \u0423\u0436\u0435 \u0432\u0438\u0434\u0438\u043c\u044b\u0439 \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u0438\u0441\u0447\u0435\u0437\u043d\u0435\u0442, \u043a\u043e\u0433\u0434\u0430 Tumblr \u0432 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0440\u0430\u0437 \u043e\u0431\u043d\u043e\u0432\u0438\u0442 \u0441\u0447\u0451\u0442\u0447\u0438\u043a\u0438.");
+        table.put("Hides the unread count on the bottom bar's Dashboard tab. One already showing goes when Tumblr next updates its counts.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u043d\u0435\u043f\u0440\u043e\u0447\u0438\u0442\u0430\u043d\u043d\u043e\u0433\u043e \u043d\u0430 \u0432\u043a\u043b\u0430\u0434\u043a\u0435 \u00ab\u041b\u0435\u043d\u0442\u0430\u00bb \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438. \u0423\u0436\u0435 \u0432\u0438\u0434\u0438\u043c\u044b\u0439 \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u0438\u0441\u0447\u0435\u0437\u043d\u0435\u0442, \u043a\u043e\u0433\u0434\u0430 Tumblr \u0432 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0440\u0430\u0437 \u043e\u0431\u043d\u043e\u0432\u0438\u0442 \u0441\u0447\u0451\u0442\u0447\u0438\u043a\u0438.");
+        table.put("Hides the unread count on the bottom bar's Notifications tab. One already showing goes when Tumblr next updates its counts.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u043d\u0435\u043f\u0440\u043e\u0447\u0438\u0442\u0430\u043d\u043d\u043e\u0433\u043e \u043d\u0430 \u0432\u043a\u043b\u0430\u0434\u043a\u0435 \u00ab\u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f\u00bb \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438. \u0423\u0436\u0435 \u0432\u0438\u0434\u0438\u043c\u044b\u0439 \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u0438\u0441\u0447\u0435\u0437\u043d\u0435\u0442, \u043a\u043e\u0433\u0434\u0430 Tumblr \u0432 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0440\u0430\u0437 \u043e\u0431\u043d\u043e\u0432\u0438\u0442 \u0441\u0447\u0451\u0442\u0447\u0438\u043a\u0438.");
+        table.put("Hides these from newly loaded activity pages. Push notifications keep Tumblr's settings.",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0438\u0445 \u043d\u0430 \u0437\u0430\u043d\u043e\u0432\u043e \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043d\u043d\u044b\u0445 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430\u0445 \u0430\u043a\u0442\u0438\u0432\u043d\u043e\u0441\u0442\u0438. \u0414\u043b\u044f push-\u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0439 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u044e\u0442 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Tumblr.");
+        table.put("Hiding originals from %1$s",
+                "\u041e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044c\u043d\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u0431\u043b\u043e\u0433\u0430 %1$s \u0441\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f");
+        table.put("Hiding reblogs from %1$s",
+                "\u0420\u0435\u0431\u043b\u043e\u0433\u0438 \u0431\u043b\u043e\u0433\u0430 %1$s \u0441\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f");
+        table.put("HushTumblr %1$s is out. Update it in Morphe Manager.",
+                "\u0412\u044b\u0448\u043b\u0430 \u0432\u0435\u0440\u0441\u0438\u044f HushTumblr %1$s. \u041e\u0431\u043d\u043e\u0432\u0438\u0442\u0435 \u0435\u0451 \u0447\u0435\u0440\u0435\u0437 Morphe Manager.");
+        table.put("HushTumblr %1$s on Tumblr %2$s",
+                "HushTumblr %1$s \u043d\u0430 Tumblr %2$s");
+        table.put("HushTumblr %1$s supports Tumblr %2$s.",
+                "HushTumblr %1$s \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 Tumblr %2$s.");
+        table.put("HushTumblr is on",
+                "HushTumblr \u0432\u043a\u043b\u044e\u0447\u0451\u043d");
+        table.put("HushTumblr is paused",
+                "HushTumblr \u043d\u0430 \u043f\u0430\u0443\u0437\u0435");
+        table.put("HushTumblr is paused, so the word filter hides nothing right now.",
+                "HushTumblr \u043d\u0430 \u043f\u0430\u0443\u0437\u0435, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0444\u0438\u043b\u044c\u0442\u0440 \u0441\u043b\u043e\u0432 \u0441\u0435\u0439\u0447\u0430\u0441 \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442.");
+        table.put("HushTumblr pauses when Tumblr restarts.",
+                "HushTumblr \u0432\u0441\u0442\u0430\u043d\u0435\u0442 \u043d\u0430 \u043f\u0430\u0443\u0437\u0443 \u043f\u043e\u0441\u043b\u0435 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a\u0430 Tumblr.");
+        table.put("HushTumblr settings",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 HushTumblr");
+        table.put("HushTumblr settings couldn't open",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 HushTumblr");
+        table.put("HushTumblr turns back on when Tumblr restarts.",
+                "HushTumblr \u0441\u043d\u043e\u0432\u0430 \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u0441\u044f \u043f\u043e\u0441\u043b\u0435 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a\u0430 Tumblr.");
+        table.put("If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.",
+                "\u0415\u0441\u043b\u0438 \u0432\u044b \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043e\u0432\u0430\u043b\u0438\u0441\u044c \u0447\u0435\u0440\u0435\u0437 Google \u0438\u043b\u0438 \u043d\u0435 \u0437\u043d\u0430\u0435\u0442\u0435 \u043f\u0430\u0440\u043e\u043b\u044c Tumblr, \u0437\u0430\u043f\u0440\u043e\u0441\u0438\u0442\u0435 \u0441\u0431\u0440\u043e\u0441 \u043f\u0430\u0440\u043e\u043b\u044f \u043d\u0430 \u044d\u043a\u0440\u0430\u043d\u0435 \u0432\u0445\u043e\u0434\u0430 Tumblr. \u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0430\u0434\u0440\u0435\u0441 \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u043e\u0439 \u043f\u043e\u0447\u0442\u044b, \u0443\u0436\u0435 \u043f\u0440\u0438\u0432\u044f\u0437\u0430\u043d\u043d\u044b\u0439 \u043a \u044d\u0442\u043e\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438, \u0437\u0430\u0442\u0435\u043c \u043f\u043e \u0441\u0441\u044b\u043b\u043a\u0435 \u0438\u0437 \u043f\u0438\u0441\u044c\u043c\u0430 \u0437\u0430\u0434\u0430\u0439\u0442\u0435 \u043f\u0430\u0440\u043e\u043b\u044c Tumblr. \u041e\u043d \u043d\u0435 \u0441\u0432\u044f\u0437\u0430\u043d \u0441 \u043f\u0430\u0440\u043e\u043b\u0435\u043c Google.");
+        table.put("If your account gets suspended",
+                "\u0415\u0441\u043b\u0438 \u0432\u0430\u0448\u0443 \u0443\u0447\u0451\u0442\u043d\u0443\u044e \u0437\u0430\u043f\u0438\u0441\u044c \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u0443\u044e\u0442");
+        table.put("Import",
+                "\u0418\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c");
+    }
+
+    private static void fillRu4(Map<String, String> table) {
+        table.put("Import settings",
+                "\u0418\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438");
+        table.put("Import undone. Your earlier settings are back.",
+                "\u0418\u043c\u043f\u043e\u0440\u0442 \u043e\u0442\u043c\u0435\u043d\u0451\u043d. \u041f\u0440\u0435\u0436\u043d\u0438\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0435\u043d\u044b.");
+        table.put("Importing settings",
+                "\u0418\u043c\u043f\u043e\u0440\u0442 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a");
+        table.put("In Tumblr: %1$s",
+                "\u0412 Tumblr: %1$s");
+        table.put("Installed patches and switches",
+                "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0435 \u043f\u0430\u0442\u0447\u0438 \u0438 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438");
+        table.put("Interface",
+                "\u0418\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441");
+        table.put("It supports Tumblr %1$s.",
+                "\u041e\u043d \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 Tumblr %1$s.");
+        table.put("Jump to a section",
+                "\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u043a \u0440\u0430\u0437\u0434\u0435\u043b\u0443");
+        table.put("Keep Blaze posts",
+                "\u041e\u0441\u0442\u0430\u0432\u043b\u044f\u0442\u044c \u043f\u043e\u0441\u0442\u044b Blaze");
+        table.put("Keep reblogs in communities",
+                "\u041e\u0441\u0442\u0430\u0432\u043b\u044f\u0442\u044c \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0432 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430\u0445");
+        table.put("Keep reblogs with added content",
+                "\u041e\u0441\u0442\u0430\u0432\u043b\u044f\u0442\u044c \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0441 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u043c \u0441\u043e\u0434\u0435\u0440\u0436\u0438\u043c\u044b\u043c");
+        table.put("Keep tagged reblogs",
+                "\u041e\u0441\u0442\u0430\u0432\u043b\u044f\u0442\u044c \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0441 \u0442\u0435\u0433\u0430\u043c\u0438");
+        table.put("Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.",
+                "\u041e\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 \u0432 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u0435 \u0442\u0435\u043a\u0441\u0442\u043e\u0432\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u0442\u043e\u043b\u044c\u043a\u043e \u043e\u0442 \u0431\u043b\u043e\u0433\u043e\u0432, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u044b \u0447\u0438\u0442\u0430\u0435\u0442\u0435, \u0432\u0430\u0448\u0438\u0445 \u0441\u043e\u0431\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0445 \u0431\u043b\u043e\u0433\u043e\u0432 \u0438 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432, \u0432 \u043a\u043e\u0442\u043e\u0440\u044b\u0445 \u0432\u044b \u0441\u043e\u0441\u0442\u043e\u0438\u0442\u0435. \u0420\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u0438 \u0431\u0435\u0437 \u00ab\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0442\u0435\u043a\u0441\u0442\u043e\u0432\u044b\u0435 \u043f\u043e\u0441\u0442\u044b\u00bb.");
+        table.put("Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.",
+                "\u041e\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 \u043a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043e\u043a \u043b\u0435\u043d\u0442\u044b \u0432\u043c\u0435\u0441\u0442\u043e \u043d\u043e\u0432\u043e\u0433\u043e \u0441 \u043a\u043d\u043e\u043f\u043a\u043e\u0439 \u043c\u0435\u043d\u044e. \u041f\u043e\u043a\u0430 \u043c\u0435\u043d\u044e \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f, \u0432 \u043d\u0451\u043c \u043d\u0435\u0442 \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u0432\u0430\u043c\u0438 \u0432\u043a\u043b\u0430\u0434\u043e\u043a \u0438 TumblrMart.");
+        table.put("Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u0432 \u0432\u0435\u0440\u0445\u043d\u0435\u0439 \u0447\u0430\u0441\u0442\u0438 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u044b \u0431\u043b\u043e\u0433\u0430, \u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u0432\u0430\u0448\u0435\u0433\u043e, \u0438 \u043f\u043e\u0434\u043d\u0438\u043c\u0430\u0435\u0442 \u0430\u0432\u0430\u0442\u0430\u0440 \u0438 \u0438\u043c\u044f. \u041d\u0430 \u0435\u0433\u043e \u043c\u0435\u0441\u0442\u0435 \u0432\u0438\u0434\u0435\u043d \u0446\u0432\u0435\u0442 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u044b, \u0447\u0451\u0440\u043d\u044b\u0439, \u0435\u0441\u043b\u0438 \u0432\u043a\u043b\u044e\u0447\u0451\u043d \u00ab\u0422\u0451\u043c\u043d\u044b\u0439 \u0446\u0432\u0435\u0442 \u0444\u043e\u043d\u0430\u00bb.");
+        table.put("Lets a patched Tumblr sign up for push notifications when Google would turn it away.",
+                "\u041f\u043e\u0437\u0432\u043e\u043b\u044f\u0435\u0442 \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0435\u043d\u043d\u043e\u043c\u0443 Tumblr \u043f\u043e\u0434\u043f\u0438\u0441\u0430\u0442\u044c\u0441\u044f \u043d\u0430 push-\u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f, \u043a\u043e\u0433\u0434\u0430 Google \u0438\u043d\u0430\u0447\u0435 \u0431\u044b \u0435\u043c\u0443 \u043e\u0442\u043a\u0430\u0437\u0430\u043b.");
+        table.put("Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.",
+                "\u041f\u043e\u0437\u0432\u043e\u043b\u044f\u0435\u0442 \u0434\u043e\u0431\u0430\u0432\u043b\u044f\u0442\u044c \u0432 \u043f\u043e\u0441\u0442 \u0434\u043e 30 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0439 \u0432\u043c\u0435\u0441\u0442\u043e 10, \u043a\u0430\u043a \u043d\u0430 \u0441\u0430\u0439\u0442\u0435 Tumblr.");
+        table.put("Licenses",
+                "\u041b\u0438\u0446\u0435\u043d\u0437\u0438\u0438");
+        table.put("Like",
+                "\u041d\u0440\u0430\u0432\u0438\u0442\u0441\u044f");
+        table.put("Line between posts",
+                "\u041b\u0438\u043d\u0438\u044f \u043c\u0435\u0436\u0434\u0443 \u043f\u043e\u0441\u0442\u0430\u043c\u0438");
+        table.put("Link copied",
+                "\u0421\u0441\u044b\u043b\u043a\u0430 \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u0430");
+        table.put("Links",
+                "\u0421\u0441\u044b\u043b\u043a\u0438");
+        table.put("Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.",
+                "\u0412 \u0441\u0441\u044b\u043b\u043a\u0430\u0445, \u043a\u043e\u0442\u043e\u0440\u044b\u043c\u0438 \u0432\u044b \u0434\u0435\u043b\u0438\u0442\u0435\u0441\u044c \u0438\u043b\u0438 \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u043a\u043e\u043f\u0438\u0440\u0443\u0435\u0442\u0435, \u043d\u0435\u0442 \u043c\u0435\u0442\u043a\u0438 \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0438, \u043a\u043e\u0442\u043e\u0440\u0443\u044e \u0434\u043e\u0431\u0430\u0432\u043b\u044f\u0435\u0442 Tumblr. \u041e\u043d\u0438 \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442 \u0442\u043e\u0442 \u0436\u0435 \u043f\u043e\u0441\u0442.");
+        table.put("LiveRamp at launch",
+                "LiveRamp \u043f\u0440\u0438 \u0437\u0430\u043f\u0443\u0441\u043a\u0435");
+        table.put("Loads images in posts at a higher resolution. Uses more data.",
+                "\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u044f \u0432 \u043f\u043e\u0441\u0442\u0430\u0445 \u0432 \u0431\u043e\u043b\u0435\u0435 \u0432\u044b\u0441\u043e\u043a\u043e\u043c \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0438. \u0420\u0430\u0441\u0445\u043e\u0434\u0443\u0435\u0442 \u0431\u043e\u043b\u044c\u0448\u0435 \u0442\u0440\u0430\u0444\u0438\u043a\u0430.");
+        table.put("Long-press a video in a post to share or copy its link, or save it.",
+                "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u0438 \u0443\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439\u0442\u0435 \u0432\u0438\u0434\u0435\u043e \u0432 \u043f\u043e\u0441\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u043f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f \u0441\u0441\u044b\u043b\u043a\u043e\u0439 \u043d\u0430 \u043d\u0435\u0433\u043e, \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0435\u0451 \u0438\u043b\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0432\u0438\u0434\u0435\u043e.");
+        table.put("Look",
+                "\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435");
+        table.put("Looks for: %1$s",
+                "\u0418\u0449\u0435\u0442: %1$s");
+        table.put("Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.",
+                "\u0414\u0435\u043b\u0430\u0435\u0442 \u0442\u0435\u043a\u0441\u0442 \u0432 Tumblr \u043a\u0440\u0443\u043f\u043d\u0435\u0435 \u0438\u043b\u0438 \u043c\u0435\u043b\u044c\u0447\u0435, \u0447\u0435\u043c \u0437\u0430\u0434\u0430\u043d\u043e \u0440\u0430\u0437\u043c\u0435\u0440\u043e\u043c \u0448\u0440\u0438\u0444\u0442\u0430 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430. \u0420\u0430\u0437\u043c\u0435\u0440 \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044f \u043d\u0438\u0436\u0435.");
+        table.put("Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.",
+                "\u0414\u0435\u043b\u0430\u0435\u0442 \u0437\u0430\u043d\u043e\u0432\u043e \u043e\u0442\u043a\u0440\u044b\u0442\u044b\u0435 \u044d\u043a\u0440\u0430\u043d\u044b \u0432 \u043f\u0430\u043b\u0438\u0442\u0440\u0435 \u00ab\u0411\u0435\u043b\u044b\u043c \u043f\u043e \u0447\u0451\u0440\u043d\u043e\u043c\u0443\u00bb \u0447\u0451\u0440\u043d\u044b\u043c\u0438 \u0438\u043b\u0438 \u0442\u0451\u043c\u043d\u043e\u0433\u043e \u0446\u0432\u0435\u0442\u0430, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0433\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435. \u041e\u0442\u043a\u0440\u044b\u0442\u044b\u0435 \u044d\u043a\u0440\u0430\u043d\u044b \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u044e\u0442 \u0446\u0432\u0435\u0442\u0430 \u0434\u043e \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a\u0430 Tumblr.");
+        table.put("Manage muted posts",
+                "\u0423\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0441\u043a\u0440\u044b\u0442\u044b\u043c\u0438 \u043f\u043e\u0441\u0442\u0430\u043c\u0438");
+        table.put("Marks blogs that follow your primary blog when you follow them.",
+                "\u041e\u0442\u043c\u0435\u0447\u0430\u0435\u0442 \u0431\u043b\u043e\u0433\u0438, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0447\u0438\u0442\u0430\u044e\u0442 \u0432\u0430\u0448 \u043e\u0441\u043d\u043e\u0432\u043d\u043e\u0439 \u0431\u043b\u043e\u0433, \u0435\u0441\u043b\u0438 \u0432\u044b \u0442\u043e\u0436\u0435 \u0438\u0445 \u0447\u0438\u0442\u0430\u0435\u0442\u0435.");
+        table.put("Match current post tags",
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u044f\u0442\u044c \u0442\u0435\u0433\u0438 \u0442\u0435\u043a\u0443\u0449\u0435\u0433\u043e \u043f\u043e\u0441\u0442\u0430");
+        table.put("Match current post text",
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u044f\u0442\u044c \u0442\u0435\u043a\u0441\u0442 \u0442\u0435\u043a\u0443\u0449\u0435\u0433\u043e \u043f\u043e\u0441\u0442\u0430");
+        table.put("Match my wallpaper",
+                "\u041f\u043e\u0434 \u0446\u0432\u0435\u0442 \u043e\u0431\u043e\u0435\u0432");
+        table.put("Match post summaries",
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u044f\u0442\u044c \u043a\u0440\u0430\u0442\u043a\u0438\u0435 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u044f \u043f\u043e\u0441\u0442\u043e\u0432");
+        table.put("Match reblog trail text",
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u044f\u0442\u044c \u0442\u0435\u043a\u0441\u0442 \u0446\u0435\u043f\u043e\u0447\u043a\u0438 \u0440\u0435\u0431\u043b\u043e\u0433\u043e\u0432");
+        table.put("Match whole words or phrases in the fields you chose. Case doesn't matter.",
+                "\u0418\u0449\u0435\u0442 \u0446\u0435\u043b\u044b\u0435 \u0441\u043b\u043e\u0432\u0430 \u0438\u043b\u0438 \u0444\u0440\u0430\u0437\u044b \u0432 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0445 \u043f\u043e\u043b\u044f\u0445. \u0420\u0435\u0433\u0438\u0441\u0442\u0440 \u0431\u0443\u043a\u0432 \u043d\u0435 \u0432\u0430\u0436\u0435\u043d.");
+        table.put("More images per post",
+                "\u0411\u043e\u043b\u044c\u0448\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0439 \u0432 \u043f\u043e\u0441\u0442\u0435");
+        table.put("Mute posts locally",
+                "\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u043d\u0430 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435");
+        table.put("Mute this post locally",
+                "\u0421\u043a\u0440\u044b\u0442\u044c \u044d\u0442\u043e\u0442 \u043f\u043e\u0441\u0442 \u043d\u0430 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435");
+        table.put("Muted posts aren't available for this account yet",
+                "\u0421\u043a\u0440\u044b\u0442\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u043f\u043e\u043a\u0430 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b \u0434\u043b\u044f \u044d\u0442\u043e\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438");
+        table.put("Muted posts cleared",
+                "\u0421\u043a\u0440\u044b\u0442\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u043e\u0447\u0438\u0449\u0435\u043d\u044b");
+        table.put("Muted posts restored",
+                "\u0421\u043a\u0440\u044b\u0442\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u0432\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u044b");
+        table.put("Mutual",
+                "\u0412\u0437\u0430\u0438\u043c\u043d\u0430\u044f \u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0430");
+        table.put("No HushTumblr release is out yet.",
+                "\u0412\u0435\u0440\u0441\u0438\u0439 HushTumblr \u043f\u043e\u043a\u0430 \u043d\u0435 \u0432\u044b\u043f\u0443\u0449\u0435\u043d\u043e.");
+        table.put("No app can share this link",
+                "\u041d\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f, \u0447\u0442\u043e\u0431\u044b \u043f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f \u044d\u0442\u043e\u0439 \u0441\u0441\u044b\u043b\u043a\u043e\u0439");
+        table.put("No app on this phone can open the link. The address is %1$s.",
+                "\u041d\u0430 \u044d\u0442\u043e\u043c \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0435 \u043d\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f, \u043a\u043e\u0442\u043e\u0440\u043e\u0435 \u043c\u043e\u0436\u0435\u0442 \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0441\u0441\u044b\u043b\u043a\u0443. \u0410\u0434\u0440\u0435\u0441: %1$s.");
+        table.put("No fields are selected to match, so the word filter keeps every post.",
+                "\u041d\u0435 \u0432\u044b\u0431\u0440\u0430\u043d\u043e \u043d\u0438 \u043e\u0434\u043d\u043e\u0433\u043e \u043f\u043e\u043b\u044f \u0434\u043b\u044f \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0444\u0438\u043b\u044c\u0442\u0440 \u0441\u043b\u043e\u0432 \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 \u0432\u0441\u0435 \u043f\u043e\u0441\u0442\u044b.");
+        table.put("No matching settings",
+                "\u041d\u0435\u0442 \u043f\u043e\u0434\u0445\u043e\u0434\u044f\u0449\u0438\u0445 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a");
+        table.put("No muted posts or blog rules. Use a post's menu to add one on this device.",
+                "\u041d\u0435\u0442 \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u043f\u043e\u0441\u0442\u043e\u0432 \u0438 \u043f\u0440\u0430\u0432\u0438\u043b \u0434\u043b\u044f \u0431\u043b\u043e\u0433\u043e\u0432. \u0414\u043e\u0431\u0430\u0432\u044c\u0442\u0435 \u0438\u0445 \u043d\u0430 \u044d\u0442\u043e\u043c \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435 \u0447\u0435\u0440\u0435\u0437 \u043c\u0435\u043d\u044e \u043f\u043e\u0441\u0442\u0430.");
+        table.put("None",
+                "\u041d\u0435\u0442");
+        table.put("None of Tumblr's web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.",
+                "\u041d\u0438 \u043e\u0434\u0438\u043d \u0432\u0435\u0431-\u0430\u0434\u0440\u0435\u0441 Tumblr \u043d\u0435 \u0432\u044b\u0431\u0440\u0430\u043d \u0434\u043b\u044f \u044d\u0442\u043e\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0441\u0441\u044b\u043b\u043a\u0438 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0432 \u0434\u0440\u0443\u0433\u043e\u043c \u043c\u0435\u0441\u0442\u0435. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0438\u0445 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Android.");
+        table.put("Not matched while %1$s is off",
+                "\u041d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u0435\u0442\u0441\u044f: \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c \u00ab%1$s\u00bb \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d");
+        table.put("Notes",
+                "\u0417\u0430\u043c\u0435\u0442\u043a\u0438");
+        table.put("Nothing you type here is saved.",
+                "\u0422\u043e, \u0447\u0442\u043e \u0432\u044b \u0437\u0434\u0435\u0441\u044c \u0432\u0432\u043e\u0434\u0438\u0442\u0435, \u043d\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442\u0441\u044f.");
+        table.put("Notifications",
+                "\u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f");
+        table.put("OK",
+                "\u041e\u041a");
+        table.put("Off",
+                "\u0412\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u043e");
+        table.put("On",
+                "\u0412\u043a\u043b\u044e\u0447\u0435\u043d\u043e");
+    }
+
+    private static void fillRu5(Map<String, String> table) {
+        table.put("Once a day, when Tumblr starts, checks GitHub for a newer HushTumblr and tells you at the top of these settings. Nothing is downloaded.",
+                "\u0420\u0430\u0437 \u0432 \u0434\u0435\u043d\u044c \u043f\u0440\u0438 \u0437\u0430\u043f\u0443\u0441\u043a\u0435 Tumblr \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u0435\u0442 \u043d\u0430 GitHub, \u043d\u0435\u0442 \u043b\u0438 \u043d\u043e\u0432\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 HushTumblr, \u0438 \u0441\u043e\u043e\u0431\u0449\u0430\u0435\u0442 \u043e\u0431 \u044d\u0442\u043e\u043c \u0432\u0432\u0435\u0440\u0445\u0443 \u044d\u0442\u0438\u0445 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0441\u043a\u0430\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f.");
+        table.put("One word or phrase a line",
+                "\u041e\u0434\u043d\u043e \u0441\u043b\u043e\u0432\u043e \u0438\u043b\u0438 \u0444\u0440\u0430\u0437\u0430 \u0432 \u0441\u0442\u0440\u043e\u043a\u0435");
+        table.put("Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.",
+                "\u0414\u043b\u044f \u044d\u0442\u043e\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0432\u044b\u0431\u0440\u0430\u043d\u044b \u0442\u043e\u043b\u044c\u043a\u043e \u043d\u0435\u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u0435\u0431-\u0430\u0434\u0440\u0435\u0441\u0430 Tumblr, \u0430 \u0441\u0441\u044b\u043b\u043a\u0438 \u043d\u0430 \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0435 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0432 \u0434\u0440\u0443\u0433\u043e\u043c \u043c\u0435\u0441\u0442\u0435. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0438\u0445 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Android.");
+        table.put("Open Tumblr's help center",
+                "\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0441\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u044b\u0439 \u0446\u0435\u043d\u0442\u0440 Tumblr");
+        table.put("Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.",
+                "\u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Tumblr \u0447\u0435\u0440\u0435\u0437 \u0448\u0435\u0441\u0442\u0435\u0440\u0451\u043d\u043a\u0443 \u043d\u0430 \u0432\u043a\u043b\u0430\u0434\u043a\u0435 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438. HushTumblr \u043d\u0438\u0447\u0435\u0433\u043e \u0438\u0437 \u044d\u0442\u043e\u0433\u043e \u043d\u0435 \u043c\u0435\u043d\u044f\u0435\u0442.");
+        table.put("Open link settings",
+                "\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u0441\u044b\u043b\u043e\u043a");
+        table.put("Open the installation steps on GitHub.",
+                "\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043a\u0446\u0438\u044e \u043f\u043e \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0435 \u043d\u0430 GitHub.");
+        table.put("Opening supported links is off for this app in Android's settings. Tap to turn it on.",
+                "\u0412 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Android \u0434\u043b\u044f \u044d\u0442\u043e\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u043e \u00ab\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043c\u044b\u0435 \u0441\u0441\u044b\u043b\u043a\u0438\u00bb. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c.");
+        table.put("Opens a GitHub report with your versions and settings filled in. Add what happened.",
+                "\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043e\u0442\u0447\u0451\u0442 \u043d\u0430 GitHub, \u0433\u0434\u0435 \u0443\u0436\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u044b \u0432\u0430\u0448\u0438 \u0432\u0435\u0440\u0441\u0438\u0438 \u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438. \u0414\u043e\u0431\u0430\u0432\u044c\u0442\u0435, \u0447\u0442\u043e \u043f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u043e.");
+        table.put("Optional help with sign-in, supported links, patch choices and backups.",
+                "\u041d\u0435\u043e\u0431\u044f\u0437\u0430\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u0441\u043e\u0432\u0435\u0442\u044b \u043f\u043e \u0432\u0445\u043e\u0434\u0443, \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043c\u044b\u043c \u0441\u0441\u044b\u043b\u043a\u0430\u043c, \u0432\u044b\u0431\u043e\u0440\u0443 \u043f\u0430\u0442\u0447\u0435\u0439 \u0438 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u044b\u043c \u043a\u043e\u043f\u0438\u044f\u043c.");
+        table.put("Originals from %1$s",
+                "\u041e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044c\u043d\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u0431\u043b\u043e\u0433\u0430 %1$s");
+        table.put("Other filters can still hide it.",
+                "\u0414\u0440\u0443\u0433\u0438\u0435 \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u0432\u0441\u0451 \u0440\u0430\u0432\u043d\u043e \u043c\u043e\u0433\u0443\u0442 \u0435\u0433\u043e \u0441\u043a\u0440\u044b\u0442\u044c.");
+        table.put("Pause",
+                "\u041f\u0430\u0443\u0437\u0430");
+        table.put("Pause HushTumblr",
+                "\u041f\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c HushTumblr \u043d\u0430 \u043f\u0430\u0443\u0437\u0443");
+        table.put("Pause, backup and diagnostics",
+                "\u041f\u0430\u0443\u0437\u0430, \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0430\u044f \u043a\u043e\u043f\u0438\u044f \u0438 \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u043a\u0430");
+        table.put("Pause, save and troubleshoot",
+                "\u041f\u0430\u0443\u0437\u0430, \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0438 \u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u043f\u0440\u043e\u0431\u043b\u0435\u043c");
+        table.put("Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.",
+                "\u041f\u0430\u0442\u0447\u0438 \u0432\u044b\u0431\u0438\u0440\u0430\u044e\u0442\u0441\u044f \u0432 Morphe Manager \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f. \u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438 \u0437\u0434\u0435\u0441\u044c \u0443\u043f\u0440\u0430\u0432\u043b\u044f\u044e\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u0430\u0442\u0447\u0430\u043c\u0438, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0435\u0441\u0442\u044c \u0432 \u0432\u0430\u0448\u0435\u0439 \u0441\u0431\u043e\u0440\u043a\u0435. \u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u044f\u0435\u0442 \u0438 \u043d\u0435 \u0443\u0434\u0430\u043b\u044f\u0435\u0442 \u043f\u0430\u0442\u0447. \u041f\u0430\u0443\u0437\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442 \u0432\u0430\u0448 \u0432\u044b\u0431\u043e\u0440, \u043d\u043e \u0432\u0441\u0451, \u0447\u0442\u043e \u0437\u0430\u0434\u0430\u043d\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435, \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u0432 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0438.");
+        table.put("Picture: %1$s, %2$s, then %3$s",
+                "\u0420\u0438\u0441\u0443\u043d\u043e\u043a: %1$s, %2$s, \u0437\u0430\u0442\u0435\u043c %3$s");
+        table.put("Post",
+                "\u041f\u043e\u0441\u0442");
+        table.put("Post dates",
+                "\u0414\u0430\u0442\u044b \u043f\u043e\u0441\u0442\u043e\u0432");
+        table.put("Post muted locally",
+                "\u041f\u043e\u0441\u0442 \u0441\u043a\u0440\u044b\u0442 \u043d\u0430 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435");
+        table.put("Post text",
+                "\u0422\u0435\u043a\u0441\u0442 \u043f\u043e\u0441\u0442\u0430");
+        table.put("Post unmuted",
+                "\u041f\u043e\u0441\u0442 \u0441\u043d\u043e\u0432\u0430 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442\u0441\u044f");
+        table.put("Posts",
+                "\u041f\u043e\u0441\u0442\u044b");
+        table.put("Privacy",
+                "\u041a\u043e\u043d\u0444\u0438\u0434\u0435\u043d\u0446\u0438\u0430\u043b\u044c\u043d\u043e\u0441\u0442\u044c");
+        table.put("Push alerts",
+                "Push-\u043e\u043f\u043e\u0432\u0435\u0449\u0435\u043d\u0438\u044f");
+        table.put("Push notifications",
+                "Push-\u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f");
+        table.put("Puts the bottom bar's tabs in the order set below.",
+                "\u0420\u0430\u0441\u043f\u043e\u043b\u0430\u0433\u0430\u0435\u0442 \u0432\u043a\u043b\u0430\u0434\u043a\u0438 \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438 \u0432 \u043f\u043e\u0440\u044f\u0434\u043a\u0435, \u0437\u0430\u0434\u0430\u043d\u043d\u043e\u043c \u043d\u0438\u0436\u0435.");
+        table.put("Putting diagnostic data back",
+                "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0445 \u0434\u0430\u043d\u043d\u044b\u0445");
+        table.put("Read HushTumblr releases on GitHub. Nothing is downloaded here.",
+                "\u041f\u043e\u0447\u0438\u0442\u0430\u0442\u044c \u043e \u0432\u0435\u0440\u0441\u0438\u044f\u0445 HushTumblr \u043d\u0430 GitHub. \u0417\u0434\u0435\u0441\u044c \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0441\u043a\u0430\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f.");
+        table.put("Reading muted posts",
+                "\u0427\u0442\u0435\u043d\u0438\u0435 \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u043f\u043e\u0441\u0442\u043e\u0432");
+        table.put("Reading the settings file",
+                "\u0427\u0442\u0435\u043d\u0438\u0435 \u0444\u0430\u0439\u043b\u0430 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a");
+        table.put("Reblog trail text",
+                "\u0422\u0435\u043a\u0441\u0442 \u0446\u0435\u043f\u043e\u0447\u043a\u0438 \u0440\u0435\u0431\u043b\u043e\u0433\u043e\u0432");
+        table.put("Reblogs from %1$s",
+                "\u0420\u0435\u0431\u043b\u043e\u0433\u0438 \u0431\u043b\u043e\u0433\u0430 %1$s");
+        table.put("Record patch activity and show errors for a bug report. Leave off during normal use.",
+                "\u0417\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0442\u044c \u0440\u0430\u0431\u043e\u0442\u0443 \u043f\u0430\u0442\u0447\u0435\u0439 \u0438 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u043e\u0448\u0438\u0431\u043a\u0438 \u0434\u043b\u044f \u043e\u0442\u0447\u0451\u0442\u0430 \u043e \u043f\u0440\u043e\u0431\u043b\u0435\u043c\u0435. \u041f\u0440\u0438 \u043e\u0431\u044b\u0447\u043d\u043e\u043c \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u0438 \u0434\u0435\u0440\u0436\u0438\u0442\u0435 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044b\u043c.");
+        table.put("Release checks and update help",
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0432\u0435\u0440\u0441\u0438\u0439 \u0438 \u043f\u043e\u043c\u043e\u0449\u044c \u0441 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435\u043c");
+        table.put("Release notes",
+                "\u0421\u043f\u0438\u0441\u043e\u043a \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0439");
+        table.put("Remove ad tracking permissions",
+                "\u0423\u0431\u0440\u0430\u0442\u044c \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u044f \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u043e\u0433\u043e \u043e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u043d\u0438\u044f");
+        table.put("Removes the tap-to-reveal blur only when Tumblr confirms this account may view the content.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0440\u0430\u0437\u043c\u044b\u0442\u0438\u0435, \u043a\u043e\u0442\u043e\u0440\u043e\u0435 \u0441\u043d\u0438\u043c\u0430\u0435\u0442\u0441\u044f \u043d\u0430\u0436\u0430\u0442\u0438\u0435\u043c, \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0441\u043b\u0438 Tumblr \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0430\u0435\u0442, \u0447\u0442\u043e \u044d\u0442\u043e\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438 \u043c\u043e\u0436\u043d\u043e \u0432\u0438\u0434\u0435\u0442\u044c \u044d\u0442\u043e\u0442 \u043a\u043e\u043d\u0442\u0435\u043d\u0442.");
+        table.put("Reorder the bottom bar",
+                "\u0421\u0432\u043e\u0439 \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438");
+        table.put("Replaces Tumblr's own font with your phone's font, or a font file you choose below. Fonts a post's author picked stay as they are.",
+                "\u0417\u0430\u043c\u0435\u043d\u044f\u0435\u0442 \u0441\u043e\u0431\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0439 \u0448\u0440\u0438\u0444\u0442 Tumblr \u043d\u0430 \u0448\u0440\u0438\u0444\u0442 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430 \u0438\u043b\u0438 \u043d\u0430 \u0444\u0430\u0439\u043b \u0448\u0440\u0438\u0444\u0442\u0430, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u043d\u0438\u0436\u0435. \u0428\u0440\u0438\u0444\u0442\u044b, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0435 \u0430\u0432\u0442\u043e\u0440\u043e\u043c \u043f\u043e\u0441\u0442\u0430, \u043d\u0435 \u043c\u0435\u043d\u044f\u044e\u0442\u0441\u044f.");
+        table.put("Report a problem",
+                "\u0421\u043e\u043e\u0431\u0449\u0438\u0442\u044c \u043e \u043f\u0440\u043e\u0431\u043b\u0435\u043c\u0435");
+        table.put("Reset to defaults",
+                "\u0412\u0435\u0440\u043d\u0443\u0442\u044c \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e");
+        table.put("Restart Tumblr to apply these settings.",
+                "\u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 Tumblr, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c \u044d\u0442\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438.");
+        table.put("Restart Tumblr to apply this change.",
+                "\u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 Tumblr, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c \u044d\u0442\u043e \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0435.");
+        table.put("Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.",
+                "\u0412\u0435\u0440\u043d\u0443\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0431\u044b\u043b\u0438 \u0434\u043e \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0435\u0433\u043e \u0438\u043c\u043f\u043e\u0440\u0442\u0430. \u0415\u0441\u043b\u0438 \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0443 \u0438\u043b\u0438 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c Tumblr, \u043e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u0438\u043c\u043f\u043e\u0440\u0442 \u0431\u0443\u0434\u0435\u0442 \u043d\u0435\u043b\u044c\u0437\u044f.");
+        table.put("Resume",
+                "\u0412\u043e\u0437\u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c");
+        table.put("Retry",
+                "\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c");
+        table.put("Reveal allowed mature content",
+                "\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0440\u0430\u0437\u0440\u0435\u0448\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043d\u0442\u0435\u043d\u0442 \u0434\u043b\u044f \u0432\u0437\u0440\u043e\u0441\u043b\u044b\u0445");
+        table.put("Sanitize sharing links",
+                "\u041e\u0447\u0438\u0449\u0430\u0442\u044c \u0441\u0441\u044b\u043b\u043a\u0438 \u0434\u043b\u044f \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0438");
+        table.put("Save",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c");
+        table.put("Save full report",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u043e\u043b\u043d\u044b\u0439 \u043e\u0442\u0447\u0451\u0442");
+        table.put("Save the full report in %1$s.",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u043e\u043b\u043d\u044b\u0439 \u043e\u0442\u0447\u0451\u0442 \u0432 %1$s.");
+        table.put("Save video",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0432\u0438\u0434\u0435\u043e");
+        table.put("Save your settings to a file, including word lists and tab order. These choices apply to all accounts in this Tumblr app. Pause, Debug logging and release checks aren't included.",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0432 \u0444\u0430\u0439\u043b, \u0432\u043a\u043b\u044e\u0447\u0430\u044f \u0441\u043f\u0438\u0441\u043a\u0438 \u0441\u043b\u043e\u0432 \u0438 \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u0432\u043a\u043b\u0430\u0434\u043e\u043a. \u042d\u0442\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u044e\u0442 \u043d\u0430 \u0432\u0441\u0435 \u0443\u0447\u0451\u0442\u043d\u044b\u0435 \u0437\u0430\u043f\u0438\u0441\u0438 \u0432 \u044d\u0442\u043e\u043c \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0438 Tumblr. \u041f\u0430\u0443\u0437\u0430, \u0436\u0443\u0440\u043d\u0430\u043b \u043e\u0442\u043b\u0430\u0434\u043a\u0438 \u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u043d\u043e\u0432\u044b\u0445 \u0432\u0435\u0440\u0441\u0438\u0439 \u0432 \u0444\u0430\u0439\u043b \u043d\u0435 \u0432\u0445\u043e\u0434\u044f\u0442.");
+        table.put("Saved. Restart Tumblr to apply this change.",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e. \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 Tumblr, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c \u044d\u0442\u043e \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0435.");
+        table.put("Saving changes",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0439");
+        table.put("Saving the setting",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438");
+        table.put("Saving the settings file",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0444\u0430\u0439\u043b\u0430 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a");
+        table.put("Saving to Downloads",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0432 \u00ab\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0438\u00bb");
+    }
+
+    private static void fillRu6(Map<String, String> table) {
+        table.put("Search settings",
+                "\u041f\u043e\u0438\u0441\u043a \u043f\u043e \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u043c");
+        table.put("Search there for suspended accounts to find how to appeal.",
+                "\u041d\u0430\u0439\u0434\u0438\u0442\u0435 \u0442\u0430\u043c \u0441\u0442\u0430\u0442\u044c\u0438 \u043e \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0445 \u0443\u0447\u0451\u0442\u043d\u044b\u0445 \u0437\u0430\u043f\u0438\u0441\u044f\u0445, \u0447\u0442\u043e\u0431\u044b \u0443\u0437\u043d\u0430\u0442\u044c, \u043a\u0430\u043a \u043e\u0431\u0436\u0430\u043b\u043e\u0432\u0430\u0442\u044c \u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u043a\u0443.");
+        table.put("Selecting links by hand",
+                "\u0412\u044b\u0431\u043e\u0440 \u0441\u0441\u044b\u043b\u043e\u043a \u0432\u0440\u0443\u0447\u043d\u0443\u044e");
+        table.put("Set when you patched",
+                "\u0417\u0430\u0434\u0430\u043d\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435");
+        table.put("Settings couldn't open",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438");
+        table.put("Settings couldn't refresh completely. Reopen settings and try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u043e\u043b\u043d\u043e\u0441\u0442\u044c\u044e \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0437\u0430\u043d\u043e\u0432\u043e \u0438 \u043f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435 \u043f\u043e\u043f\u044b\u0442\u043a\u0443.");
+        table.put("Settings exported.",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u044d\u043a\u0441\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u044b.");
+        table.put("Settings exported. The app holding the file wouldn't let HushTumblr read it back, so it wasn't checked.",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u044d\u043a\u0441\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u044b. \u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0433\u0434\u0435 \u0445\u0440\u0430\u043d\u0438\u0442\u0441\u044f \u0444\u0430\u0439\u043b, \u043d\u0435 \u0434\u0430\u043b\u043e HushTumblr \u043f\u0440\u043e\u0447\u0438\u0442\u0430\u0442\u044c \u0435\u0433\u043e, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0444\u0430\u0439\u043b \u043d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d.");
+        table.put("Settings imported.",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u044b.");
+        table.put("Settings imported. %1$d setting changed.",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u044b. \u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0430 %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430.");
+        table.put("Settings imported. %1$d settings changed.",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u044b. \u0418\u0437\u043c\u0435\u043d\u0435\u043d\u043e %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a.");
+        table.put("Settings imported. %1$d settings changed.|few",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u044b. \u0418\u0437\u043c\u0435\u043d\u0435\u043d\u044b %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438.");
+        table.put("Settings imported. %1$d settings changed.|many",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u044b. \u0418\u0437\u043c\u0435\u043d\u0435\u043d\u043e %1$d \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a.");
+        table.put("Settings on this page are back to their defaults.",
+                "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0435\u043d\u044b \u043a \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f\u043c \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e.");
+        table.put("Setup and backup guide",
+                "\u041f\u043e\u043c\u043e\u0449\u044c \u043f\u043e \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0435 \u0438 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u043e\u043c\u0443 \u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044e");
+        table.put("Share video link",
+                "\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f \u0441\u0441\u044b\u043b\u043a\u043e\u0439 \u043d\u0430 \u0432\u0438\u0434\u0435\u043e");
+        table.put("Share video links",
+                "\u0414\u0435\u043b\u0438\u0442\u044c\u0441\u044f \u0441\u0441\u044b\u043b\u043a\u0430\u043c\u0438 \u043d\u0430 \u0432\u0438\u0434\u0435\u043e");
+        table.put("Sharper images",
+                "\u0411\u043e\u043b\u0435\u0435 \u0447\u0451\u0442\u043a\u0438\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u044f");
+        table.put("Show all settings as a list",
+                "\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0432\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u043f\u0438\u0441\u043a\u043e\u043c");
+        table.put("Show categories as a grid",
+                "\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438 \u0441\u0435\u0442\u043a\u043e\u0439");
+        table.put("Show categories as rows",
+                "\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438 \u0441\u043f\u0438\u0441\u043a\u043e\u043c");
+        table.put("Show mutual markers",
+                "\u041e\u0442\u043c\u0435\u0447\u0430\u0442\u044c \u0432\u0437\u0430\u0438\u043c\u043d\u044b\u0435 \u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0438");
+        table.put("Show originals from %1$s again",
+                "\u0421\u043d\u043e\u0432\u0430 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044c\u043d\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u0431\u043b\u043e\u0433\u0430 %1$s");
+        table.put("Show post timestamps",
+                "\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0432\u0440\u0435\u043c\u044f \u043f\u043e\u0441\u0442\u043e\u0432");
+        table.put("Show reblogs from %1$s again",
+                "\u0421\u043d\u043e\u0432\u0430 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0431\u043b\u043e\u0433\u0430 %1$s");
+        table.put("Show settings by category",
+                "\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043f\u043e \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044f\u043c");
+        table.put("Shows Tumblr's own timestamps on newly drawn post cards.",
+                "\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0441\u043e\u0431\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0435 \u043c\u0435\u0442\u043a\u0438 \u0432\u0440\u0435\u043c\u0435\u043d\u0438 Tumblr \u043d\u0430 \u0437\u0430\u043d\u043e\u0432\u043e \u043e\u0442\u0440\u0438\u0441\u043e\u0432\u0430\u043d\u043d\u044b\u0445 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0430\u0445 \u043f\u043e\u0441\u0442\u043e\u0432.");
+        table.put("Shows author-provided image descriptions below images.",
+                "\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u043f\u043e\u0434 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u044f\u043c\u0438 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u044f, \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u0435 \u0430\u0432\u0442\u043e\u0440\u043e\u043c.");
+        table.put("Shows tall videos whole when you open them full screen, instead of cutting off the sides.",
+                "\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0432\u0435\u0440\u0442\u0438\u043a\u0430\u043b\u044c\u043d\u044b\u0435 \u0432\u0438\u0434\u0435\u043e \u0446\u0435\u043b\u0438\u043a\u043e\u043c \u0432 \u043f\u043e\u043b\u043d\u043e\u044d\u043a\u0440\u0430\u043d\u043d\u043e\u043c \u0440\u0435\u0436\u0438\u043c\u0435, \u0430 \u043d\u0435 \u043e\u0431\u0440\u0435\u0437\u0430\u0435\u0442 \u0438\u0445 \u043f\u043e \u0431\u043e\u043a\u0430\u043c.");
+        table.put("Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.",
+                "\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u043f\u043e\u0441\u0442\u044b \u0446\u0435\u043b\u0438\u043a\u043e\u043c \u0432\u043c\u0435\u0441\u0442\u043e \u00ab\u0427\u0438\u0442\u0430\u0442\u044c \u0434\u0430\u043b\u044c\u0448\u0435\u00bb \u0438\u043b\u0438 \u00ab\u041f\u0440\u043e\u0441\u043c\u043e\u0442\u0440\u0435\u0442\u044c \u043f\u043e\u0441\u0442\u00bb, \u0430 \u0442\u0430\u043a\u0436\u0435 \u043f\u043e\u043b\u043d\u044b\u0439 \u0442\u0435\u043a\u0441\u0442 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0439 \u0431\u043b\u043e\u0433\u043e\u0432, \u043f\u043e\u0434\u043f\u0438\u0441\u0435\u0439 Tumblr TV \u0438 \u043f\u0440\u0435\u0432\u044c\u044e \u043e\u0442\u0432\u0435\u0442\u043e\u0432.");
+        table.put("Sign in to your existing account",
+                "\u0412\u043e\u0439\u0434\u0438\u0442\u0435 \u0432 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044e\u0449\u0443\u044e \u0443\u0447\u0451\u0442\u043d\u0443\u044e \u0437\u0430\u043f\u0438\u0441\u044c");
+        table.put("Size",
+                "\u0420\u0430\u0437\u043c\u0435\u0440");
+        table.put("Skip review prompts",
+                "\u041f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0442\u044c \u043f\u0440\u043e\u0441\u044c\u0431\u044b \u043e\u0431 \u043e\u0446\u0435\u043d\u043a\u0435");
+        table.put("Source code and issues",
+                "\u0418\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u0434 \u0438 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u044f \u043e \u043f\u0440\u043e\u0431\u043b\u0435\u043c\u0430\u0445");
+        table.put("Split tags with commas",
+                "\u0420\u0430\u0437\u0434\u0435\u043b\u044f\u0439\u0442\u0435 \u0442\u0435\u0433\u0438 \u0437\u0430\u043f\u044f\u0442\u044b\u043c\u0438");
+        table.put("Spoof signature for Google sign-in",
+                "\u041f\u043e\u0434\u043c\u0435\u043d\u044f\u0442\u044c \u043f\u043e\u0434\u043f\u0438\u0441\u044c \u0434\u043b\u044f \u0432\u0445\u043e\u0434\u0430 \u0447\u0435\u0440\u0435\u0437 Google");
+        table.put("Status",
+                "\u0421\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u0435");
+        table.put("Stays in while paused",
+                "\u041e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u0432\u043e \u0432\u0440\u0435\u043c\u044f \u043f\u0430\u0443\u0437\u044b");
+        table.put("Stops Tumblr asking Google Play for a newer Tumblr and showing Play's update prompt.",
+                "Tumblr \u043f\u0435\u0440\u0435\u0441\u0442\u0430\u0451\u0442 \u0437\u0430\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044c \u0443 Google Play \u043d\u043e\u0432\u0443\u044e \u0432\u0435\u0440\u0441\u0438\u044e \u0438 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u043e\u043a\u043d\u043e \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f Play.");
+        table.put("Stops Tumblr watching for screenshots and offering to save the post as an image.",
+                "Tumblr \u043f\u0435\u0440\u0435\u0441\u0442\u0430\u0451\u0442 \u0441\u043b\u0435\u0434\u0438\u0442\u044c \u0437\u0430 \u0441\u043a\u0440\u0438\u043d\u0448\u043e\u0442\u0430\u043c\u0438 \u0438 \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0442\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u043e\u0441\u0442 \u043a\u0430\u043a \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435.");
+        table.put("Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.",
+                "\u041e\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442 \u0441\u043e\u0431\u0441\u0442\u0432\u0435\u043d\u043d\u043e\u0435 \u043e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u043d\u0438\u0435 Tumblr \u0438 \u0438\u0437\u043c\u0435\u0440\u0435\u043d\u0438\u0435 \u0440\u0435\u043a\u043b\u0430\u043c\u044b \u0438 \u043d\u0435 \u0434\u0430\u0451\u0442 \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c\u0441\u044f \u0442\u0440\u0435\u043a\u0435\u0440\u0443 LiveRamp. \u041f\u043e\u043a\u0430 \u044d\u0442\u043e \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u043e, \u043e\u0442\u0447\u0451\u0442\u044b \u043e \u0441\u0431\u043e\u044f\u0445 Crashlytics \u043d\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u044e\u0442\u0441\u044f. \u0421\u0431\u043e\u0440 \u0430\u043d\u0430\u043b\u0438\u0442\u0438\u043a\u0438 Firebase \u0438 Google \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u043e\u0442\u043a\u043b\u044e\u0447\u0451\u043d\u043d\u044b\u043c, \u043f\u043e\u043a\u0430 \u0432\u044b \u043d\u0435 \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0438\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0437\u0430\u043d\u043e\u0432\u043e \u0431\u0435\u0437 \u044d\u0442\u043e\u0433\u043e \u043f\u0430\u0442\u0447\u0430.");
+        table.put("Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.",
+                "\u041e\u0442\u043a\u043b\u044e\u0447\u0430\u0435\u0442 \u0432\u0441\u043f\u043b\u044b\u0432\u0430\u044e\u0449\u0435\u0435 \u043e\u043a\u043d\u043e \u00ab\u0427\u0442\u043e \u0432\u044b \u0434\u0443\u043c\u0430\u0435\u0442\u0435 \u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0438 Tumblr?\u00bb, \u043f\u043e\u0441\u043b\u0435 \u043a\u043e\u0442\u043e\u0440\u043e\u0433\u043e \u043f\u0440\u043e\u0441\u044f\u0442 \u043e\u0446\u0435\u043d\u043a\u0443 \u0438\u043b\u0438 \u043e\u0442\u0437\u044b\u0432.");
+        table.put("Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.",
+                "\u0425\u0440\u0430\u043d\u0438\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u043d\u0430 \u044d\u0442\u043e\u043c \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435 \u0434\u043b\u044f \u044d\u0442\u043e\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438 Tumblr. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0441\u0442\u0440\u043e\u043a\u0443, \u0447\u0442\u043e\u0431\u044b \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0435\u0451. \u0414\u043b\u044f \u043a\u0430\u0436\u0434\u043e\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442\u0441\u044f \u0434\u043e 500 \u043f\u043e\u0441\u0442\u043e\u0432 \u0438 \u043f\u0440\u0430\u0432\u0438\u043b \u0434\u043b\u044f \u0431\u043b\u043e\u0433\u043e\u0432.");
+        table.put("Summary",
+                "\u041a\u0440\u0430\u0442\u043a\u043e\u0435 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0435");
+        table.put("Support HushTumblr",
+                "\u041f\u043e\u0434\u0434\u0435\u0440\u0436\u0430\u0442\u044c HushTumblr");
+        table.put("Supported links",
+                "\u041f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043c\u044b\u0435 \u0441\u0441\u044b\u043b\u043a\u0438");
+        table.put("Tab order",
+                "\u041f\u043e\u0440\u044f\u0434\u043e\u043a \u0432\u043a\u043b\u0430\u0434\u043e\u043a");
+        table.put("Tabs go in this order: %1$s.",
+                "\u041f\u043e\u0440\u044f\u0434\u043e\u043a \u0432\u043a\u043b\u0430\u0434\u043e\u043a: %1$s.");
+        table.put("Tabs, counts and appearance",
+                "\u0412\u043a\u043b\u0430\u0434\u043a\u0438, \u0441\u0447\u0451\u0442\u0447\u0438\u043a\u0438 \u0438 \u0432\u043d\u0435\u0448\u043d\u0438\u0439 \u0432\u0438\u0434");
+        table.put("Tags",
+                "\u0422\u0435\u0433\u0438");
+        table.put("Tags and post content Tumblr hides for your account on every device, and its mature content choices.",
+                "\u0422\u0435\u0433\u0438 \u0438 \u0441\u043e\u0434\u0435\u0440\u0436\u0438\u043c\u043e\u0435 \u043f\u043e\u0441\u0442\u043e\u0432, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 Tumblr \u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0434\u043b\u044f \u0432\u0430\u0448\u0435\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438 \u043d\u0430 \u0432\u0441\u0435\u0445 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0430\u0445, \u0430 \u0442\u0430\u043a\u0436\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043a\u043e\u043d\u0442\u0435\u043d\u0442\u0430 \u0434\u043b\u044f \u0432\u0437\u0440\u043e\u0441\u043b\u044b\u0445.");
+        table.put("Tags open the blog's tag search",
+                "\u0422\u0435\u0433\u0438 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442 \u043f\u043e\u0438\u0441\u043a \u043f\u043e \u0442\u0435\u0433\u0443 \u0432 \u0431\u043b\u043e\u0433\u0435");
+        table.put("Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0440\u044f\u0434\u044b Watch it \u0438 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0438 \u0432\u0438\u0434\u0435\u043e\u0445\u0430\u0431\u0430 Tumblr TV \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u0438\u0445 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0430\u043c\u0438 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442.");
+        table.put("Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0440\u0435\u043a\u043b\u0430\u043c\u0443 \u0438 \u043f\u043b\u0430\u0442\u043d\u044b\u0435 \u043f\u043e\u0441\u0442\u044b Blaze \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442. \u041f\u043e\u0441\u043b\u0435 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a\u0430 Tumblr \u043f\u0435\u0440\u0435\u0441\u0442\u0430\u0451\u0442 \u0437\u0430\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044c \u0440\u0435\u043a\u043b\u0430\u043c\u0443, \u0430 \u0435\u0433\u043e \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u044b\u0435 \u0441\u0435\u0442\u0438 \u043d\u0435 \u0437\u0430\u043f\u0443\u0441\u043a\u0430\u044e\u0442\u0441\u044f.");
+        table.put("Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0432\u0441\u0435 \u043f\u043e\u0441\u0442\u044b, \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u043d\u043d\u044b\u0435 \u0432 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430\u0445, \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b, \u00ab\u041e\u0431\u0437\u043e\u0440\u0430\u00bb, \u0441\u0442\u0440\u0430\u043d\u0438\u0446 \u0442\u0435\u0433\u043e\u0432 \u0438 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u043e\u0432 \u043f\u043e\u0438\u0441\u043a\u0430. \u041d\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 \u0441\u0430\u043c\u043e\u0433\u043e \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430 \u0435\u0433\u043e \u043f\u043e\u0441\u0442\u044b \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u0432\u0438\u0434\u043d\u044b.");
+        table.put("Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0432\u0430\u0448\u0438\u0445 \u043f\u043e\u0441\u0442\u043e\u0432, \u0441\u0434\u0435\u043b\u0430\u043d\u043d\u044b\u0435 \u0434\u0440\u0443\u0433\u0438\u043c\u0438. \u0412 \u0432\u0430\u0448\u0435\u043c \u0431\u043b\u043e\u0433\u0435 \u0438 \u0432 \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u043e\u043c Tumblr \u043e\u043d\u0438 \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u0432\u0438\u0434\u043d\u044b.");
+        table.put("Takes posts from blogs you follow out of the For you tab. Following still shows them.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043f\u043e\u0441\u0442\u044b \u0431\u043b\u043e\u0433\u043e\u0432, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u044b \u0447\u0438\u0442\u0430\u0435\u0442\u0435, \u0438\u0437 \u0432\u043a\u043b\u0430\u0434\u043a\u0438 \u00ab\u0414\u043b\u044f \u0432\u0430\u0441\u00bb. \u0412\u043e \u0432\u043a\u043b\u0430\u0434\u043a\u0435 \u00ab\u041f\u043e\u0434\u043f\u0438\u0441\u043a\u0438\u00bb \u043e\u043d\u0438 \u043e\u0441\u0442\u0430\u044e\u0442\u0441\u044f.");
+        table.put("Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043f\u043e\u0441\u0442\u044b \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432, \u0432 \u043a\u043e\u0442\u043e\u0440\u044b\u0445 \u0432\u0430\u0441 \u043d\u0435\u0442, \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b, \u00ab\u041e\u0431\u0437\u043e\u0440\u0430\u00bb, \u0441\u0442\u0440\u0430\u043d\u0438\u0446 \u0442\u0435\u0433\u043e\u0432 \u0438 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u043e\u0432 \u043f\u043e\u0438\u0441\u043a\u0430 \u0438 \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 \u043f\u043e\u0441\u0442\u044b \u0442\u0435\u0445, \u0432 \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u044b \u0432\u0441\u0442\u0443\u043f\u0438\u043b\u0438. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043c\u0435\u043d\u044f\u0435\u0442, \u043f\u043e\u043a\u0430 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u043e \u00ab\u0421\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u00bb.");
+        table.put("Takes posts out of your feeds when a hidden word matches one of the selected fields below.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043f\u043e\u0441\u0442\u044b \u0438\u0437 \u0432\u0430\u0448\u0438\u0445 \u043b\u0435\u043d\u0442, \u0435\u0441\u043b\u0438 \u0441\u043a\u0440\u044b\u0432\u0430\u0435\u043c\u043e\u0435 \u0441\u043b\u043e\u0432\u043e \u043d\u0430\u0439\u0434\u0435\u043d\u043e \u0432 \u043e\u0434\u043d\u043e\u043c \u0438\u0437 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0445 \u043d\u0438\u0436\u0435 \u043f\u043e\u043b\u0435\u0439.");
+        table.put("Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442 \u043f\u043e\u0441\u0442\u044b, \u0432 \u043a\u043e\u0442\u043e\u0440\u044b\u0445 \u0435\u0441\u0442\u044c \u0432\u0438\u0434\u0435\u043e, \u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u0432 \u0440\u0435\u0431\u043b\u043e\u0433\u043d\u0443\u0442\u043e\u0439 \u0447\u0430\u0441\u0442\u0438.");
+    }
+
+    private static void fillRu7(Map<String, String> table) {
+        table.put("Takes posts with no pictures or video, the reblogged part included, out of your dashboard and other feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442 \u043f\u043e\u0441\u0442\u044b \u0431\u0435\u0437 \u043a\u0430\u0440\u0442\u0438\u043d\u043e\u043a \u0438 \u0432\u0438\u0434\u0435\u043e, \u0443\u0447\u0438\u0442\u044b\u0432\u0430\u044f \u0438 \u0440\u0435\u0431\u043b\u043e\u0433\u043d\u0443\u0442\u0443\u044e \u0447\u0430\u0441\u0442\u044c.");
+        table.put("Takes posts with pictures and no video, the reblogged part included, out of your dashboard and other feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442 \u043f\u043e\u0441\u0442\u044b \u0441 \u043a\u0430\u0440\u0442\u0438\u043d\u043a\u0430\u043c\u0438 \u0438 \u0431\u0435\u0437 \u0432\u0438\u0434\u0435\u043e, \u0443\u0447\u0438\u0442\u044b\u0432\u0430\u044f \u0438 \u0440\u0435\u0431\u043b\u043e\u0433\u043d\u0443\u0442\u0443\u044e \u0447\u0430\u0441\u0442\u044c.");
+        table.put("Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442, \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u044f \u043f\u043e\u0441\u0442\u044b, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u043b\u044e\u0434\u0438 \u0441\u043e\u0437\u0434\u0430\u043b\u0438 \u0441\u0430\u043c\u0438.");
+        table.put("Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0442\u0435\u043a\u0441\u0442\u043e\u0432\u044b\u0435 \u043f\u043e\u0441\u0442\u044b, \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u043d\u043d\u044b\u0435 \u0432 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0435, \u0438 \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 \u0435\u0433\u043e \u043f\u043e\u0441\u0442\u044b \u0441 \u0444\u043e\u0442\u043e \u0438 \u0432\u0438\u0434\u0435\u043e.");
+        table.put("Takes the Communities tab out of the bottom bar and stops Communities tips in the post editor.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0432\u043a\u043b\u0430\u0434\u043a\u0443 \u00ab\u0421\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430\u00bb \u0441 \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438 \u0438 \u043e\u0442\u043a\u043b\u044e\u0447\u0430\u0435\u0442 \u043f\u043e\u0434\u0441\u043a\u0430\u0437\u043a\u0438 \u043e \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430\u0445 \u0432 \u0440\u0435\u0434\u0430\u043a\u0442\u043e\u0440\u0435 \u043f\u043e\u0441\u0442\u043e\u0432.");
+        table.put("Takes the Explore and search button off the bottom bar.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0441 \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438 \u043a\u043d\u043e\u043f\u043a\u0443 \u043e\u0431\u0437\u043e\u0440\u0430 \u0438 \u043f\u043e\u0438\u0441\u043a\u0430.");
+        table.put("Takes the Follow button out of the header of posts from blogs you don't follow yet.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u0427\u0438\u0442\u0430\u0442\u044c\u00bb \u0438\u0437 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0430 \u043f\u043e\u0441\u0442\u043e\u0432 \u0431\u043b\u043e\u0433\u043e\u0432, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u044b \u0435\u0449\u0451 \u043d\u0435 \u0447\u0438\u0442\u0430\u0435\u0442\u0435.");
+        table.put("Takes the Join button out of the header of community posts in your feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u041f\u0440\u0438\u0441\u043e\u0435\u0434\u0438\u043d\u0438\u0442\u044c\u0441\u044f\u00bb \u0438\u0437 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0430 \u043f\u043e\u0441\u0442\u043e\u0432 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432 \u0432 \u0432\u0430\u0448\u0438\u0445 \u043b\u0435\u043d\u0442\u0430\u0445.");
+        table.put("Takes the More posts like this grid out from under a post you open, along with its heading.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0441\u0435\u0442\u043a\u0443 \u00ab\u0411\u043e\u043b\u044c\u0448\u0435 \u043f\u043e\u0445\u043e\u0436\u0438\u0445 \u043f\u043e\u0441\u0442\u043e\u0432\u00bb \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u043e\u043c \u0438\u0437-\u043f\u043e\u0434 \u043e\u0442\u043a\u0440\u044b\u0442\u043e\u0433\u043e \u043f\u043e\u0441\u0442\u0430.");
+        table.put("Takes the Notifications button off the bottom bar.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0441 \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438 \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f\u00bb.");
+        table.put("Takes the Save button out of the footer under posts, when Tumblr shows one.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c\u00bb \u0441 \u043f\u0430\u043d\u0435\u043b\u0438 \u043f\u043e\u0434 \u043f\u043e\u0441\u0442\u0430\u043c\u0438, \u0435\u0441\u043b\u0438 Tumblr \u0435\u0451 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442.");
+        table.put("Takes the Search Tumblr text off Explore's search bar and leaves the icon.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0442\u0435\u043a\u0441\u0442 \u00ab\u041f\u043e\u0438\u0441\u043a \u0432 Tumblr\u00bb \u0438\u0437 \u0441\u0442\u0440\u043e\u043a\u0438 \u043f\u043e\u0438\u0441\u043a\u0430 \u0432 \u00ab\u041e\u0431\u0437\u043e\u0440\u0435\u00bb, \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u044f \u0437\u043d\u0430\u0447\u043e\u043a.");
+        table.put("Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0432\u043a\u043b\u0430\u0434\u043a\u0443 Tumblr TV \u0441 \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438 \u0438 \u043d\u0435 \u0434\u0430\u0451\u0442 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u0438 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u0442\u044c \u0432\u0430\u0441 \u0442\u0443\u0434\u0430.");
+        table.put("Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0431\u043b\u043e\u0433\u0438, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 Tumblr \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0435\u0442 \u0447\u0438\u0442\u0430\u0442\u044c, \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u0438\u0445 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0430\u043c\u0438 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442.");
+        table.put("Takes the comment button out of the footer under posts.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043a\u043d\u043e\u043f\u043a\u0443 \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0435\u0432 \u0441 \u043f\u0430\u043d\u0435\u043b\u0438 \u043f\u043e\u0434 \u043f\u043e\u0441\u0442\u0430\u043c\u0438.");
+        table.put("Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430, \u0432 \u043a\u043e\u0442\u043e\u0440\u044b\u0435 Tumblr \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0435\u0442 \u0432\u0441\u0442\u0443\u043f\u0438\u0442\u044c, \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u0438\u0445 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0430\u043c\u0438 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442.");
+        table.put("Takes the dark background from your wallpaper's colors in place of the one picked when patching. Needs Android 12 or newer and Dark background color on. A new wallpaper shows after Tumblr restarts.",
+                "\u0411\u0435\u0440\u0451\u0442 \u0442\u0451\u043c\u043d\u044b\u0439 \u0444\u043e\u043d \u0438\u0437 \u0446\u0432\u0435\u0442\u043e\u0432 \u0432\u0430\u0448\u0438\u0445 \u043e\u0431\u043e\u0435\u0432 \u0432\u043c\u0435\u0441\u0442\u043e \u0446\u0432\u0435\u0442\u0430, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0433\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435. \u041d\u0443\u0436\u0435\u043d Android 12 \u0438\u043b\u0438 \u043d\u043e\u0432\u0435\u0435 \u0438 \u0432\u043a\u043b\u044e\u0447\u0451\u043d\u043d\u044b\u0439 \u00ab\u0422\u0451\u043c\u043d\u044b\u0439 \u0446\u0432\u0435\u0442 \u0444\u043e\u043d\u0430\u00bb. \u041d\u043e\u0432\u044b\u0435 \u043e\u0431\u043e\u0438 \u0443\u0447\u0438\u0442\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u043f\u043e\u0441\u043b\u0435 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a\u0430 Tumblr.");
+        table.put("Takes the like button out of the footer under posts, and the reactions off community posts.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u041d\u0440\u0430\u0432\u0438\u0442\u0441\u044f\u00bb \u0441 \u043f\u0430\u043d\u0435\u043b\u0438 \u043f\u043e\u0434 \u043f\u043e\u0441\u0442\u0430\u043c\u0438, \u0430 \u0440\u0435\u0430\u043a\u0446\u0438\u0438 \u0441 \u043f\u043e\u0441\u0442\u043e\u0432 \u0432 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430\u0445.");
+        table.put("Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0447\u0438\u0441\u043b\u043e \u043e\u0442\u043c\u0435\u0442\u043e\u043a \u00ab\u041d\u0440\u0430\u0432\u0438\u0442\u0441\u044f\u00bb, \u0440\u0435\u0431\u043b\u043e\u0433\u043e\u0432 \u0438 \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0435\u0432 \u0441 \u043f\u0430\u043d\u0435\u043b\u0438 \u043f\u043e\u0434 \u043f\u043e\u0441\u0442\u0430\u043c\u0438 \u0438 \u0438\u0437 \u0437\u0430\u043c\u0435\u0442\u043e\u043a \u043f\u043e\u0441\u0442\u0430, \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u044f \u043a\u043d\u043e\u043f\u043a\u0438.");
+        table.put("Takes the posts Tumblr covers for your filtered tags and words out of your feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0438\u0437 \u0432\u0430\u0448\u0438\u0445 \u043b\u0435\u043d\u0442 \u043f\u043e\u0441\u0442\u044b, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 Tumblr \u0437\u0430\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0438\u0437-\u0437\u0430 \u0432\u0430\u0448\u0438\u0445 \u0444\u0438\u043b\u044c\u0442\u0440\u043e\u0432 \u0442\u0435\u0433\u043e\u0432 \u0438 \u0441\u043b\u043e\u0432.");
+        table.put("Takes the posts Tumblr's staff feature under a Featured header out of your dashboard and other feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442 \u043f\u043e\u0441\u0442\u044b, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u043a\u043e\u043c\u0430\u043d\u0434\u0430 Tumblr \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u043f\u043e\u0434 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u043e\u043c \u00ab\u0420\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u043c\u044b\u0435\u00bb.");
+        table.put("Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u043f\u043e\u0441\u0442\u044b, \u043a\u043e\u0442\u043e\u0440\u044b\u043c \u0432\u044b \u0443\u0436\u0435 \u043f\u043e\u0441\u0442\u0430\u0432\u0438\u043b\u0438 \u00ab\u041d\u0440\u0430\u0432\u0438\u0442\u0441\u044f\u00bb. \u0412 \u0432\u0430\u0448\u0438\u0445 \u043e\u0442\u043c\u0435\u0442\u043a\u0430\u0445 \u00ab\u041d\u0440\u0430\u0432\u0438\u0442\u0441\u044f\u00bb \u0438 \u0432 \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u043e\u043c Tumblr \u043e\u043d\u0438 \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u0432\u0438\u0434\u043d\u044b.");
+        table.put("Takes the reblog button out of the footer under posts.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043a\u043d\u043e\u043f\u043a\u0443 \u0440\u0435\u0431\u043b\u043e\u0433\u0430 \u0441 \u043f\u0430\u043d\u0435\u043b\u0438 \u043f\u043e\u0434 \u043f\u043e\u0441\u0442\u0430\u043c\u0438.");
+        table.put("Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0432\u0430\u0448\u0438 \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b. \u0412 \u0432\u0430\u0448\u0435\u043c \u0431\u043b\u043e\u0433\u0435 \u0438 \u0432 \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u043e\u043c Tumblr \u043e\u043d\u0438 \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u0432\u0438\u0434\u043d\u044b.");
+        table.put("Takes the share button out of the footer under posts.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f\u00bb \u0441 \u043f\u0430\u043d\u0435\u043b\u0438 \u043f\u043e\u0434 \u043f\u043e\u0441\u0442\u0430\u043c\u0438.");
+        table.put("Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0442\u0435\u0433\u0438, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 Tumblr \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0435\u0442 \u043e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u0442\u044c, \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u0438\u0445 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0430\u043c\u0438 \u0438\u0437 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442.");
+        table.put("Takes the tags off the bottom of posts in your dashboard and other feeds, and keeps the source link.",
+                "\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0442\u0435\u0433\u0438 \u0432\u043d\u0438\u0437\u0443 \u043f\u043e\u0441\u0442\u043e\u0432 \u0432 \u0432\u0430\u0448\u0435\u0439 \u043b\u0435\u043d\u0442\u0435 \u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442\u0430\u0445, \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u044f \u0441\u0441\u044b\u043b\u043a\u0443 \u043d\u0430 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a.");
+        table.put("Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen.",
+                "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u043e\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u043e\u0435 \u0432\u0438\u0434\u0435\u043e \u0432 \u043b\u0435\u043d\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u0435\u0441\u0442\u0438 \u0435\u0433\u043e \u043f\u0440\u044f\u043c\u043e \u0442\u0430\u043c. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437 \u0432\u043e \u0432\u0440\u0435\u043c\u044f \u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u0435\u0434\u0435\u043d\u0438\u044f, \u0447\u0442\u043e\u0431\u044b \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0435\u0433\u043e \u043d\u0430 \u0432\u0435\u0441\u044c \u044d\u043a\u0440\u0430\u043d.");
+        table.put("Tap a tab to move it up",
+                "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0432\u043a\u043b\u0430\u0434\u043a\u0443, \u0447\u0442\u043e\u0431\u044b \u043f\u043e\u0434\u043d\u044f\u0442\u044c \u0435\u0451 \u0432\u044b\u0448\u0435");
+        table.put("Tap to apply changes",
+                "\u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f");
+        table.put("Tap to play feed videos",
+                "\u0412\u0438\u0434\u0435\u043e \u0432 \u043b\u0435\u043d\u0442\u0435 \u043f\u043e \u043d\u0430\u0436\u0430\u0442\u0438\u044e");
+        table.put("Tap to turn it back on.",
+                "\u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0441\u043d\u043e\u0432\u0430 \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c.");
+        table.put("Tapping a tag under a post searches that blog's posts for the tag, in the dashboard, other feeds and a post opened by itself.",
+                "\u041d\u0430\u0436\u0430\u0442\u0438\u0435 \u043d\u0430 \u0442\u0435\u0433 \u043f\u043e\u0434 \u043f\u043e\u0441\u0442\u043e\u043c \u0438\u0449\u0435\u0442 \u044d\u0442\u043e\u0442 \u0442\u0435\u0433 \u0441\u0440\u0435\u0434\u0438 \u043f\u043e\u0441\u0442\u043e\u0432 \u0442\u043e\u0433\u043e \u0436\u0435 \u0431\u043b\u043e\u0433\u0430 \u0432 \u043b\u0435\u043d\u0442\u0435, \u0432 \u0434\u0440\u0443\u0433\u0438\u0445 \u043b\u0435\u043d\u0442\u0430\u0445 \u0438 \u0432 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e \u043e\u0442\u043a\u0440\u044b\u0442\u043e\u043c \u043f\u043e\u0441\u0442\u0435.");
+        table.put("Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.",
+                "\u0421\u043e\u043e\u0431\u0449\u0430\u0435\u0442 Android, \u0447\u0442\u043e \u044d\u0442\u043e \u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044c\u043d\u044b\u0439 Tumblr, \u0447\u0442\u043e\u0431\u044b \u0432\u0445\u043e\u0434 \u0447\u0435\u0440\u0435\u0437 Google \u043c\u043e\u0433 \u0440\u0430\u0431\u043e\u0442\u0430\u0442\u044c \u0441 microG-RE \u0438\u043b\u0438 \u043c\u043e\u0434\u0443\u043b\u0435\u043c XSpoofSignatures. \u041e\u0431\u044b\u0447\u043d\u044b\u0435 \u0441\u0435\u0440\u0432\u0438\u0441\u044b Google Play \u044d\u0442\u043e \u0438\u0433\u043d\u043e\u0440\u0438\u0440\u0443\u044e\u0442. \u042d\u0442\u043e \u0437\u0430\u0434\u0430\u043d\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435. \u0427\u0442\u043e\u0431\u044b \u0443\u0431\u0440\u0430\u0442\u044c \u044d\u0442\u043e, \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0438\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0437\u0430\u043d\u043e\u0432\u043e \u0431\u0435\u0437 \u044d\u0442\u043e\u0433\u043e \u043f\u0430\u0442\u0447\u0430.");
+        table.put("Text posts only from blogs you follow",
+                "\u0422\u0435\u043a\u0441\u0442\u043e\u0432\u044b\u0435 \u043f\u043e\u0441\u0442\u044b \u0442\u043e\u043b\u044c\u043a\u043e \u043e\u0442 \u0431\u043b\u043e\u0433\u043e\u0432, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u044b \u0447\u0438\u0442\u0430\u0435\u0442\u0435");
+        table.put("Text size",
+                "\u0420\u0430\u0437\u043c\u0435\u0440 \u0442\u0435\u043a\u0441\u0442\u0430");
+        table.put("Text size percentage",
+                "\u0420\u0430\u0437\u043c\u0435\u0440 \u0442\u0435\u043a\u0441\u0442\u0430 \u0432 \u043f\u0440\u043e\u0446\u0435\u043d\u0442\u0430\u0445");
+        table.put("That file is too big to be a font.",
+                "\u042d\u0442\u043e\u0442 \u0444\u0430\u0439\u043b \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0431\u043e\u043b\u044c\u0448\u043e\u0439 \u0434\u043b\u044f \u0448\u0440\u0438\u0444\u0442\u0430.");
+        table.put("That file is too large to be a settings file. Nothing was changed.",
+                "\u042d\u0442\u043e\u0442 \u0444\u0430\u0439\u043b \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0431\u043e\u043b\u044c\u0448\u043e\u0439 \u0434\u043b\u044f \u0444\u0430\u0439\u043b\u0430 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("That file isn't readable text, so it may have been damaged on the way. Nothing was changed.",
+                "\u0412 \u044d\u0442\u043e\u043c \u0444\u0430\u0439\u043b\u0435 \u043d\u0435\u0442 \u0447\u0438\u0442\u0430\u0435\u043c\u043e\u0433\u043e \u0442\u0435\u043a\u0441\u0442\u0430, \u0432\u043e\u0437\u043c\u043e\u0436\u043d\u043e, \u043e\u043d \u043f\u043e\u0432\u0440\u0435\u0434\u0438\u043b\u0441\u044f \u043f\u0440\u0438 \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0435. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("That file lists a setting twice, so there's no telling which value to use. Nothing was changed.",
+                "\u0412 \u044d\u0442\u043e\u043c \u0444\u0430\u0439\u043b\u0435 \u043e\u0434\u043d\u0430 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430 \u0443\u043a\u0430\u0437\u0430\u043d\u0430 \u0434\u0432\u0430\u0436\u0434\u044b, \u0438 \u043d\u0435\u043f\u043e\u043d\u044f\u0442\u043d\u043e, \u043a\u0430\u043a\u043e\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("That isn't a HushTumblr settings file. Nothing was changed.",
+                "\u042d\u0442\u043e \u043d\u0435 \u0444\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a HushTumblr. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("That isn't a font file. Nothing changed.",
+                "\u042d\u0442\u043e \u043d\u0435 \u0444\u0430\u0439\u043b \u0448\u0440\u0438\u0444\u0442\u0430. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("That settings file holds a value HushTumblr can't read. Nothing was changed.",
+                "\u0412 \u044d\u0442\u043e\u043c \u0444\u0430\u0439\u043b\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a \u0435\u0441\u0442\u044c \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435, \u043a\u043e\u0442\u043e\u0440\u043e\u0435 HushTumblr \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u043f\u0440\u043e\u0447\u0438\u0442\u0430\u0442\u044c. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("That settings file is damaged or only partly downloaded. Nothing was changed.",
+                "\u042d\u0442\u043e\u0442 \u0444\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a \u043f\u043e\u0432\u0440\u0435\u0436\u0434\u0451\u043d \u0438\u043b\u0438 \u0441\u043a\u0430\u0447\u0430\u043d \u043d\u0435 \u043f\u043e\u043b\u043d\u043e\u0441\u0442\u044c\u044e. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("That settings file was written by a newer HushTumblr than this one. Nothing was changed.",
+                "\u042d\u0442\u043e\u0442 \u0444\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a \u0441\u043e\u0437\u0434\u0430\u043d \u0431\u043e\u043b\u0435\u0435 \u043d\u043e\u0432\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0435\u0439 HushTumblr. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("The active account changed. Reopen Manage muted posts to see its list.",
+                "\u0410\u043a\u0442\u0438\u0432\u043d\u0430\u044f \u0443\u0447\u0451\u0442\u043d\u0430\u044f \u0437\u0430\u043f\u0438\u0441\u044c \u0438\u0437\u043c\u0435\u043d\u0438\u043b\u0430\u0441\u044c. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u00ab\u0423\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0441\u043a\u0440\u044b\u0442\u044b\u043c\u0438 \u043f\u043e\u0441\u0442\u0430\u043c\u0438\u00bb \u0437\u0430\u043d\u043e\u0432\u043e, \u0447\u0442\u043e\u0431\u044b \u0443\u0432\u0438\u0434\u0435\u0442\u044c \u0435\u0451 \u0441\u043f\u0438\u0441\u043e\u043a.");
+        table.put("The app holding that file is taking too long, so HushTumblr stopped waiting. Nothing was changed.",
+                "\u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0433\u0434\u0435 \u0445\u0440\u0430\u043d\u0438\u0442\u0441\u044f \u0444\u0430\u0439\u043b, \u043e\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0434\u043e\u043b\u0433\u043e, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 HushTumblr \u043f\u0435\u0440\u0435\u0441\u0442\u0430\u043b \u0436\u0434\u0430\u0442\u044c. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e.");
+        table.put("The app holding the last settings file still hasn't answered. Try again later.",
+                "\u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0433\u0434\u0435 \u0445\u0440\u0430\u043d\u0438\u0442\u0441\u044f \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a, \u0432\u0441\u0451 \u0435\u0449\u0451 \u043d\u0435 \u043e\u0442\u0432\u0435\u0442\u0438\u043b\u043e. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u043f\u043e\u0437\u0436\u0435.");
+        table.put("The app holding the settings file is taking too long, so HushTumblr stopped waiting. That app may still finish saving it, so check the file before you rely on it.",
+                "\u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0433\u0434\u0435 \u0445\u0440\u0430\u043d\u0438\u0442\u0441\u044f \u0444\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a, \u043e\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0434\u043e\u043b\u0433\u043e, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 HushTumblr \u043f\u0435\u0440\u0435\u0441\u0442\u0430\u043b \u0436\u0434\u0430\u0442\u044c. \u041e\u043d\u043e \u0435\u0449\u0451 \u043c\u043e\u0436\u0435\u0442 \u0437\u0430\u043a\u043e\u043d\u0447\u0438\u0442\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0444\u0430\u0439\u043b, \u043f\u0440\u0435\u0436\u0434\u0435 \u0447\u0435\u043c \u043d\u0430 \u043d\u0435\u0433\u043e \u043f\u043e\u043b\u0430\u0433\u0430\u0442\u044c\u0441\u044f.");
+        table.put("The bottom bar keeps Tumblr's order.",
+                "\u041d\u0438\u0436\u043d\u044f\u044f \u043f\u0430\u043d\u0435\u043b\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442 \u043f\u043e\u0440\u044f\u0434\u043e\u043a Tumblr.");
+        table.put("The diagnostic report couldn't be saved yet. Try again in a moment.",
+                "\u0414\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043e\u0442\u0447\u0451\u0442 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437 \u0447\u0443\u0442\u044c \u043f\u043e\u0437\u0436\u0435.");
+        table.put("The diagnostic report couldn't be saved. Try again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043e\u0442\u0447\u0451\u0442. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushTumblr back on.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0444\u0430\u0439\u043b %1$s. \u0423\u0434\u0430\u043b\u0438\u0442\u0435 \u0435\u0433\u043e \u0438\u0437 %2$s, \u0447\u0442\u043e\u0431\u044b \u0441\u043d\u043e\u0432\u0430 \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c HushTumblr.");
+        table.put("The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0444\u0430\u0439\u043b %1$s. \u0423\u0434\u0430\u043b\u0438\u0442\u0435 \u0435\u0433\u043e \u0438\u0437 %2$s, \u0437\u0430\u0442\u0435\u043c \u0441\u043d\u043e\u0432\u0430 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u0412\u043e\u0437\u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c\u00bb.");
+        table.put("The list is empty. Tap to add words or phrases.",
+                "\u0421\u043f\u0438\u0441\u043e\u043a \u043f\u0443\u0441\u0442. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0434\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0441\u043b\u043e\u0432\u0430 \u0438\u043b\u0438 \u0444\u0440\u0430\u0437\u044b.");
+        table.put("The newest HushTumblr release is %1$s.",
+                "\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u044f\u044f \u0432\u0435\u0440\u0441\u0438\u044f HushTumblr: %1$s.");
+        table.put("The setting couldn't finish updating. Its saved value is shown.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0434\u043e \u043a\u043e\u043d\u0446\u0430 \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0443. \u041f\u043e\u043a\u0430\u0437\u0430\u043d\u043e \u0435\u0451 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u043e\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435.");
+        table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
+                "\u0424\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d, \u043d\u043e \u043f\u0440\u0438 \u0447\u0442\u0435\u043d\u0438\u0438 \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u0435\u0442 \u0441 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u043c. \u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u0435 \u0435\u0433\u043e \u0437\u0430\u043d\u043e\u0432\u043e \u0432 \u043d\u043e\u0432\u044b\u0439 \u0444\u0430\u0439\u043b.");
+        table.put("The word filter would hide this post for \u201c%1$s\u201d in %2$s.",
+                "\u0424\u0438\u043b\u044c\u0442\u0440 \u0441\u043b\u043e\u0432 \u0441\u043a\u0440\u044b\u043b \u0431\u044b \u044d\u0442\u043e\u0442 \u043f\u043e\u0441\u0442 \u0438\u0437-\u0437\u0430 \u00ab%1$s\u00bb \u0432 \u043f\u043e\u043b\u0435 \u00ab%2$s\u00bb.");
+    }
+
+    private static void fillRu8(Map<String, String> table) {
+        table.put("The word filter would keep this post. None of the words to hide are in the selected fields.",
+                "\u0424\u0438\u043b\u044c\u0442\u0440 \u0441\u043b\u043e\u0432 \u043e\u0441\u0442\u0430\u0432\u0438\u043b \u0431\u044b \u044d\u0442\u043e\u0442 \u043f\u043e\u0441\u0442. \u0412 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0445 \u043f\u043e\u043b\u044f\u0445 \u043d\u0435\u0442 \u043d\u0438 \u043e\u0434\u043d\u043e\u0433\u043e \u0441\u043b\u043e\u0432\u0430 \u0434\u043b\u044f \u0441\u043a\u0440\u044b\u0442\u0438\u044f.");
+        table.put("The word filter would keep this post. \u201c%1$s\u201d in %2$s would hide it, but the allowed word \u201c%3$s\u201d in %4$s keeps it.",
+                "\u0424\u0438\u043b\u044c\u0442\u0440 \u0441\u043b\u043e\u0432 \u043e\u0441\u0442\u0430\u0432\u0438\u043b \u0431\u044b \u044d\u0442\u043e\u0442 \u043f\u043e\u0441\u0442. \u00ab%1$s\u00bb \u0432 \u043f\u043e\u043b\u0435 \u00ab%2$s\u00bb \u0441\u043a\u0440\u044b\u043b\u043e \u0431\u044b \u0435\u0433\u043e, \u043d\u043e \u0440\u0430\u0437\u0440\u0435\u0448\u0451\u043d\u043d\u043e\u0435 \u0441\u043b\u043e\u0432\u043e \u00ab%3$s\u00bb \u0432 \u043f\u043e\u043b\u0435 \u00ab%4$s\u00bb \u0435\u0433\u043e \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442.");
+        table.put("There are no words to hide yet, so the word filter keeps every post.",
+                "\u0421\u043b\u043e\u0432 \u0434\u043b\u044f \u0441\u043a\u0440\u044b\u0442\u0438\u044f \u043f\u043e\u043a\u0430 \u043d\u0435\u0442, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0444\u0438\u043b\u044c\u0442\u0440 \u0441\u043b\u043e\u0432 \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 \u0432\u0441\u0435 \u043f\u043e\u0441\u0442\u044b.");
+        table.put("There's no diagnostic data to clear.",
+                "\u041d\u0435\u0442 \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0445 \u0434\u0430\u043d\u043d\u044b\u0445 \u0434\u043b\u044f \u043e\u0447\u0438\u0441\u0442\u043a\u0438.");
+        table.put("There's no diagnostic data to put back.",
+                "\u041d\u0435\u0442 \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0445 \u0434\u0430\u043d\u043d\u044b\u0445 \u0434\u043b\u044f \u0432\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f.");
+        table.put("There's no import to undo.",
+                "\u041d\u0435\u0442 \u0438\u043c\u043f\u043e\u0440\u0442\u0430 \u0434\u043b\u044f \u043e\u0442\u043c\u0435\u043d\u044b.");
+        table.put("This build doesn't include the parts that handle %1$s.",
+                "\u0412 \u044d\u0442\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0435 \u043d\u0435\u0442 \u0447\u0430\u0441\u0442\u0435\u0439 \u0434\u043b\u044f: %1$s.");
+        table.put("This build handles %1$s. It's missing the parts for %2$s.",
+                "\u042d\u0442\u0430 \u0441\u0431\u043e\u0440\u043a\u0430 \u043e\u0445\u0432\u0430\u0442\u044b\u0432\u0430\u0435\u0442: %1$s. \u041d\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u0447\u0430\u0441\u0442\u0435\u0439 \u0434\u043b\u044f: %2$s.");
+        table.put("This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.",
+                "\u042d\u0442\u043e \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u043e \u0445\u0440\u0430\u043d\u0438\u0442 \u0441\u043f\u0438\u0441\u043a\u0438 \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u043f\u043e\u0441\u0442\u043e\u0432 \u0434\u043b\u044f \u0432\u043e\u0441\u044c\u043c\u0438 \u0443\u0447\u0451\u0442\u043d\u044b\u0445 \u0437\u0430\u043f\u0438\u0441\u0435\u0439. \u041a\u043e\u0433\u0434\u0430 \u0434\u0435\u0432\u044f\u0442\u0430\u044f \u0443\u0447\u0451\u0442\u043d\u0430\u044f \u0437\u0430\u043f\u0438\u0441\u044c \u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u043e\u0441\u0442, \u0443\u0434\u0430\u043b\u044f\u0435\u0442\u0441\u044f \u0441\u043f\u0438\u0441\u043e\u043a, \u043a\u043e\u0442\u043e\u0440\u044b\u0439 \u0434\u043e\u043b\u044c\u0448\u0435 \u0432\u0441\u0435\u0445 \u043d\u0435 \u043c\u0435\u043d\u044f\u043b\u0441\u044f.");
+        table.put("This list is too large for a settings backup. Shorten it before saving. Your draft is still here.",
+                "\u042d\u0442\u043e\u0442 \u0441\u043f\u0438\u0441\u043e\u043a \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0432\u0435\u043b\u0438\u043a \u0434\u043b\u044f \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u043e\u0439 \u043a\u043e\u043f\u0438\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a. \u0421\u043e\u043a\u0440\u0430\u0442\u0438\u0442\u0435 \u0435\u0433\u043e \u043f\u0435\u0440\u0435\u0434 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435\u043c. \u0412\u0430\u0448 \u0447\u0435\u0440\u043d\u043e\u0432\u0438\u043a \u043e\u0441\u0442\u0430\u043b\u0441\u044f \u0437\u0434\u0435\u0441\u044c.");
+        table.put("This phone has no file picker, so there's no way to choose a file here.",
+                "\u041d\u0430 \u044d\u0442\u043e\u043c \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0435 \u043d\u0435\u0442 \u0441\u0440\u0435\u0434\u0441\u0442\u0432\u0430 \u0432\u044b\u0431\u043e\u0440\u0430 \u0444\u0430\u0439\u043b\u043e\u0432, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0444\u0430\u0439\u043b \u0437\u0434\u0435\u0441\u044c \u043d\u0435 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u0441\u044f.");
+        table.put("Tracking and app permissions",
+                "\u041e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u043d\u0438\u0435 \u0438 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u044f \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f");
+        table.put("Try a different word or clear the search.",
+                "\u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0434\u0440\u0443\u0433\u043e\u0435 \u0441\u043b\u043e\u0432\u043e \u0438\u043b\u0438 \u043e\u0447\u0438\u0441\u0442\u0438\u0442\u0435 \u043f\u043e\u0438\u0441\u043a.");
+        table.put("Try again, or go back to Tumblr.",
+                "\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435 \u043f\u043e\u043f\u044b\u0442\u043a\u0443 \u0438\u043b\u0438 \u0432\u0435\u0440\u043d\u0438\u0442\u0435\u0441\u044c \u0432 Tumblr.");
+        table.put("Try it on a post",
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u043d\u0430 \u043f\u043e\u0441\u0442\u0435");
+        table.put("Tumblr TV",
+                "Tumblr TV");
+        table.put("Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.",
+                "Tumblr \u0438 \u0432\u0441\u0442\u0440\u043e\u0435\u043d\u043d\u044b\u0435 \u0432 \u043d\u0435\u0433\u043e \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u044b\u0435 \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u0438 \u0432\u0438\u0434\u044f\u0442 \u043f\u0443\u0441\u0442\u043e\u0439 \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u044b\u0439 \u0438\u0434\u0435\u043d\u0442\u0438\u0444\u0438\u043a\u0430\u0442\u043e\u0440 \u0441 \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d\u043d\u044b\u043c \u043e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u043d\u0438\u0435\u043c, \u043a\u0430\u043a \u0431\u0443\u0434\u0442\u043e \u0432\u044b \u0443\u0434\u0430\u043b\u0438\u043b\u0438 \u0435\u0433\u043e \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Android.");
+        table.put("Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.",
+                "Tumblr \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 Google \u043d\u0430 \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u044b\u0439 \u0438\u0434\u0435\u043d\u0442\u0438\u0444\u0438\u043a\u0430\u0442\u043e\u0440 \u0438 \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u044b\u0435 \u0441\u0435\u0440\u0432\u0438\u0441\u044b Android. \u042d\u0442\u043e \u0437\u0430\u0434\u0430\u043d\u043e \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435. \u0427\u0442\u043e\u0431\u044b \u0432\u0435\u0440\u043d\u0443\u0442\u044c \u0438\u0445, \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0438\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0437\u0430\u043d\u043e\u0432\u043e \u0431\u0435\u0437 \u044d\u0442\u043e\u0433\u043e \u043f\u0430\u0442\u0447\u0430.");
+        table.put("Tumblr can see this.",
+                "Tumblr \u044d\u0442\u043e \u0432\u0438\u0434\u0438\u0442.");
+        table.put("Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.",
+                "Tumblr \u0442\u0440\u0438 \u0440\u0430\u0437\u0430 \u043f\u043e\u0434\u0440\u044f\u0434 \u043f\u0430\u0434\u0430\u043b \u0438\u043b\u0438 \u0437\u0430\u0432\u0438\u0441\u0430\u043b \u0432 \u043f\u0435\u0440\u0432\u0443\u044e \u043c\u0438\u043d\u0443\u0442\u0443 \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u043f\u0443\u0441\u043a\u0430, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 HushTumblr \u043f\u043e\u0441\u0442\u0430\u0432\u0438\u043b \u0441\u0435\u0431\u044f \u043d\u0430 \u043f\u0430\u0443\u0437\u0443.");
+        table.put("Tumblr data export help",
+                "\u0421\u043f\u0440\u0430\u0432\u043a\u0430 Tumblr \u043e\u0431 \u044d\u043a\u0441\u043f\u043e\u0440\u0442\u0435 \u0434\u0430\u043d\u043d\u044b\u0445");
+        table.put("Tumblr password help",
+                "\u041f\u043e\u043c\u043e\u0449\u044c \u0441 \u043f\u0430\u0440\u043e\u043b\u0435\u043c Tumblr");
+        table.put("Tumblr's access to the ad ID and Android's ad services is removed",
+                "\u0414\u043e\u0441\u0442\u0443\u043f Tumblr \u043a \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u043e\u043c\u0443 \u0438\u0434\u0435\u043d\u0442\u0438\u0444\u0438\u043a\u0430\u0442\u043e\u0440\u0443 \u0438 \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u044b\u043c \u0441\u0435\u0440\u0432\u0438\u0441\u0430\u043c Android \u0443\u0434\u0430\u043b\u0451\u043d");
+        table.put("Tumblr's color themes. Dark background color only changes the dark ones.",
+                "\u0426\u0432\u0435\u0442\u043e\u0432\u044b\u0435 \u0442\u0435\u043c\u044b Tumblr. \u00ab\u0422\u0451\u043c\u043d\u044b\u0439 \u0446\u0432\u0435\u0442 \u0444\u043e\u043d\u0430\u00bb \u043c\u0435\u043d\u044f\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u0442\u0451\u043c\u043d\u044b\u0435 \u0442\u0435\u043c\u044b.");
+        table.put("Tumblr's data export is separate from Export settings. To get a copy of your personal data, sign in on Tumblr's website with the account you're already using and ask for it in Settings, under Privacy. Tumblr's apps can't make that request. Exporting a blog's posts is a different Tumblr feature with its own help article.",
+                "\u042d\u043a\u0441\u043f\u043e\u0440\u0442 \u0434\u0430\u043d\u043d\u044b\u0445 Tumblr \u043d\u0435 \u0441\u0432\u044f\u0437\u0430\u043d \u0441 \u00ab\u042d\u043a\u0441\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438\u00bb. \u0427\u0442\u043e\u0431\u044b \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u043a\u043e\u043f\u0438\u044e \u0441\u0432\u043e\u0438\u0445 \u043b\u0438\u0447\u043d\u044b\u0445 \u0434\u0430\u043d\u043d\u044b\u0445, \u0432\u043e\u0439\u0434\u0438\u0442\u0435 \u043d\u0430 \u0441\u0430\u0439\u0442 Tumblr \u0441 \u0442\u043e\u0439 \u0436\u0435 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u044c\u044e \u0438 \u0437\u0430\u043f\u0440\u043e\u0441\u0438\u0442\u0435 \u0435\u0451 \u0432 \u00ab\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445\u00bb, \u0432 \u0440\u0430\u0437\u0434\u0435\u043b\u0435 \u00ab\u041a\u043e\u043d\u0444\u0438\u0434\u0435\u043d\u0446\u0438\u0430\u043b\u044c\u043d\u043e\u0441\u0442\u044c\u00bb. \u0418\u0437 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0439 Tumblr \u0442\u0430\u043a\u043e\u0439 \u0437\u0430\u043f\u0440\u043e\u0441 \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u043d\u0435\u043b\u044c\u0437\u044f. \u042d\u043a\u0441\u043f\u043e\u0440\u0442 \u043f\u043e\u0441\u0442\u043e\u0432 \u0431\u043b\u043e\u0433\u0430 \u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u0434\u0440\u0443\u0433\u043e\u0439 \u0444\u0443\u043d\u043a\u0446\u0438\u0435\u0439 Tumblr, \u0438 \u0434\u043b\u044f \u043d\u0435\u0451 \u0435\u0441\u0442\u044c \u0441\u0432\u043e\u044f \u0441\u0442\u0430\u0442\u044c\u044f \u0432 \u0441\u043f\u0440\u0430\u0432\u043a\u0435.");
+        table.put("Tumblr's order",
+                "\u041f\u043e\u0440\u044f\u0434\u043e\u043a Tumblr");
+        table.put("Tumblr's original signature is added to the app",
+                "\u0412 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u0430 \u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044c\u043d\u0430\u044f \u043f\u043e\u0434\u043f\u0438\u0441\u044c Tumblr");
+        table.put("Tumblr's own settings",
+                "\u0421\u043e\u0431\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Tumblr");
+        table.put("Tumblr's own switch for hiding the date on every post.",
+                "\u0421\u043e\u0431\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0439 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c Tumblr, \u043a\u043e\u0442\u043e\u0440\u044b\u0439 \u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0434\u0430\u0442\u0443 \u0443 \u043a\u0430\u0436\u0434\u043e\u0433\u043e \u043f\u043e\u0441\u0442\u0430.");
+        table.put("Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.",
+                "\u041f\u0440\u0430\u0432\u0438\u043b\u0430 Tumblr \u043d\u0435 \u0440\u0430\u0437\u0440\u0435\u0448\u0430\u044e\u0442 \u0438\u0437\u043c\u0435\u043d\u0451\u043d\u043d\u044b\u0435 \u0432\u0435\u0440\u0441\u0438\u0438 \u0435\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f, \u0442\u0430\u043a\u0438\u0435 \u043a\u0430\u043a \u044d\u0442\u0430, \u043d\u043e \u043f\u043e\u043a\u0430 \u043c\u044b \u043d\u0435 \u0432\u0438\u0434\u0435\u043b\u0438 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439 \u043e \u0442\u043e\u043c, \u0447\u0442\u043e \u0443\u0447\u0451\u0442\u043d\u044b\u0435 \u0437\u0430\u043f\u0438\u0441\u0438 Tumblr \u043f\u0440\u0438\u043e\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u043b\u0438 \u0438\u043b\u0438 \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043b\u0438 \u0438\u0437-\u0437\u0430 HushTumblr. \u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438 \u0441 \u043a\u0440\u0430\u0441\u043d\u044b\u043c ! \u043c\u0435\u043d\u044f\u044e\u0442 \u0442\u043e, \u0447\u0442\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0441\u043e\u043e\u0431\u0449\u0430\u0435\u0442 Automattic, \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u0438, \u043a\u043e\u0442\u043e\u0440\u043e\u0439 \u043f\u0440\u0438\u043d\u0430\u0434\u043b\u0435\u0436\u0438\u0442 Tumblr, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043e\u043d\u0430 \u0432\u0438\u0434\u0438\u0442, \u043a\u043e\u0433\u0434\u0430 \u043e\u043d\u0438 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u044b.");
+        table.put("Tumblr's web addresses are selected for this app in Android's settings, so their links open here.",
+                "\u0412\u0435\u0431-\u0430\u0434\u0440\u0435\u0441\u0430 Tumblr \u0432\u044b\u0431\u0440\u0430\u043d\u044b \u0434\u043b\u044f \u044d\u0442\u043e\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Android, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0441\u0441\u044b\u043b\u043a\u0438 \u043d\u0430 \u043d\u0438\u0445 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0437\u0434\u0435\u0441\u044c.");
+        table.put("TumblrMart buttons",
+                "\u043a\u043d\u043e\u043f\u043a\u0438 TumblrMart");
+        table.put("Turn off screenshot sharing",
+                "\u041e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0443 \u0441\u043a\u0440\u0438\u043d\u0448\u043e\u0442\u043e\u0432");
+        table.put("Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.",
+                "\u041f\u0440\u0438 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u043c \u0437\u0430\u043f\u0443\u0441\u043a\u0435 Tumblr \u043e\u0442\u043a\u043b\u044e\u0447\u0430\u0435\u0442 \u0432\u0441\u0435 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438 HushTumblr, \u043a\u0440\u043e\u043c\u0435 \u00ab\u0416\u0443\u0440\u043d\u0430\u043b\u0430 \u043e\u0442\u043b\u0430\u0434\u043a\u0438\u00bb. \u0412\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0435 \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435 \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f, \u0430 \u0432\u0430\u0448\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u044e\u0442\u0441\u044f.");
+        table.put("Turns the white Follow button at the top of a blog dark.",
+                "\u0414\u0435\u043b\u0430\u0435\u0442 \u0431\u0435\u043b\u0443\u044e \u043a\u043d\u043e\u043f\u043a\u0443 \u00ab\u0427\u0438\u0442\u0430\u0442\u044c\u00bb \u0432\u0432\u0435\u0440\u0445\u0443 \u0431\u043b\u043e\u0433\u0430 \u0442\u0451\u043c\u043d\u043e\u0439.");
+        table.put("Turns the white search bar on Explore dark.",
+                "\u0414\u0435\u043b\u0430\u0435\u0442 \u0431\u0435\u043b\u0443\u044e \u0441\u0442\u0440\u043e\u043a\u0443 \u043f\u043e\u0438\u0441\u043a\u0430 \u0432 \u00ab\u041e\u0431\u0437\u043e\u0440\u0435\u00bb \u0442\u0451\u043c\u043d\u043e\u0439.");
+        table.put("Type part of a post above to see what the word filter does with it.",
+                "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0432\u044b\u0448\u0435 \u0447\u0430\u0441\u0442\u044c \u043f\u043e\u0441\u0442\u0430, \u0447\u0442\u043e\u0431\u044b \u0443\u0432\u0438\u0434\u0435\u0442\u044c, \u0447\u0442\u043e \u0441 \u043d\u0438\u043c \u0441\u0434\u0435\u043b\u0430\u0435\u0442 \u0444\u0438\u043b\u044c\u0442\u0440 \u0441\u043b\u043e\u0432.");
+        table.put("Undo",
+                "\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c");
+        table.put("Undo ended because a saved setting changed.",
+                "\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u0438\u043c\u043f\u043e\u0440\u0442 \u0443\u0436\u0435 \u043d\u0435\u043b\u044c\u0437\u044f, \u043f\u043e\u0442\u043e\u043c\u0443 \u0447\u0442\u043e \u0438\u0437\u043c\u0435\u043d\u0438\u043b\u0430\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u0430\u044f \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430.");
+        table.put("Undo import",
+                "\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u0438\u043c\u043f\u043e\u0440\u0442");
+        table.put("Undoing import",
+                "\u041e\u0442\u043c\u0435\u043d\u0430 \u0438\u043c\u043f\u043e\u0440\u0442\u0430");
+        table.put("Unfold long text",
+                "\u0420\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0434\u043b\u0438\u043d\u043d\u044b\u0439 \u0442\u0435\u043a\u0441\u0442");
+        table.put("Unmute post",
+                "\u0412\u0435\u0440\u043d\u0443\u0442\u044c \u043f\u043e\u0441\u0442");
+        table.put("Unmute post %1$s",
+                "\u0412\u0435\u0440\u043d\u0443\u0442\u044c \u043f\u043e\u0441\u0442 %1$s");
+        table.put("Unmute posts or clear this account's private list",
+                "\u0412\u0435\u0440\u043d\u0443\u0442\u044c \u043f\u043e\u0441\u0442\u044b \u0438\u043b\u0438 \u043e\u0447\u0438\u0441\u0442\u0438\u0442\u044c \u043b\u0438\u0447\u043d\u044b\u0439 \u0441\u043f\u0438\u0441\u043e\u043a \u044d\u0442\u043e\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438");
+        table.put("Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.",
+                "\u041f\u043e\u043a\u0430 \u0432\u044b \u043d\u0435 \u0432\u043e\u0437\u043e\u0431\u043d\u043e\u0432\u0438\u0442\u0435 \u0440\u0430\u0431\u043e\u0442\u0443, \u0432\u0441\u0435 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438, \u043a\u0440\u043e\u043c\u0435 \u00ab\u0416\u0443\u0440\u043d\u0430\u043b\u0430 \u043e\u0442\u043b\u0430\u0434\u043a\u0438\u00bb, \u0440\u0430\u0431\u043e\u0442\u0430\u044e\u0442 \u0442\u0430\u043a, \u0431\u0443\u0434\u0442\u043e \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u044b. \u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f, \u0432\u043d\u0435\u0441\u0451\u043d\u043d\u044b\u0435 \u043f\u0440\u0438 \u043f\u0430\u0442\u0447\u0438\u043d\u0433\u0435, \u043e\u0441\u0442\u0430\u044e\u0442\u0441\u044f.");
+        table.put("Update instructions",
+                "\u041a\u0430\u043a \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c");
+        table.put("Updates",
+                "\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f");
+        table.put("Updating muted posts",
+                "\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u043f\u043e\u0441\u0442\u043e\u0432");
+        table.put("Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.",
+                "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u0430\u0434\u0440\u0435\u0441 \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u043e\u0439 \u043f\u043e\u0447\u0442\u044b \u0441\u0432\u043e\u0435\u0439 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438 Tumblr \u0438 \u043f\u0430\u0440\u043e\u043b\u044c Tumblr. \u0412\u0445\u043e\u0434 \u0447\u0435\u0440\u0435\u0437 Google \u043c\u043e\u0436\u0435\u0442 \u043d\u0435 \u0440\u0430\u0431\u043e\u0442\u0430\u0442\u044c, \u043f\u043e\u0442\u043e\u043c\u0443 \u0447\u0442\u043e \u044d\u0442\u043e \u043f\u0440\u043e\u043f\u0430\u0442\u0447\u0435\u043d\u043d\u043e\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u043f\u043e\u0434\u043f\u0438\u0441\u0430\u043d\u043e \u0434\u0440\u0443\u0433\u0438\u043c \u043a\u043b\u044e\u0447\u043e\u043c. Push-\u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u043b\u0438\u0441\u044c.");
+        table.put("Use the phone's font",
+                "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u0448\u0440\u0438\u0444\u0442 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430");
+        table.put("Uses your phone's font. Tap to pick a .ttf or .otf file.",
+                "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442\u0441\u044f \u0448\u0440\u0438\u0444\u0442 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0444\u0430\u0439\u043b .ttf \u0438\u043b\u0438 .otf.");
+        table.put("Using %1$s. Tap to pick another.",
+                "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442\u0441\u044f %1$s. \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0434\u0440\u0443\u0433\u043e\u0439.");
+        table.put("Version",
+                "\u0412\u0435\u0440\u0441\u0438\u044f");
+        table.put("Version %1$s for Tumblr %2$s",
+                "\u0412\u0435\u0440\u0441\u0438\u044f %1$s \u0434\u043b\u044f Tumblr %2$s");
+        table.put("Version, help and project details",
+                "\u0412\u0435\u0440\u0441\u0438\u044f, \u043f\u043e\u043c\u043e\u0449\u044c \u0438 \u0441\u0432\u0435\u0434\u0435\u043d\u0438\u044f \u043e \u043f\u0440\u043e\u0435\u043a\u0442\u0435");
+        table.put("Video link",
+                "\u0421\u0441\u044b\u043b\u043a\u0430 \u043d\u0430 \u0432\u0438\u0434\u0435\u043e");
+        table.put("Video link copied",
+                "\u0421\u0441\u044b\u043b\u043a\u0430 \u043d\u0430 \u0432\u0438\u0434\u0435\u043e \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u0430");
+        table.put("Video saved to Downloads",
+                "\u0412\u0438\u0434\u0435\u043e \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e \u0432 \u00ab\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0438\u00bb");
+        table.put("Visible image descriptions",
+                "\u0412\u0438\u0434\u0438\u043c\u044b\u0435 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u044f \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0439");
+    }
+
+    private static void fillRu9(Map<String, String> table) {
+        table.put("What to do",
+                "\u0427\u0442\u043e \u0434\u0435\u043b\u0430\u0442\u044c");
+        table.put("When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.",
+                "\u041a\u043e\u0433\u0434\u0430 \u0440\u0435\u043a\u043b\u0430\u043c\u0430 \u0441\u043a\u0440\u044b\u0442\u0430, \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0442\u044c \u043f\u043e\u0441\u0442\u044b, \u043f\u0440\u043e\u0434\u0432\u0438\u0436\u0435\u043d\u0438\u0435 \u043a\u043e\u0442\u043e\u0440\u044b\u0445 \u043e\u043f\u043b\u0430\u0447\u0435\u043d\u043e \u0447\u0435\u0440\u0435\u0437 Blaze. \u0414\u0440\u0443\u0433\u0430\u044f \u0440\u0435\u043a\u043b\u0430\u043c\u0430 \u0438 \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u043f\u043e\u0441\u0442\u043e\u0432 \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u044e\u0442 \u0434\u0435\u0439\u0441\u0442\u0432\u043e\u0432\u0430\u0442\u044c.");
+        table.put("When reblogs are hidden, keep ones shared to a community. Other post filters still apply.",
+                "\u041a\u043e\u0433\u0434\u0430 \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0441\u043a\u0440\u044b\u0442\u044b, \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0442\u044c \u0442\u0435, \u043a\u043e\u0442\u043e\u0440\u044b\u043c\u0438 \u043f\u043e\u0434\u0435\u043b\u0438\u043b\u0438\u0441\u044c \u0432 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0435. \u0414\u0440\u0443\u0433\u0438\u0435 \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u043f\u043e\u0441\u0442\u043e\u0432 \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u044e\u0442 \u0434\u0435\u0439\u0441\u0442\u0432\u043e\u0432\u0430\u0442\u044c.");
+        table.put("When reblogs are hidden, keep ones where the reblogger added something of their own. Other post filters still apply.",
+                "\u041a\u043e\u0433\u0434\u0430 \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0441\u043a\u0440\u044b\u0442\u044b, \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0442\u044c \u0442\u0435, \u0433\u0434\u0435 \u0430\u0432\u0442\u043e\u0440 \u0440\u0435\u0431\u043b\u043e\u0433\u0430 \u0434\u043e\u0431\u0430\u0432\u0438\u043b \u0447\u0442\u043e-\u0442\u043e \u0441\u0432\u043e\u0451. \u0414\u0440\u0443\u0433\u0438\u0435 \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u043f\u043e\u0441\u0442\u043e\u0432 \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u044e\u0442 \u0434\u0435\u0439\u0441\u0442\u0432\u043e\u0432\u0430\u0442\u044c.");
+        table.put("When reblogs are hidden, keep ones with tags. Other post filters still apply.",
+                "\u041a\u043e\u0433\u0434\u0430 \u0440\u0435\u0431\u043b\u043e\u0433\u0438 \u0441\u043a\u0440\u044b\u0442\u044b, \u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0442\u044c \u0442\u0435, \u0443 \u043a\u043e\u0442\u043e\u0440\u044b\u0445 \u0435\u0441\u0442\u044c \u0442\u0435\u0433\u0438. \u0414\u0440\u0443\u0433\u0438\u0435 \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u043f\u043e\u0441\u0442\u043e\u0432 \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u044e\u0442 \u0434\u0435\u0439\u0441\u0442\u0432\u043e\u0432\u0430\u0442\u044c.");
+        table.put("When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.",
+                "\u041a\u043e\u0433\u0434\u0430 \u0432\u044b \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0435 \u043f\u043e\u0441\u0442 \u0431\u043b\u043e\u0433\u0430 \u0432 \u043f\u043e\u043b\u043d\u043e\u044d\u043a\u0440\u0430\u043d\u043d\u043e\u043c \u0440\u0435\u0436\u0438\u043c\u0435, \u0441\u0432\u0430\u0439\u043f \u0432\u0435\u0434\u0451\u0442 \u043f\u043e \u043f\u043e\u0441\u0442\u0430\u043c \u044d\u0442\u043e\u0433\u043e \u0431\u043b\u043e\u0433\u0430 \u043f\u043e \u043f\u043e\u0440\u044f\u0434\u043a\u0443, \u0430 \u043d\u0435 \u043f\u043e \u043f\u043e\u0445\u043e\u0436\u0438\u043c \u043f\u043e\u0441\u0442\u0430\u043c \u0438\u0437 \u0434\u0440\u0443\u0433\u0438\u0445 \u043c\u0435\u0441\u0442.");
+        table.put("Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.",
+                "\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u043b\u0438 \u0432\u043a\u043b\u0430\u0434\u043a\u0430 \u00ab\u041f\u043e\u0434\u043f\u0438\u0441\u043a\u0438\u00bb \u0441\u043d\u0430\u0447\u0430\u043b\u0430 \u043b\u0443\u0447\u0448\u0438\u0435 \u043f\u043e\u0441\u0442\u044b \u0438 \u043a\u0430\u043a\u0438\u0435 \u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u043c\u044b\u0435 \u043f\u043e\u0441\u0442\u044b Tumblr \u0434\u043e\u0431\u0430\u0432\u043b\u044f\u0435\u0442 \u0432 \u0432\u0430\u0448\u0443 \u043b\u0435\u043d\u0442\u0443.");
+        table.put("Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.",
+                "\u0412\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u044f\u0442\u0441\u044f \u043b\u0438 GIF-\u043a\u0438 \u0438 \u0432\u0438\u0434\u0435\u043e \u0441\u0430\u043c\u0438: \u0432\u0441\u0435\u0433\u0434\u0430, \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e Wi-Fi \u0438\u043b\u0438 \u043d\u0438\u043a\u043e\u0433\u0434\u0430.");
+        table.put("Which activity sends you a notification, for every blog or for one.",
+                "\u041a\u0430\u043a\u0438\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f \u043f\u0440\u0438\u0441\u044b\u043b\u0430\u044e\u0442 \u0432\u0430\u043c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f, \u0434\u043b\u044f \u0432\u0441\u0435\u0445 \u0431\u043b\u043e\u0433\u043e\u0432 \u0438\u043b\u0438 \u0434\u043b\u044f \u043e\u0434\u043d\u043e\u0433\u043e.");
+        table.put("Words saved",
+                "\u0421\u043b\u043e\u0432\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u044b");
+        table.put("Words to hide",
+                "\u0421\u043b\u043e\u0432\u0430 \u0434\u043b\u044f \u0441\u043a\u0440\u044b\u0442\u0438\u044f");
+        table.put("You have the newest HushTumblr release.",
+                "\u0423 \u0432\u0430\u0441 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u044f\u044f \u0432\u0435\u0440\u0441\u0438\u044f HushTumblr.");
+        table.put("You paused HushTumblr.",
+                "\u0412\u044b \u043f\u043e\u0441\u0442\u0430\u0432\u0438\u043b\u0438 HushTumblr \u043d\u0430 \u043f\u0430\u0443\u0437\u0443.");
+        table.put("Your choice is saved, but this build doesn't include the patch for it.",
+                "\u0412\u0430\u0448 \u0432\u044b\u0431\u043e\u0440 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d, \u043d\u043e \u0432 \u044d\u0442\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0435 \u043d\u0435\u0442 \u043f\u0430\u0442\u0447\u0430 \u0434\u043b\u044f \u043d\u0435\u0433\u043e.");
+        table.put("Your choices are saved. Tap Resume, then restart Tumblr.",
+                "\u0412\u0430\u0448\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u044b. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u0412\u043e\u0437\u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c\u00bb, \u0437\u0430\u0442\u0435\u043c \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 Tumblr.");
+        table.put("Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.",
+                "\u0421\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u0441\u043f\u0438\u0441\u043a\u0438 \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0432\u0435\u043b\u0438\u043a\u0438 \u0434\u043b\u044f \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u043e\u0439 \u043a\u043e\u043f\u0438\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a. \u0421\u043e\u043a\u0440\u0430\u0442\u0438\u0442\u0435 \u0438\u0445 \u043f\u0435\u0440\u0435\u0434 \u044d\u043a\u0441\u043f\u043e\u0440\u0442\u043e\u043c. \u0421\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044e\u0449\u0438\u0439 \u0444\u0430\u0439\u043b \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0451\u043d.");
+        table.put("Your settings already match that file, so nothing will change.",
+                "\u0412\u0430\u0448\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0443\u0436\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0442 \u0441 \u044d\u0442\u0438\u043c \u0444\u0430\u0439\u043b\u043e\u043c, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u0441\u044f.");
+        table.put("Your switches are working.",
+                "\u0412\u0430\u0448\u0438 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438 \u0440\u0430\u0431\u043e\u0442\u0430\u044e\u0442.");
+        table.put("ad networks at launch",
+                "\u0440\u0435\u043a\u043b\u0430\u043c\u043d\u044b\u0435 \u0441\u0435\u0442\u0438 \u043f\u0440\u0438 \u0437\u0430\u043f\u0443\u0441\u043a\u0435");
+        table.put("gallery image descriptions",
+                "\u043e\u043f\u0438\u0441\u0430\u043d\u0438\u044f \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0439 \u0432 \u0433\u0430\u043b\u0435\u0440\u0435\u044f\u0445");
+        table.put("long reblog trail entries",
+                "\u0434\u043b\u0438\u043d\u043d\u044b\u0435 \u0437\u0430\u043f\u0438\u0441\u0438 \u0432 \u0446\u0435\u043f\u043e\u0447\u043a\u0435 \u0440\u0435\u0431\u043b\u043e\u0433\u043e\u0432");
+        table.put("opening a cut post in place",
+                "\u043e\u0442\u043a\u0440\u044b\u0442\u0438\u0435 \u0441\u0432\u0451\u0440\u043d\u0443\u0442\u043e\u0433\u043e \u043f\u043e\u0441\u0442\u0430 \u043d\u0430 \u043c\u0435\u0441\u0442\u0435");
+        table.put("photo image descriptions",
+                "\u043e\u043f\u0438\u0441\u0430\u043d\u0438\u044f \u0444\u043e\u0442\u043e");
+        table.put("the Premium diamond",
+                "\u0431\u0440\u0438\u043b\u043b\u0438\u0430\u043d\u0442 \u041f\u0440\u0435\u043c\u0438\u0443\u043c");
+        table.put("the side menu's rows",
+                "\u0441\u0442\u0440\u043e\u043a\u0438 \u0431\u043e\u043a\u043e\u0432\u043e\u0433\u043e \u043c\u0435\u043d\u044e");
+    }
+
     private static Map<String, String> buildTr() {
-        Map<String, String> table = new HashMap<>(1098);
+        Map<String, String> table = new HashMap<>(1110);
         fillTr0(table);
         fillTr1(table);
         fillTr2(table);
@@ -4681,6 +5906,8 @@ public final class L10nTranslations {
                 "Yakla\u015f\u0131k yar\u0131m ekran");
         table.put("About two screens",
                 "Yakla\u015f\u0131k iki ekran");
+        table.put("About your Tumblr account",
+                "Tumblr hesab\u0131n hakk\u0131nda");
         table.put("Account",
                 "Hesap");
         table.put("Accounts",
@@ -4711,6 +5938,8 @@ public final class L10nTranslations {
                 "Android bu uygulamay\u0131 Tumblr'\u0131n web adresleri i\u00e7in do\u011frulad\u0131, bu y\u00fczden ba\u011flant\u0131lar\u0131 burada a\u00e7\u0131l\u0131r.");
         table.put("Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.",
                 "Bu uygulaman\u0131n Android ayarlar\u0131 a\u00e7\u0131lamad\u0131. Tumblr simgesinden Uygulama bilgileri'ni, ard\u0131ndan Varsay\u0131lan olarak a\u00e7'\u0131 a\u00e7\u0131n.");
+        table.put("App",
+                "Uygulama");
         table.put("App font",
                 "Uygulama yaz\u0131 tipi");
         table.put("Asks GitHub for the newest release right now, even with the switch above off.",
@@ -4719,8 +5948,6 @@ public final class L10nTranslations {
                 "Otomatik oynatma");
         table.put("Back",
                 "Geri");
-        table.put("Back to defaults",
-                "Varsay\u0131lanlara d\u00f6n");
         table.put("Back to the phone's font.",
                 "Telefonun yaz\u0131 tipine d\u00f6n\u00fcld\u00fc.");
         table.put("Back up before changing builds",
@@ -4731,14 +5958,8 @@ public final class L10nTranslations {
                 "Blog bildirim hat\u0131rlatmas\u0131");
         table.put("Blog rule removed",
                 "Blog kural\u0131 kald\u0131r\u0131ld\u0131");
-        table.put("Browse settings",
-                "Ayarlar\u0131 ke\u015ffet");
         table.put("Cancel",
                 "\u0130ptal");
-        table.put("Changed %1$d setting",
-                "%1$d ayar de\u011fi\u015ftirildi");
-        table.put("Changed %1$d settings",
-                "%1$d ayar de\u011fi\u015ftirildi");
         table.put("Changes are saved only when you tap Save.",
                 "De\u011fi\u015fiklikler yaln\u0131zca Kaydet d\u00fc\u011fmesine dokundu\u011funda kaydedilir.");
         table.put("Check for new HushTumblr releases",
@@ -4757,19 +5978,21 @@ public final class L10nTranslations {
                 "Tumblr ba\u011flant\u0131lar\u0131n\u0131n nerede a\u00e7\u0131laca\u011f\u0131n\u0131 se\u00e7");
         table.put("Clear diagnostic data",
                 "Tan\u0131lama verilerini temizle");
-    }
-
-    private static void fillTr1(Map<String, String> table) {
         table.put("Clear muted posts",
                 "Susturulan g\u00f6nderileri temizle");
         table.put("Clear search",
                 "Aramay\u0131 temizle");
+    }
+
+    private static void fillTr1(Map<String, String> table) {
         table.put("Clear the example",
                 "\u00d6rne\u011fi temizle");
         table.put("Clearing diagnostic data",
                 "Tan\u0131lama verileri temizleniyor");
         table.put("Clears the saved log and patch check results that a report would include.",
                 "Bir raporun i\u00e7erece\u011fi kay\u0131tl\u0131 g\u00fcnl\u00fc\u011f\u00fc ve yama kontrol sonu\u00e7lar\u0131n\u0131 temizler.");
+        table.put("Coffee Ko-fi donate",
+                "Kahve Ko-fi ba\u011f\u0131\u015f");
         table.put("Collapse long posts",
                 "Uzun g\u00f6nderileri k\u0131salt");
         table.put("Collapsed post length",
@@ -4780,6 +6003,8 @@ public final class L10nTranslations {
                 "Yorumlar");
         table.put("Communities",
                 "Topluluklar");
+        table.put("Content",
+                "\u0130\u00e7erik");
         table.put("Controls managed by Tumblr",
                 "Tumblr taraf\u0131ndan y\u00f6netilen ayarlar");
         table.put("Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.",
@@ -4891,6 +6116,8 @@ public final class L10nTranslations {
                 "Hata ay\u0131klama g\u00fcnl\u00fc\u011f\u00fc d\u0131\u015f\u0131ndaki her anahtar kapal\u0131ym\u0131\u015f gibi davran\u0131r, yamalad\u0131\u011f\u0131nda ayarlananlar ise devrede kal\u0131r. Ayarlar\u0131n oldu\u011fu gibi kal\u0131r.");
         table.put("Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.",
                 "Buradaki her anahtar yaln\u0131zca a\u00e7\u0131k olan hesap i\u00e7in de\u011fil, bu Tumblr uygulamas\u0131ndaki t\u00fcm hesaplar i\u00e7in ge\u00e7erlidir.");
+        table.put("Everything here is already at its default.",
+                "Buradaki her \u015fey zaten varsay\u0131lan de\u011ferinde.");
         table.put("Explore",
                 "Ke\u015ffet");
         table.put("Explore's sponsored header",
@@ -4927,6 +6154,8 @@ public final class L10nTranslations {
                 "Se\u00e7ilen yaz\u0131 tipi dosyas\u0131n\u0131 unutur.");
         table.put("Full report saved to %1$s",
                 "Tam rapor \u015furaya kaydedildi: %1$s");
+        table.put("Full screen stays on the blog",
+                "Tam ekran blogda kal\u0131r");
         table.put("GPL-3.0, with the notices of the projects this is built on",
                 "GPL-3.0, \u00fczerine kuruldu\u011fu projelerin lisans bildirimleriyle");
         table.put("Gift purchase popup",
@@ -4935,12 +6164,14 @@ public final class L10nTranslations {
                 "GitHub \u015fu an bu a\u011fdan gelen sorgular\u0131 geri \u00e7eviriyor. Daha sonra tekrar dene.");
         table.put("GitHub sent back something HushTumblr couldn't read. Try again later.",
                 "GitHub, HushTumblr'\u0131n okuyamad\u0131\u011f\u0131 bir yan\u0131t g\u00f6nderdi. Daha sonra tekrar dene.");
+        table.put("Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.",
+                "Google Play'deki Tumblr'a geri d\u00f6n, ard\u0131ndan Tumblr'\u0131n e-postas\u0131ndaki ba\u011flant\u0131dan veya yard\u0131m merkezinden itiraz et.");
         table.put("Go straight to one group of settings. Back returns to where you were.",
                 "Do\u011frudan bir ayar grubuna git. Geri, bulundu\u011fun yere d\u00f6nd\u00fcr\u00fcr.");
+        table.put("Got it",
+                "Anlad\u0131m");
         table.put("Hidden and allowed words use the same selected fields. Other post filters still apply.",
                 "Gizlenen ve izin verilen s\u00f6zc\u00fckler ayn\u0131 se\u00e7ili alanlar\u0131 kullan\u0131r. Di\u011fer g\u00f6nderi filtreleri uygulanmaya devam eder.");
-        table.put("Hidden. Tap to show it again.",
-                "Gizli. Yeniden g\u00f6stermek i\u00e7in dokun.");
         table.put("Hide Blaze prompts",
                 "Blaze \u00f6nerilerini gizle");
         table.put("Hide Featured posts",
@@ -4959,6 +6190,8 @@ public final class L10nTranslations {
                 "Reklam kimli\u011fini gizle");
         table.put("Hide ask notifications",
                 "Soru bildirimlerini gizle");
+        table.put("Hide blog header images",
+                "Blog ba\u015fl\u0131k g\u00f6rsellerini gizle");
         table.put("Hide blog notification reminders",
                 "Blog bildirim hat\u0131rlatmalar\u0131n\u0131 gizle");
         table.put("Hide boop notifications",
@@ -4995,6 +6228,9 @@ public final class L10nTranslations {
                 "\u201cBu kelimeleri i\u00e7eren g\u00f6nderileri gizle\u201d kapal\u0131, bu y\u00fczden kelime filtresi hen\u00fcz hi\u00e7bir \u015feyi gizlemiyor.");
         table.put("Hide reblog notifications",
                 "Yeniden bloglama bildirimlerini gizle");
+    }
+
+    private static void fillTr3(Map<String, String> table) {
         table.put("Hide reblogs",
                 "Yeniden bloglar\u0131 gizle");
         table.put("Hide reblogs from %1$s",
@@ -5003,9 +6239,6 @@ public final class L10nTranslations {
                 "G\u00f6nderilerinin yeniden bloglar\u0131n\u0131 gizle");
         table.put("Hide reply notifications",
                 "Yan\u0131t bildirimlerini gizle");
-    }
-
-    private static void fillTr3(Map<String, String> table) {
         table.put("Hide suggested blogs",
                 "\u00d6nerilen bloglar\u0131 gizle");
         table.put("Hide suggested communities",
@@ -5054,8 +6287,6 @@ public final class L10nTranslations {
                 "Video g\u00f6nderilerini gizle");
         table.put("Hide your own reblogs",
                 "Kendi yeniden bloglar\u0131n\u0131 gizle");
-        table.put("Hides ads, suggestions, prompts and unread counts.",
-                "Reklamlar\u0131, \u00f6nerileri, hat\u0131rlatmalar\u0131 ve okunmam\u0131\u015f say\u0131lar\u0131n\u0131 gizler.");
         table.put("Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.",
                 "Blaze d\u00fc\u011fmelerini ve banner'lar\u0131n\u0131, bir g\u00f6nderiyi payla\u015ft\u0131ktan sonra tan\u0131tman\u0131 \u00f6neren uyar\u0131y\u0131 ve g\u00f6nderi men\u00fclerindeki ve payla\u015f\u0131m men\u00fcs\u00fcndeki Blaze'i gizler.");
         table.put("Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.",
@@ -5078,8 +6309,6 @@ public final class L10nTranslations {
                 "%1$s blogunun as\u0131l g\u00f6nderileri gizleniyor");
         table.put("Hiding reblogs from %1$s",
                 "%1$s blogunun yeniden payla\u015f\u0131mlar\u0131 gizleniyor");
-        table.put("HushTumblr",
-                "HushTumblr");
         table.put("HushTumblr %1$s is out. Update it in Morphe Manager.",
                 "HushTumblr %1$s \u00e7\u0131kt\u0131. Morphe Manager'da g\u00fcncelle.");
         table.put("HushTumblr %1$s on Tumblr %2$s",
@@ -5102,6 +6331,8 @@ public final class L10nTranslations {
                 "HushTumblr, Tumblr yeniden ba\u015flad\u0131\u011f\u0131nda tekrar a\u00e7\u0131l\u0131r.");
         table.put("If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.",
                 "Google \u00fczerinden kaydolduysan\u0131z veya Tumblr parolan\u0131z\u0131 bilmiyorsan\u0131z, Tumblr'\u0131n giri\u015f ekran\u0131ndan parola s\u0131f\u0131rlama isteyin. Bu hesaba zaten ba\u011fl\u0131 e-posta adresini girin, ard\u0131ndan e-postan\u0131za g\u00f6nderilen ba\u011flant\u0131yla bir Tumblr parolas\u0131 belirleyin. Bu parola Google parolan\u0131zdan ayr\u0131d\u0131r.");
+        table.put("If your account gets suspended",
+                "Hesab\u0131n ask\u0131ya al\u0131n\u0131rsa");
         table.put("Import",
                 "\u0130\u00e7e aktar");
         table.put("Import settings",
@@ -5120,21 +6351,23 @@ public final class L10nTranslations {
                 "Tumblr %1$s s\u00fcr\u00fcmlerini destekler.");
         table.put("Jump to a section",
                 "Bir b\u00f6l\u00fcme git");
+    }
+
+    private static void fillTr4(Map<String, String> table) {
         table.put("Keep Blaze posts",
                 "Blaze g\u00f6nderilerini tut");
         table.put("Keep reblogs in communities",
                 "Topluluklardaki yeniden bloglamalar\u0131 tut");
         table.put("Keep reblogs with added content",
                 "Eklenen i\u00e7eri\u011fi olan yeniden bloglamalar\u0131 tut");
-    }
-
-    private static void fillTr4(Map<String, String> table) {
         table.put("Keep tagged reblogs",
                 "Etiketli yeniden bloglamalar\u0131 tut");
         table.put("Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.",
                 "Panonda metin g\u00f6nderilerini yaln\u0131zca takip etti\u011fin bloglardan, kendi bloglar\u0131ndan ve i\u00e7inde oldu\u011fun topluluklardan tutar. Metin g\u00f6nderilerini gizle olmadan da \u00e7al\u0131\u015f\u0131r.");
         table.put("Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.",
                 "Panoda men\u00fc d\u00fc\u011fmeli yeni ba\u015fl\u0131k yerine klasik ba\u015fl\u0131\u011f\u0131 korur. Men\u00fc kald\u0131\u011f\u0131 s\u00fcrece gizledi\u011fin sekmeleri ve TumblrMart'\u0131 i\u00e7inde g\u00f6stermez.");
+        table.put("Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.",
+                "Bir blogun sayfas\u0131n\u0131n \u00fcst\u00fcndeki g\u00f6rseli, seninki dahil, kald\u0131r\u0131r ve avatarla ad\u0131 yukar\u0131 ta\u015f\u0131r. Orada sayfan\u0131n rengi g\u00f6r\u00fcn\u00fcr, Koyu arka plan rengi a\u00e7\u0131ksa siyah.");
         table.put("Lets a patched Tumblr sign up for push notifications when Google would turn it away.",
                 "Google geri \u00e7evirecekken yamal\u0131 Tumblr'\u0131n anl\u0131k bildirimlere kaydolmas\u0131n\u0131 sa\u011flar.");
         table.put("Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.",
@@ -5157,10 +6390,10 @@ public final class L10nTranslations {
                 "G\u00f6nderilerdeki resimleri daha y\u00fcksek \u00e7\u00f6z\u00fcn\u00fcrl\u00fckte y\u00fckler. Daha fazla veri kullan\u0131r.");
         table.put("Long-press a video in a post to share or copy its link, or save it.",
                 "Ba\u011flant\u0131s\u0131n\u0131 payla\u015fmak, kopyalamak ya da videoyu kaydetmek i\u00e7in g\u00f6nderideki bir videoya uzun bas\u0131n.");
+        table.put("Look",
+                "G\u00f6r\u00fcn\u00fcm");
         table.put("Looks for: %1$s",
                 "Aranan: %1$s");
-        table.put("Make Tumblr feel like yours.",
-                "Tumblr sana g\u00f6re olsun.");
         table.put("Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.",
                 "Tumblr'\u0131n metnini telefonunun yaz\u0131 tipi boyutundan daha b\u00fcy\u00fck ya da k\u00fc\u00e7\u00fck yapar. Boyutu a\u015fa\u011f\u0131dan se\u00e7.");
         table.put("Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.",
@@ -5183,8 +6416,6 @@ public final class L10nTranslations {
                 "Se\u00e7ti\u011fin alanlarda tam kelimeleri veya ifadeleri e\u015fle\u015ftirir. B\u00fcy\u00fck k\u00fc\u00e7\u00fck harf ayr\u0131m\u0131 yap\u0131lmaz.");
         table.put("More images per post",
                 "G\u00f6nderi ba\u015f\u0131na daha fazla g\u00f6rsel");
-        table.put("More settings",
-                "Di\u011fer ayarlar");
         table.put("Mute posts locally",
                 "G\u00f6nderileri bu cihazda sustur");
         table.put("Mute this post locally",
@@ -5233,6 +6464,8 @@ public final class L10nTranslations {
                 "Her sat\u0131ra bir kelime ya da ifade");
         table.put("Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.",
                 "Tumblr'\u0131n web adreslerinden yaln\u0131zca baz\u0131lar\u0131 bu uygulama i\u00e7in se\u00e7ili ve di\u011ferlerinin ba\u011flant\u0131lar\u0131 ba\u015fka yerde a\u00e7\u0131l\u0131r. Android ayarlar\u0131nda se\u00e7mek i\u00e7in dokunun.");
+        table.put("Open Tumblr's help center",
+                "Tumblr yard\u0131m merkezini a\u00e7");
         table.put("Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.",
                 "Tumblr ayarlar\u0131n\u0131 hesap sekmenizdeki di\u015fli simgesinden a\u00e7\u0131n. HushTumblr bunlar\u0131n hi\u00e7birini de\u011fi\u015ftirmez.");
         table.put("Open link settings",
@@ -5241,6 +6474,9 @@ public final class L10nTranslations {
                 "GitHub'daki kurulum ad\u0131mlar\u0131n\u0131 a\u00e7.");
         table.put("Opening supported links is off for this app in Android's settings. Tap to turn it on.",
                 "\u201cDesteklenen ba\u011flant\u0131lar\u0131 a\u00e7\u201d Android ayarlar\u0131nda bu uygulama i\u00e7in kapal\u0131. A\u00e7mak i\u00e7in dokunun.");
+    }
+
+    private static void fillTr5(Map<String, String> table) {
         table.put("Opens a GitHub report with your versions and settings filled in. Add what happened.",
                 "S\u00fcr\u00fcmlerin ve ayarlar\u0131n doldurulmu\u015f bir GitHub raporu a\u00e7ar. Ne oldu\u011funu ekle.");
         table.put("Optional help with sign-in, supported links, patch choices and backups.",
@@ -5249,9 +6485,6 @@ public final class L10nTranslations {
                 "%1$s blogunun as\u0131l g\u00f6nderileri");
         table.put("Other filters can still hide it.",
                 "Di\u011fer filtreler yine de onu gizleyebilir.");
-    }
-
-    private static void fillTr5(Map<String, String> table) {
         table.put("Pause",
                 "Duraklat");
         table.put("Pause HushTumblr",
@@ -5262,6 +6495,8 @@ public final class L10nTranslations {
                 "Duraklat, kaydet ve sorunlar\u0131 gider");
         table.put("Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.",
                 "Uygulamay\u0131 yamalarken yamalar\u0131 Morphe Manager'da se\u00e7. Buradaki anahtarlar yaln\u0131zca s\u00fcr\u00fcm\u00fcnde bulunan yamalar\u0131 kontrol eder. Bir anahtar\u0131 de\u011fi\u015ftirmek yama eklemez veya kald\u0131rmaz. Duraklat kay\u0131tl\u0131 se\u00e7imlerini korur, ama yamalarken ayarlanan her \u015fey uygulamada kal\u0131r.");
+        table.put("Picture: %1$s, %2$s, then %3$s",
+                "Resim: %1$s, %2$s, sonra %3$s");
         table.put("Post",
                 "G\u00f6nderi");
         table.put("Post dates",
@@ -5280,20 +6515,10 @@ public final class L10nTranslations {
                 "Anl\u0131k uyar\u0131lar");
         table.put("Push notifications",
                 "Anl\u0131k bildirimler");
-        table.put("Puts every feature switch back the way it started.",
-                "Her \u00f6zellik anahtar\u0131n\u0131 ba\u015flang\u0131\u00e7taki h\u00e2line d\u00f6nd\u00fcr\u00fcr.");
         table.put("Puts the bottom bar's tabs in the order set below.",
                 "Alt \u00e7ubuktaki sekmeleri a\u015fa\u011f\u0131da se\u00e7ilen s\u0131raya koyar.");
         table.put("Putting diagnostic data back",
                 "Tan\u0131lama verileri geri y\u00fckleniyor");
-        table.put("Quick setups",
-                "H\u0131zl\u0131 kurulumlar");
-        table.put("Quick setups hidden. Bring it back from %1$s.",
-                "H\u0131zl\u0131 kurulumlar gizlendi. %1$s sayfas\u0131ndan geri getirebilirsin.");
-        table.put("Quick setups on the home page",
-                "Ana sayfada h\u0131zl\u0131 kurulumlar");
-        table.put("Quiet",
-                "Sessiz");
         table.put("Read HushTumblr releases on GitHub. Nothing is downloaded here.",
                 "HushTumblr s\u00fcr\u00fcmlerini GitHub'da oku. Burada hi\u00e7bir \u015fey indirilmez.");
         table.put("Reading muted posts",
@@ -5320,12 +6545,10 @@ public final class L10nTranslations {
                 "Tumblr'\u0131n kendi yaz\u0131 tipini telefonunun yaz\u0131 tipiyle veya a\u015fa\u011f\u0131dan se\u00e7ti\u011fin bir yaz\u0131 tipi dosyas\u0131yla de\u011fi\u015ftirir. G\u00f6nderi yazar\u0131n\u0131n se\u00e7ti\u011fi yaz\u0131 tipleri oldu\u011fu gibi kal\u0131r.");
         table.put("Report a problem",
                 "Sorun bildir");
-        table.put("Restart Tumblr to apply %1$d changes",
-                "%1$d de\u011fi\u015fikli\u011fi uygulamak i\u00e7in Tumblr'\u0131 yeniden ba\u015flat");
+        table.put("Reset to defaults",
+                "Varsay\u0131lanlara s\u0131f\u0131rla");
         table.put("Restart Tumblr to apply these settings.",
                 "Bu ayarlar\u0131 uygulamak i\u00e7in Tumblr'\u0131 yeniden ba\u015flat.");
-        table.put("Restart Tumblr to apply this change",
-                "Bu de\u011fi\u015fikli\u011fi uygulamak i\u00e7in Tumblr'\u0131 yeniden ba\u015flat");
         table.put("Restart Tumblr to apply this change.",
                 "Bu de\u011fi\u015fikli\u011fi uygulamak i\u00e7in Tumblr'\u0131 yeniden ba\u015flat.");
         table.put("Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.",
@@ -5360,6 +6583,8 @@ public final class L10nTranslations {
                 "\u0130ndirilenler'e kaydediliyor");
         table.put("Search settings",
                 "Ayarlarda ara");
+        table.put("Search there for suspended accounts to find how to appeal.",
+                "Nas\u0131l itiraz edece\u011fini \u00f6\u011frenmek i\u00e7in orada ask\u0131ya al\u0131nan hesaplar\u0131 ara.");
         table.put("Selecting links by hand",
                 "Ba\u011flant\u0131lar\u0131 elle se\u00e7me");
         table.put("Set when you patched",
@@ -5381,6 +6606,8 @@ public final class L10nTranslations {
                 "Ayarlar i\u00e7e aktar\u0131ld\u0131. %1$d ayar de\u011fi\u015fti.");
         table.put("Settings imported. %1$d settings changed.",
                 "Ayarlar i\u00e7e aktar\u0131ld\u0131. %1$d ayar de\u011fi\u015fti.");
+        table.put("Settings on this page are back to their defaults.",
+                "Bu sayfadaki ayarlar varsay\u0131lanlar\u0131na d\u00f6nd\u00fc.");
         table.put("Setup and backup guide",
                 "Kurulum ve yedekleme rehberi");
         table.put("Share video link",
@@ -5389,6 +6616,12 @@ public final class L10nTranslations {
                 "Video ba\u011flant\u0131lar\u0131n\u0131 payla\u015f");
         table.put("Sharper images",
                 "Daha net resimler");
+        table.put("Show all settings as a list",
+                "T\u00fcm ayarlar\u0131 liste olarak g\u00f6ster");
+        table.put("Show categories as a grid",
+                "Kategorileri \u0131zgara olarak g\u00f6ster");
+        table.put("Show categories as rows",
+                "Kategorileri sat\u0131r olarak g\u00f6ster");
         table.put("Show mutual markers",
                 "Kar\u015f\u0131l\u0131kl\u0131 takip i\u015faretlerini g\u00f6ster");
         table.put("Show originals from %1$s again",
@@ -5397,8 +6630,8 @@ public final class L10nTranslations {
                 "G\u00f6nderi zamanlar\u0131n\u0131 g\u00f6ster");
         table.put("Show reblogs from %1$s again",
                 "%1$s blogunun yeniden payla\u015f\u0131mlar\u0131n\u0131 tekrar g\u00f6ster");
-        table.put("Shown. Tap to hide it.",
-                "G\u00f6steriliyor. Gizlemek i\u00e7in dokun.");
+        table.put("Show settings by category",
+                "Ayarlar\u0131 kategoriye g\u00f6re g\u00f6ster");
         table.put("Shows Tumblr's own timestamps on newly drawn post cards.",
                 "Yeni \u00e7izilen g\u00f6nderi kartlar\u0131nda Tumblr'\u0131n kendi zamanlar\u0131n\u0131 g\u00f6sterir.");
         table.put("Shows author-provided image descriptions below images.",
@@ -5429,8 +6662,6 @@ public final class L10nTranslations {
                 "Tumblr ekran g\u00f6r\u00fcnt\u00fclerini izlemeyi ve g\u00f6nderiyi resim olarak kaydetmeyi \u00f6nermeyi b\u0131rak\u0131r.");
         table.put("Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.",
                 "Tumblr'\u0131n kendi izlemesini ve reklam \u00f6l\u00e7\u00fcm\u00fcn\u00fc durdurur, LiveRamp izleyicisinin ba\u015flamas\u0131n\u0131 da engeller. Bu a\u00e7\u0131kken Crashlytics \u00e7\u00f6kme raporlar\u0131 kapal\u0131 kal\u0131r. Firebase ve Google Analytics veri toplama, bu yama olmadan yeniden yamalayana kadar kapal\u0131 kal\u0131r.");
-        table.put("Stops Tumblr's tracking and screenshot watching. Hides your advertising ID and the share tag on links.",
-                "Tumblr'\u0131n izlemesini ve ekran g\u00f6r\u00fcnt\u00fcs\u00fc takibini durdurur. Reklam kimli\u011fini ve ba\u011flant\u0131lardaki payla\u015f\u0131m etiketini gizler.");
         table.put("Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.",
                 "Tumblr uygulamas\u0131 hakk\u0131nda ne d\u00fc\u015f\u00fcnd\u00fc\u011f\u00fcn\u00fc soran ve ard\u0131ndan puan ya da geri bildirim isteyen a\u00e7\u0131l\u0131r pencereyi durdurur.");
         table.put("Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.",
@@ -5457,14 +6688,14 @@ public final class L10nTranslations {
                 "Tumblr TV'nin Watch it sat\u0131rlar\u0131n\u0131 ve video kartlar\u0131n\u0131, ba\u015fl\u0131klar\u0131yla birlikte panondan ve di\u011fer ak\u0131\u015flardan kald\u0131r\u0131r.");
         table.put("Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.",
                 "Reklamlar\u0131 ve \u00fccretli Blaze g\u00f6nderilerini panondan ve di\u011fer ak\u0131\u015flardan kald\u0131r\u0131r. Tumblr yeniden ba\u015flad\u0131ktan sonra reklam istemeyi b\u0131rak\u0131r ve reklam a\u011flar\u0131 ba\u015flamaz.");
-        table.put("Takes every post shared to a community out of your dashboard. Communities still show their own posts.",
-                "Bir toplulukta payla\u015f\u0131lan t\u00fcm g\u00f6nderileri panondan kald\u0131r\u0131r. Topluluklar kendi g\u00f6nderilerini g\u00f6stermeye devam eder.");
+        table.put("Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.",
+                "Bir toplulukta payla\u015f\u0131lan t\u00fcm g\u00f6nderileri panondan, Ke\u015ffet'ten, etiket sayfalar\u0131ndan ve arama sonu\u00e7lar\u0131ndan kald\u0131r\u0131r. Bir toplulu\u011fun kendi sayfas\u0131 g\u00f6nderilerini g\u00f6stermeye devam eder.");
         table.put("Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.",
                 "Ba\u015fkalar\u0131n\u0131n senin g\u00f6nderilerinden yapt\u0131\u011f\u0131 yeniden bloglar\u0131 panondan kald\u0131r\u0131r. Blogun ve Tumblr'\u0131n geri kalan\u0131 onlar\u0131 g\u00f6stermeye devam eder.");
         table.put("Takes posts from blogs you follow out of the For you tab. Following still shows them.",
                 "Takip etti\u011fin bloglar\u0131n g\u00f6nderilerini Senin i\u00e7in sekmesinden kald\u0131r\u0131r. Takip Edilenler onlar\u0131 g\u00f6stermeye devam eder.");
-        table.put("Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.",
-                "\u0130\u00e7inde olmad\u0131\u011f\u0131n topluluklar\u0131n g\u00f6nderilerini panondan kald\u0131r\u0131r, kat\u0131ld\u0131\u011f\u0131n topluluklar\u0131n g\u00f6nderilerini tutar. Topluluk g\u00f6nderilerini gizle a\u00e7\u0131kken bir \u015fey eklemez.");
+        table.put("Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.",
+                "\u0130\u00e7inde olmad\u0131\u011f\u0131n topluluklar\u0131n g\u00f6nderilerini panondan, Ke\u015ffet'ten, etiket sayfalar\u0131ndan ve arama sonu\u00e7lar\u0131ndan kald\u0131r\u0131r, kat\u0131ld\u0131\u011f\u0131n topluluklar\u0131n g\u00f6nderilerini tutar. Topluluk g\u00f6nderilerini gizle a\u00e7\u0131kken bir \u015fey eklemez.");
         table.put("Takes posts out of your feeds when a hidden word matches one of the selected fields below.",
                 "Gizlenen bir s\u00f6zc\u00fck a\u015fa\u011f\u0131daki se\u00e7ili alanlardan biriyle e\u015fle\u015fti\u011finde g\u00f6nderileri ak\u0131\u015flar\u0131n\u0131zdan kald\u0131r\u0131r.");
         table.put("Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.",
@@ -5489,15 +6720,15 @@ public final class L10nTranslations {
                 "A\u00e7t\u0131\u011f\u0131n bir g\u00f6nderinin alt\u0131ndaki Buna benzer di\u011fer g\u00f6nderiler \u0131zgaras\u0131n\u0131 ba\u015fl\u0131\u011f\u0131yla birlikte kald\u0131r\u0131r.");
         table.put("Takes the Notifications button off the bottom bar.",
                 "Bildirimler d\u00fc\u011fmesini alt \u00e7ubuktan kald\u0131r\u0131r.");
+    }
+
+    private static void fillTr7(Map<String, String> table) {
         table.put("Takes the Save button out of the footer under posts, when Tumblr shows one.",
                 "Tumblr g\u00f6sterdi\u011finde g\u00f6nderilerin alt\u0131ndaki kaydet d\u00fc\u011fmesini kald\u0131r\u0131r.");
         table.put("Takes the Search Tumblr text off Explore's search bar and leaves the icon.",
                 "Ke\u015ffet'in arama \u00e7ubu\u011fundan Tumblr'da ara yaz\u0131s\u0131n\u0131 kald\u0131r\u0131r ve simgeyi b\u0131rak\u0131r.");
         table.put("Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.",
                 "Tumblr TV sekmesini alt \u00e7ubuktan kald\u0131r\u0131r ve kay\u0131t olduktan sonra seni oraya g\u00f6ndermesini engeller.");
-    }
-
-    private static void fillTr7(Map<String, String> table) {
         table.put("Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.",
                 "Tumblr'\u0131n takip etmeni \u00f6nerdi\u011fi bloglar\u0131 ve ba\u015fl\u0131klar\u0131n\u0131 panondan ve di\u011fer ak\u0131\u015flardan kald\u0131r\u0131r.");
         table.put("Takes the comment button out of the footer under posts.",
@@ -5530,6 +6761,8 @@ public final class L10nTranslations {
                 "Ak\u0131\u015f\u0131n\u0131zda durmu\u015f bir videoya dokunarak oldu\u011fu yerde oynat\u0131n. Oynarken yeniden dokunursan\u0131z tam ekran a\u00e7\u0131l\u0131r.");
         table.put("Tap a tab to move it up",
                 "Yukar\u0131 ta\u015f\u0131mak i\u00e7in bir sekmeye dokun");
+        table.put("Tap to apply changes",
+                "De\u011fi\u015fiklikleri uygulamak i\u00e7in dokun");
         table.put("Tap to play feed videos",
                 "Ak\u0131\u015ftaki videolar\u0131 dokunarak oynat");
         table.put("Tap to turn it back on.",
@@ -5610,6 +6843,9 @@ public final class L10nTranslations {
                 "Bu cihaz sekiz hesap i\u00e7in susturulan g\u00f6nderi listesi saklar. Dokuzuncu bir hesap g\u00f6nderi susturdu\u011funda, en uzun s\u00fcredir de\u011fi\u015fmeyen liste silinir.");
         table.put("This list is too large for a settings backup. Shorten it before saving. Your draft is still here.",
                 "Bu liste ayar yede\u011fi i\u00e7in \u00e7ok b\u00fcy\u00fck. Kaydetmeden \u00f6nce k\u0131salt\u0131n. Tasla\u011f\u0131n\u0131z h\u00e2l\u00e2 burada.");
+    }
+
+    private static void fillTr8(Map<String, String> table) {
         table.put("This phone has no file picker, so there's no way to choose a file here.",
                 "Bu telefonda dosya se\u00e7ici yok, bu y\u00fczden burada dosya se\u00e7menin bir yolu yok.");
         table.put("Tracking and app permissions",
@@ -5618,9 +6854,6 @@ public final class L10nTranslations {
                 "Ba\u015fka bir kelime deneyin veya aramay\u0131 temizleyin.");
         table.put("Try again, or go back to Tumblr.",
                 "Tekrar dene veya Tumblr'a geri d\u00f6n.");
-    }
-
-    private static void fillTr8(Map<String, String> table) {
         table.put("Try it on a post",
                 "Bir g\u00f6nderide dene");
         table.put("Tumblr TV",
@@ -5629,8 +6862,8 @@ public final class L10nTranslations {
                 "Tumblr ve i\u00e7indeki reklam \u015firketleri, reklam takibi s\u0131n\u0131rl\u0131 olarak bo\u015f bir reklam kimli\u011fi g\u00f6r\u00fcr. Reklam kimli\u011fini Android ayarlar\u0131ndan silmi\u015fsin gibi olur.");
         table.put("Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.",
                 "Tumblr art\u0131k Google'\u0131n reklam kimli\u011fi iznini veya Android'in reklam hizmetlerini kullanamaz. Bu, yamalarken ayarland\u0131. Geri getirmek i\u00e7in bu yama olmadan yeniden yamala.");
-        table.put("Tumblr closes and reopens on this page.",
-                "Tumblr kapan\u0131r ve bu sayfada yeniden a\u00e7\u0131l\u0131r.");
+        table.put("Tumblr can see this.",
+                "Tumblr bunu g\u00f6rebilir.");
         table.put("Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.",
                 "Tumblr a\u00e7\u0131ld\u0131ktan sonraki bir dakika i\u00e7inde \u00fcst \u00fcste \u00fc\u00e7 kez \u00e7\u00f6kt\u00fc veya dondu, bu y\u00fczden HushTumblr kendini duraklatt\u0131.");
         table.put("Tumblr data export help",
@@ -5651,14 +6884,14 @@ public final class L10nTranslations {
                 "Tumblr'\u0131n kendi ayarlar\u0131");
         table.put("Tumblr's own switch for hiding the date on every post.",
                 "Her g\u00f6nderideki tarihi gizlemek i\u00e7in Tumblr'\u0131n kendi anahtar\u0131.");
+        table.put("Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.",
+                "Tumblr'\u0131n ko\u015fullar\u0131 uygulaman\u0131n bunun gibi de\u011fi\u015ftirilmi\u015f s\u00fcr\u00fcmlerine izin vermiyor, ama \u015fimdiye kadar HushTumblr kulland\u0131\u011f\u0131 i\u00e7in ask\u0131ya al\u0131nan ya da yasaklanan bir Tumblr hesab\u0131 bildirimi g\u00f6rmedik. K\u0131rm\u0131z\u0131 ! i\u015faretli anahtarlar, uygulaman\u0131n Tumblr'\u0131n arkas\u0131ndaki \u015firket olan Automattic'e s\u00f6ylediklerini de\u011fi\u015ftirir, bu y\u00fczden Automattic onlar\u0131n a\u00e7\u0131k oldu\u011funu g\u00f6rebilir.");
         table.put("Tumblr's web addresses are selected for this app in Android's settings, so their links open here.",
                 "Tumblr'\u0131n web adresleri Android ayarlar\u0131nda bu uygulama i\u00e7in se\u00e7ili, bu y\u00fczden ba\u011flant\u0131lar\u0131 burada a\u00e7\u0131l\u0131r.");
         table.put("TumblrMart buttons",
                 "TumblrMart d\u00fc\u011fmeleri");
         table.put("Turn off screenshot sharing",
                 "Ekran g\u00f6r\u00fcnt\u00fcs\u00fc payla\u015f\u0131m\u0131n\u0131 kapat");
-        table.put("Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.",
-                "Bir grup anahtar\u0131 tek dokunu\u015fla a\u00e7 veya t\u00fcm anahtarlar\u0131 ba\u015flang\u0131\u00e7taki h\u00e2line d\u00f6nd\u00fcr. Bu sat\u0131r\u0131 gizlemek i\u00e7in bas\u0131l\u0131 tut.");
         table.put("Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.",
                 "Tumblr bir sonraki a\u00e7\u0131l\u0131\u015f\u0131nda Hata ay\u0131klama g\u00fcnl\u00fc\u011f\u00fc d\u0131\u015f\u0131ndaki t\u00fcm HushTumblr anahtarlar\u0131n\u0131 kapat\u0131r. Yamalarken se\u00e7tiklerin kal\u0131r ve tercihlerin kay\u0131tl\u0131 kal\u0131r.");
         table.put("Turns the white Follow button at the top of a blog dark.",
@@ -5701,6 +6934,8 @@ public final class L10nTranslations {
                 "%1$s kullan\u0131l\u0131yor. Ba\u015fka birini se\u00e7mek i\u00e7in dokun.");
         table.put("Version",
                 "S\u00fcr\u00fcm");
+        table.put("Version %1$s for Tumblr %2$s",
+                "Tumblr %2$s i\u00e7in s\u00fcr\u00fcm %1$s");
         table.put("Version, help and project details",
                 "S\u00fcr\u00fcm, yard\u0131m ve proje ayr\u0131nt\u0131lar\u0131");
         table.put("Video link",
@@ -5711,6 +6946,8 @@ public final class L10nTranslations {
                 "Video \u0130ndirilenler'e kaydedildi");
         table.put("Visible image descriptions",
                 "G\u00f6r\u00fcn\u00fcr resim a\u00e7\u0131klamalar\u0131");
+        table.put("What to do",
+                "Ne yapmal\u0131");
         table.put("When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.",
                 "Reklamlar gizlenirken birinin Blaze ile tan\u0131tmak i\u00e7in \u00f6deme yapt\u0131\u011f\u0131 g\u00f6nderileri tutar. Di\u011fer reklamlar ve g\u00f6nderi filtreleri uygulanmaya devam eder.");
         table.put("When reblogs are hidden, keep ones shared to a community. Other post filters still apply.",
@@ -5719,6 +6956,8 @@ public final class L10nTranslations {
                 "Yeniden bloglamalar gizlenirken, yeniden bloglayan\u0131n kendi eklemesi olanlar\u0131 tutar. Di\u011fer g\u00f6nderi filtreleri uygulanmaya devam eder.");
         table.put("When reblogs are hidden, keep ones with tags. Other post filters still apply.",
                 "Yeniden bloglamalar gizlenirken etiketli olanlar\u0131 tutar. Di\u011fer g\u00f6nderi filtreleri uygulanmaya devam eder.");
+        table.put("When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.",
+                "Bir blogun g\u00f6nderisini tam ekranda a\u00e7t\u0131\u011f\u0131n\u0131zda kayd\u0131rma, ba\u015fka yerlerden ilgili g\u00f6nderiler yerine o blogun g\u00f6nderileriyle s\u0131rayla devam eder.");
         table.put("Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.",
                 "Takip Edilenler'in en iyi g\u00f6nderileri \u00f6nce g\u00f6sterip g\u00f6stermeyece\u011fi ve Tumblr'\u0131n panona hangi \u00f6nerilen g\u00f6nderileri ekledi\u011fi.");
         table.put("Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.",
@@ -5727,6 +6966,9 @@ public final class L10nTranslations {
                 "Hangi etkinli\u011fin sana bildirim g\u00f6nderece\u011fi, t\u00fcm bloglar i\u00e7in veya tek bir blog i\u00e7in.");
         table.put("Words saved",
                 "Kelimeler kaydedildi");
+    }
+
+    private static void fillTr9(Map<String, String> table) {
         table.put("Words to hide",
                 "Gizlenecek kelimeler");
         table.put("You have the newest HushTumblr release.",
@@ -5739,11 +6981,6 @@ public final class L10nTranslations {
                 "Tercihleriniz kay\u0131tl\u0131. Devam et'e dokunun, sonra Tumblr'\u0131 yeniden ba\u015flat\u0131n.");
         table.put("Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.",
                 "Kaydedilen listeler ayar yede\u011fi i\u00e7in \u00e7ok b\u00fcy\u00fck. D\u0131\u015fa aktarmadan \u00f6nce k\u0131salt\u0131n. Mevcut dosya de\u011fi\u015ftirilmedi.");
-        table.put("Your settings",
-                "Ayarlar\u0131n");
-    }
-
-    private static void fillTr9(Map<String, String> table) {
         table.put("Your settings already match that file, so nothing will change.",
                 "Ayarlar\u0131n zaten o dosyayla ayn\u0131, bu y\u00fczden hi\u00e7bir \u015fey de\u011fi\u015fmeyecek.");
         table.put("Your switches are working.",

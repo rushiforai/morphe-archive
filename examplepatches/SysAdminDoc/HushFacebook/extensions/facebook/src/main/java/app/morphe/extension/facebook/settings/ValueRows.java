@@ -1072,8 +1072,8 @@ final class ValueRows {
     }
 
     /**
-     * Home header text's row (#230). Its summary follows its text, whoever sets it, and says what
-     * the top of Home shows.
+     * Home header text's row (#230), and the emoji's and the opening pause title's. Its summary
+     * follows its text, whoever sets it, and says what the text shows.
      */
     static final class HeaderTextRow extends EditTextPreference {
         /** What the summary says for the text, the header's words or the emoji after the logo. */
@@ -1667,16 +1667,16 @@ final class ValueRows {
      */
     static final class BreakRow extends PlainSummaryList {
         private final Function<String, String> summaryOf;
-        private final BooleanSetting parent;
+        private final BooleanSetting[] parents;
 
         BreakRow(Context context, Function<String, String> summaryOf) {
             this(context, summaryOf, Settings.TAKE_BREAKS);
         }
 
-        BreakRow(Context context, Function<String, String> summaryOf, BooleanSetting parent) {
+        BreakRow(Context context, Function<String, String> summaryOf, BooleanSetting... parents) {
             super(context);
             this.summaryOf = summaryOf;
-            this.parent = parent;
+            this.parents = parents;
         }
 
         @Override
@@ -1697,7 +1697,8 @@ final class ValueRows {
             if (summaryOf == null) return;
             String summary = summaryOf.apply(getValue());
             if (!isEnabled()) {
-                summary += " " + L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(parent)));
+                summary += " " + L10n.f("Turn on %1$s to use this.",
+                        L10n.isolate(SwitchLabels.title(SettingsRows.firstOff(parents))));
             }
             setSummary(summary);
         }

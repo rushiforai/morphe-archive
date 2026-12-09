@@ -16,6 +16,7 @@ Guarded behind `RNFBConfigModule["neutralZoom"]` (JS) and `LocketPatchesSettings
 ## Options
 
 - **`zoomStops`** (`String`, default: `"0.5, 1, 2, 3"`): Comma- or space-separated list of `2–8` zoom stops between `0.5×` and `10×` (e.g. `0.5, 1, 3`, `0.5, 1, 2, 3`, `0.5, 1, 1.5, 3`, or `1, 2, 3`). Customizable in **Locket Patches** Settings with one-tap presets and custom input (`Restart`).
+- **`alwaysShowZoomButton`** (`Boolean`, default: `true`): Shows Locket's camera zoom button on every Android device even without an ultra-wide lens (independently toggleable in Settings under **Always show zoom button**).
 
 ## Notes
 

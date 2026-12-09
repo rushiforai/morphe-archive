@@ -37,6 +37,14 @@ private const val ADAPTIVE ="""<?xml version="1.0" encoding="utf-8"?>
 </adaptive-icon>
 """
 
+internal const val EMPTY_DRAWABLE = """<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#00000000"/>
+</shape>
+"""
+
+private const val SPLASH_BACKGROUND = "#FF0C0B11"
+
 /**
  * Feature B7. The launcher shows the app by its label (Twitch's `app_name`, "Twitch") and its icon; this
  * patch names it as the option says ("ViolaTV" by default) and, unless turned off, gives it ViolaTV's icon (Prism V) as
@@ -83,12 +91,41 @@ val appNamePatch = resourcePatch(
             get("res/mipmap-anydpi-v26").apply { mkdirs() }.resolve("violatv_launcher.xml").writeText(ADAPTIVE)
             // The launch screen (Theme.Twitch.Splash) draws background_splash, a layer that holds the launcher
             // icon's foreground; it gets ViolaTV's, so the app doesn't open with Twitch's mark.
-            document("res/drawable/background_splash.xml").use { splash ->
-                val items = splash.getElementsByTagName("item")
-                val layers = (0 until items.length).map { items.item(it) as Element }.filter { it.getAttribute("android:drawable") == SPLASH_ICON }
-                val layer = layers.singleOrNull() ?: throw IllegalStateException("the launch screen holds ${layers.size} launcher foregrounds")
-                layer.setAttribute("android:drawable", "@drawable/violatv_launcher_foreground")
-                Ledger.record(Injection(Registry.appName.id, "Resource", "drawable/background_splash: $SPLASH_ICON -> @drawable/violatv_launcher_foreground"))
+            fun swapSplashIcon(path: String, required: Boolean) {
+                if (!required && !get(path).exists()) return
+                document(path).use { splash ->
+                    val items = splash.getElementsByTagName("item")
+                    val layers = (0 until items.length).map { items.item(it) as Element }.filter { it.getAttribute("android:drawable") == SPLASH_ICON }
+                    val layer = layers.singleOrNull()
+                        ?: if (required) throw IllegalStateException("$path holds ${layers.size} launcher foregrounds") else return@use
+                    layer.setAttribute("android:drawable", "@drawable/violatv_launcher_foreground")
+                    Ledger.record(Injection(Registry.appName.id, "Resource", "${path.removePrefix("res/").removeSuffix(".xml")}: $SPLASH_ICON -> @drawable/violatv_launcher_foreground"))
+                }
+            }
+            swapSplashIcon("res/drawable/background_splash.xml", required = true)
+            // Right after Android's launch screen, ViewerLandingActivity shows its own splash overlay (Twitch's
+            // blue-teal gradient, Glitch mark, and bottom wordmark) until the landing screen draws; give it ViolaTV's
+            // icon on obsidian and clear Twitch's gradient and wordmark so Twitch's branding never flashes after ViolaTV's.
+            swapSplashIcon("res/drawable/splash_glitch.xml", required = false)
+            if (get("res/drawable/splash_twitch_wordmark.xml").exists()) {
+                get("res/drawable/splash_twitch_wordmark.xml").writeText(EMPTY_DRAWABLE)
+                Ledger.record(Injection(Registry.appName.id, "Resource", "drawable/splash_twitch_wordmark: cleared"))
+            }
+            if (get("res/layout/viewer_landing.xml").exists()) {
+                document("res/layout/viewer_landing.xml").use { landing ->
+                    val frames = landing.getElementsByTagName("FrameLayout")
+                    val overlay = (0 until frames.length).map { frames.item(it) as Element }
+                        .singleOrNull { it.getAttribute("android:id").endsWith("/splash_overlay") }
+                    val gradients = landing.getElementsByTagName("tv.twitch.android.feature.viewer.landing.SplashGradientView")
+                    val gradient = (0 until gradients.length).map { gradients.item(it) as Element }.singleOrNull()
+                    if (overlay != null && gradient != null) {
+                        overlay.setAttribute("android:background", SPLASH_BACKGROUND)
+                        gradient.setAttribute("android:layout_width", "0dp")
+                        gradient.setAttribute("android:layout_height", "0dp")
+                        gradient.setAttribute("android:visibility", "gone")
+                        Ledger.record(Injection(Registry.appName.id, "Resource", "layout/viewer_landing: splash_overlay -> $SPLASH_BACKGROUND"))
+                    }
+                }
             }
             document("AndroidManifest.xml").use { manifest ->
                 val application = manifest.getElementsByTagName("application").item(0) as Element

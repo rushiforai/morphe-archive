@@ -25,16 +25,19 @@ import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCK
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_PATCHES_SETTINGS_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.delegateOriginalBodyToSyntheticHelper
+import io.github.ryuuseiakira.locket.patches.shared.findDeadLocalRegister
 import io.github.ryuuseiakira.locket.patches.shared.guardBooleanReturnEarly
 import io.github.ryuuseiakira.locket.patches.shared.guardNullReturnEarly
 import io.github.ryuuseiakira.locket.patches.shared.guardPromiseBooleanEarly
 import io.github.ryuuseiakira.locket.patches.shared.guardVoidEarly
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
+import io.github.ryuuseiakira.locket.patches.shared.hookBeforeInstructionPreservingLabels
 import io.github.ryuuseiakira.locket.patches.shared.localRegisterCount
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 import io.github.ryuuseiakira.locket.patches.shared.setOrAppendMetaData
+import io.github.ryuuseiakira.locket.patches.shared.smaliRegisterName
 
 private const val FIREBASE_ANALYTICS_CLASS = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
 private const val RN_CRASHLYTICS_INIT_PROVIDER_CLASS =
@@ -442,18 +445,20 @@ val disableTrackingPatch = patch(
                         }
                         .distinctBy { "${it.name}:${it.type}" }
 
-                    if (helperInitMethod.localRegisterCount() < 1) {
-                        throw PatchException(
-                            "$helperClassType-><init>($CONTEXT_TYPE)V needs >= 1 local register for live tracking init guard.",
-                        )
-                    }
-                    helperInitMethod.addInstructions(
+                    val guardReg = helperInitMethod.findDeadLocalRegister(
+                        startIndex = insertIndex,
+                        maxRegisterExclusive = 16,
+                    ) ?: throw PatchException(
+                        "$helperClassType-><init>($CONTEXT_TYPE)V has no verified-dead local register < 16 at index $insertIndex for live tracking init guard.",
+                    )
+                    val guardRegName = helperInitMethod.smaliRegisterName(guardReg)
+                    helperInitMethod.hookBeforeInstructionPreservingLabels(
                         insertIndex,
                         """
-                            const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
-                            invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
-                            move-result v0
-                            if-eqz v0, :cond_allow_tracking_init
+                            const-string $guardRegName, "${PatchFeatureId.DISABLE_TRACKING}"
+                            invoke-static {$guardRegName}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                            move-result $guardRegName
+                            if-eqz $guardRegName, :cond_allow_tracking_init
                             return-void
                             :cond_allow_tracking_init
                         """.trimIndent(),

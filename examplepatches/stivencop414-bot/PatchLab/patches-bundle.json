@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-08T06:18:51",
-  "description": "## [0.26.1](https://github.com/stivencop-lab/PatchLab/compare/v0.26.0...v0.26.1) (2026-12-08)\n\n### 🐛 Bug Fixes\n\n* **ai-dj:** configure endpoint temperature and streamline the DJ console ([3675004](https://github.com/stivencop-lab/PatchLab/commit/36750047abe2aa001f3958e303a7647051d4186f))",
-  "download_url": "https://github.com/stivencop-lab/PatchLab/releases/download/v0.26.1/patches-0.26.1.mpp",
+  "created_at": "2026-12-08T17:54:26",
+  "description": "## [0.28.1](https://github.com/stivencop-lab/PatchLab/compare/v0.28.0...v0.28.1) (2026-12-08)\n\n### 🐛 Bug Fixes\n\n* **youtube:** native inline RYD counters in Like/Dislike pill (Yoga + ComponentHost + RollingNumber) and remove AI assistant hooks ([85e4007](https://github.com/stivencop-lab/PatchLab/commit/85e4007b8cc43400e613cb4642aa5c556e96e043))",
+  "download_url": "https://github.com/stivencop-lab/PatchLab/releases/download/v0.28.1/patches-0.28.1.mpp",
   "signature_download_url": "",
-  "version": "0.26.1"
+  "version": "0.28.1"
 }

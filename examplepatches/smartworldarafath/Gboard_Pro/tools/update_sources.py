@@ -1,7 +1,7 @@
 import os
 
 files = []
-for root, dirs, fnames in os.walk(r'pixelboard-patches/extensions/extension/src/main/java'):
+for root, dirs, fnames in os.walk(r'gboardpro-patches/extensions/extension/src/main/java'):
     for f in fnames:
         if f.endswith('.java'):
             files.append(os.path.join(root, f).replace('\\', '/'))

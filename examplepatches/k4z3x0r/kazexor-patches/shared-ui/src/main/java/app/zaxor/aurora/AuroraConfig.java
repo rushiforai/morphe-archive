@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.zip.CRC32;
 
 /**
  * Persistent appearance, motion, adaptive visual performance, and productivity (Favorites / Recents)
@@ -26,6 +27,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class AuroraConfig {
     public static final String PREFS_NAME = "zaxor_aurora_ui_prefs";
     public static final int JSON_SCHEMA_VERSION = 1;
+    public static final String SHARE_CODE_PREFIX = "X0R1-";
+    private static final int SHARE_CODE_PAYLOAD_BYTES = 28;
+    private static final int SHARE_CODE_TOTAL_BYTES = SHARE_CODE_PAYLOAD_BYTES + 4;
+    private static final char[] B64URL_ALPHABET =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".toCharArray();
     public static final int MAX_IMPORT_CHARS = 32_768;
     public static final int MAX_FAVORITES = 64;
     public static final int MAX_RECENTS = 16;
@@ -53,6 +59,13 @@ public final class AuroraConfig {
     public static final int THEME_SOLAR_LIGHT_GLASS = 12;
     public static final int THEME_NORDIC_FROST = 13;
     public static final int THEME_COUNT = 14;
+
+    // Five primary Aurora X0R v3.5 appearance modes (§14).
+    public static final int APPEARANCE_FOLLOW_SYSTEM = 0;
+    public static final int APPEARANCE_AURORA_FROST = 1;
+    public static final int APPEARANCE_MIDNIGHT_AURORA = 2;
+    public static final int APPEARANCE_OBSIDIAN_AMOLED = 3;
+    public static final int APPEARANCE_PERSONAL_CUSTOM = 4;
 
     // Surface override modes.
     public static final int SURFACE_AUTO = 0;
@@ -101,12 +114,16 @@ public final class AuroraConfig {
     public static final String KEY_FAVORITES = "aurora_favorites";
     public static final String KEY_RECENTS = "aurora_recents";
     public static final String KEY_LANGUAGE_MODE = "aurora_language_mode";
+    public static final String KEY_FAVORITE_LANGUAGES = "aurora_favorite_languages";
+    public static final String KEY_RECENT_LANGUAGES = "aurora_recent_languages";
+    public static final String KEY_SAFE_RECOVERY = "aurora_safe_recovery";
 
+    private static final Object STATE_LOCK = new Object();
     private static final ConcurrentHashMap<String, Object> MEM = new ConcurrentHashMap<>();
     private static volatile boolean hydrated;
 
     public int perfMode = PERF_BALANCED;
-    public int themePreset = THEME_APP_SIGNATURE;
+    public int themePreset = THEME_SYSTEM_AURORA;
     public int surfaceMode = SURFACE_AUTO;
     public boolean materialYou = false;
     public int customAccent = 0;
@@ -289,7 +306,7 @@ public final class AuroraConfig {
         int defaultPerf = defaultPerfModeForDevice(Build.VERSION.SDK_INT, isLowRamDevice(context));
         AuroraConfig c = new AuroraConfig();
         c.perfMode = clamp(getInt(KEY_PERF_MODE, defaultPerf), PERF_ULTRA, PERF_CUSTOM);
-        c.themePreset = clamp(getInt(KEY_THEME_PRESET, THEME_APP_SIGNATURE), 0, THEME_COUNT - 1);
+        c.themePreset = clamp(getInt(KEY_THEME_PRESET, THEME_SYSTEM_AURORA), 0, THEME_COUNT - 1);
         c.surfaceMode = clamp(getInt(KEY_SURFACE_MODE, SURFACE_AUTO), SURFACE_AUTO, SURFACE_AMOLED);
         c.materialYou = getBool(KEY_MATERIAL_YOU, false);
         c.customAccent = getInt(KEY_CUSTOM_ACCENT, 0);
@@ -313,52 +330,67 @@ public final class AuroraConfig {
     }
 
     public void save(Context context) {
-        MEM.put(KEY_PERF_MODE, clamp(perfMode, PERF_ULTRA, PERF_CUSTOM));
-        MEM.put(KEY_THEME_PRESET, clamp(themePreset, 0, THEME_COUNT - 1));
-        MEM.put(KEY_SURFACE_MODE, clamp(surfaceMode, SURFACE_AUTO, SURFACE_AMOLED));
-        MEM.put(KEY_MATERIAL_YOU, materialYou);
-        MEM.put(KEY_CUSTOM_ACCENT, customAccent);
-        MEM.put(KEY_CUSTOM_SECONDARY, customSecondary);
-        MEM.put(KEY_CUSTOM_BG, customBg);
-        MEM.put(KEY_CUSTOM_SURFACE, customSurface);
-        MEM.put(KEY_TRANSPARENCY_PCT, clamp(transparencyPct, 0, 40));
-        MEM.put(KEY_GLASS_PCT, clamp(glassPct, 0, 100));
-        MEM.put(KEY_BLUR_DP, clamp(blurDp, 0, 24));
-        MEM.put(KEY_GLOW_PCT, clamp(glowPct, 0, 100));
-        MEM.put(KEY_SHADOW_PCT, clamp(shadowPct, 0, 100));
-        MEM.put(KEY_CORNER_RADIUS_DP, clamp(cornerRadiusDp, 8, 28));
-        MEM.put(KEY_DENSITY, clamp(density, DENSITY_COMPACT, DENSITY_SPACIOUS));
-        MEM.put(KEY_ICON_STYLE, clamp(iconStyle, ICON_SQUIRCLE_GLOW, ICON_HOLOGRAPHIC));
-        MEM.put(KEY_MOTION_SPEED_PCT, normalizeMotionSpeed(motionSpeedPct));
-        MEM.put(KEY_MOTION_INTENSITY, clamp(motionIntensity, MOTION_OFF, MOTION_EXPRESSIVE));
-        MEM.put(KEY_AMBIENT_EFFECTS, ambientEffects);
-        MEM.put(KEY_HAPTICS, haptics);
-        MEM.put(KEY_HIGH_REFRESH, highRefreshRate);
-        SharedPreferences sp = prefs(context);
-        if (sp != null) {
-            sp.edit()
-                .putInt(KEY_PERF_MODE, (Integer) MEM.get(KEY_PERF_MODE))
-                .putInt(KEY_THEME_PRESET, (Integer) MEM.get(KEY_THEME_PRESET))
-                .putInt(KEY_SURFACE_MODE, (Integer) MEM.get(KEY_SURFACE_MODE))
-                .putBoolean(KEY_MATERIAL_YOU, materialYou)
-                .putInt(KEY_CUSTOM_ACCENT, customAccent)
-                .putInt(KEY_CUSTOM_SECONDARY, customSecondary)
-                .putInt(KEY_CUSTOM_BG, customBg)
-                .putInt(KEY_CUSTOM_SURFACE, customSurface)
-                .putInt(KEY_TRANSPARENCY_PCT, (Integer) MEM.get(KEY_TRANSPARENCY_PCT))
-                .putInt(KEY_GLASS_PCT, (Integer) MEM.get(KEY_GLASS_PCT))
-                .putInt(KEY_BLUR_DP, (Integer) MEM.get(KEY_BLUR_DP))
-                .putInt(KEY_GLOW_PCT, (Integer) MEM.get(KEY_GLOW_PCT))
-                .putInt(KEY_SHADOW_PCT, (Integer) MEM.get(KEY_SHADOW_PCT))
-                .putInt(KEY_CORNER_RADIUS_DP, (Integer) MEM.get(KEY_CORNER_RADIUS_DP))
-                .putInt(KEY_DENSITY, (Integer) MEM.get(KEY_DENSITY))
-                .putInt(KEY_ICON_STYLE, (Integer) MEM.get(KEY_ICON_STYLE))
-                .putInt(KEY_MOTION_SPEED_PCT, (Integer) MEM.get(KEY_MOTION_SPEED_PCT))
-                .putInt(KEY_MOTION_INTENSITY, (Integer) MEM.get(KEY_MOTION_INTENSITY))
-                .putBoolean(KEY_AMBIENT_EFFECTS, ambientEffects)
-                .putBoolean(KEY_HAPTICS, haptics)
-                .putBoolean(KEY_HIGH_REFRESH, highRefreshRate)
-                .apply();
+        final int cPerf = clamp(perfMode, PERF_ULTRA, PERF_CUSTOM);
+        final int cTheme = clamp(themePreset, 0, THEME_COUNT - 1);
+        final int cSurf = clamp(surfaceMode, SURFACE_AUTO, SURFACE_AMOLED);
+        final int cTrans = clamp(transparencyPct, 0, 40);
+        final int cGlass = clamp(glassPct, 0, 100);
+        final int cBlur = clamp(blurDp, 0, 24);
+        final int cGlow = clamp(glowPct, 0, 100);
+        final int cShadow = clamp(shadowPct, 0, 100);
+        final int cCorner = clamp(cornerRadiusDp, 8, 28);
+        final int cDensity = clamp(density, DENSITY_COMPACT, DENSITY_SPACIOUS);
+        final int cIcon = clamp(iconStyle, ICON_SQUIRCLE_GLOW, ICON_HOLOGRAPHIC);
+        final int cMotionSpd = normalizeMotionSpeed(motionSpeedPct);
+        final int cMotionInt = clamp(motionIntensity, MOTION_OFF, MOTION_EXPRESSIVE);
+        synchronized (STATE_LOCK) {
+            MEM.put(KEY_PERF_MODE, cPerf);
+            MEM.put(KEY_THEME_PRESET, cTheme);
+            MEM.put(KEY_SURFACE_MODE, cSurf);
+            MEM.put(KEY_MATERIAL_YOU, materialYou);
+            MEM.put(KEY_CUSTOM_ACCENT, customAccent);
+            MEM.put(KEY_CUSTOM_SECONDARY, customSecondary);
+            MEM.put(KEY_CUSTOM_BG, customBg);
+            MEM.put(KEY_CUSTOM_SURFACE, customSurface);
+            MEM.put(KEY_TRANSPARENCY_PCT, cTrans);
+            MEM.put(KEY_GLASS_PCT, cGlass);
+            MEM.put(KEY_BLUR_DP, cBlur);
+            MEM.put(KEY_GLOW_PCT, cGlow);
+            MEM.put(KEY_SHADOW_PCT, cShadow);
+            MEM.put(KEY_CORNER_RADIUS_DP, cCorner);
+            MEM.put(KEY_DENSITY, cDensity);
+            MEM.put(KEY_ICON_STYLE, cIcon);
+            MEM.put(KEY_MOTION_SPEED_PCT, cMotionSpd);
+            MEM.put(KEY_MOTION_INTENSITY, cMotionInt);
+            MEM.put(KEY_AMBIENT_EFFECTS, ambientEffects);
+            MEM.put(KEY_HAPTICS, haptics);
+            MEM.put(KEY_HIGH_REFRESH, highRefreshRate);
+            SharedPreferences sp = prefs(context);
+            if (sp != null) {
+                sp.edit()
+                    .putInt(KEY_PERF_MODE, cPerf)
+                    .putInt(KEY_THEME_PRESET, cTheme)
+                    .putInt(KEY_SURFACE_MODE, cSurf)
+                    .putBoolean(KEY_MATERIAL_YOU, materialYou)
+                    .putInt(KEY_CUSTOM_ACCENT, customAccent)
+                    .putInt(KEY_CUSTOM_SECONDARY, customSecondary)
+                    .putInt(KEY_CUSTOM_BG, customBg)
+                    .putInt(KEY_CUSTOM_SURFACE, customSurface)
+                    .putInt(KEY_TRANSPARENCY_PCT, cTrans)
+                    .putInt(KEY_GLASS_PCT, cGlass)
+                    .putInt(KEY_BLUR_DP, cBlur)
+                    .putInt(KEY_GLOW_PCT, cGlow)
+                    .putInt(KEY_SHADOW_PCT, cShadow)
+                    .putInt(KEY_CORNER_RADIUS_DP, cCorner)
+                    .putInt(KEY_DENSITY, cDensity)
+                    .putInt(KEY_ICON_STYLE, cIcon)
+                    .putInt(KEY_MOTION_SPEED_PCT, cMotionSpd)
+                    .putInt(KEY_MOTION_INTENSITY, cMotionInt)
+                    .putBoolean(KEY_AMBIENT_EFFECTS, ambientEffects)
+                    .putBoolean(KEY_HAPTICS, haptics)
+                    .putBoolean(KEY_HIGH_REFRESH, highRefreshRate)
+                    .apply();
+            }
         }
     }
 
@@ -384,15 +416,17 @@ public final class AuroraConfig {
 
     /** Cycles quick surface look directly from the Hub header: Auto -> Dark -> AMOLED -> Light. */
     public static AuroraConfig cycleSurfaceMode(Context context) {
-        AuroraConfig c = load(context);
-        switch (c.surfaceMode) {
-            case SURFACE_AUTO: c.surfaceMode = SURFACE_DARK; break;
-            case SURFACE_DARK: c.surfaceMode = SURFACE_AMOLED; break;
-            case SURFACE_AMOLED: c.surfaceMode = SURFACE_LIGHT; break;
-            default: c.surfaceMode = SURFACE_AUTO; break;
+        synchronized (STATE_LOCK) {
+            AuroraConfig c = load(context);
+            switch (c.surfaceMode) {
+                case SURFACE_AUTO: c.surfaceMode = SURFACE_DARK; break;
+                case SURFACE_DARK: c.surfaceMode = SURFACE_AMOLED; break;
+                case SURFACE_AMOLED: c.surfaceMode = SURFACE_LIGHT; break;
+                default: c.surfaceMode = SURFACE_AUTO; break;
+            }
+            c.save(context);
+            return c;
         }
-        c.save(context);
-        return c;
     }
 
     // --- Favorites & Recents (per-app productivity state) ---
@@ -420,21 +454,23 @@ public final class AuroraConfig {
 
     public static boolean toggleFavorite(Context context, String featureId) {
         if (!isValidFeatureId(featureId)) return false;
-        LinkedHashSet<String> set = new LinkedHashSet<>(getFavorites(context));
-        boolean added;
-        if (set.contains(featureId)) {
-            set.remove(featureId);
-            added = false;
-        } else {
-            if (set.size() >= MAX_FAVORITES) {
-                String first = set.iterator().next();
-                set.remove(first);
+        synchronized (STATE_LOCK) {
+            LinkedHashSet<String> set = new LinkedHashSet<>(getFavorites(context));
+            boolean added;
+            if (set.contains(featureId)) {
+                set.remove(featureId);
+                added = false;
+            } else {
+                if (set.size() >= MAX_FAVORITES) {
+                    String first = set.iterator().next();
+                    set.remove(first);
+                }
+                set.add(featureId);
+                added = true;
             }
-            set.add(featureId);
-            added = true;
+            putString(context, KEY_FAVORITES, joinCsv(set));
+            return added;
         }
-        putString(context, KEY_FAVORITES, joinCsv(set));
-        return added;
     }
 
     public static List<String> getRecents(Context context) {
@@ -445,13 +481,15 @@ public final class AuroraConfig {
 
     public static void recordRecent(Context context, String featureId) {
         if (!isValidFeatureId(featureId)) return;
-        List<String> list = getRecents(context);
-        list.remove(featureId);
-        list.add(0, featureId);
-        while (list.size() > MAX_RECENTS) {
-            list.remove(list.size() - 1);
+        synchronized (STATE_LOCK) {
+            List<String> list = getRecents(context);
+            list.remove(featureId);
+            list.add(0, featureId);
+            while (list.size() > MAX_RECENTS) {
+                list.remove(list.size() - 1);
+            }
+            putString(context, KEY_RECENTS, joinCsv(list));
         }
-        putString(context, KEY_RECENTS, joinCsv(list));
     }
 
     // --- Portable JSON Export / Import (zero external dependencies) ---
@@ -488,11 +526,175 @@ public final class AuroraConfig {
         return sb.toString();
     }
 
-    /** Parses and strictly clamps a flat Aurora JSON payload without persisting (fail-closed on schema). */
+    /** Exports a compact 48-character CRC32-verified cross-app theme share code ({@code X0R1-...}). */
+    public static String exportShareCode(Context context) {
+        return load(context).toShareCode();
+    }
+
+    /** Encodes all 21 Aurora theme/motion parameters into a compact CRC32-verified {@code X0R1-...} code. */
+    public String toShareCode() {
+        byte[] buf = new byte[SHARE_CODE_TOTAL_BYTES];
+        int p = 0;
+        buf[p++] = (byte) JSON_SCHEMA_VERSION;
+        buf[p++] = (byte) clamp(perfMode, PERF_ULTRA, PERF_CUSTOM);
+        buf[p++] = (byte) clamp(themePreset, 0, THEME_COUNT - 1);
+        buf[p++] = (byte) clamp(surfaceMode, SURFACE_AUTO, SURFACE_AMOLED);
+        int flags = (materialYou ? 1 : 0)
+            | (ambientEffects ? 2 : 0)
+            | (haptics ? 4 : 0)
+            | (highRefreshRate ? 8 : 0);
+        buf[p++] = (byte) flags;
+        buf[p++] = (byte) clamp(transparencyPct, 0, 40);
+        buf[p++] = (byte) clamp(glassPct, 0, 100);
+        buf[p++] = (byte) clamp(blurDp, 0, 24);
+        buf[p++] = (byte) clamp(glowPct, 0, 100);
+        buf[p++] = (byte) clamp(shadowPct, 0, 100);
+        buf[p++] = (byte) clamp(cornerRadiusDp, 8, 28);
+        buf[p++] = (byte) (((clamp(density, DENSITY_COMPACT, DENSITY_SPACIOUS) & 0x03) << 4)
+            | ((clamp(iconStyle, ICON_SQUIRCLE_GLOW, ICON_HOLOGRAPHIC) & 0x03) << 2)
+            | (clamp(motionIntensity, MOTION_OFF, MOTION_EXPRESSIVE) & 0x03));
+        p = writeRgb24(buf, p, customAccent);
+        p = writeRgb24(buf, p, customSecondary);
+        p = writeRgb24(buf, p, customBg);
+        p = writeRgb24(buf, p, customSurface);
+        int colorPresence = (customAccent != 0 ? 1 : 0)
+            | (customSecondary != 0 ? 2 : 0)
+            | (customBg != 0 ? 4 : 0)
+            | (customSurface != 0 ? 8 : 0);
+        buf[p++] = (byte) colorPresence;
+        buf[p++] = (byte) (normalizeMotionSpeed(motionSpeedPct) & 0xFF);
+        buf[p++] = 0;
+        buf[p++] = 0;
+        CRC32 crc = new CRC32();
+        crc.update(buf, 0, SHARE_CODE_PAYLOAD_BYTES);
+        long cval = crc.getValue();
+        buf[p++] = (byte) ((cval >>> 24) & 0xFF);
+        buf[p++] = (byte) ((cval >>> 16) & 0xFF);
+        buf[p++] = (byte) ((cval >>> 8) & 0xFF);
+        buf[p] = (byte) (cval & 0xFF);
+        return SHARE_CODE_PREFIX + encodeBase64Url(buf);
+    }
+
+    /** Decodes and strictly verifies a compact {@code X0R1-...} theme share code (fail-closed on CRC mismatch). */
+    public static AuroraConfig decodeShareCodeOrNull(String raw) {
+        if (raw == null || raw.length() > 128) return null;
+        String trimmed = raw.trim();
+        if (!trimmed.startsWith(SHARE_CODE_PREFIX)) return null;
+        byte[] buf = decodeBase64Url(trimmed.substring(SHARE_CODE_PREFIX.length()));
+        if (buf == null || buf.length != SHARE_CODE_TOTAL_BYTES) return null;
+        CRC32 crc = new CRC32();
+        crc.update(buf, 0, SHARE_CODE_PAYLOAD_BYTES);
+        long expected = crc.getValue();
+        long actual = (((long) (buf[28] & 0xFF)) << 24)
+            | (((long) (buf[29] & 0xFF)) << 16)
+            | (((long) (buf[30] & 0xFF)) << 8)
+            | ((long) (buf[31] & 0xFF));
+        if (expected != actual) return null;
+        if ((buf[0] & 0xFF) != JSON_SCHEMA_VERSION) return null;
+        AuroraConfig c = new AuroraConfig();
+        c.perfMode = clamp(buf[1] & 0xFF, PERF_ULTRA, PERF_CUSTOM);
+        c.themePreset = clamp(buf[2] & 0xFF, 0, THEME_COUNT - 1);
+        c.surfaceMode = clamp(buf[3] & 0xFF, SURFACE_AUTO, SURFACE_AMOLED);
+        int flags = buf[4] & 0xFF;
+        c.materialYou = (flags & 1) != 0;
+        c.ambientEffects = (flags & 2) != 0;
+        c.haptics = (flags & 4) != 0;
+        c.highRefreshRate = (flags & 8) != 0;
+        c.transparencyPct = clamp(buf[5] & 0xFF, 0, 40);
+        c.glassPct = clamp(buf[6] & 0xFF, 0, 100);
+        c.blurDp = clamp(buf[7] & 0xFF, 0, 24);
+        c.glowPct = clamp(buf[8] & 0xFF, 0, 100);
+        c.shadowPct = clamp(buf[9] & 0xFF, 0, 100);
+        c.cornerRadiusDp = clamp(buf[10] & 0xFF, 8, 28);
+        int packed = buf[11] & 0xFF;
+        c.density = clamp((packed >>> 4) & 0x03, DENSITY_COMPACT, DENSITY_SPACIOUS);
+        c.iconStyle = clamp((packed >>> 2) & 0x03, ICON_SQUIRCLE_GLOW, ICON_HOLOGRAPHIC);
+        c.motionIntensity = clamp(packed & 0x03, MOTION_OFF, MOTION_EXPRESSIVE);
+        int colorPresence = buf[24] & 0xFF;
+        c.customAccent = (colorPresence & 1) != 0 ? readRgb24Opaque(buf, 12) : 0;
+        c.customSecondary = (colorPresence & 2) != 0 ? readRgb24Opaque(buf, 15) : 0;
+        c.customBg = (colorPresence & 4) != 0 ? readRgb24Opaque(buf, 18) : 0;
+        c.customSurface = (colorPresence & 8) != 0 ? readRgb24Opaque(buf, 21) : 0;
+        c.motionSpeedPct = normalizeMotionSpeed(buf[25] & 0xFF);
+        return c;
+    }
+
+    private static int writeRgb24(byte[] buf, int pos, int argb) {
+        buf[pos++] = (byte) ((argb >>> 16) & 0xFF);
+        buf[pos++] = (byte) ((argb >>> 8) & 0xFF);
+        buf[pos++] = (byte) (argb & 0xFF);
+        return pos;
+    }
+
+    private static int readRgb24Opaque(byte[] buf, int pos) {
+        return 0xFF000000
+            | ((buf[pos] & 0xFF) << 16)
+            | ((buf[pos + 1] & 0xFF) << 8)
+            | (buf[pos + 2] & 0xFF);
+    }
+
+    private static String encodeBase64Url(byte[] data) {
+        StringBuilder out = new StringBuilder((data.length * 4 + 2) / 3);
+        int i = 0;
+        while (i < data.length) {
+            int b0 = data[i++] & 0xFF;
+            int b1 = i < data.length ? (data[i++] & 0xFF) : -1;
+            int b2 = i < data.length ? (data[i++] & 0xFF) : -1;
+            out.append(B64URL_ALPHABET[b0 >>> 2]);
+            out.append(B64URL_ALPHABET[((b0 & 0x03) << 4) | (b1 >= 0 ? (b1 >>> 4) : 0)]);
+            if (b1 >= 0) {
+                out.append(B64URL_ALPHABET[((b1 & 0x0F) << 2) | (b2 >= 0 ? (b2 >>> 6) : 0)]);
+            }
+            if (b2 >= 0) {
+                out.append(B64URL_ALPHABET[b2 & 0x3F]);
+            }
+        }
+        return out.toString();
+    }
+
+    private static int b64UrlVal(char c) {
+        if (c >= 'A' && c <= 'Z') return c - 'A';
+        if (c >= 'a' && c <= 'z') return 26 + (c - 'a');
+        if (c >= '0' && c <= '9') return 52 + (c - '0');
+        if (c == '-') return 62;
+        if (c == '_') return 63;
+        return -1;
+    }
+
+    private static byte[] decodeBase64Url(String s) {
+        if (s == null || s.isEmpty()) return null;
+        int len = s.length();
+        int rem = len & 3;
+        if (rem == 1) return null;
+        int outLen = (len / 4) * 3 + (rem == 2 ? 1 : (rem == 3 ? 2 : 0));
+        byte[] out = new byte[outLen];
+        int o = 0;
+        int i = 0;
+        while (i < len) {
+            int c0 = b64UrlVal(s.charAt(i++));
+            int c1 = b64UrlVal(s.charAt(i++));
+            int c2 = i < len ? b64UrlVal(s.charAt(i++)) : -2;
+            int c3 = i < len ? b64UrlVal(s.charAt(i++)) : -2;
+            if (c0 < 0 || c1 < 0 || c2 == -1 || c3 == -1) return null;
+            out[o++] = (byte) ((c0 << 2) | (c1 >>> 4));
+            if (c2 >= 0 && o < outLen) {
+                out[o++] = (byte) (((c1 & 0x0F) << 4) | (c2 >>> 2));
+            }
+            if (c3 >= 0 && o < outLen) {
+                out[o++] = (byte) (((c2 & 0x03) << 6) | c3);
+            }
+        }
+        return out;
+    }
+
+    /** Parses and strictly clamps either a flat Aurora JSON payload or a compact {@code X0R1-...} share code. */
     public static AuroraConfig parseJsonOrNull(String raw) {
         if (raw == null || raw.length() > MAX_IMPORT_CHARS) return null;
         String trimmed = raw.trim();
         if (trimmed.isEmpty()) return null;
+        if (trimmed.startsWith(SHARE_CODE_PREFIX)) {
+            return decodeShareCodeOrNull(trimmed);
+        }
         if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return null;
         Map<String, String> flat = parseFlatJsonObject(trimmed);
         if (!"zaxor-aurora-ui".equals(flat.get("format"))) return null;
@@ -500,7 +702,7 @@ public final class AuroraConfig {
         if (schema != JSON_SCHEMA_VERSION) return null;
         AuroraConfig c = new AuroraConfig();
         c.perfMode = clamp(parseInt(flat.get(KEY_PERF_MODE), PERF_BALANCED), PERF_ULTRA, PERF_CUSTOM);
-        c.themePreset = clamp(parseInt(flat.get(KEY_THEME_PRESET), THEME_APP_SIGNATURE), 0, THEME_COUNT - 1);
+        c.themePreset = clamp(parseInt(flat.get(KEY_THEME_PRESET), THEME_SYSTEM_AURORA), 0, THEME_COUNT - 1);
         c.surfaceMode = clamp(parseInt(flat.get(KEY_SURFACE_MODE), SURFACE_AUTO), SURFACE_AUTO, SURFACE_AMOLED);
         c.materialYou = parseBool(flat.get(KEY_MATERIAL_YOU), false);
         c.customAccent = normalizeOpaqueOrZero(parseInt(flat.get(KEY_CUSTOM_ACCENT), 0));
@@ -530,6 +732,100 @@ public final class AuroraConfig {
         return true;
     }
 
+    /** Returns true when this configuration automatically follows live Android Light/Dark mode. */
+    public boolean isFollowSystem() {
+        return surfaceMode == SURFACE_AUTO
+            && customBg == 0
+            && (themePreset == THEME_SYSTEM_AURORA || themePreset == THEME_MINIMAL_MONO);
+    }
+
+    /** Resolves which of the 5 flagship Aurora X0R v3.5 Appearance Modes best matches this config. */
+    public int resolveAppearanceMode() {
+        if (customAccent != 0 || customSecondary != 0 || customBg != 0 || customSurface != 0) {
+            return APPEARANCE_PERSONAL_CUSTOM;
+        }
+        if (surfaceMode == SURFACE_AMOLED || themePreset == THEME_AMOLED_OBSIDIAN) {
+            return APPEARANCE_OBSIDIAN_AMOLED;
+        }
+        if (isFollowSystem()) {
+            return APPEARANCE_FOLLOW_SYSTEM;
+        }
+        if (surfaceMode == SURFACE_LIGHT
+                || themePreset == THEME_FROSTED_LIGHT
+                || themePreset == THEME_PASTEL_LIGHT
+                || themePreset == THEME_SOLAR_LIGHT_GLASS) {
+            return APPEARANCE_AURORA_FROST;
+        }
+        if (surfaceMode == SURFACE_DARK
+                || themePreset == THEME_FROSTED_DARK
+                || themePreset == THEME_APP_SIGNATURE
+                || themePreset == THEME_AURORA_COSMOS
+                || themePreset == THEME_NORDIC_FROST) {
+            return APPEARANCE_MIDNIGHT_AURORA;
+        }
+        return APPEARANCE_PERSONAL_CUSTOM;
+    }
+
+    /** Applies one of the 5 flagship Aurora X0R v3.5 Appearance Modes cleanly. */
+    public void applyAppearanceMode(int mode) {
+        switch (mode) {
+            case APPEARANCE_FOLLOW_SYSTEM:
+                themePreset = THEME_SYSTEM_AURORA;
+                surfaceMode = SURFACE_AUTO;
+                customAccent = 0;
+                customSecondary = 0;
+                customBg = 0;
+                customSurface = 0;
+                break;
+            case APPEARANCE_AURORA_FROST:
+                themePreset = THEME_FROSTED_LIGHT;
+                surfaceMode = SURFACE_LIGHT;
+                customAccent = 0;
+                customSecondary = 0;
+                customBg = 0;
+                customSurface = 0;
+                break;
+            case APPEARANCE_MIDNIGHT_AURORA:
+                themePreset = THEME_FROSTED_DARK;
+                surfaceMode = SURFACE_DARK;
+                customAccent = 0;
+                customSecondary = 0;
+                customBg = 0;
+                customSurface = 0;
+                break;
+            case APPEARANCE_OBSIDIAN_AMOLED:
+                themePreset = THEME_AMOLED_OBSIDIAN;
+                surfaceMode = SURFACE_AMOLED;
+                customAccent = 0;
+                customSecondary = 0;
+                customBg = 0;
+                customSurface = 0;
+                break;
+            case APPEARANCE_PERSONAL_CUSTOM:
+            default:
+                if (perfMode != PERF_CUSTOM) {
+                    snapshotEffectiveToCustom();
+                }
+                if (customAccent == 0) {
+                    customAccent = 0xFF38BDF8;
+                }
+                break;
+        }
+    }
+
+    public static boolean isSafeRecoveryMode(Context context) {
+        ensureHydrated(context);
+        return getBool(KEY_SAFE_RECOVERY, false);
+    }
+
+    public static void setSafeRecoveryMode(Context context, boolean enabled) {
+        MEM.put(KEY_SAFE_RECOVERY, enabled);
+        SharedPreferences sp = prefs(context);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_SAFE_RECOVERY, enabled).apply();
+        }
+    }
+
     public static boolean hasLanguageModeStored(Context context) {
         ensureHydrated(context);
         return MEM.containsKey(KEY_LANGUAGE_MODE);
@@ -544,12 +840,73 @@ public final class AuroraConfig {
         String norm = AuroraI18n.normalizeMode(mode);
         putString(context, KEY_LANGUAGE_MODE, norm);
         AuroraI18n.syncActiveLanguageMode(norm);
+        if (!AuroraI18n.LANG_AUTO.equals(norm)) {
+            recordRecentLanguage(context, norm);
+        }
+    }
+
+    public static Set<String> getFavoriteLanguages(Context context) {
+        ensureHydrated(context);
+        String raw = getString(KEY_FAVORITE_LANGUAGES, "");
+        if (raw.isEmpty()) return Collections.emptySet();
+        LinkedHashSet<String> set = new LinkedHashSet<>();
+        for (String part : raw.split(",")) {
+            String t = part.trim();
+            if (!t.isEmpty()) set.add(t);
+        }
+        return Collections.unmodifiableSet(set);
+    }
+
+    public static boolean isFavoriteLanguage(Context context, String code) {
+        return code != null && getFavoriteLanguages(context).contains(code);
+    }
+
+    public static boolean toggleFavoriteLanguage(Context context, String code) {
+        if (code == null || code.trim().isEmpty()) return false;
+        synchronized (STATE_LOCK) {
+            LinkedHashSet<String> set = new LinkedHashSet<>(getFavoriteLanguages(context));
+            boolean added;
+            if (set.contains(code)) {
+                set.remove(code);
+                added = false;
+            } else {
+                set.add(code);
+                added = true;
+            }
+            putString(context, KEY_FAVORITE_LANGUAGES, joinCsv(set));
+            return added;
+        }
+    }
+
+    public static List<String> getRecentLanguages(Context context) {
+        ensureHydrated(context);
+        String raw = getString(KEY_RECENT_LANGUAGES, "");
+        if (raw.isEmpty()) return Collections.emptyList();
+        ArrayList<String> list = new ArrayList<>();
+        for (String part : raw.split(",")) {
+            String t = part.trim();
+            if (!t.isEmpty() && !list.contains(t)) list.add(t);
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    public static void recordRecentLanguage(Context context, String code) {
+        if (code == null || code.trim().isEmpty() || AuroraI18n.LANG_AUTO.equals(code)) return;
+        synchronized (STATE_LOCK) {
+            ArrayList<String> list = new ArrayList<>(getRecentLanguages(context));
+            list.remove(code);
+            list.add(0, code);
+            while (list.size() > 8) list.remove(list.size() - 1);
+            putString(context, KEY_RECENT_LANGUAGES, joinCsv(list));
+        }
     }
 
     /** Clears in-memory cache for pure-JVM unit tests. */
     public static void clearForTests() {
-        MEM.clear();
-        hydrated = false;
+        synchronized (STATE_LOCK) {
+            MEM.clear();
+            hydrated = false;
+        }
     }
 
     public static String perfModeLabel(int mode, boolean vi) {
@@ -654,19 +1011,22 @@ public final class AuroraConfig {
 
     private static void ensureHydrated(Context context) {
         if (hydrated || context == null) return;
-        SharedPreferences sp = prefs(context);
-        if (sp == null) return;
-        try {
-            Map<String, ?> all = sp.getAll();
-            if (all != null) {
-                for (Map.Entry<String, ?> e : all.entrySet()) {
-                    if (e.getKey() != null && e.getValue() != null) {
-                        MEM.putIfAbsent(e.getKey(), e.getValue());
+        synchronized (STATE_LOCK) {
+            if (hydrated) return;
+            SharedPreferences sp = prefs(context);
+            if (sp == null) return;
+            try {
+                Map<String, ?> all = sp.getAll();
+                if (all != null) {
+                    for (Map.Entry<String, ?> e : all.entrySet()) {
+                        if (e.getKey() != null && e.getValue() != null) {
+                            MEM.putIfAbsent(e.getKey(), e.getValue());
+                        }
                     }
                 }
-            }
-            hydrated = true;
-        } catch (Throwable ignored) { }
+                hydrated = true;
+            } catch (Throwable ignored) { }
+        }
     }
 
     private static int getInt(String key, int def) {

@@ -232,6 +232,7 @@
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/StickerSize.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/StickerCache.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/StickerPanel.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/RecentStickers.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/MutedMentions.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/BlockedSenders.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/FeaturesInvite.java",
@@ -252,6 +253,7 @@
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ChannelShare.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/SendAs.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/MainTabs.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/PinnedSearch.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/DownloadSpeed.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/UploadSpeed.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/DownloadManager.java",
@@ -283,6 +285,7 @@
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ReadsMenu.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/SessionDevice.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ReadReceipt.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/OpenedMark.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/SessionDeviceEditor.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/TestServers.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/BotSignIn.java",
@@ -437,6 +440,10 @@
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ViewJson.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/JsonViewer.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/ViewJsonSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ViewThread.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/ViewThreadSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ChatButtons.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/ChatButtonsSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/AdminList.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/ids/AdminListSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/AppPasscode.java",
@@ -452,6 +459,8 @@
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ExternalVideoService.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/VideoStreamServer.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/volume/ExternalVideoSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/VideoSeek.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/volume/VideoSeekSupport.kt",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/folders/HiddenAccountsSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/PasscodePrompt.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/folders/AppPasscodeSupport.kt",
@@ -502,6 +511,8 @@
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/FreeProxies.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/FreeProxyTransport.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/TelegramProxies.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/VpnProxy.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ProxyCheck.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/V2RayCrypto.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/V2RayDialer.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/V2RayLinks.java",
@@ -599,13 +610,14 @@
     {
       "paths": [
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ClearUrls.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/PatternGuard.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/links/SentLinksSupport.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/HushTelegram",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Written for HushTelegram (#142): a reader that applies the ClearURLs rule list to one link, redirect unwrapping included, and the hook that cleans the links in a message as it is sent."
+      "changes": "Written for HushTelegram (#142): a reader that applies the ClearURLs rule list to one link, redirect unwrapping included, the hook that cleans the links in a message as it is sent, and the checks a rules file picked from the phone passes before its patterns run."
     }
   ]
 }

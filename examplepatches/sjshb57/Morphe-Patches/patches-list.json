@@ -1,0 +1,1599 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.4.0",
+  "patches": [
+    {
+      "name": "Block Membership Web Pages",
+      "description": "Closes hybrid web pages whose home URL contains vip, including non-promotional membership pages.",
+      "default": true,
+      "category": "Promotions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean APK Files",
+      "description": "Removes selected auxiliary files from the APK root. May affect some features.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean Manifest",
+      "description": "Removes selected telemetry, advertising and unused integration declarations. May affect purchases, WeChat and background tasks.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clone App",
+      "description": "Changes the installation package, matching DEX strings, and required manifest identifiers.",
+      "default": false,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom Membership Text",
+      "description": "Changes the Simplified Chinese membership label to the text specified in patch options.",
+      "default": true,
+      "category": "Account",
+      "compatiblePackages": [
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "memberText",
+          "title": "Membership text",
+          "description": "The text shown in place of the membership label.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "若非群玉山头见，会向瑶台月下逢",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Default Home Tab",
+      "description": "Opens the Recommendations tab by default when available.",
+      "default": true,
+      "category": "Home",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Analytics",
+      "description": "Disables application analytics and crash reporting while retaining the Firebase libraries.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Image Viewer Back",
+      "description": "Finishes the transparent image viewer activity when its dialog is canceled by the system.",
+      "default": true,
+      "category": "Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Signature Compatibility",
+      "description": "Uses the original APK certificate for local signature queries after re-signing.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Xiaomi Account Login",
+      "description": "Requests system account access when needed. Login remains automatic after authorization.",
+      "default": true,
+      "category": "Account",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Book Upload Indicator",
+      "description": "Hides upload indicators without disabling uploads or download indicators.",
+      "default": true,
+      "category": "Bookshelf",
+      "compatiblePackages": [
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Bottom Navigation Items",
+      "description": "Hides the selected cloud and membership tabs from the bottom navigation bar.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideCloud",
+          "title": "Hide cloud tab",
+          "description": null,
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hidePremium",
+          "title": "Hide premium tab",
+          "description": null,
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide Comment Recommendations",
+      "description": "Prevents recommendation cards from being inserted between comments.",
+      "default": true,
+      "category": "Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Detail AI Icon",
+      "description": "Hides the AI icon on the post detail page.",
+      "default": true,
+      "category": "Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Discovery Banner",
+      "description": "Replaces the discovery banner with a zero-height view.",
+      "default": true,
+      "category": "Discovery",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Discovery VIP Lite Icon",
+      "description": "Hides the VIP Lite icon on the discovery page.",
+      "default": true,
+      "category": "Discovery",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Feed VIP Icon",
+      "description": "Hides VIP icons in feeds without changing membership state.",
+      "default": true,
+      "category": "Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide First Discovery Entry",
+      "description": "Hides the first entry in the discovery shortcuts.",
+      "default": true,
+      "category": "Discovery",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Headphone Promotion Dialog",
+      "description": "Suppresses the Bluetooth headphone promotion dialog.",
+      "default": true,
+      "category": "Promotions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Home Ads",
+      "description": "Hides the home page promotional banner card.",
+      "default": true,
+      "category": "Home",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Home Membership Entry",
+      "description": "Hides the green membership entry icon on the home page.",
+      "default": true,
+      "category": "Home",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Home Membership Promotions",
+      "description": "Hides the home page membership promotion card, including its status display.",
+      "default": true,
+      "category": "Home",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Membership Center Bottom Entry",
+      "description": "Hides the bottom membership center entry on the My page.",
+      "default": true,
+      "category": "My page",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Membership Information Text",
+      "description": "Hides the membership information text on the My page.",
+      "default": true,
+      "category": "My page",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Membership Promotions",
+      "description": "Hides membership upgrade controls on the account page.",
+      "default": true,
+      "category": "Account",
+      "compatiblePackages": [
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Message Help Menu",
+      "description": "Hides the help menu on the messages page.",
+      "default": true,
+      "category": "Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Mini Player Promotion Bubbles",
+      "description": "Suppresses promotional and playback-related bubbles handled by the mini player bubble manager.",
+      "default": true,
+      "category": "Promotions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide My Page Ads",
+      "description": "Hides the promotional banner on the My page.",
+      "default": true,
+      "category": "My page",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Player Membership Promotions",
+      "description": "Suppresses the membership marketing popup in the player.",
+      "default": true,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Player Progress Bar Ads",
+      "description": "Hides the promotional ad entry on the player progress bar.",
+      "default": true,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Profile Badge",
+      "description": "Hides the profile tab badge.",
+      "default": true,
+      "category": "Profile",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Profile Item Indicators",
+      "description": "Hides right-side text and notification badges in profile items.",
+      "default": true,
+      "category": "Profile",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Profile Menu Items",
+      "description": "Hides Customer service and Set home background from the profile page.",
+      "default": true,
+      "category": "Profile",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Profile VIP Card",
+      "description": "Hides the VIP promotion card on the profile page.",
+      "default": true,
+      "category": "Profile",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Profile VIP Icon",
+      "description": "Hides the VIP icon in the profile header.",
+      "default": true,
+      "category": "Profile",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Recent Songs Promotion",
+      "description": "Hides the membership promotion based on recently played VIP songs.",
+      "default": true,
+      "category": "My page",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Search Audio",
+      "description": "Hides the hot audio promotion on discovery and search pages.",
+      "default": true,
+      "category": "Search",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Search Hot Icons",
+      "description": "Hides icons next to hot search entries.",
+      "default": true,
+      "category": "Search",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Settings Promotions",
+      "description": "Hides Recommend to friends and Rate us from the settings page.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Subscription Promotions",
+      "description": "Hides membership subscription and renewal prompts on the My page.",
+      "default": true,
+      "category": "My page",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide VIP Settings",
+      "description": "Filters the VIP-exclusive settings entry from the profile list.",
+      "default": true,
+      "category": "Profile",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Vocal Accompaniment Badge",
+      "description": "Hides the vocal accompaniment badge in the player.",
+      "default": true,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Split Resources",
+      "description": "Removes splits0.xml and split and distribution stamp metadata.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Unused Languages",
+      "description": "Keeps default resources and Chinese (zh, zh-CN, zh-TW) values, removing other translations.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove pairip protection",
+      "description": "Removes Pairip classes and unused constant holder, and restores the original Application.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.gzhi.neatreader.r2.main",
+          "name": "Neat Reader",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.5",
+              "versionCodes": {
+                "ARM64_V8A": 222,
+                "ARMEABI_V7A": 222,
+                "X86_64": 222,
+                "X86": 222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Rename App",
+      "description": "Replaces Weibo Lite branding in string resources with Weibo.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

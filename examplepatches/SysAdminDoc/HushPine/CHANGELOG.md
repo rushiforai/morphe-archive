@@ -2,7 +2,30 @@
 
 ## Unreleased
 
+### Features
+
+* Feed gestures are back under Feed screen > Gestures. `Double tap` picks what a double tap does, or nothing at all instead of PineDrama's like, and `Double tap by corner` gives each quarter of the video its own choice. `Long press` runs an action you pick, and `Seek from the edges` jumps back or forward when you hold the left or right side. `Swipe left` can open comments or do nothing instead of opening the creator's profile.
+* `Confirm before liking` and `Confirm before following` want a second tap within a few seconds, so a stray tap doesn't like or follow anyone. There's a matching switch for comment likes. Taking a like back still happens right away.
+* `Stop video looping` (Playback) stops a video at its end instead of starting it over.
+* `Stop analytics and tracking` (Privacy) stops PineDrama sending usage and crash reports to TikTok and the ad trackers it uses.
+* `Hide CAPTCHA popups` (Feed screen > Popups) skips the puzzle PineDrama shows while you're just browsing. A puzzle right after a like, follow or comment still shows, and so do sign-in and two-step checks.
+* `Keep unsent messages` (Inbox) keeps a message in your chat when the other person unsends it, and can mark it as unsent.
+* Those last three start off, and Morphe leaves their patches out of the default selection. Their rows carry a red ! with a plain line saying TikTok can see them and they might get your account banned, and the notice at the top of HushPine settings explains the mark.
+* `Hide the share prompt after a like` (Feed screen > Around the video) stops the bubble that asks you to share a video once you've liked it. It works in the feed and on videos you open from a profile, a sound or search.
+
+### Changes
+
+* The push delivery diagnostics count PineDrama's own push setup on 48.0.4 (registration, the FCM token and its upload, and messages received) instead of calling it unsupported.
+* **Tooling:** The verification probe's auto advance watch reads PineDrama 48.0.4's own names, so the audit gets a reading instead of a missing owner.
 * **Docs:** The README's install steps drop the notes about 0.4.0's older PineDrama and Manager versions now that 0.5.0 is out.
+* **Tooling:** Builds run on Gradle 9.9.3 with its checksum pinned, the Morphe settings plugin 2.2.0, Bouncy Castle 1.87, Guava 33.8.0 and annotation 1.11.0. The bundle's file times stay pinned under the new plugin, so building the same commit twice gives the same bytes.
+* **Tooling:** The verification probe's inbox snapshot takes its member names from the extension, so a retarget moves both at once.
+* **Docs:** The README lists the nine new patches and names the four that might get an account banned. Its Privacy section adds localhost to the addresses in HushPine's code.
+
+### Bug Fixes
+
+* `Don't auto translate these languages` did nothing on PineDrama 48.0.4, so PineDrama still translated captions and comments in the languages you listed. The patch reaches PineDrama's list again, and patching now stops with an error if it can't, instead of going on without it.
+* Sorting a profile grid didn't carry over when you opened a video from it on PineDrama 48.0.4, so swiping went in PineDrama's own order. Your sort holds on your own grid and on other people's profiles now.
 
 ## 0.5.0 (2026-12-05)
 

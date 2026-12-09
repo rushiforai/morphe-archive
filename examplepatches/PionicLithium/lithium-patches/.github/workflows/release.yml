@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  release:
+    name: Build and release Morphe patches
+    permissions:
+      contents: write
+      packages: read
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install release dependencies
+        run: npm ci
+        
+      - name: Configure Morphe Gradle credentials
+        shell: bash
+        env:
+          MORPHE_GPR_USER: ${{ secrets.MORPHE_GPR_USER }}
+          MORPHE_GPR_KEY: ${{ secrets.MORPHE_GPR_KEY }}
+        run: |
+          mkdir -p ~/.gradle
+          {
+            printf 'gpr.user=%s\n' "$MORPHE_GPR_USER"
+            printf 'gpr.key=%s\n' "$MORPHE_GPR_KEY"
+          } >> ~/.gradle/gradle.properties
+          chmod 600 ~/.gradle/gradle.properties
+    
+      - name: Semantic release
+        id: release
+        uses: cycjimmy/semantic-release-action@v8
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+          MORPHE_GPR_USER: ${{ secrets.MORPHE_GPR_USER }}
+          MORPHE_GPR_KEY: ${{ secrets.MORPHE_GPR_KEY }}
+
+      - name: Attest release bundle
+        if: steps.release.outputs.new_release_published == 'true'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: 'Names Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-path: patches/build/libs/patches-*.mpp
+
+      - name: Verify build when no release was published
+        if: steps.release.outputs.new_release_published != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_GPR_USER: ${{ secrets.MORPHE_GPR_USER }}
+          MORPHE_GPR_KEY: ${{ secrets.MORPHE_GPR_KEY }}
+        run: ./gradlew clean :patches:buildAndroid --no-daemon

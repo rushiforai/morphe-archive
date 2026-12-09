@@ -2579,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	พักการใช้งานหลังจาก
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	ระยะเวลาการพัก
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	พักหลังจากดูครบ 20 Reels ด้วยเช่นกัน
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	การพักจะเริ่มขึ้นเมื่อคุณดูครบ 20 Reels เช่นกันหากถึงเกณฑ์นี้ก่อน โดย Reel จะถูกนับเมื่อเล่นไปแล้ว 3 วินาที ส่วนโฆษณาและวิดีโอถ่ายทอดสดจะไม่ถูกนับ
 # context: a choice in those lists
 10 minutes	10 นาที
 # context: a choice in those lists
@@ -3592,3 +3588,48 @@ Fewest likes	จำนวนถูกใจขั้นต่ำ
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	คลิปที่มีคนถูกใจน้อยกว่าตัวเลขนี้จะออกจากแท็บ Reels ขณะที่เปิดซ่อนคลิป Reels ที่มีคนถูกใจน้อย ตั้งได้ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	คลิปที่มีคนถูกใจน้อยกว่า %1$s ครั้งจะออกจากแท็บ Reels
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	อนุญาตให้ใช้ต่ออีก 5 นาที
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	ขออีก 5 นาที
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	การหยุดพักจะกลับมาในอีก 5 นาที
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	เพิ่มปุ่มขออีก 5 นาทีในหน้าจอหยุดพัก ใช้ได้ครั้งเดียวต่อการหยุดพักหนึ่งครั้ง แล้วการหยุดพักจะกลับมาเต็มเวลา
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	หัวข้อของการหยุดพัก
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	ข้อความของคุณเองที่ด้านบนของการหยุดพักก่อนเปิด ยาวได้ถึง %1$d ตัวอักษร เว้นว่างไว้เพื่อใช้คำถามตามปกติ
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	การหยุดพักจะถามว่าคุณยังต้องการเปิด Facebook หรือไม่ พิมพ์ข้อความของคุณเองเพื่อแสดงแทน
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	การหยุดพักจะแสดง %1$s ที่ด้านบน
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	วันนี้คุณเปิด Facebook ไปแล้ว %1$d ครั้ง
+You've opened Facebook %1$d times today.	วันนี้คุณเปิด Facebook ไปแล้ว %1$d ครั้ง
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	พักหลังดู Reels ด้วย
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	การพักจะเริ่มขึ้นเมื่อคุณดู Reels ครบตามจำนวนที่เลือกเช่นกันหากถึงเกณฑ์นี้ก่อน โดย Reel จะถูกนับเมื่อเล่นไปแล้ว 3 วินาที ส่วนโฆษณาและวิดีโอถ่ายทอดสดจะไม่ถูกนับ
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	จำนวน Reels ก่อนพัก
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	การพักจะเริ่มเมื่อคุณดู Reels ที่ต่างกันครบ %1$d รายการ
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	พักจาก Reels นานขึ้นทุกครั้ง
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	การพักแต่ละครั้งที่เริ่มจาก Reels จะนานกว่าครั้งก่อนเท่ากับระยะเวลาการพักหนึ่งครั้ง สูงสุดหนึ่งชั่วโมง การปิด Facebook จนสุดจะเริ่มนับใหม่
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	เมื่อเปิดใช้งาน "พักหลังดู Reels ด้วย" การพักจะเริ่มหลังจากดู %1$d Reels
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	ซ่อนรายการที่จัดส่งเท่านั้น
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	ซ่อนรายการที่รับได้ด้วยการจัดส่งเท่านั้น (รายการที่แสดงค่าจัดส่งใต้ราคา) จากฟีดและผลการค้นหาของ Marketplace รายการที่คุณไปรับเองได้ด้วยจะยังแสดงอยู่
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	ซ่อนรายการจาก eBay ใน Marketplace
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	ซ่อนรายการที่ Facebook นำมาจาก eBay จากฟีดและผลการค้นหาของ Marketplace รายการที่ผู้คนโพสต์บน Facebook จะยังแสดงอยู่
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	ซ่อนปุ่มค้นพบในกลุ่ม
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	เอาค้นพบออกจากปุ่มด้านบนของแท็บกลุ่ม ถ้าแท็บเคยเปิดที่ค้นพบ จะเปิดที่ปุ่มแรกที่เหลืออยู่แทน

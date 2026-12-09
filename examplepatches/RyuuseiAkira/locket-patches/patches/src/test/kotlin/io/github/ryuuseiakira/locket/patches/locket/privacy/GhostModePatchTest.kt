@@ -6,6 +6,7 @@ package io.github.ryuuseiakira.locket.patches.locket.privacy
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.assertValidSha1Footer
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
@@ -51,11 +52,7 @@ class GhostModePatchTest {
 
     @Test
     fun `real bundle GhostMomentManualView rewrites all 5 Locket view sites and isolates shared dispatcher`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH") ?: return
-        val bundleFile = File(bundlePath)
-        if (!bundleFile.isFile) return
-
-        val rawBundle = bundleFile.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
         val stockDoc = HbcDocument.parse(rawBundle)
         val result = HermesPatcher.patch(rawBundle, HermesMutation.GhostMomentManualView())
 
@@ -94,8 +91,7 @@ class GhostModePatchTest {
 
     @Test
     fun `unified Ghost mode composes Moments, Chat, and GhostReactWithoutViewing in FWD and REV while leaving reaction senders and poll untouched`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
         val stockDoc = HbcDocument.parse(rawBundle)
 
         // 1. Standalone GuardChatReadReceipts: 8 sites (shared dispatcher + 7 chat sites).

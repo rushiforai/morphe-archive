@@ -154,7 +154,12 @@ public final class SettingsBackup {
             Settings.CONFIRM_REPOST,
             Settings.CONSCIOUS_USAGE_GATE,
             Settings.GRAYSCALE_READING_MODE,
-            Settings.LOCAL_NOTES_VAULT));
+            Settings.LOCAL_NOTES_VAULT,
+            Settings.THREADS_ANTI_DOOMSCROLL_TIMER,
+            Settings.THREADS_OFFLINE_POST_VAULT,
+            Settings.THREADS_HIGH_CONTRAST_TIMESTAMPS,
+            Settings.THREADS_METERED_MEDIA_GUARD,
+            Settings.THREADS_PRE_UPLOAD_EXIF_STRIP));
 
     /**
      * Hard security-boundary keys that must NEVER be exported or overwritten by an imported JSON
@@ -173,6 +178,7 @@ public final class SettingsBackup {
             "zaxor_threads_proxy_host",
             "zaxor_threads_proxy_port",
             "zaxor_threads_proxy_user",
+            "zaxor_threads_offline_post_vault_json",
             "zaxor_threads_proxy_pass")));
 
     static {

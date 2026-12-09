@@ -42,7 +42,7 @@ public class StoryUploadQualitySettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -52,7 +52,7 @@ public class StoryUploadQualitySettingsTest {
         Settings.UPLOAD_PHOTO_QUALITY.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -72,7 +72,7 @@ public class StoryUploadQualitySettingsTest {
         String[] keys = new String[stories.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
         int at = Arrays.asList(keys).indexOf(Settings.UPLOAD_STORIES_AT_FULL_QUALITY.key);
-        assertEquals(Arrays.toString(keys), Settings.STORY_BUTTONS_BY_THUMB.key, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_BUTTONS_PLACE.key, keys[at - 1]);
         assertEquals(Arrays.toString(keys), Settings.STORY_COPY_TEXT_IN_MENU.key, keys[at - 2]);
         assertEquals(Arrays.toString(keys), Settings.TEXT_BUTTON_ON_STORIES.key, keys[at - 3]);
         assertEquals(Arrays.toString(keys), Settings.DOWNLOAD_BUTTON_ON_STORIES.key, keys[at - 4]);

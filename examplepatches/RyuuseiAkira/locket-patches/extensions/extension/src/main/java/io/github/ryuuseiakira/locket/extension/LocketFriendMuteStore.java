@@ -64,8 +64,8 @@ public final class LocketFriendMuteStore {
     });
 
     private static volatile File storeDir;
-    private static boolean loaded;
-    private static boolean prefsSeeded;
+    private static volatile boolean loaded;
+    private static volatile boolean prefsSeeded;
     private static final Map<String, MutableFriend> ENTRIES = new LinkedHashMap<>();
 
     private static volatile Set<String> feedMutedUidsSnapshot = Collections.emptySet();
@@ -582,8 +582,13 @@ public final class LocketFriendMuteStore {
             if (name.length() < 2) {
                 continue;
             }
-            if (lowerTitle.equals(name)
-                    || lowerTitle.startsWith(name + " ")
+            if (lowerTitle.equals(name) || lowerTitle.equals(chatPrefix + name)) {
+                return true;
+            }
+            if (name.length() < 3) {
+                continue;
+            }
+            if (lowerTitle.startsWith(name + " ")
                     || lowerTitle.startsWith(name + ":")) {
                 return true;
             }
@@ -761,7 +766,10 @@ public final class LocketFriendMuteStore {
             rebuildSnapshotsLocked();
             return;
         }
-        String content = readFileUtf8(file);
+        String content;
+        synchronized (IO_LOCK) {
+            content = readFileUtf8(file);
+        }
         if (content == null || content.trim().isEmpty()) {
             rebuildSnapshotsLocked();
             return;

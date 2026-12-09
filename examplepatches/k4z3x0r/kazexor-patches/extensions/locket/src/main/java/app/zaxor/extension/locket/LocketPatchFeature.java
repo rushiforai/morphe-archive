@@ -1780,6 +1780,58 @@ public enum LocketPatchFeature {
             false,
             "Keep reaction animations",
             "Keeps reaction emoji rain visible even when Android system animations (Reduce Motion) are turned off"
+    ),
+    KEEP_HOLIDAY_CAPTIONS(
+            "keep_holiday_captions",
+            "keep_holiday_captions",
+            "lp_keep_holiday_captions",
+            null,
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.RESTART,
+            "ic_sparkle",
+            true,
+            "Keep seasonal & holiday captions",
+            "Keeps curated seasonal & holiday gradient caption cards (Tet, Valentine, Summer, Mid-Autumn, Halloween, Christmas, New Year) available year-round"
+    ),
+    WIDGET_BATTERY_THROTTLE(
+            "widget_battery_throttle",
+            "widget_battery_throttle",
+            "lp_widget_battery_throttle",
+            null,
+            true,
+            Section.SYSTEM_TOOLS,
+            ToggleMode.LIVE,
+            "ic_widget_preview_static",
+            false,
+            "Battery-aware widget refresh throttle",
+            "Automatically relaxes home-screen widget refresh polling to 60 min under Battery Saver or <=15% battery without changing your saved interval"
+    ),
+    OFFLINE_CAPTION_MUSIC_HISTORY(
+            "offline_caption_music_history",
+            "offline_caption_music_history",
+            "lp_offline_caption_music_history",
+            null,
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_text",
+            false,
+            "Offline caption & music history",
+            "Keeps a local on-device history of recently used captions and Now Playing song tags for 1-tap offline reuse"
+    ),
+    HIGH_CONTRAST_CAMERA_HUD(
+            "high_contrast_camera_hud",
+            "high_contrast_camera_hud",
+            "lp_high_contrast_camera_hud",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_photo_camera",
+            false,
+            "High-contrast outdoor camera HUD",
+            "Boosts camera HUD pill scrim opacity and WCAG AA contrast so zoom, timer, flash, and horizon overlays stay crisp in bright sunlight"
     );
 
     public enum Section {

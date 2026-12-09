@@ -3,6 +3,8 @@ package dev.jason.gboardpatches.extension.settings;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -56,7 +58,7 @@ import dev.jason.gboardpatches.extension.R;
  * previous versions block with per-release rows, and a purple "From the author" card.
  */
 final class GboardWhatsNewSheet {
-    static final String CURRENT_PATCHES_VERSION = "4.21.0";
+    static final String CURRENT_PATCHES_VERSION = "4.22.0";
 
     static final class ReleaseEntry {
         final String version;
@@ -74,8 +76,18 @@ final class GboardWhatsNewSheet {
 
     private static final List<ReleaseEntry> RELEASES = Collections.unmodifiableList(Arrays.asList(
             new ReleaseEntry(
-                    "4.21.0",
+                    "4.22.0",
                     0,
+                    new int[] {
+                            R.string.gboard_patches_whats_new_v422_item_1,
+                            R.string.gboard_patches_whats_new_v422_item_2,
+                            R.string.gboard_patches_whats_new_v422_item_3,
+                            R.string.gboard_patches_whats_new_v422_item_4
+                    },
+                    false),
+            new ReleaseEntry(
+                    "4.21.0",
+                    R.string.gboard_patches_whats_new_v421_summary,
                     new int[] {
                             R.string.gboard_patches_whats_new_v421_item_1,
                             R.string.gboard_patches_whats_new_v421_item_2,
@@ -284,7 +296,16 @@ final class GboardWhatsNewSheet {
                         accent,
                         nightMode,
                         textBody);
-                if (latest.hasV419Previews) {
+                if ("4.22.0".equals(latest.version)) {
+                    if (i == 0) {
+                        addStaticPreview(activity, tintedCard,
+                                "settings-previews/whatsnew/autofill_toolbar_key.jpg", 260);
+                    } else if (i == 1) {
+                        addSideBySidePreviews(activity, tintedCard,
+                                "settings-previews/whatsnew/cursor_veil_navbar.jpg",
+                                "settings-previews/whatsnew/cursor_translate_clean.jpg");
+                    }
+                } else if (latest.hasV419Previews) {
                     if (i == 0) {
                         addAnimatedPreview(activity, tintedCard,
                                 useRuMedia
@@ -412,6 +433,49 @@ final class GboardWhatsNewSheet {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             hcLp.bottomMargin = dp(activity, 10);
             cardsColumn.addView(historyCard, hcLp);
+
+            // 2.5. Community badges block (GitHub & Telegram)
+            LinearLayout communityCard = new LinearLayout(activity);
+            communityCard.setOrientation(LinearLayout.VERTICAL);
+            int cPad = dp(activity, 14);
+            communityCard.setPadding(cPad, cPad, cPad, cPad);
+            GradientDrawable communityBg = new GradientDrawable();
+            communityBg.setColor(nightMode ? 0xFF1C1F26 : 0xFFFFFFFF);
+            communityBg.setCornerRadius(dp(activity, 18));
+            communityBg.setStroke(dp(activity, 1), outerStroke);
+            communityCard.setBackground(communityBg);
+
+            communityCard.addView(buildWhatsNewCommunityBadge(
+                    activity,
+                    "GitHub (vortexnode/GboardSamsung)",
+                    GboardSettingsText.get(activity, R.string.gboard_patches_badge_github_subtitle),
+                    nightMode ? 0xFF291F3D : 0xFFF3ECFF,
+                    nightMode ? 0xFF7E57C2 : 0xFFC9A7F5,
+                    nightMode ? 0xFFC084FC : 0xFF6B21A8,
+                    nightMode ? 0xFF94A3B8 : 0xFF475569,
+                    nightMode ? 0xFFA78BFA : 0xFF7C3AED,
+                    "https://github.com/vortexnode/GboardSamsung"));
+
+            View badgeSpacer = new View(activity);
+            badgeSpacer.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 10)));
+            communityCard.addView(badgeSpacer);
+
+            communityCard.addView(buildWhatsNewCommunityBadge(
+                    activity,
+                    "Telegram (@vortex_node)",
+                    GboardSettingsText.get(activity, R.string.gboard_patches_badge_telegram_subtitle),
+                    nightMode ? 0xFF132B38 : 0xFFE8F6FD,
+                    nightMode ? 0xFF29799E : 0xFF8AD0EE,
+                    nightMode ? 0xFF38BDF8 : 0xFF0284C7,
+                    nightMode ? 0xFF94A3B8 : 0xFF475569,
+                    nightMode ? 0xFF38BDF8 : 0xFF0284C7,
+                    "https://t.me/vortex_node"));
+
+            LinearLayout.LayoutParams ccLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ccLp.bottomMargin = dp(activity, 10);
+            cardsColumn.addView(communityCard, ccLp);
 
             // 3. Purple "From the author" card (matching SBrowserX style)
             LinearLayout authorCard = new LinearLayout(activity);
@@ -548,6 +612,71 @@ final class GboardWhatsNewSheet {
             dialog.show();
         } catch (Throwable ignored) {
         }
+    }
+
+    private static LinearLayout buildWhatsNewCommunityBadge(
+            Activity activity,
+            String title,
+            String subtitle,
+            int fillColor,
+            int strokeColor,
+            int titleColor,
+            int subtitleColor,
+            int arrowColor,
+            String url) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int padH = dp(activity, 16);
+        int padV = dp(activity, 12);
+        row.setPadding(padH, padV, padH, padV);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fillColor);
+        bg.setCornerRadius(dp(activity, 16));
+        bg.setStroke(Math.max(1, dp(activity, 1.5f)), strokeColor);
+        row.setBackground(bg);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                activity.startActivity(intent);
+            } catch (Throwable ignored) {
+            }
+        });
+
+        LinearLayout textCol = new LinearLayout(activity);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        textCol.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView titleView = new TextView(activity);
+        titleView.setText(title);
+        titleView.setTextColor(titleColor);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        textCol.addView(titleView);
+
+        TextView subView = new TextView(activity);
+        subView.setText(subtitle);
+        subView.setTextColor(subtitleColor);
+        subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        subView.setPadding(0, dp(activity, 2), 0, 0);
+        textCol.addView(subView);
+
+        row.addView(textCol);
+
+        TextView arrowView = new TextView(activity);
+        arrowView.setText("\u2192");
+        arrowView.setTextColor(arrowColor);
+        arrowView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        arrowView.setTypeface(Typeface.DEFAULT_BOLD);
+        arrowView.setPadding(dp(activity, 12), 0, 0, 0);
+        row.addView(arrowView);
+
+        return row;
     }
 
     private static LinearLayout buildTintedCard(

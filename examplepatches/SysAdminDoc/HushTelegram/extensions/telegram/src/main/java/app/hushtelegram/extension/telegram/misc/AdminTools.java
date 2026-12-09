@@ -33,8 +33,8 @@ public final class AdminTools {
     private AdminTools() {
     }
 
-    /** The item's number, which Telegram's own menu may never use, after the other menu items'. */
-    static final int ITEM = 0x4854540F;
+    /** The item's number, which Telegram's own menu may never use, after the other menu items'. It fits the byte Telegram 13.4 keeps it in. */
+    static final int ITEM = -66;
 
     /** What {@link #rights} sets: the chat is known, then your rights and the chat's kind. */
     static final int KNOWN = 1, CREATOR = 2, ADMIN = 4, BROADCAST = 8, MEGAGROUP = 16, BAN_USERS = 32, INVITE_USERS = 64;

@@ -107,7 +107,8 @@ public final class VoiceNoteTools {
             }
             if (player == null) return;
             Context context = ZaloEnv.appContext(Patch.VOICE_NOTE_TOOLS);
-            float speed = playbackSpeed(context);
+            float speed = app.zaxor.extension.zalo.chat.WaveVZaloSuite.resolveRememberedVoiceSpeed(
+                context, playbackSpeed(context));
             PlaybackParams params = player.getPlaybackParams();
             if (params == null) params = new PlaybackParams();
             float currentSpeed = params.getSpeed();

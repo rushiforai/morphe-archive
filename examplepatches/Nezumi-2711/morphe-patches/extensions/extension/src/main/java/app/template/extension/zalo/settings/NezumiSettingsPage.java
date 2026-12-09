@@ -106,6 +106,8 @@ public final class NezumiSettingsPage {
 
     static final int FEATURE_MESSAGE_INPUT_LINES = 1 << 25;
 
+    static final int FEATURE_BACKUP_FREQUENCY = 1 << 26;
+
     static void attach(View root, View anchor, int feature) {
         if (root == null || anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
         ViewGroup parent = (ViewGroup) anchor.getParent();
@@ -360,7 +362,7 @@ public final class NezumiSettingsPage {
             ZaloUi.addGroup(list, context, vietnamese ? "Giao diện" : "Appearance", darkMode);
         }
         if ((features & FEATURE_APP_ICON) != 0) {
-            list.addView(AppIconPage.settingsRow(context, darkMode, vietnamese));
+            AppIconPage.addRows(list, context, darkMode, vietnamese);
         }
         if ((features & FEATURE_ACCENT_COLOR) != 0) {
             try {
@@ -421,6 +423,13 @@ public final class NezumiSettingsPage {
             ZaloUi.setRowNote(ZaloUi.rowTitle(callBackground), callBackgroundLabel, callBackgroundNote, darkMode);
         }
         if ((features & FEATURE_CALL_RECORDING) != 0) addCallRecordingRows(list, context, prefs, darkMode, vietnamese);
+        if ((features & FEATURE_BACKUP_FREQUENCY) != 0) {
+            try {
+                addBackupFrequencyRow(list, context, darkMode, vietnamese);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.BACKUP_FREQUENCY, "NezumiSettingsPage", "backup frequency row failed", failure);
+            }
+        }
         if ((features & FEATURE_ZVAULT) != 0) ZVaultSettings.addRows(list, context, darkMode, vietnamese);
         // Always present with the page, not gated by a feature bit.
         try {
@@ -798,6 +807,22 @@ public final class NezumiSettingsPage {
             },
             MessageInputLines.DEFAULT_LINES, MessageInputLines.FILL, MessageInputLines.MAX_LINES, true,
             Patch.MESSAGE_INPUT_LINES, "NezumiSettingsPage");
+    }
+
+    /**
+     * "Backup" group with "Auto-backup frequency": Zalo default or every 1/2/6/12 hours, applied as the
+     * shorter of Zalo's interval and the choice. The note carries the data-use warning.
+     */
+    private static void addBackupFrequencyRow(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
+        ZaloUi.addGroup(list, context, vietnamese ? "Sao lưu" : "Backup", darkMode);
+        String title = vietnamese ? "Tần suất sao lưu tự động" : "Auto-backup frequency";
+        View item = ZaloUi.row(context, title, ZaloUi.zdsIcon(context, "cloud_upload", darkMode), true, darkMode, null);
+        TextView label = ZaloUi.rowTitle(item);
+        Runnable updateNote = () -> ZaloUi.setRowNote(label, title, BackupFrequencyDialog.summary(context, vietnamese),
+            ZaloUi.secondaryText(darkMode));
+        item.setOnClickListener(view -> BackupFrequencyDialog.show(context, darkMode, vietnamese, updateNote));
+        list.addView(item);
+        updateNote.run();
     }
 
     private static View addLiquidGlassCustomizeRow(LinearLayout group, Context context, boolean darkMode, boolean vietnamese) {

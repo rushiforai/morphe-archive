@@ -43,7 +43,7 @@ val forceHighestVideoQualityPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -96,9 +96,12 @@ val forceHighestVideoQualityPatch = patch(
         check(ctorInstructions.last().opcode == Opcode.RETURN_VOID) {
             "Expected VideoNativeCompressConfig.<init>(6x String) to end with return-void"
         }
-        primaryCtor.addInstructions(ctorInstructions.lastIndex, """
-            invoke-static/range {p0 .. p0}, $ZAXOR_EXTRAS->applyHighVideoQuality(Ljava/lang/Object;)V
-        """.trimIndent())
+        app.zaxor.patches.shared.insertSafeReturnVoidHook(
+            primaryCtor,
+            "invoke-static/range {p0 .. p0}, $ZAXOR_EXTRAS->applyHighVideoQuality(Ljava/lang/Object;)V",
+            "Zalo/VideoCompressConfigCtor",
+            0,
+        )
 
         registerHooks(PatchId.FORCE_HIGHEST_VIDEO_QUALITY, resMethod, parseMethod, primaryCtor)
         attachZaxorSettings("attachHighVideoQuality")

@@ -33,6 +33,13 @@ public class SettingsAndPrivacyTest {
                 dictionary, true, true);
     }
 
+    private static CustomEndpointSettings.Snapshot withSelection(boolean appendOnly,
+            boolean editSelection, String systemPrompt) {
+        return new CustomEndpointSettings.Snapshot(true, "wss://gw.example/v1/rambler/stream", "t",
+                "voxtral", "zh-TW", false, true, 5000, "", false, false, appendOnly,
+                false, true, true, false, systemPrompt, editSelection);
+    }
+
     private static DictationContext context(boolean sensitive) {
         return new DictationContext("com.Slack", "Slack", "text_multi_line", "Message #general",
                 sensitive, "Hello there", "SEL", "after text", Arrays.asList("GboardWu", "Rambler", " ", "Voxtral", "GboardWu"),
@@ -54,6 +61,65 @@ public class SettingsAndPrivacyTest {
         assertEquals(3000, s.silenceTimeoutMs);
         assertTrue(s.streamingPartials);
         assertTrue(s.cleanup);
+        assertTrue("selected-text voice editing default ON", s.editSelection);
+        assertEquals(CustomEndpointSettings.DEFAULT_SYSTEM_PROMPT, s.systemPrompt);
+        assertTrue(s.systemPrompt.startsWith("You are the dictation cleanup step inside a phone keyboard."));
+        assertTrue(s.systemPrompt.endsWith("no preamble, no surrounding quotes, no notes."));
+    }
+
+    @Test
+    public void systemPromptAndEditSelectionRoundTripAndBlankPromptMeansDefault() {
+        Context ctx = RuntimeEnvironment.getApplication();
+        CustomEndpointSettings.write(ctx, withSelection(true, false, "  Only fix punctuation.  "));
+        CustomEndpointSettings.Snapshot s = CustomEndpointSettings.read(ctx);
+        assertEquals("Only fix punctuation.", s.systemPrompt);
+        assertFalse(s.editSelection);
+        assertEquals("Only fix punctuation.", CustomEndpointSettings.prefs(ctx)
+                .getString(CustomEndpointSettings.KEY_SYSTEM_PROMPT, null));
+        CustomEndpointSettings.prefs(ctx).edit()
+                .putString(CustomEndpointSettings.KEY_SYSTEM_PROMPT, "   ").commit();
+        assertEquals(CustomEndpointSettings.DEFAULT_SYSTEM_PROMPT,
+                CustomEndpointSettings.read(ctx).systemPrompt);
+        CustomEndpointSettings.prefs(ctx).edit().clear().commit();
+    }
+
+    @Test
+    public void startFrameAlwaysCarriesTheCurrentSystemPrompt() throws Exception {
+        JSONObject def = StartMessageBuilder.buildStart("id", withSelection(true, true, null), context(false));
+        assertEquals(CustomEndpointSettings.DEFAULT_SYSTEM_PROMPT,
+                def.getJSONObject("context").getString("system_prompt"));
+        JSONObject custom = StartMessageBuilder.buildStart("id", withSelection(true, true, "Be brief."),
+                context(false));
+        assertEquals("Be brief.", custom.getJSONObject("context").getString("system_prompt"));
+    }
+
+    @Test
+    public void selectedTextIsSentOnlyForVoiceEditingAndNeverForSensitiveFields() throws Exception {
+        // Edit selection ON + append-only: only the selection leaves the device.
+        JSONObject on = StartMessageBuilder.buildStart("id", withSelection(true, true, null), context(false))
+                .getJSONObject("context");
+        assertTrue(on.getBoolean("append_only"));
+        JSONObject st = on.getJSONObject("surrounding_text");
+        assertEquals("SEL", st.getString("selected_text"));
+        assertEquals("", st.getString("before_cursor"));
+        assertEquals("", st.getString("after_cursor"));
+        // Edit selection OFF: never sent, even without append-only.
+        JSONObject off = StartMessageBuilder.buildStart("id", withSelection(false, false, null), context(false))
+                .getJSONObject("context").getJSONObject("surrounding_text");
+        assertEquals("", off.getString("selected_text"));
+        assertEquals("Hello there", off.getString("before_cursor"));
+        // Password / no-personalized-learning fields: never.
+        JSONObject pw = StartMessageBuilder.buildStart("id", withSelection(false, true, null), context(true))
+                .getJSONObject("context").getJSONObject("surrounding_text");
+        assertEquals("", pw.getString("selected_text"));
+        assertEquals("", pw.getString("before_cursor"));
+
+        CustomEndpointSettings.Snapshot edit = withSelection(true, true, null);
+        assertTrue(StartMessageBuilder.isEditableSelection(edit, false, "word"));
+        assertFalse(StartMessageBuilder.isEditableSelection(edit, false, "   "));
+        assertFalse(StartMessageBuilder.isEditableSelection(edit, false, null));
+        assertFalse(StartMessageBuilder.isEditableSelection(edit, true, "word"));
+        assertFalse(StartMessageBuilder.isEditableSelection(withSelection(true, false, null), false, "word"));
     }
 
     @Test
@@ -87,7 +153,8 @@ public class SettingsAndPrivacyTest {
 
     @Test
     public void appContextIsNullAndSurroundingEmptyUnderStrictDefaults() throws Exception {
-        JSONObject start = StartMessageBuilder.buildStart("id", settings(false, true, false, false, ""), context(false));
+        CustomEndpointSettings.Snapshot strict = withSelection(true, false, null);
+        JSONObject start = StartMessageBuilder.buildStart("id", strict, context(false));
         JSONObject ctx = start.getJSONObject("context");
         assertTrue(ctx.isNull("app_context"));
         assertTrue(ctx.getBoolean("append_only"));

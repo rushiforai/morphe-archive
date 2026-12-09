@@ -42,7 +42,7 @@ class ResourceInjectionTest {
     }
 
     @Test
-    fun jetsonVoiceEntrySitsAboveHelpAndFeedbackAndBesideRamblerEnhancements() {
+    fun jetsonVoiceEntryAppendsSeparateSectionAtBottomAfterEverythingElse() {
         val screen = parse(
             """
             <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
@@ -61,11 +61,14 @@ class ResourceInjectionTest {
         val keys = top.map { it.androidAttr("key") }
         assertEquals(
             listOf("rambler_dictionary", "rambler_enh_cat_instructions", "rambler_enh_cat_enhancements",
-                PREF_KEY_CATEGORY, null),
+                null, PREF_KEY_CATEGORY),
             keys,
         )
-        val category = top.single { it.androidAttr("key") == PREF_KEY_CATEGORY }
+        val category = top.last()
+        assertEquals(PREF_KEY_CATEGORY, category.androidAttr("key"))
         assertEquals("androidx.preference.PreferenceCategory", category.tagName)
+        assertEquals("@string/$STRING_CATEGORY_TITLE", category.androidAttr("title"))
+        assertEquals(ResourceInjection.CATEGORY_TRAILING_ORDER, category.androidAttr("order"))
         val pref = category.childElements("Preference").single()
         assertEquals(PREF_KEY_ENTRY, pref.androidAttr("key"))
         assertEquals("false", pref.androidAttr("persistent"))
@@ -84,10 +87,11 @@ class ResourceInjectionTest {
         ResourceInjection.injectJetsonVoiceEntry(screen)
         val last = screen.documentElement.childElements().last()
         assertEquals(PREF_KEY_CATEGORY, last.androidAttr("key"))
+        assertEquals(ResourceInjection.CATEGORY_TRAILING_ORDER, last.androidAttr("order"))
     }
 
     @Test
-    fun voiceScreensGetOneEntryEach() {
+    fun voiceScreensAppendSeparateBottomSectionAfterRamblerEnhancements() {
         val screen = parse(
             """
             <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
@@ -98,9 +102,14 @@ class ResourceInjectionTest {
         )
         ResourceInjection.injectVoiceEntry(screen)
         ResourceInjection.injectVoiceEntry(screen)
-        val ours = screen.documentElement.childElements().filter { it.androidAttr("key") == PREF_KEY_VOICE_CATEGORY }
+        val top = screen.documentElement.childElements()
+        val ours = top.filter { it.androidAttr("key") == PREF_KEY_VOICE_CATEGORY }
         assertEquals(1, ours.size)
-        assertEquals("PreferenceCategory", ours.single().tagName)
+        val category = top.last()
+        assertEquals(PREF_KEY_VOICE_CATEGORY, category.androidAttr("key"))
+        assertEquals("PreferenceCategory", category.tagName)
+        assertEquals("@string/$STRING_CATEGORY_TITLE", category.androidAttr("title"))
+        assertEquals(ResourceInjection.CATEGORY_TRAILING_ORDER, category.androidAttr("order"))
         assertTrue(screen.hasKey("rambler_enhancements_entry"))
     }
 

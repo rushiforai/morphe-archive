@@ -26,7 +26,7 @@ dependencies {
 
 tasks.register<JavaExec>("generatePatchesList") {
     description = "Generate the Morphe patch catalog from the compiled bundle"
-    dependsOn(tasks.build)
+    dependsOn(tasks.build, "buildAndroid")
     classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
     mainClass.set("util.PatchListGeneratorKt")
 }

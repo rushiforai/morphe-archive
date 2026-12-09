@@ -5,7 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-10-24 and 2026-11-20
  * Modified by lavinhoque33, 2026-11-25
- * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavinhoque33, 2026-12-04 and 2026-12-08
  */
 
 package app.morphe.extension.youtube.patches.feed;
@@ -1039,6 +1039,9 @@ public final class FeedViewCountPatch {
                         info.texts.removeIf(placed -> placed.top < textsTop);
                     }
                     viewCount = findViewCountInTexts(info.texts);
+                    if (viewCount == null) {
+                        viewCount = findElementViewCount(videoId, info, duration, thumbnail);
+                    }
                 }
                 final String id = videoId == null ? "unknown" : videoId;
                 if (viewCount == null) {
@@ -1077,6 +1080,22 @@ public final class FeedViewCountPatch {
             // as its path was not known yet. Texts of this path do not show it from now on.
             addCardPath(span.path);
         }
+    }
+
+    /**
+     * @return The view count that the element of the video has in a part of its own, such as "171K" with the
+     *         play icon next to it, or null. It is used only for a card that shows a duration and has a thumbnail
+     *         to draw the badge on: not for a live video or another badge, and not if no thumbnail is placed.
+     *         The text of the part is not changed, so the card keeps showing it.
+     */
+    @Nullable
+    private static String findElementViewCount(@Nullable String videoId, CardInfo info,
+                                               @Nullable Rect duration, @Nullable Rect thumbnail) {
+        if (videoId == null || !info.hasDuration || (duration == null && thumbnail == null)
+                || (info.durationText != null && !FeedVideoCardsPatch.isDurationText(info.durationText))) {
+            return null;
+        }
+        return shortenViewCount(FeedElementViewCounts.get(videoId));
     }
 
     /**

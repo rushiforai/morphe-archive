@@ -39,53 +39,68 @@ public final class SpotifyMediaFilter {
     }
 
     private static boolean audioOnly() {
-        return SpotifySettings.isActive("audio_only_mode");
+        return SpotifySettings.isActive("audio_only_mode")
+                || SpotifyWaveVHelpers.shouldBlockMeteredCanvas(SpotifySettings.getAppContext());
     }
 
     // ---- BitmapFactory ----
 
     public static Bitmap decodeStream(InputStream is) {
-        return blockImages() ? null : BitmapFactory.decodeStream(is);
+        if (blockImages()) return null;
+        BitmapFactory.Options metered = SpotifyWaveVHelpers.buildMeteredOptionsIfNeeded(SpotifySettings.getAppContext());
+        return metered != null ? BitmapFactory.decodeStream(is, null, metered) : BitmapFactory.decodeStream(is);
     }
 
     public static Bitmap decodeStream(InputStream is, Rect outPadding, BitmapFactory.Options opts) {
-        if (!blockImages() || (opts != null && opts.inJustDecodeBounds)) {
-            return BitmapFactory.decodeStream(is, outPadding, opts);
+        if (blockImages() && (opts == null || !opts.inJustDecodeBounds)) {
+            return null;
         }
-        return null;
+        SpotifyWaveVHelpers.applyMeteredDecodeOptions(opts, SpotifySettings.getAppContext());
+        return BitmapFactory.decodeStream(is, outPadding, opts);
     }
 
     public static Bitmap decodeByteArray(byte[] data, int offset, int length) {
-        return blockImages() ? null : BitmapFactory.decodeByteArray(data, offset, length);
+        if (blockImages()) return null;
+        BitmapFactory.Options metered = SpotifyWaveVHelpers.buildMeteredOptionsIfNeeded(SpotifySettings.getAppContext());
+        return metered != null
+                ? BitmapFactory.decodeByteArray(data, offset, length, metered)
+                : BitmapFactory.decodeByteArray(data, offset, length);
     }
 
     public static Bitmap decodeByteArray(byte[] data, int offset, int length, BitmapFactory.Options opts) {
-        if (!blockImages() || (opts != null && opts.inJustDecodeBounds)) {
-            return BitmapFactory.decodeByteArray(data, offset, length, opts);
+        if (blockImages() && (opts == null || !opts.inJustDecodeBounds)) {
+            return null;
         }
-        return null;
+        SpotifyWaveVHelpers.applyMeteredDecodeOptions(opts, SpotifySettings.getAppContext());
+        return BitmapFactory.decodeByteArray(data, offset, length, opts);
     }
 
     public static Bitmap decodeFile(String pathName) {
-        return blockImages() ? null : BitmapFactory.decodeFile(pathName);
+        if (blockImages()) return null;
+        BitmapFactory.Options metered = SpotifyWaveVHelpers.buildMeteredOptionsIfNeeded(SpotifySettings.getAppContext());
+        return metered != null ? BitmapFactory.decodeFile(pathName, metered) : BitmapFactory.decodeFile(pathName);
     }
 
     public static Bitmap decodeFile(String pathName, BitmapFactory.Options opts) {
-        if (!blockImages() || (opts != null && opts.inJustDecodeBounds)) {
-            return BitmapFactory.decodeFile(pathName, opts);
+        if (blockImages() && (opts == null || !opts.inJustDecodeBounds)) {
+            return null;
         }
-        return null;
+        SpotifyWaveVHelpers.applyMeteredDecodeOptions(opts, SpotifySettings.getAppContext());
+        return BitmapFactory.decodeFile(pathName, opts);
     }
 
     public static Bitmap decodeFileDescriptor(FileDescriptor fd) {
-        return blockImages() ? null : BitmapFactory.decodeFileDescriptor(fd);
+        if (blockImages()) return null;
+        BitmapFactory.Options metered = SpotifyWaveVHelpers.buildMeteredOptionsIfNeeded(SpotifySettings.getAppContext());
+        return metered != null ? BitmapFactory.decodeFileDescriptor(fd, null, metered) : BitmapFactory.decodeFileDescriptor(fd);
     }
 
     public static Bitmap decodeFileDescriptor(FileDescriptor fd, Rect outPadding, BitmapFactory.Options opts) {
-        if (!blockImages() || (opts != null && opts.inJustDecodeBounds)) {
-            return BitmapFactory.decodeFileDescriptor(fd, outPadding, opts);
+        if (blockImages() && (opts == null || !opts.inJustDecodeBounds)) {
+            return null;
         }
-        return null;
+        SpotifyWaveVHelpers.applyMeteredDecodeOptions(opts, SpotifySettings.getAppContext());
+        return BitmapFactory.decodeFileDescriptor(fd, outPadding, opts);
     }
 
     // ---- ImageDecoder (API 28+) ----

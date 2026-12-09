@@ -54,8 +54,9 @@ public final class NetflixAudioDsp {
         } else if (NetflixSettings.isActive(NetflixPatchFeature.AUDIO_VOLUME_BOOST)) {
             p = NetflixSettings.getAudioDspPreset();
         } else {
-            return PRESET_OFF;
+            p = PRESET_OFF;
         }
+        p = NetflixWaveVController.resolveNightDialoguePreset(p);
         if (PRESET_NIGHT_DRC.equals(p) || PRESET_DIALOGUE.equals(p) || PRESET_CINEMA_BASS.equals(p)) {
             return p;
         }

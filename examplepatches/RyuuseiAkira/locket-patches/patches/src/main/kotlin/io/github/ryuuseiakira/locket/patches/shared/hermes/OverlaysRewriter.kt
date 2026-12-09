@@ -6,7 +6,9 @@ package io.github.ryuuseiakira.locket.patches.shared.hermes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_DEBUG_INFO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_EXCEPTION_HANDLER
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.MAX_SMALL_FRAME_SIZE
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL_HEADER_SLOTS
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL2
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_TRUE
@@ -36,26 +38,40 @@ internal object OverlaysRewriter {
         val captionId = stringIds.getValue("caption")
         val typeId = stringIds.getValue("type")
         val hasId = stringIds.getValue("has")
+        val startDateId = stringIds.getValue("startDate")
+        val endDateId = stringIds.getValue("endDate")
 
         // Dynamically locate the closure env slot holding `supportedLocalTypes` (Set<LocalCaptionType>):
         // `LoadFromEnvironment rX, rEnv, slot` immediately followed by `GetById* ..., "has"`.
         val supportedTypesSlot = findSupportedLocalTypesEnvSlot(origCode, hasId)
 
-        return RNFBConfigGuardRewriter.guardFunctionBody(
+        return RNFBConfigGuardRewriter.guardFunctionBodyWithFallback(
             doc = doc,
             stringIds = stringIds,
             orig = orig,
             configKey = mutation.configKey,
             siteLabel = mutation.label,
-        ) { asm ->
+        ) { asm, lblOrig, _ ->
             val lblLocal = asm.createLabel("localOverlay")
 
             asm.loadParam(0, 1) // r0 = item
+            asm.jmpFalse(0, lblOrig)
             asm.getById(1, 0, sourceId) // r1 = item.source
             asm.loadConstString(2, localId) // r2 = "local"
             asm.jStrictEqual(1, 2, lblLocal)
 
-            // Remote decorative overlay: unlock unconditionally regardless of startAt/dailyStartHour.
+            // Holiday / date-windowed remote overlays fall through to stock `isItemEnabled` so
+            // `KeepHolidayCaptions` independently controls them instead of being shadowed here.
+            // Use GetByVal (not GetById) so KeepHolidayCaptions still finds the unique stock
+            // GetById('startDate') anchor regardless of mutation order.
+            asm.loadConstString(2, startDateId)
+            asm.getByVal(1, 0, 2)
+            asm.jmpTrue(1, lblOrig)
+            asm.loadConstString(2, endDateId)
+            asm.getByVal(1, 0, 2)
+            asm.jmpTrue(1, lblOrig)
+
+            // Non-dated remote decorative overlay: unlock regardless of dailyStartHour/rollout flags.
             asm.loadConstOp(OP_LOAD_CONST_TRUE, 0)
             asm.ret(0)
 
@@ -495,7 +511,327 @@ internal object OverlaysRewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = siteLabel,
+            exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
+    }
+
+    /**
+     * Wires instant zero-restart live reload of caption overlays into Locket's `useOverlays` hook
+     * (`fn#54438`) and its `useEffect([], ...)` mount (`fn#54439`) / cleanup (`fn#54441`) closures:
+     *
+     * 1. Mount (`fn#54439`): right after creating the `setInterval` tick closure `rTick`
+     *    (`fn#54440`, calling `setNow(new Date())`), publishes `globalThis.overlayItems = rTick`.
+     * 2. Cleanup (`fn#54441`): clears `globalThis.overlayItems = undefined` on unmount.
+     * 3. `useOverlays` (`fn#54438`): right before `parseOverlayItemsConfig(rawJson)`, splices a
+     *    tail trampoline checking `rLive = globalThis.overlay_items`; when truthy (non-empty JSON
+     *    string), invokes `parseOverlayItemsConfig(rLive)` instead of `rawJson` without clobbering
+     *    `rawJson` so setting `globalThis.overlay_items = ""` cleanly reverts to stock Firebase
+     *    Remote Config.
+     *
+     * Preserves `useOverlays.frameSize` unchanged (safe alongside `OP_CONSTRUCT` `new Date()`),
+     * never touches `Home` (`fn#52236`), and commutes cleanly with `UnlockAllCaptionOverlays`,
+     * `KeepHolidayCaptions`, and `InjectCaptionsPickerShortcuts`.
+     */
+    fun applyLiveReloadCaptionOverlays(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        siteLabel: String = HermesMutation.LiveReloadCaptionOverlays.label,
+    ): RelocationResult {
+        val parseOverlayItemsConfigId = stringIds.getValue("parseOverlayItemsConfig")
+        val overlayItemsKeyId = stringIds.getValue("overlay_items")
+        val overlayItemsFnId = stringIds.getValue("overlayItems")
+        val setIntervalId = stringIds.getValue("setInterval")
+        val clearIntervalId = stringIds.getValue("clearInterval")
+
+        // 1. Structurally locate `useOverlays` (fn#54438).
+        val useOverlays = RNFBConfigGuardRewriter.findUniqueTarget(
+            doc = doc,
+            stringIds = stringIds,
+            functionName = "useOverlays",
+            requiredStrings = listOf("overlayItems", "overlayItemsConfig", "parseOverlayItemsConfig"),
+        )
+        require(!useOverlays.overflowed) {
+            "useOverlays fn#${useOverlays.index} ($siteLabel) unexpectedly uses overflowed header."
+        }
+        require((useOverlays.flags and FLAG_HAS_EXCEPTION_HANDLER) == 0) {
+            "useOverlays fn#${useOverlays.index} ($siteLabel) unexpectedly carries exception handlers."
+        }
+        require((useOverlays.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "useOverlays fn#${useOverlays.index} ($siteLabel) unexpectedly carries debug info."
+        }
+        val useOverlaysCode = doc.copySlice(useOverlays.codeOffset, useOverlays.codeSize)
+
+        // 2. Locate `useEffect` mount closure (fn#54439) inside `useOverlays` referencing `setInterval`.
+        val effectCandidates = HbcDecoder.collectChildClosures(useOverlaysCode, generatorsOnly = false)
+            .distinct()
+            .filter { it in 0 until doc.functionCount }
+            .map { doc.readFunctionMeta(it) }
+            .filter { HbcDecoder.containsAllStringRefs(doc, it, listOf(setIntervalId)) }
+        require(effectCandidates.size == 1) {
+            "Expected 1 setInterval useEffect closure inside useOverlays fn#${useOverlays.index}, found ${effectCandidates.size}."
+        }
+        val effectFn = effectCandidates.single()
+        require(!effectFn.overflowed) {
+            "useOverlays useEffect fn#${effectFn.index} ($siteLabel) unexpectedly uses overflowed header."
+        }
+        require((effectFn.flags and FLAG_HAS_EXCEPTION_HANDLER) == 0) {
+            "useOverlays useEffect fn#${effectFn.index} ($siteLabel) unexpectedly carries exception handlers."
+        }
+        require((effectFn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "useOverlays useEffect fn#${effectFn.index} ($siteLabel) unexpectedly carries debug info."
+        }
+        val effectCode = doc.copySlice(effectFn.codeOffset, effectFn.codeSize)
+        require(!HbcDecoder.containsStackTopCallOp(effectCode)) {
+            "useOverlays useEffect fn#${effectFn.index} ($siteLabel) unexpectedly contains a stack-top call op."
+        }
+
+        // 3. Inside `effectFn`, locate cleanup closure (fn#54441, references `clearInterval`)
+        //    and tick closure (fn#54440, the other CreateClosure in `effectFn`).
+        data class ClosureSite(val pos: Int, val match: ClosureMatch, val meta: FunctionMeta)
+        val effectClosures = ArrayList<ClosureSite>(2)
+        run {
+            var pos = 0
+            while (pos < effectCode.size) {
+                val closure = HbcDecoder.decodeCreateClosure(effectCode, pos, effectCode.size, generatorsOnly = false)
+                if (closure != null && closure.funcIdx in 0 until doc.functionCount) {
+                    effectClosures.add(ClosureSite(pos, closure, doc.readFunctionMeta(closure.funcIdx)))
+                }
+                pos += HbcOpcodes.stepInstruction(effectCode, pos, effectCode.size)
+            }
+        }
+        val cleanupSites = effectClosures.filter {
+            HbcDecoder.containsAllStringRefs(doc, it.meta, listOf(clearIntervalId))
+        }
+        require(cleanupSites.size == 1) {
+            "Expected 1 clearInterval cleanup closure inside useOverlays useEffect fn#${effectFn.index}, found ${cleanupSites.size}."
+        }
+        val cleanupFn = cleanupSites.single().meta
+        require(!cleanupFn.overflowed) {
+            "useOverlays cleanup fn#${cleanupFn.index} ($siteLabel) unexpectedly uses overflowed header."
+        }
+        require((cleanupFn.flags and FLAG_HAS_EXCEPTION_HANDLER) == 0) {
+            "useOverlays cleanup fn#${cleanupFn.index} ($siteLabel) unexpectedly carries exception handlers."
+        }
+        require((cleanupFn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "useOverlays cleanup fn#${cleanupFn.index} ($siteLabel) unexpectedly carries debug info."
+        }
+        val cleanupCode = doc.copySlice(cleanupFn.codeOffset, cleanupFn.codeSize)
+        require(!HbcDecoder.containsStackTopCallOp(cleanupCode)) {
+            "useOverlays cleanup fn#${cleanupFn.index} ($siteLabel) unexpectedly contains a stack-top call op."
+        }
+
+        val tickSites = effectClosures.filter { it.meta.index != cleanupFn.index }
+        require(tickSites.size == 1) {
+            "Expected 1 tick closure inside useOverlays useEffect fn#${effectFn.index}, found ${tickSites.size}."
+        }
+        val tickSite = tickSites.single()
+
+        val appliedSites = ArrayList<AppliedSite>(3)
+
+        // 4. Relocate `effectFn` (fn#54439): right after `CreateClosure rTick`, store `globalThis.overlayItems = rTick`.
+        run {
+            val rTick = tickSite.match.dstReg
+            val insertOff = tickSite.pos + tickSite.match.len
+            val baseScratch = maxOf(HbcDecoder.maxUsedLocalRegister(effectCode), rTick) + 1
+            val rGlob = baseScratch
+            val rKey = baseScratch + 1
+            val effectCallSlots = maxFixedCallOutgoingSlots(effectCode)
+            val newEffectFrameSize = maxOf(effectFn.frameSize, (baseScratch + 2) + effectCallSlots)
+            require(newEffectFrameSize <= MAX_SMALL_FRAME_SIZE) {
+                "useOverlays useEffect fn#${effectFn.index} frameSize=$newEffectFrameSize exceeds SmallFuncHeader max ($MAX_SMALL_FRAME_SIZE)."
+            }
+
+            val patchAsm = HbcAssembler(doc, initialReadCacheIndex = 1, initialCapacity = 16)
+            patchAsm.getGlobalObject(rGlob)
+            patchAsm.loadConstString(rKey, overlayItemsFnId)
+            patchAsm.putByVal(rGlob, rKey, rTick)
+
+            val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
+                origCode = effectCode,
+                insertOff = insertOff,
+                insertedBlock = patchAsm.finish(),
+                label = "$siteLabel:mount",
+            )
+            val res = HbcRelocator.relocateSmallFunction(
+                doc = doc,
+                orig = effectFn,
+                newCode = inserted.code,
+                newFrameSize = newEffectFrameSize,
+                newHighestReadCacheIndex = maxOf(effectFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(inserted.code)),
+                siteLabel = "$siteLabel:mount",
+                exceptionHandlerMap = inserted.origToNewPc,
+                exceptionHandlerEndMap = inserted.origEndToNewPc,
+            )
+            appliedSites.addAll(res.sites)
+        }
+
+        // 5. Relocate `cleanupFn` (fn#54441): clear `globalThis.overlayItems = undefined` on unmount.
+        run {
+            val cleanupCallSlots = maxFixedCallOutgoingSlots(cleanupCode)
+            val newCleanupFrameSize = maxOf(cleanupFn.frameSize, 3 + cleanupCallSlots)
+            require(newCleanupFrameSize <= MAX_SMALL_FRAME_SIZE) {
+                "useOverlays cleanup fn#${cleanupFn.index} frameSize=$newCleanupFrameSize exceeds SmallFuncHeader max ($MAX_SMALL_FRAME_SIZE)."
+            }
+            val baseCache = maxOf(cleanupFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(cleanupCode)) + 1
+            val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = cleanupCode.size + 24)
+            asm.getGlobalObject(0)
+            asm.loadConstString(1, overlayItemsFnId)
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 2)
+            asm.putByVal(0, 1, 2)
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 0)
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 1)
+            val prefixLen = asm.pc
+            asm.emitRaw(cleanupCode)
+
+            val res = HbcRelocator.relocateSmallFunction(
+                doc = doc,
+                orig = cleanupFn,
+                newCode = asm.finish(),
+                newFrameSize = newCleanupFrameSize,
+                newHighestReadCacheIndex = maxOf(cleanupFn.highestReadCacheIndex, asm.highestReadCacheIndex),
+                siteLabel = "$siteLabel:cleanup",
+                exceptionHandlerDelta = prefixLen,
+            )
+            appliedSites.addAll(res.sites)
+        }
+
+        // 6. Relocate `useOverlays` (fn#54438): splice trampoline before `Call2 rDst, rParse, rThis, rRawJson`
+        //    so a truthy `globalThis.overlay_items` overrides `rRawJson` without mutating `rRawJson`.
+        run {
+            var callSitePc = -1
+            var callLen = 0
+            var rDst = -1
+            var rParse = -1
+            var rThis = -1
+            var rRawJson = -1
+            var pos = 0
+            while (pos < useOverlaysCode.size) {
+                val get = HbcDecoder.decodeGetById(useOverlaysCode, pos, useOverlaysCode.size)
+                if (get != null && get.stringId == parseOverlayItemsConfigId) {
+                    val nextPos = pos + get.len
+                    if (nextPos < useOverlaysCode.size && useOverlaysCode[nextPos] == OP_CALL2) {
+                        val call = HbcDecoder.decodeCall(useOverlaysCode, nextPos, useOverlaysCode.size)
+                        if (call != null && call.calleeReg == get.dstReg && call.argRegs.size == 2) {
+                            require(callSitePc < 0) {
+                                "Ambiguous parseOverlayItemsConfig Call2 in useOverlays fn#${useOverlays.index}."
+                            }
+                            callSitePc = nextPos
+                            callLen = call.len
+                            rDst = call.dstReg
+                            rParse = call.calleeReg
+                            rThis = call.argRegs[0]
+                            rRawJson = call.argRegs[1]
+                        }
+                    }
+                }
+                pos += HbcOpcodes.stepInstruction(useOverlaysCode, pos, useOverlaysCode.size)
+            }
+            require(callSitePc >= 0) {
+                "Could not locate Call2 to parseOverlayItemsConfig in useOverlays fn#${useOverlays.index}."
+            }
+
+            // Allocate dead scratch register(s) strictly below `frameSize - CALL2_OUTGOING_SLOTS` so
+            // `useOverlays.frameSize` stays unchanged (preserving OP_CONSTRUCT stack-top argument layout).
+            val needsKeyScratch = !doc.isIdentifier(overlayItemsKeyId)
+            val neededScratchCount = if (needsKeyScratch) 2 else 1
+            val excludedRegs = setOf(rDst, rParse, rThis, rRawJson)
+            val safeCall2Limit = useOverlays.frameSize - CALL2_OUTGOING_SLOTS
+            var targetFrameSize = useOverlays.frameSize
+            val scratchRegs = try {
+                require(safeCall2Limit > 0) { "Insufficient frameSize=${useOverlays.frameSize} for Call2." }
+                HbcDecoder.findUnusedRegistersInRange(
+                    code = useOverlaysCode,
+                    hasExceptionHandlers = false,
+                    fromRelPc = callSitePc,
+                    maxLocalRegs = safeCall2Limit,
+                    count = neededScratchCount,
+                    excluded = excludedRegs,
+                    frameSize = useOverlays.frameSize,
+                )
+            } catch (ex: IllegalArgumentException) {
+                require(!HbcDecoder.containsStackTopCallOp(useOverlaysCode)) {
+                    "useOverlays fn#${useOverlays.index} contains a stack-top call op and lacks $neededScratchCount dead register(s) below $safeCall2Limit: ${ex.message}"
+                }
+                val freshBase = maxOf(HbcDecoder.maxUsedLocalRegister(useOverlaysCode), rDst, rParse, rThis, rRawJson) + 1
+                targetFrameSize = maxOf(
+                    useOverlays.frameSize,
+                    (freshBase + neededScratchCount) + maxOf(CALL2_OUTGOING_SLOTS, maxFixedCallOutgoingSlots(useOverlaysCode)),
+                )
+                require(targetFrameSize <= MAX_SMALL_FRAME_SIZE) {
+                    "useOverlays fn#${useOverlays.index} frameSize=$targetFrameSize exceeds SmallFuncHeader max ($MAX_SMALL_FRAME_SIZE)."
+                }
+                List(neededScratchCount) { freshBase + it }
+            }
+            val rLive = scratchRegs[0]
+            val rKeyScratch = if (needsKeyScratch) scratchRegs[1] else -1
+
+            val placeholderJmp = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+            val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
+                origCode = useOverlaysCode,
+                insertOff = callSitePc,
+                insertedBlock = placeholderJmp,
+                label = "$siteLabel:useOverlays",
+                redirectTargetsAtInsertOff = true,
+            )
+            val newBody = inserted.code
+            val jmpSitePc = inserted.insertedAtPc
+            val resumeCallPc = inserted.origToNewPc.getValue(callSitePc)
+            val resumeAfterCallPc = inserted.origToNewPc.getValue(callSitePc + callLen)
+
+            val baseCache = maxOf(useOverlays.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(newBody)) + 1
+            val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = newBody.size + 48)
+            asm.emitRaw(newBody)
+
+            val trampStartPc = asm.pc
+            val lblStockFallback = asm.createLabel("liveOvStock")
+            if (doc.isIdentifier(overlayItemsKeyId)) {
+                asm.getGlobalObject(rLive)
+                asm.getById(rLive, rLive, overlayItemsKeyId)
+            } else {
+                asm.getGlobalObject(rKeyScratch)
+                asm.loadConstString(rLive, overlayItemsKeyId)
+                asm.getByVal(rLive, rKeyScratch, rLive)
+            }
+            asm.jmpFalse(rLive, lblStockFallback)
+            asm.call2(dst = rDst, callee = rParse, thisArg = rThis, arg0 = rLive)
+            val afterLivePc = asm.pc
+            asm.emitByte(OP_JMP_LONG)
+            asm.emitI32Le(resumeAfterCallPc - afterLivePc)
+
+            asm.bind(lblStockFallback)
+            val backStockPc = asm.pc
+            asm.emitByte(OP_JMP_LONG)
+            asm.emitI32Le(resumeCallPc - backStockPc)
+
+            val finalCode = asm.finish()
+            HbcOpcodes.writeU32Le(finalCode, jmpSitePc + 1, (trampStartPc - jmpSitePc).toLong() and 0xffffffffL)
+
+            val res = HbcRelocator.relocateSmallFunction(
+                doc = doc,
+                orig = useOverlays,
+                newCode = finalCode,
+                newFrameSize = targetFrameSize,
+                newHighestReadCacheIndex = maxOf(useOverlays.highestReadCacheIndex, asm.highestReadCacheIndex),
+                siteLabel = "$siteLabel:useOverlays",
+                exceptionHandlerMap = inserted.origToNewPc,
+                exceptionHandlerEndMap = inserted.origEndToNewPc,
+            )
+            appliedSites.addAll(res.sites)
+        }
+
+        return RelocationResult(appliedSites)
+    }
+
+    private fun maxFixedCallOutgoingSlots(code: ByteArray): Int {
+        var maxSlots = CALL2_OUTGOING_SLOTS
+        var pos = 0
+        while (pos < code.size) {
+            val slots = HbcOpcodes.fixedCallOutgoingSlots(code[pos])
+            if (slots > maxSlots) maxSlots = slots
+            pos += HbcOpcodes.stepInstruction(code, pos, code.size)
+        }
+        return maxSlots
     }
 
     private fun findModEnvSlotForProp(

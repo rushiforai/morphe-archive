@@ -12,7 +12,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -74,8 +73,13 @@ final class LocketVipDialog extends Dialog {
         if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
             return;
         }
-        super.show();
-        LocketLifecycle.registerDialog(this);
+        try {
+            super.show();
+            LocketLifecycle.registerDialog(this);
+        } catch (RuntimeException t) {
+            LocketLifecycle.unregisterDialog(this);
+            LocketPatchesLogger.warn("Dialog", "LocketVipDialog show failed: " + t.getClass().getSimpleName());
+        }
     }
 
     @Override
@@ -95,16 +99,7 @@ final class LocketVipDialog extends Dialog {
         LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow());
         LocketSheetComponents.applyBottomSheetWindowInsets(
                 backdropView, sheetContainer, theme.dp(48), theme.dp(24));
-        if (sheetContainer != null) {
-            sheetContainer.setTranslationY(theme.dp(48));
-            sheetContainer.setAlpha(0f);
-            sheetContainer.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(190L)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
-        }
+        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 190L);
     }
 
     private void buildUi() {
@@ -120,7 +115,7 @@ final class LocketVipDialog extends Dialog {
         sheet.setBackground(theme.buildSheetBackground());
         FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM);
-        sheetLp.topMargin = theme.dp(88);
+        sheetLp.topMargin = theme.dp(48);
         sheet.setLayoutParams(sheetLp);
         sheet.setPadding(0, 0, 0, theme.dp(24));
         this.sheetContainer = sheet;
@@ -142,9 +137,7 @@ final class LocketVipDialog extends Dialog {
         title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(title);
 
-        View closeBtn = ui.buildIconBadge(
-                "ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(32), theme.dp(15));
-        closeBtn.setOnClickListener(v -> dismiss());
+        View closeBtn = ui.buildCloseButton("Close VIP friends auto-save", this::dismiss);
         header.addView(closeBtn);
         dragHandle.addView(header);
         attachSwipeToDismiss(dragHandle);
@@ -182,11 +175,12 @@ final class LocketVipDialog extends Dialog {
 
         TextView syncBtn = new TextView(hostActivity);
         syncBtn.setText("Sync & Archive VIP Moments Now");
+        syncBtn.setMinimumHeight(theme.dp(48));
         syncBtn.setTextColor(0xFF121212);
         syncBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         syncBtn.setTypeface(theme.fontBold);
         syncBtn.setGravity(Gravity.CENTER);
-        syncBtn.setPadding(theme.dp(12), theme.dp(10), theme.dp(12), theme.dp(10));
+        syncBtn.setPadding(theme.dp(12), theme.dp(12), theme.dp(12), theme.dp(12));
         GradientDrawable btnBg = new GradientDrawable();
         btnBg.setColor(LocketTheme.COLOR_GOLD);
         btnBg.setCornerRadius(theme.dp(12));
@@ -271,6 +265,8 @@ final class LocketVipDialog extends Dialog {
             LinearLayout row = new LinearLayout(hostActivity);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(theme.dp(48));
+            row.setContentDescription(friend.displayLabel() + (isVip ? ", VIP enabled" : ", tap to add as VIP"));
             row.setPadding(theme.dp(16), theme.dp(12), theme.dp(16), theme.dp(12));
             row.setBackground(theme.buildRowRipple());
 
@@ -359,17 +355,9 @@ final class LocketVipDialog extends Dialog {
                     isDraggingSheet = false;
                     float dragged = sheetContainer.getTranslationY();
                     if (dragged >= dismissThreshold) {
-                        sheetContainer.animate()
-                                .translationY(sheetContainer.getHeight())
-                                .setDuration(160L)
-                                .withEndAction(this::dismiss)
-                                .start();
+                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
                     } else {
-                        sheetContainer.animate()
-                                .translationY(0f)
-                                .setDuration(180L)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .start();
+                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
                     }
                     return true;
                 default:

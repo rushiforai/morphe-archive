@@ -34,6 +34,11 @@ public final class LocketCaptionPresets {
 
     private static final String CUSTOM_SECTION_TITLE = "\u2B50 Custom";
     private static volatile String patchCustomPresetsSpec = "";
+    private static volatile String cachedLiveBaseOverlayJson;
+    private static volatile boolean lastPushWasLive;
+
+    public static final String DEFAULT_TEXT_COLOR = "#FFFFFFE6";
+    public static final String AUTO_DARK_TEXT_COLOR = "#101010E6";
 
     private static final String STOCK_SECTIONS_PREFIX =
             "{\"section\":\"General\",\"items\":["
@@ -60,15 +65,108 @@ public final class LocketCaptionPresets {
         public final String emoji;
         public final String text;
         public final String fromHex;
+        public final String midHex;
         public final String toHex;
+        public final String textColorHex;
 
         public CustomCard(String emoji, String text, String fromHex, String toHex) {
+            this(emoji, text, fromHex, "", toHex, DEFAULT_TEXT_COLOR);
+        }
+
+        public CustomCard(
+                String emoji,
+                String text,
+                String fromHex,
+                String midHex,
+                String toHex,
+                String textColorHex
+        ) {
             String cleanEmoji = sanitizeCaptionField(emoji, MAX_EMOJI_LENGTH);
             this.emoji = cleanEmoji.isEmpty() ? "\u2728" : cleanEmoji;
             this.text = sanitizeCaptionField(text, MAX_TEXT_LENGTH);
             this.fromHex = isHexColor(fromHex) ? fromHex.trim() : "#232526";
+            this.midHex = isHexColor(midHex) ? midHex.trim() : "";
             this.toHex = isHexColor(toHex) ? toHex.trim() : "#414345";
+            this.textColorHex = isHexColor(textColorHex) ? textColorHex.trim() : DEFAULT_TEXT_COLOR;
         }
+
+        /** Returns 2 ARGB ints for 2-stop cards or 3 ARGB ints for 3-stop cards. */
+        public int[] toGradientColors() {
+            int start = parseCssColorInt(fromHex, 0xFF232526);
+            int end = parseCssColorInt(toHex, 0xFF414345);
+            if (midHex != null && !midHex.isEmpty()) {
+                int mid = parseCssColorInt(midHex, start);
+                return new int[]{start, mid, end};
+            }
+            return new int[]{start, end};
+        }
+
+        /** Returns the parsed Android ARGB int for {@link #textColorHex}. */
+        public int toTextColorInt() {
+            return parseCssColorInt(textColorHex, 0xE6FFFFFF);
+        }
+    }
+
+    /**
+     * Picks high-contrast caption text color ({@link #AUTO_DARK_TEXT_COLOR} on bright gradients,
+     * {@link #DEFAULT_TEXT_COLOR} on dark or saturated gradients) using WCAG relative luminance
+     * averaged across the active 2 or 3 gradient stops.
+     */
+    public static String pickAutoTextColor(String fromHex, String midHex, String toHex) {
+        double sum = 0.0d;
+        int count = 0;
+        if (isHexColor(fromHex)) {
+            sum += relativeLuminance(parseCssColorInt(fromHex, 0xFF232526));
+            count++;
+        }
+        if (isHexColor(midHex)) {
+            sum += relativeLuminance(parseCssColorInt(midHex, 0xFF232526));
+            count++;
+        }
+        if (isHexColor(toHex)) {
+            sum += relativeLuminance(parseCssColorInt(toHex, 0xFF414345));
+            count++;
+        }
+        if (count == 0) {
+            return DEFAULT_TEXT_COLOR;
+        }
+        double avgLum = sum / count;
+        return avgLum >= 0.45d ? AUTO_DARK_TEXT_COLOR : DEFAULT_TEXT_COLOR;
+    }
+
+    /**
+     * Pure-Java CSS/RN hex parser supporting {@code #RRGGBB} and {@code #RRGGBBAA} (alpha last,
+     * matching React Native's {@code text_color} convention such as {@code #FFFFFFE6} and
+     * {@code #101010E6}) without relying on Android's {@code Color.parseColor} stub.
+     */
+    public static int parseCssColorInt(String hex, int fallback) {
+        if (!isHexColor(hex)) {
+            return fallback;
+        }
+        String t = hex.trim();
+        try {
+            if (t.length() == 7) {
+                int rgb = Integer.parseInt(t.substring(1, 7), 16);
+                return 0xFF000000 | rgb;
+            }
+            int rgb = Integer.parseInt(t.substring(1, 7), 16);
+            int alpha = Integer.parseInt(t.substring(7, 9), 16);
+            return (alpha << 24) | rgb;
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    private static double relativeLuminance(int argb) {
+        double r = linearizeChannel((argb >> 16) & 0xFF);
+        double g = linearizeChannel((argb >> 8) & 0xFF);
+        double b = linearizeChannel(argb & 0xFF);
+        return 0.2126d * r + 0.7152d * g + 0.0722d * b;
+    }
+
+    private static double linearizeChannel(int channel) {
+        double s = channel / 255.0d;
+        return s <= 0.03928d ? (s / 12.92d) : Math.pow((s + 0.055d) / 1.055d, 2.4d);
     }
 
     private LocketCaptionPresets() {
@@ -113,17 +211,31 @@ public final class LocketCaptionPresets {
             if (trimmed.isEmpty()) {
                 continue;
             }
-            String[] parts = trimmed.split("\\|");
+            String[] parts = trimmed.split("\\|", -1);
             String emoji;
             String text;
             String fromHex = "#232526";
             String toHex = "#414345";
+            String midHex = "";
+            String textColorHex = DEFAULT_TEXT_COLOR;
             if (parts.length >= 2) {
                 emoji = parts[0].trim();
                 text = parts[1].trim();
                 if (parts.length >= 4 && isHexColor(parts[2].trim()) && isHexColor(parts[3].trim())) {
                     fromHex = parts[2].trim();
                     toHex = parts[3].trim();
+                }
+                if (parts.length >= 5) {
+                    String candidateMid = parts[4].trim();
+                    if (isHexColor(candidateMid)) {
+                        midHex = candidateMid;
+                    }
+                }
+                if (parts.length >= 6) {
+                    String candidateText = parts[5].trim();
+                    if (isHexColor(candidateText)) {
+                        textColorHex = candidateText;
+                    }
                 }
             } else {
                 emoji = "\u2728";
@@ -132,7 +244,7 @@ public final class LocketCaptionPresets {
             if (text.isEmpty()) {
                 continue;
             }
-            CustomCard card = new CustomCard(emoji, text, fromHex, toHex);
+            CustomCard card = new CustomCard(emoji, text, fromHex, midHex, toHex, textColorHex);
             if (!card.text.isEmpty()) {
                 out.add(card);
             }
@@ -165,13 +277,26 @@ public final class LocketCaptionPresets {
             if (written > 0) {
                 sb.append(';');
             }
+            String cleanFrom = isHexColor(c.fromHex) ? c.fromHex.trim() : "#232526";
+            String cleanTo = isHexColor(c.toHex) ? c.toHex.trim() : "#414345";
+            String cleanMid = isHexColor(c.midHex) ? c.midHex.trim() : "";
+            String cleanTextColor = isHexColor(c.textColorHex) ? c.textColorHex.trim() : DEFAULT_TEXT_COLOR;
+            boolean hasMid = !cleanMid.isEmpty();
+            boolean hasCustomTextColor = !DEFAULT_TEXT_COLOR.equalsIgnoreCase(cleanTextColor);
+
             sb.append(cleanEmoji)
                     .append('|')
                     .append(cleanText)
                     .append('|')
-                    .append(isHexColor(c.fromHex) ? c.fromHex.trim() : "#232526")
+                    .append(cleanFrom)
                     .append('|')
-                    .append(isHexColor(c.toHex) ? c.toHex.trim() : "#414345");
+                    .append(cleanTo);
+            if (hasMid || hasCustomTextColor) {
+                sb.append('|').append(cleanMid);
+                if (hasCustomTextColor) {
+                    sb.append('|').append(cleanTextColor);
+                }
+            }
             written++;
             if (written >= MAX_CUSTOM_CARDS) {
                 break;
@@ -205,8 +330,23 @@ public final class LocketCaptionPresets {
      * </ul>
      */
     public static String mergeCustomSectionIntoLiveOverlayJson(String liveJson, String customSpec) {
+        return mergeOverlayExtensionsIntoLiveJson(liveJson, customSpec, false, false, false);
+    }
+
+    /**
+     * Merges configured {@code ⭐ Custom} caption cards and/or unlocked native local captions
+     * ({@code poll}, {@code streak}, {@code star_sign}) into Firebase Remote Config's
+     * {@code overlay_items} JSON array without duplicating existing items.
+     */
+    public static String mergeOverlayExtensionsIntoLiveJson(
+            String liveJson,
+            String customSpec,
+            boolean includePoll,
+            boolean includeStreak,
+            boolean includeStarSign
+    ) {
         List<CustomCard> customCards = parseCustomCards(customSpec);
-        if (customCards.isEmpty()) {
+        if (customCards.isEmpty() && !includePoll && !includeStreak && !includeStarSign) {
             return "";
         }
         try {
@@ -215,17 +355,45 @@ public final class LocketCaptionPresets {
                 baseSections = new JSONArray("[" + STOCK_SECTIONS_PREFIX + "]");
             }
             JSONArray out = new JSONArray();
+            JSONObject generalSection = null;
             for (int i = 0; i < baseSections.length(); i++) {
                 JSONObject sectionObj = baseSections.optJSONObject(i);
                 if (sectionObj == null) {
                     continue;
                 }
-                if (CUSTOM_SECTION_TITLE.equals(sectionObj.optString("section", ""))) {
+                String title = sectionObj.optString("section", "");
+                if (CUSTOM_SECTION_TITLE.equals(title)) {
                     continue;
+                }
+                if (generalSection == null && "General".equals(title)) {
+                    generalSection = sectionObj;
                 }
                 out.put(sectionObj);
             }
-            out.put(buildCustomSectionJson(customCards));
+            if (includePoll || includeStreak || includeStarSign) {
+                if (generalSection == null && out.length() > 0) {
+                    generalSection = out.optJSONObject(0);
+                }
+                if (generalSection != null) {
+                    JSONArray items = generalSection.optJSONArray("items");
+                    if (items == null) {
+                        items = new JSONArray();
+                        generalSection.put("items", items);
+                    }
+                    if (includePoll) {
+                        ensureLocalCaptionItem(items, "caption:poll", "poll");
+                    }
+                    if (includeStreak) {
+                        ensureLocalCaptionItem(items, "caption:streak", "streak");
+                    }
+                    if (includeStarSign) {
+                        ensureLocalCaptionItem(items, "caption:star_sign", "star_sign");
+                    }
+                }
+            }
+            if (!customCards.isEmpty()) {
+                out.put(buildCustomSectionJson(customCards));
+            }
             return out.toString();
         } catch (JSONException ex) {
             LocketPatchesLogger.warn("Captions", "Failed to build merged overlay_items JSON: " + ex.getMessage());
@@ -233,34 +401,189 @@ public final class LocketCaptionPresets {
         }
     }
 
+    private static void ensureLocalCaptionItem(JSONArray items, String overlayId, String captionType)
+            throws JSONException {
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject existing = items.optJSONObject(i);
+            if (existing == null) {
+                continue;
+            }
+            if (overlayId.equals(existing.optString("overlay_id", ""))) {
+                return;
+            }
+            JSONObject cap = existing.optJSONObject("caption");
+            if (cap != null && captionType.equals(cap.optString("type", ""))) {
+                return;
+            }
+        }
+        JSONObject caption = new JSONObject();
+        caption.put("type", captionType);
+        JSONObject item = new JSONObject();
+        item.put("overlay_id", overlayId);
+        item.put("source", "local");
+        item.put("caption", caption);
+        items.put(item);
+    }
+
     /**
-     * Merges configured {@code ⭐ Custom} caption cards directly into
-     * {@code UniversalFirebaseConfigModule.getAllValuesForApp}'s returned {@code Map} under
-     * {@code "overlay_items"}, preserving live Firebase holiday/seasonal overlays and Remote Config
-     * Explorer overrides.
+     * Resolves a Zodiac sign name ({@code "aries"}..{@code "pisces"}) to a representative
+     * {@code month * 100 + day} integer inside that sign's date window, or {@code 0} for
+     * {@code "auto"} (keep current calendar season).
+     */
+    public static int resolveZodiacOverrideMmdd(String sign) {
+        if (sign == null) {
+            return 0;
+        }
+        switch (sign.trim().toLowerCase(java.util.Locale.US)) {
+            case "aries": return 401;
+            case "taurus": return 501;
+            case "gemini": return 601;
+            case "cancer": return 701;
+            case "leo": return 801;
+            case "virgo": return 901;
+            case "libra": return 1001;
+            case "scorpio": return 1101;
+            case "sagittarius": return 1201;
+            case "capricorn": return 101;
+            case "aquarius": return 201;
+            case "pisces": return 301;
+            default: return 0;
+        }
+    }
+
+    /**
+     * Merges configured {@code ⭐ Custom} caption cards and/or unlocked native Poll/Streak/Zodiac
+     * items directly into {@code UniversalFirebaseConfigModule.getAllValuesForApp}'s returned
+     * {@code Map} under {@code "overlay_items"}.
+     *
+     * <p>Always caches Firebase's live base {@code overlay_items} (with any pre-existing
+     * {@code ⭐ Custom} section stripped) before any early return so creating the first custom
+     * card live preserves all seasonal/holiday Firebase overlays.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void applyCustomCaptionsToRNFBValuesMap(Map values) {
-        if (values == null
-                || LocketPatchesSettings.isPaused()
-                || !LocketPatchesSettings.isApplied(LocketPatchFeature.UNLOCK_OVERLAYS)
-                || !LocketPatchesSettings.isEnabled(LocketPatchFeature.UNLOCK_OVERLAYS)
-                || !LocketPatchesSettings.getOptionBoolean(LocketPatchOption.CUSTOM_CAPTION_PRESETS)) {
-            return;
-        }
-        String effectiveCustom = resolveEffectiveCustomPresets(LocketPatchesSettings.getCustomCaptionsSpec());
-        if (parseCustomCards(effectiveCustom).isEmpty()) {
+        if (values == null) {
             return;
         }
         String liveJson = extractOverlayItemsValue(values.get("overlay_items"));
-        String merged = mergeCustomSectionIntoLiveOverlayJson(liveJson, effectiveCustom);
+        cacheLiveBaseOverlayJson(liveJson);
+        if (LocketPatchesSettings.isPaused()) {
+            return;
+        }
+        boolean customActive = LocketPatchesSettings.isApplied(LocketPatchFeature.UNLOCK_OVERLAYS)
+                && LocketPatchesSettings.isEnabled(LocketPatchFeature.UNLOCK_OVERLAYS)
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.CUSTOM_CAPTION_PRESETS);
+        String effectiveCustom = customActive
+                ? resolveEffectiveCustomPresets(LocketPatchesSettings.getCustomCaptionsSpec())
+                : "";
+
+        boolean pszActive = LocketPatchesSettings.isApplied(LocketPatchFeature.POLL_STREAK_ZODIAC_CAPTIONS)
+                && LocketPatchesSettings.isEnabled(LocketPatchFeature.POLL_STREAK_ZODIAC_CAPTIONS);
+        boolean includePoll = pszActive
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.INCLUDE_POLL_CAPTION);
+        boolean includeStreak = pszActive
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.INCLUDE_STREAK_CAPTION);
+        boolean includeStarSign = pszActive
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.INCLUDE_STAR_SIGN_CAPTION);
+
+        if (parseCustomCards(effectiveCustom).isEmpty() && !includePoll && !includeStreak && !includeStarSign) {
+            return;
+        }
+        String merged = mergeOverlayExtensionsIntoLiveJson(
+                liveJson, effectiveCustom, includePoll, includeStreak, includeStarSign
+        );
         if (!merged.isEmpty()) {
             Bundle b = new Bundle();
             b.putString("value", merged);
             b.putString("source", "remote");
             values.put("overlay_items", b);
-            LocketPatchesLogger.debug("Captions", "Merged custom caption presets into RNFB overlay_items (len="
+            LocketPatchesLogger.debug("Captions", "Merged caption extensions into RNFB overlay_items (len="
                     + merged.length() + ")");
+        }
+    }
+
+    /** Returns the cached Firebase base {@code overlay_items} JSON (with {@code ⭐ Custom} stripped), or {@code null}. */
+    public static String getCachedLiveBaseOverlayJson() {
+        return cachedLiveBaseOverlayJson;
+    }
+
+    /** Returns {@code true} when the JS command channel is currently attached for instant live reload. */
+    public static boolean isLiveReloadAvailable() {
+        return LocketJsChannel.getAttachedModule() != null;
+    }
+
+    /** Returns {@code true} when the most recent {@link #pushLiveOverlayItemsToJs()} delivered live to JS. */
+    public static boolean wasLastPushLive() {
+        return lastPushWasLive;
+    }
+
+    /**
+     * Computes the current live {@code overlay_items} payload (merging active custom cards and
+     * local poll/streak/star_sign extensions into {@link #cachedLiveBaseOverlayJson}, or reverting
+     * cleanly to {@code cachedLiveBaseOverlayJson} / {@code ""} when none are active).
+     */
+    public static String buildLiveOverlayItemsPayload() {
+        String base = cachedLiveBaseOverlayJson;
+        if (LocketPatchesSettings.isPaused()) {
+            return base != null ? base : "";
+        }
+        boolean customActive = LocketPatchesSettings.isApplied(LocketPatchFeature.UNLOCK_OVERLAYS)
+                && LocketPatchesSettings.isEnabled(LocketPatchFeature.UNLOCK_OVERLAYS)
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.CUSTOM_CAPTION_PRESETS);
+        String effectiveCustom = customActive
+                ? resolveEffectiveCustomPresets(LocketPatchesSettings.getCustomCaptionsSpec())
+                : "";
+
+        boolean pszActive = LocketPatchesSettings.isApplied(LocketPatchFeature.POLL_STREAK_ZODIAC_CAPTIONS)
+                && LocketPatchesSettings.isEnabled(LocketPatchFeature.POLL_STREAK_ZODIAC_CAPTIONS);
+        boolean includePoll = pszActive
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.INCLUDE_POLL_CAPTION);
+        boolean includeStreak = pszActive
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.INCLUDE_STREAK_CAPTION);
+        boolean includeStarSign = pszActive
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.INCLUDE_STAR_SIGN_CAPTION);
+
+        String merged = mergeOverlayExtensionsIntoLiveJson(
+                base, effectiveCustom, includePoll, includeStreak, includeStarSign
+        );
+        if (merged.isEmpty()) {
+            return base != null ? base : "";
+        }
+        return merged;
+    }
+
+    /**
+     * Pushes the recomputed {@code overlay_items} payload live over {@link LocketJsChannel}
+     * ({@code type="overlays"}) so Locket's {@code useOverlays} hook updates immediately without
+     * restarting the app.
+     */
+    public static boolean pushLiveOverlayItemsToJs() {
+        String payload = buildLiveOverlayItemsPayload();
+        boolean delivered = LocketJsChannel.emitJson("overlays", payload);
+        lastPushWasLive = delivered;
+        LocketPatchesLogger.debug("Captions", "Pushed live overlay_items to JS (delivered="
+                + delivered + ", len=" + payload.length() + ")");
+        return delivered;
+    }
+
+    private static void cacheLiveBaseOverlayJson(String rawLiveJson) {
+        JSONArray valid = parseValidOverlaySections(rawLiveJson);
+        if (valid == null) {
+            return;
+        }
+        JSONArray stripped = new JSONArray();
+        for (int i = 0; i < valid.length(); i++) {
+            JSONObject section = valid.optJSONObject(i);
+            if (section == null) {
+                continue;
+            }
+            if (CUSTOM_SECTION_TITLE.equals(section.optString("section", ""))) {
+                continue;
+            }
+            stripped.put(section);
+        }
+        if (stripped.length() > 0) {
+            cachedLiveBaseOverlayJson = stripped.toString();
         }
     }
 
@@ -317,6 +640,9 @@ public final class LocketCaptionPresets {
             CustomCard c = customCards.get(idx);
             JSONArray colors = new JSONArray();
             colors.put(c.fromHex);
+            if (c.midHex != null && !c.midHex.isEmpty()) {
+                colors.put(c.midHex);
+            }
             colors.put(c.toHex);
 
             JSONObject background = new JSONObject();
@@ -331,7 +657,7 @@ public final class LocketCaptionPresets {
             caption.put("icon", icon);
             caption.put("max_lines", 1);
             caption.put("text", c.text);
-            caption.put("text_color", "#FFFFFFE6");
+            caption.put("text_color", c.textColorHex);
             caption.put("type", "static_content");
 
             JSONObject card = new JSONObject();

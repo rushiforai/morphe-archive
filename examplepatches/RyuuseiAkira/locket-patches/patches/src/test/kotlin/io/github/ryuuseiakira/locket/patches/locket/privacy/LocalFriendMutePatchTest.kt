@@ -6,6 +6,7 @@ package io.github.ryuuseiakira.locket.patches.locket.privacy
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.assertValidSha1Footer
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument
@@ -48,8 +49,7 @@ class LocalFriendMutePatchTest {
 
     @Test
     fun `LocalFriendMute relocates History and CatchUp visibility filters cleanly on real bundle`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
 
         val result = HermesPatcher.patch(
             rawBundle,

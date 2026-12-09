@@ -849,8 +849,9 @@ public final class FeatureDexFixture {
         String view = "Landroid/view/View;", group = "Landroid/view/ViewGroup;", text = "Landroid/widget/TextView;",
                 map = "Ljava/util/Map;", weak = "Ljava/lang/ref/WeakReference;";
         ImmutableFieldReference captions = new ImmutableFieldReference(ALT_TEXT, "CAPTIONS", map);
+        // The layouts D8 writes under Morphe plugin 2.2.0 (DexDiff's imageCaptionCleanup pins the same ones).
         List<Instruction> clear = new ArrayList<>(List.of(
-                new ImmutableInstruction21t(Opcode.IF_NEZ, 1, 1), new ImmutableInstruction10t(Opcode.GOTO, 1),
+                new ImmutableInstruction21t(Opcode.IF_EQZ, 1, 1),
                 new ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, captions), new ImmutableInstruction11x(Opcode.MONITOR_ENTER, 0),
                 invoke(Opcode.INVOKE_INTERFACE, ref(map, "remove", OBJECT, OBJECT), 0, variant.equals("cleanup-wrong-key") ? 0 : 1),
                 new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1), new ImmutableInstruction21c(Opcode.CHECK_CAST, 1, new ImmutableTypeReference(weak)),
@@ -864,10 +865,11 @@ public final class FeatureDexFixture {
                 new ImmutableInstruction21c(Opcode.CHECK_CAST, 0, new ImmutableTypeReference(group)),
                 variant.equals("cleanup-removes-all") ? invoke(Opcode.INVOKE_VIRTUAL, ref(group, "removeAllViews", VOID), 0)
                         : invoke(Opcode.INVOKE_VIRTUAL, ref(group, "removeView", VOID, view), 0, 1),
-                end(), new ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 1), new ImmutableInstruction11x(Opcode.MONITOR_EXIT, 0), new ImmutableInstruction11x(Opcode.THROW, 1)));
-        captionBranch(clear, 0, 2); captionBranch(clear, 1, 23); captionBranch(clear, 8, 11); captionBranch(clear, 10, 14);
-        captionBranch(clear, 14, 23); captionBranch(clear, 18, 23);
-        int clearHandler = 24;
+                end(), new ImmutableInstruction11x(Opcode.MONITOR_EXIT, 0), new ImmutableInstruction11x(Opcode.THROW, 1),
+                new ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 1), new ImmutableInstruction10t(Opcode.GOTO, 1)));
+        captionBranch(clear, 0, 22); captionBranch(clear, 7, 10); captionBranch(clear, 9, 13);
+        captionBranch(clear, 13, 22); captionBranch(clear, 17, 22); captionBranch(clear, 26, 23);
+        int clearHandler = 25;
         if (variant.equals("cleanup-handler-redirect")) {
             clearHandler = clear.size();
             clear.addAll(List.of(new ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 0),
@@ -877,17 +879,17 @@ public final class FeatureDexFixture {
                     invoke(Opcode.INVOKE_VIRTUAL, ref(group, "removeView", VOID, view), 0, 1), end()));
         }
         List<Method> methods = new ArrayList<>();
-        int clearStart = variant.equals("cleanup-try-range") ? 5 : 4;
+        int clearStart = variant.equals("cleanup-try-range") ? 4 : 3;
         methods.add(captionMethod("clear", 2, clear, List.of(
-                new ImmutableTryBlock(captionAddress(clear, clearStart), captionAddress(clear, 8) - captionAddress(clear, clearStart),
+                new ImmutableTryBlock(captionAddress(clear, clearStart), captionAddress(clear, 7) - captionAddress(clear, clearStart),
                         List.of(new ImmutableExceptionHandler(null, captionAddress(clear, clearHandler)))),
-                new ImmutableTryBlock(captionAddress(clear, 25), captionAddress(clear, 26) - captionAddress(clear, 25),
-                        List.of(new ImmutableExceptionHandler(null, captionAddress(clear, 24))))), view));
+                new ImmutableTryBlock(captionAddress(clear, 23), captionAddress(clear, 24) - captionAddress(clear, 23),
+                        List.of(new ImmutableExceptionHandler(null, captionAddress(clear, 25))))), view));
         List<Instruction> gallery = new ArrayList<>(List.of(
-                new ImmutableInstruction22c(Opcode.INSTANCE_OF, 0, 4, new ImmutableTypeReference(IMAGE_ROW)), new ImmutableInstruction21t(Opcode.IF_NEZ, 0, 1),
-                new ImmutableInstruction10t(Opcode.GOTO, 1), new ImmutableInstruction21c(Opcode.CHECK_CAST, 4, new ImmutableTypeReference(IMAGE_ROW)),
+                new ImmutableInstruction22c(Opcode.INSTANCE_OF, 0, 4, new ImmutableTypeReference(IMAGE_ROW)), new ImmutableInstruction21t(Opcode.IF_EQZ, 0, 1),
+                new ImmutableInstruction21c(Opcode.CHECK_CAST, 4, new ImmutableTypeReference(IMAGE_ROW)),
                 invoke(Opcode.INVOKE_INTERFACE, ref(IMAGE_ROW, "hushImageItems", "[" + OBJECT), 4), new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 4),
-                new ImmutableInstruction21t(Opcode.IF_NEZ, 4, 1), new ImmutableInstruction10t(Opcode.GOTO, 1), new ImmutableInstruction12x(Opcode.ARRAY_LENGTH, 0, 4),
+                new ImmutableInstruction21t(Opcode.IF_EQZ, 4, 1), new ImmutableInstruction12x(Opcode.ARRAY_LENGTH, 0, 4),
                 new ImmutableInstruction11n(Opcode.CONST_4, 1, 0), new ImmutableInstruction22t(Opcode.IF_GE, 1, 0, 1), new ImmutableInstruction23x(Opcode.AGET_OBJECT, 2, 4, 1),
                 new ImmutableInstruction22c(Opcode.INSTANCE_OF, 3, 2, new ImmutableTypeReference(IMAGE_CONTAINER)), new ImmutableInstruction21t(Opcode.IF_EQZ, 3, 1),
                 new ImmutableInstruction21c(Opcode.CHECK_CAST, 2, new ImmutableTypeReference(IMAGE_CONTAINER)),
@@ -896,15 +898,15 @@ public final class FeatureDexFixture {
                 new ImmutableInstruction22b(Opcode.ADD_INT_LIT8, 1, 1, 1), new ImmutableInstruction10t(Opcode.GOTO, 1), end(),
                 new ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 4), literal("Visible image descriptions", 0), literal("gallery caption cleanup", 1),
                 invoke(Opcode.INVOKE_STATIC, ref("Lapp/hushtumblr/extension/shared/diagnostics/HookStatus;", "threw", VOID, STRING, STRING, "Ljava/lang/Throwable;"), 0, 1, 4), end()));
-        captionBranch(gallery, 1, 3); captionBranch(gallery, 2, 20); captionBranch(gallery, 6, 8); captionBranch(gallery, 7, 20);
-        captionBranch(gallery, 10, 20); captionBranch(gallery, 13, 18); captionBranch(gallery, 19, 10);
+        captionBranch(gallery, 1, 18); captionBranch(gallery, 5, 18); captionBranch(gallery, 8, 18);
+        captionBranch(gallery, 11, 16); captionBranch(gallery, 17, 8);
         int shift = 0;
         if (variant.equals("cleanup-gated")) {
             gallery.addAll(0, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction21t(Opcode.IF_EQZ, 0, 1)));
-            captionBranch(gallery, 2, 23); shift = 3;
+            captionBranch(gallery, 2, 21); shift = 3;
         }
-        List<ImmutableTryBlock> galleryTries = List.of(new ImmutableTryBlock(captionAddress(gallery, shift), captionAddress(gallery, 18 + shift) - captionAddress(gallery, shift),
-                List.of(new ImmutableExceptionHandler(variant.equals("cleanup-gallery-handler-type") ? "Ljava/lang/RuntimeException;" : null, captionAddress(gallery, 21 + shift)))));
+        List<ImmutableTryBlock> galleryTries = List.of(new ImmutableTryBlock(captionAddress(gallery, shift), captionAddress(gallery, 16 + shift) - captionAddress(gallery, shift),
+                List.of(new ImmutableExceptionHandler(variant.equals("cleanup-gallery-handler-type") ? "Ljava/lang/RuntimeException;" : null, captionAddress(gallery, 19 + shift)))));
         if (variant.equals("cleanup-empty")) { gallery = List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end()); galleryTries = List.of(); }
         methods.add(captionMethod("clearGallery", 5, gallery, galleryTries, OBJECT));
         String mapType = variant.equals("cleanup-strong-map") ? "Ljava/util/HashMap;" : "Ljava/util/WeakHashMap;";

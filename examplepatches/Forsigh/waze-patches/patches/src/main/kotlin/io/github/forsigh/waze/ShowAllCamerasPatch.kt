@@ -44,6 +44,7 @@ val showAllCamerasPatch = bytecodePatch(
     )
 
     execute {
+    markPresent("cameras-hazards")
         recordBoolean(
                 "cam", true,
                 "CONFIG_VALUE_MAP_SHOW_SPEED_CAMS",

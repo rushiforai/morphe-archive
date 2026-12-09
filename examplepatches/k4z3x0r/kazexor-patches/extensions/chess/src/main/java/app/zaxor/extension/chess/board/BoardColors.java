@@ -8,6 +8,7 @@ import android.graphics.Color;
 
 import app.zaxor.extension.chess.Features;
 import app.zaxor.extension.chess.Utils;
+import app.zaxor.extension.chess.x0r.ChessWaveVStudio;
 
 /**
  * Your square colours on every board. The presets are plain versions of chess.com's board themes,
@@ -64,17 +65,28 @@ public final class BoardColors {
 
     /** The feature is on and follows our colours, so the app's theme is replaced. */
     private static boolean overriding() {
+        if (ChessWaveVStudio.isColorblindPaletteActive() && !squaresClass().isEmpty()) {
+            return true;
+        }
         return enabled() && !appTheme();
     }
 
-    public static int dark() {
+    public static int rawDark() {
         SharedPreferences preferences = Features.preferences();
         return preferences == null ? Color.parseColor(PRESETS[0][1]) : preferences.getInt(DARK, Color.parseColor(PRESETS[0][1]));
     }
 
-    public static int light() {
+    public static int rawLight() {
         SharedPreferences preferences = Features.preferences();
         return preferences == null ? Color.parseColor(PRESETS[0][2]) : preferences.getInt(LIGHT, Color.parseColor(PRESETS[0][2]));
+    }
+
+    public static int dark() {
+        return ChessWaveVStudio.resolveColorblindColor("dark_square", rawDark());
+    }
+
+    public static int light() {
+        return ChessWaveVStudio.resolveColorblindColor("light_square", rawLight());
     }
 
     public static void set(int dark, int light) {
@@ -109,11 +121,17 @@ public final class BoardColors {
      * writes on the light squares. It takes the dark square colour...
      */
     public static int darkSquareCoordinates(int original) {
+        if (ChessWaveVStudio.isColorblindPaletteActive()) {
+            return ChessWaveVStudio.resolveColorblindColor("dark_square", original);
+        }
         return overriding() ? dark() : original;
     }
 
     /** ...and lightSquareCoordinateColor is the light shade, written on the dark squares. */
     public static int lightSquareCoordinates(int original) {
+        if (ChessWaveVStudio.isColorblindPaletteActive()) {
+            return ChessWaveVStudio.resolveColorblindColor("light_square", original);
+        }
         return overriding() ? light() : original;
     }
 }

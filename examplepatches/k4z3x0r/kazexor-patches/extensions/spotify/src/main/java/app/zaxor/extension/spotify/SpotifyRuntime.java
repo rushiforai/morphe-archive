@@ -51,6 +51,8 @@ import app.zaxor.extension.spotify.playback.SpotifySleepTimer;
 import app.zaxor.extension.spotify.ui.SpotifyAppLock;
 import app.zaxor.extension.spotify.ui.SpotifyFontManager;
 import app.zaxor.extension.spotify.ui.SpotifyNowPlayingScrollLock;
+import app.zaxor.extension.spotify.ui.SpotifyWaveRStudio;
+import app.zaxor.extension.spotify.ui.SpotifyWaveVHelpers;
 
 @SuppressWarnings("unused")
 public final class SpotifyRuntime {
@@ -103,6 +105,8 @@ public final class SpotifyRuntime {
         registerLifecycle(app);
         SpotifyPlaybackExtras.registerNoisyGuard(app);
         SpotifyAudioStudio.registerOutputDeviceWatcher(app);
+        SpotifyWaveRStudio.installProxyRouter();
+        SpotifyWaveVHelpers.registerBluetoothAudioWatcher(app);
         registerDynamicShortcut(app);
         SpotifyLogger.info("Spotify X0R initialized (applied=" + SpotifySettings.getAppliedFeatureCount()
                 + ", safeMode=" + SpotifySettings.isSafeModeActive() + ", pkg=" + app.getPackageName() + ")");
@@ -187,6 +191,7 @@ public final class SpotifyRuntime {
                 @Override public void onActivityDestroyed(Activity a) {
                     unregisterPredictiveDoubleBack(a);
                     SpotifyAppLock.onActivityDestroyed(a);
+                    SpotifyWaveVHelpers.onActivityDestroyed(a);
                     if (currentActivity.get() == a) {
                         currentActivity = new WeakReference<>(null);
                     }
@@ -299,6 +304,8 @@ public final class SpotifyRuntime {
         applyHapticPreference(activity);
         SpotifyAppLock.applyRecentsShield(activity);
         SpotifyFontManager.applyToActivity(activity);
+        SpotifyWaveRStudio.applyMonochrome(activity);
+        SpotifyWaveVHelpers.applyHighContrastNowPlayingScrim(activity);
     }
 
     public static void refreshCurrentActivity() {
@@ -787,9 +794,11 @@ public final class SpotifyRuntime {
         return true;
     }
 
-    /** Hooked on SpotifyMainActivity ancestor dispatchKeyEvent(KeyEvent): long-press volume skips tracks. */
+    /** Hooked on SpotifyMainActivity ancestor dispatchKeyEvent(KeyEvent): Bluetooth auto-resume guard + long-press volume skips. */
     public static boolean onDispatchKeyEvent(Activity activity, KeyEvent event) {
-        if (activity == null || event == null || !SpotifySettings.isActive("volume_key_track_skip")) return false;
+        if (activity == null || event == null) return false;
+        if (SpotifyWaveVHelpers.shouldSuppressBluetoothResumeKey(event)) return true;
+        if (!SpotifySettings.isActive("volume_key_track_skip")) return false;
         if (activity instanceof SpotifySettingsActivity) return false;
         int code = event.getKeyCode();
         if (code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
@@ -854,9 +863,12 @@ public final class SpotifyRuntime {
         return original;
     }
 
-    /** Hooked on apps-music-libs-canvas / video-first RemoteConfig getters when Audio-Only Mode is active. */
+    /** Hooked on apps-music-libs-canvas / video-first RemoteConfig getters when Audio-Only or Metered Guard is active. */
     public static boolean shouldAllowCanvasVideo(boolean original) {
-        if (SpotifySettings.isActive("audio_only_mode")) return false;
+        if (SpotifySettings.isActive("audio_only_mode")
+                || SpotifyWaveVHelpers.shouldBlockMeteredCanvas(SpotifySettings.getAppContext())) {
+            return false;
+        }
         return original;
     }
 

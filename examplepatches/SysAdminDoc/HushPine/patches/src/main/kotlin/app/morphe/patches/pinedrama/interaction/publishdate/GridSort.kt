@@ -147,15 +147,31 @@ internal fun BytecodePatchContext.hookGridTab(versionName: String): Boolean {
 
 /**
  * The profile grid fragment's cell click (#180), which opens the video page on the fragment's
- * own list. It is the one method of the grid fragment taking a post, the cell and a string that
- * routes to the video page with the profile source.
+ * own list. It is the one method of the grid fragment taking the cell, a post and a string that
+ * routes to the video page with the profile source. PineDrama 48.0.4 takes the cell first
+ * (`b1(View, Aweme, String)`), where TikTok takes the post first.
  */
 internal object GridCellOpenFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/profile/business/profile/tab/AwemeListFragmentImpl;",
     returnType = "V",
     parameters = listOf(
-        "Lcom/ss/android/ugc/aweme/feed/model/Aweme;",
         "Landroid/view/View;",
+        "Lcom/ss/android/ugc/aweme/feed/model/Aweme;",
+        "Ljava/lang/String;",
+    ),
+    strings = listOf("aweme://aweme/detail/", "from_profile_other"),
+)
+
+/**
+ * The same cell click on the other profile grid fragment, which builds the same grid adapter and
+ * has its own copy of the click, so a hook on [GridCellOpenFingerprint] alone never runs there.
+ */
+internal object ProfileTabCellOpenFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/profile/platform/framework/aweme/profile/tab/profiletab/ProfileBaseAwemeListFragment;",
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/view/View;",
+        "Lcom/ss/android/ugc/aweme/feed/model/Aweme;",
         "Ljava/lang/String;",
     ),
     strings = listOf("aweme://aweme/detail/", "from_profile_other"),
@@ -262,19 +278,17 @@ internal fun BytecodePatchContext.hookGridSortOn(versionName: String): Boolean {
 
 /**
  * Hands the grid's fragment to the extension as a cell opens its video, so the video page swipes
- * on in the grid's order (#180). The fragment is `p0` at the click's first instruction, and the
- * range form takes it from any register. Required on a declared build. On any other, a click it
- * can't find leaves the grid sorted and the video page in PineDrama's order.
+ * on in the grid's order (#180). Both profile grid fragments get it. The fragment is `p0` at the
+ * click's first instruction, and the range form takes it from any register. Both clicks are on
+ * 48.0.4, so one that's missing stops the patch rather than leaving a sorted grid whose video
+ * page swipes in PineDrama's order. That holds on every build, since [declaredVersions] is empty.
  */
-internal fun BytecodePatchContext.hookGridOpen(versionName: String): Boolean {
-    val declared = versionName in declaredVersions()
-    val open = if (declared) GridCellOpenFingerprint.method else GridCellOpenFingerprint.methodOrNull
-    if (open == null) {
-        println("[$PATCH] The sorted grid on $versionName opens videos in PineDrama's order: no grid cell click found.")
-        return false
+internal fun BytecodePatchContext.hookGridOpen(versionName: String) {
+    for ((fingerprint, grid) in listOf(GridCellOpenFingerprint to "profile", ProfileTabCellOpenFingerprint to "profile tab")) {
+        val open = fingerprint.methodOrNull
+            ?: throw PatchException("$PATCH: no $grid grid cell click found on $versionName.")
+        open.addInstruction(0, "invoke-static/range { p0 .. p0 }, $GRID_SORT->beforeOpen(Ljava/lang/Object;)V")
     }
-    open.addInstruction(0, "invoke-static/range { p0 .. p0 }, $GRID_SORT->beforeOpen(Ljava/lang/Object;)V")
-    return true
 }
 
 /**

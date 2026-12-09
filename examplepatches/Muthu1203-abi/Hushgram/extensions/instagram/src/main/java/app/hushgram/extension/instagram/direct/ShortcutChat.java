@@ -6,10 +6,7 @@ package app.hushgram.extension.instagram.direct;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
-import android.os.Bundle;
 
 import androidx.annotation.Nullable;
 
@@ -32,8 +29,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>The menu row is another of the rows Instagram builds into that menu and never offers, Edit pin, borrowed through
  * the hooks that bring Hide chat ({@link HiddenChatsMenu}). Nothing in the release app names it: the enum keeps it in
  * no field, and nothing calls the enum's values() or valueOf(). Should a later Instagram offer it all the same, the
- * row turns up twice in one menu, and from then on it's left to Instagram. It reads Set as the shortcut chat, or
- * Remove the shortcut chat on the chat that's set. One chat at a time: setting another replaces it.
+ * row turns up twice in one menu, and from then on it's left to Instagram. It reads Shortcut, or ✓ Shortcut on the
+ * chat that's set, where a tap clears it, and sits last in the menu. One chat at a time: setting another replaces it.
  *
  * <p>Only the chat's id and the id of the account it was picked on are kept, in a preferences file of their own that
  * never reaches the settings export or the diagnostic report, like {@link SeenChoices}. With another account in
@@ -48,21 +45,23 @@ public final class ShortcutChat {
     /** The menu row borrowed: Instagram builds it but nothing in the release app shows it. */
     static final String ROW = "EDIT_PIN";
 
-    /** Instagram's screen for its own direct-thread links, the one its chat buttons open. */
-    static final String THREAD_SCREEN = "com.instagram.urlhandlers.direct.DirectUrlHandlerActivity";
-    static final String THREAD_LINK = "instagram://direct-thread?id=";
-    /** Where the link's screen reads the link it was opened with. */
-    static final String ORIGINAL_URL = "original_url";
-
     static final String OFFER = "shortcut chat row";
+    static final String LAST = "shortcut chat row last";
     static final String LABEL = "shortcut chat label";
     static final String TAP = "shortcut chat tap";
     static final String OPEN = "shortcut chat open";
     static final String SET = "shortcut chat set";
     static final String CLEARED = "shortcut chat cleared";
     static final String OPENED = "shortcut chat opened";
-    static final String NOT_OPENED = "shortcut chat not opened";
+    static final String NOT_OPENED = "shortcut chat couldn't open";
     static final String LEFT = "shortcut chat row left to Instagram";
+
+    /** Opens a chat over a screen with Instagram's own call, which tests swap for a stand-in. */
+    interface Opener {
+        boolean open(Activity activity, Object session, String thread);
+    }
+
+    static volatile Opener opener = ShortcutChat::openThread;
 
     /** Instagram offered the borrowed row itself, so it's Instagram's from then on. */
     private static volatile boolean instagramOffers;
@@ -83,7 +82,10 @@ public final class ShortcutChat {
         return PatchFamily.TAB_BAR_LAYOUT.inBuild() || PatchFamily.REELS_TAB.inBuild() || PatchFamily.GLASS_TAB_BAR.inBuild();
     }
 
-    /** Adds the row after the others as Instagram builds a chat's long press menu, once. */
+    /**
+     * Adds the row after the others as Instagram builds a chat's long press menu, once. Instagram adds more rows
+     * after its builder (Add labels, Block, Delete, Mute), so {@link #moveLast} moves it to the end later.
+     */
     static void offer(List<Object> rows, Object menu) {
         try {
             if (rows == null || !(menu instanceof Class) || instagramOffers || !offered()) return;
@@ -92,6 +94,26 @@ public final class ShortcutChat {
             if (row != null && !rows.contains(row)) rows.add(row);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.MESSAGES_LOCK, OFFER, t);
+        }
+    }
+
+    /**
+     * Called as Instagram hands a chat's menu its finished rows, after the last of its own is in: moves the row
+     * {@link #offer} added to the end, so it sits last (#988). A list without the row, or holding it twice, is left
+     * as it is. Never throws.
+     */
+    public static void moveLast(List<Object> rows) {
+        try {
+            if (rows == null || instagramOffers || !offered()) return;
+            int at = -1;
+            for (int index = 0; index < rows.size(); index++) {
+                if (!isRow(rows.get(index))) continue;
+                if (at >= 0) return;
+                at = index;
+            }
+            if (at >= 0 && at < rows.size() - 1) rows.add(rows.remove(at));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.MESSAGES_LOCK, LAST, t);
         }
     }
 
@@ -113,8 +135,9 @@ public final class ShortcutChat {
                 HookStatus.counted(FamilyNames.MESSAGES_LOCK, LEFT);
                 return;
             }
+            // On a 720 px wide screen the menu cuts a row past about two letters wider than Add labels (#988).
             String label = menuId != null && menuId.equals(chosen(ChatAccounts.active()))
-                    ? L10n.t("Remove the shortcut chat") : L10n.t("Set as the shortcut chat");
+                    ? L10n.t("✓ Shortcut") : L10n.t("Shortcut");
             for (int at = 0; at < count; at++) {
                 if (isRow(rows.get(at))) labels[at] = label;
             }
@@ -183,23 +206,19 @@ public final class ShortcutChat {
     }
 
     /**
-     * Opens the chat set for the account in front over [activity], through Instagram's own screen for its
-     * direct-thread links, the one its chat buttons open, with the account's session in the bundle Instagram's router
-     * would have given it. When it can't be opened (no chat set, no session, no such screen, or the start refused) a
-     * short toast says so and nothing else happens. Never throws.
+     * Opens the chat set for the account in front over [activity] the way Instagram opens one from inside the app,
+     * with the session [activity] is signed in to, so no link goes through Instagram's router and its sign-in check
+     * (#988: a link landed on the login screen). Counted as opened only once the chat's screen was asked for. When it
+     * can't be (no chat set, no session, a build the patch couldn't fit, or Instagram's call failed) a short toast
+     * says so and nothing else happens. Never throws.
      */
     public static void open(Activity activity) {
         try {
             String thread = chosen(ChatAccounts.active());
-            String token = activity == null ? null : ProfileSaved.sessionToken(activity);
-            if (thread != null && token != null) {
-                Intent intent = threadIntent(activity.getPackageName(), thread, token);
-                // Intent.resolveActivity answers an explicit component without asking; the package manager checks it's there.
-                if (activity.getPackageManager().resolveActivity(intent, 0) != null) {
-                    activity.startActivity(intent);
-                    HookStatus.counted(FamilyNames.MESSAGES_LOCK, OPENED);
-                    return;
-                }
+            Object session = activity == null ? null : ProfileSaved.userSession(activity);
+            if (thread != null && session != null && opener.open(activity, session, thread)) {
+                HookStatus.counted(FamilyNames.MESSAGES_LOCK, OPENED);
+                return;
             }
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.MESSAGES_LOCK, OPEN, t);
@@ -208,15 +227,14 @@ public final class ShortcutChat {
         Utils.showToastShort(L10n.t("Couldn't open the chat."));
     }
 
-    /** What Instagram's router makes of a direct-thread link to [thread] for the account whose session is [token]. */
-    static Intent threadIntent(String pkg, String thread, String token) {
-        String link = THREAD_LINK + Uri.encode(thread);
-        Bundle bundle = new Bundle();
-        bundle.putString(ProfileSaved.SESSION_TOKEN, token);
-        bundle.putString(ORIGINAL_URL, link);
-        return new Intent(Intent.ACTION_VIEW, Uri.parse(link))
-                .setClassName(pkg, THREAD_SCREEN)
-                .putExtra(ProfileSaved.LINK_BUNDLE, bundle);
+    /**
+     * Asks for [thread]'s screen over [activity] for the account whose UserSession is [session], through the same call
+     * Instagram's direct link screen makes once a link has named a chat: its thread launcher, handed the chat's id and
+     * started. True once it was asked for. The patch writes the body. False here, unpatched, and on a build the patch
+     * couldn't fit.
+     */
+    public static boolean openThread(Object activity, Object session, String thread) {
+        return false;
     }
 
     @Nullable
@@ -242,6 +260,7 @@ public final class ShortcutChat {
 
     static void resetForTests() {
         instagramOffers = false;
+        opener = ShortcutChat::openThread;
         SharedPreferences store = store();
         if (store != null) store.edit().clear().commit();
     }

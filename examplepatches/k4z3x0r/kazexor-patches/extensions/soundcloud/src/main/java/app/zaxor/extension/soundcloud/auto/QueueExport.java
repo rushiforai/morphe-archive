@@ -26,6 +26,7 @@ import java.util.concurrent.Executors;
 
 import app.zaxor.extension.soundcloud.SoundCloudLogger;
 import app.zaxor.extension.soundcloud.SoundCloudSettings;
+import app.zaxor.extension.soundcloud.SoundCloudWaveVController;
 
 @SuppressWarnings("unused")
 public final class QueueExport {
@@ -200,11 +201,23 @@ public final class QueueExport {
     private void publish() {
         if (closed) return;
         List<MediaSession.QueueItem> published = new ArrayList<>();
+        List<SoundCloudWaveVController.TrackSnapshot> snapshots = new ArrayList<>();
         if (current >= 0 && current < occurrences.size()) {
             for (Occurrence occurrence : window) {
                 MediaDescription description = descriptions.get(occurrence.id);
-                if (description != null) published.add(new MediaSession.QueueItem(description, occurrence.id));
+                if (description != null) {
+                    published.add(new MediaSession.QueueItem(description, occurrence.id));
+                    snapshots.add(new SoundCloudWaveVController.TrackSnapshot(
+                            description.getMediaId() != null ? description.getMediaId() : "",
+                            description.getTitle() != null ? description.getTitle().toString() : "",
+                            description.getSubtitle() != null ? description.getSubtitle().toString() : "",
+                            0L
+                    ));
+                }
             }
+        }
+        if (!snapshots.isEmpty()) {
+            SoundCloudWaveVController.syncLiveQueue(snapshots);
         }
         session.setQueue(published);
         publishState();
@@ -267,7 +280,8 @@ public final class QueueExport {
         if (bundle == null) return null;
         String title = bundle.getString("android.media.metadata.TITLE");
         if (title == null || title.isEmpty()) return null;
-        String artwork = bundle.getString("android.media.metadata.ALBUM_ART_URI");
+        String artwork = SoundCloudWaveVController.rewriteArtworkUrlLive(
+                bundle.getString("android.media.metadata.ALBUM_ART_URI"));
         return new MediaDescription.Builder()
                 .setMediaId(bundle.getString("android.media.metadata.MEDIA_ID"))
                 .setTitle(title)

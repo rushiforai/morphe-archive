@@ -21,7 +21,10 @@ import java.util.Map;
  * Maps' inertial stage (dead reckoning between GPS fixes) starts only with an uncalibrated gyroscope (type 16), which
  * BYD DiLink 3 lacks, so Maps uses no motion sensor there. The Dolphin's head unit has two IMUs (a car
  * probe): smi130 in the turning screen, whose accelerometer reports one fixed value, and smi230, fixed in the car,
- * which the car's own dead reckoning reads every 20 ms. On a BYD with that pair, Maps' inertial input gets it:
+ * which the car's own dead reckoning reads every 20 ms. The Seal's head unit has an smi130 in the turning screen too
+ * (its accelerometer also reports one fixed value), and its IMU fixed in the car is a second smi130 whose sensors
+ * carry the same "-iner" names (a drive log: gravity on its z axis, the car's turns on its gyroscope's z axis, while the
+ * screen's gyroscope sees them on y). On a BYD with one of these pairs, Maps' inertial input gets it:
  * the gyroscope as its type 16 (Maps reads values 0-2 and subtracts a bias only when there are 6, so none) and the
  * accelerometer as its default one. Android's gravity and linear acceleration are left out, as on a phone without
  * them: Android builds them from the screen's IMU, on other axes. Maps' 5 ms requests for the pair are asked at 20 ms,
@@ -42,8 +45,10 @@ public final class MotionSensors {
     /** Sensor.TYPE_GYROSCOPE_UNCALIBRATED: the gyroscope Maps' inertial stage takes. */
     static final int TYPE_GYROSCOPE_UNCALIBRATED = 16;
     private static final String LIMITED_AXES_GYRO = "android.sensor.gyroscope_limited_axes_uncalibrated";
-    /** The Dolphin's IMU fixed in the car. */
-    static final String CAR_GYRO = "smi230-gyro-iner", CAR_ACCEL = "smi230-accel-iner";
+    /** The IMUs fixed in the car, {gyroscope, accelerometer}: the Dolphin's smi230 and the Seal's second smi130. */
+    static final String[][] CAR_PAIRS = {{"smi230-gyro-iner", "smi230-accel-iner"}, {"smi130-gyro-iner", "smi130-accel-iner"}};
+    /** The pair this unit has, once decided; null before or without one. */
+    private static volatile String carGyroName, carAccelName;
     /** The period the car's dead reckoning reads that IMU at, in µs. */
     static final int CAR_PERIOD_US = 20_000;
     /** BYD's dispatch leaves the values of a listener whose name contains this unturned. */
@@ -158,11 +163,11 @@ public final class MotionSensors {
     }
 
     private static boolean isCarGyro(Sensor sensor) {
-        return sensor.getType() == Sensor.TYPE_GYROSCOPE && CAR_GYRO.equals(sensor.getName());
+        return sensor.getType() == Sensor.TYPE_GYROSCOPE && sensor.getName().equals(carGyroName);
     }
 
     private static boolean isCarAccel(Sensor sensor) {
-        return sensor.getType() == Sensor.TYPE_ACCELEROMETER && CAR_ACCEL.equals(sensor.getName());
+        return sensor.getType() == Sensor.TYPE_ACCELEROMETER && sensor.getName().equals(carAccelName);
     }
 
     private static void decide(SensorManager manager) {
@@ -175,14 +180,19 @@ public final class MotionSensors {
                 sensors = describe(manager);
                 reason = blocker(manager);
                 if (reason == null) {
-                    carGyro = named(manager, Sensor.TYPE_GYROSCOPE, CAR_GYRO);
-                    carAccel = named(manager, Sensor.TYPE_ACCELEROMETER, CAR_ACCEL);
-                    if (carGyro == null || carAccel == null) reason = "no " + CAR_GYRO + " and " + CAR_ACCEL + " here";
+                    for (String[] pair : CAR_PAIRS) {
+                        carGyro = named(manager, Sensor.TYPE_GYROSCOPE, pair[0]);
+                        carAccel = named(manager, Sensor.TYPE_ACCELEROMETER, pair[1]);
+                        if (carGyro != null && carAccel != null) break;
+                    }
+                    if (carGyro == null || carAccel == null) reason = "no car IMU pair here (" + pairNames() + ")";
                 }
             } catch (Throwable error) {
                 reason = "not chosen: " + error;
             }
             if (reason == null) {
+                carGyroName = carGyro.getName();
+                carAccelName = carAccel.getName();
                 accel = carAccel;
                 // Last: a gyroscope marks the pair in use.
                 gyro = carGyro;
@@ -191,7 +201,7 @@ public final class MotionSensors {
             decided = true;
             try {
                 ReportLog.i(TAG, reason == null
-                        ? "Maps' inertial stage gets " + CAR_GYRO + " and " + CAR_ACCEL + ", no gravity or linear acceleration"
+                        ? "Maps' inertial stage gets " + carGyroName + " and " + carAccelName + ", no gravity or linear acceleration"
                         : "Maps' own motion sensors (" + reason + "); " + sensors);
             } catch (Throwable ignored) {
             }
@@ -208,6 +218,12 @@ public final class MotionSensors {
             if (LIMITED_AXES_GYRO.equals(sensor.getStringType())) return "Maps has a limited-axes gyroscope";
         }
         return null;
+    }
+
+    private static String pairNames() {
+        StringBuilder text = new StringBuilder();
+        for (String[] pair : CAR_PAIRS) text.append(text.length() > 0 ? ", " : "").append(pair[0]).append(" + ").append(pair[1]);
+        return text.toString();
     }
 
     private static Sensor named(SensorManager manager, int type, String name) {

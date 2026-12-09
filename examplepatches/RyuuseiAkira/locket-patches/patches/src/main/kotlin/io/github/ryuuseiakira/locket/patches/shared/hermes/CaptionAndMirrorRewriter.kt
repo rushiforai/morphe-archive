@@ -229,6 +229,7 @@ internal object CaptionAndMirrorRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:historyLines=${if (defaultUncapHistory) 0 else defaultMaxLines}",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -376,6 +377,7 @@ internal object CaptionAndMirrorRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:tagFrontCapture",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -499,6 +501,7 @@ internal object CaptionAndMirrorRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:previewScaleX",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -612,6 +615,7 @@ internal object CaptionAndMirrorRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:forwardMirrorFlag",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -708,6 +712,7 @@ internal object CaptionAndMirrorRewriter {
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:imageManipulatorFlip",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 }

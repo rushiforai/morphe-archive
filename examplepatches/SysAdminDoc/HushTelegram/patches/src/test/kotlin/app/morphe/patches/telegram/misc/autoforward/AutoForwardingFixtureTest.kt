@@ -140,13 +140,21 @@ class AutoForwardingFixtureTest {
                 "Lorg/telegram/messenger/MessagesController;->getUser(Ljava/lang/Long;)Lorg/telegram/tgnet/TLRPC\$User;",
                 "Lorg/telegram/messenger/UserObject;->isDeleted(Lorg/telegram/tgnet/TLRPC\$User;)Z")))
 
-            // Telegram's own forward, with the sender shown, captions kept and notifying.
+            // Telegram's own forward, notifying, with the sender's name and captions as the rule asks (#115).
             val forward = stub("forward")
             val send = forward.single { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
             assertEquals("$name: the send Forward makes", FORWARD_SEND, send.controlRef())
             assertEquals((0..15).toList(), send.namedRegisters())
-            assertEquals("$name: sender shown, caption kept, notify on, no schedule, repeat, topic, video start, stars or monoforum",
-                listOf(0L, 0L, 1L, 0L, 0L, 0L, -1L, 0L, 0L, 0L),
+            val stubMethod = context.tgMutableClassDefBy(AUTO_FORWARDING).methods.single { it.origName == "forward" }
+            assertEquals("$name: twenty-two registers, the last argument in the last", 22, stubMethod.implementation!!.registerCount)
+            assertEquals("$name: account, messages, chat, then the rule's two choices",
+                listOf("I", "Ljava/util/ArrayList;", "J", "Z", "Z"), stubMethod.parameterTypes.map { it.toString() })
+            val flags = forward.filter { it.opcode == Opcode.MOVE_FROM16 }
+                .map { it as TwoRegisterInstruction }.map { it.registerA to it.registerB }
+            assertEquals("$name: hide sender into the forward-from-my-name slot, hide caption into the hide-caption slot",
+                listOf(4 to 20, 5 to 21), flags)
+            assertEquals("$name: notify on, no schedule, repeat, topic, video start, stars or monoforum",
+                listOf(1L, 0L, 0L, 0L, -1L, 0L, 0L, 0L),
                 forward.filter { it.opcode == Opcode.CONST_4 || it.opcode == Opcode.CONST_WIDE_16 }.map { (it as WideLiteralInstruction).wideLiteral })
             assertEquals("$name: answers what Telegram said", Opcode.RETURN, forward.last().opcode)
             assertEquals(0, (forward.last() as OneRegisterInstruction).registerA)

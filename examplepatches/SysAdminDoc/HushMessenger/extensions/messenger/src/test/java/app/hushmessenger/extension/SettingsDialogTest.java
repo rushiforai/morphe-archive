@@ -560,6 +560,61 @@ public class SettingsDialogTest {
         }
     }
 
+    /**
+     * #338: the log's settings say how much room its kept photos, videos and voice messages take, and one tap deletes
+     * them, files nothing points at included, with the messages left in the log and an Undo that brings them back.
+     */
+    @Test public void keptMediaShowsItsSizeAndDeletesAtOnceWithUndo() throws Exception {
+        String name = "cd".repeat(32), orphan = "ef".repeat(32);
+        byte[] clip = new byte[300_000];
+        clip[0] = 7;
+        MessageLogMedia.restore(Settings.appContext, java.util.Map.of(name, clip, orphan, new byte[200_000]));
+        MessageLog.write(Settings.appContext, List.of(new MessageLog.Entry(System.currentTimeMillis() - 1000, "t1",
+            "Sent a voice message", "Ana", "", "mid.1", false, true, name, MessageLogAttachment.AUDIO)));
+        long size = MessageLogMedia.bytes(Settings.appContext);
+        assertTrue(size > 500_000);
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            SettingsActivity activity = screen.get();
+            SettingsText text = new SettingsText(activity);
+            View page = activity.getWindow().getDecorView();
+            awaitTagText(page, "message_log_space", text.get("message_log_space", text.megabytes(size)));
+            assertEquals(View.VISIBLE, page.findViewWithTag("message_log_space_delete").getVisibility());
+
+            page.findViewWithTag("message_log_space_delete").performClick();
+            awaitToast(text.get("message_log_space_freed", text.megabytes(size)));
+            assertFalse(MessageLogMedia.file(Settings.appContext, name).exists());
+            assertFalse(MessageLogMedia.file(Settings.appContext, orphan).exists());
+            assertEquals(0, MessageLogMedia.bytes(Settings.appContext));
+            assertEquals("", MessageLog.entries().get(0).media);
+            assertEquals("Sent a voice message", MessageLog.entries().get(0).text);
+            awaitTagText(page, "message_log_space", text.get("message_log_space_none"));
+            assertEquals(View.GONE, page.findViewWithTag("message_log_space_delete").getVisibility());
+            TextView undo = page.findViewWithTag("undo");
+            assertEquals(text.get("undo_action", text.format("message_log_space_delete")), undo.getText().toString());
+
+            undo.performClick();
+            awaitToast(text.get("message_log_space_restored"));
+            MessageLog.Entry back = MessageLog.entries().get(0);
+            assertEquals(name, back.media);
+            assertEquals(MessageLogAttachment.AUDIO, back.mediaType);
+            assertArrayEquals(clip, MessageLogMedia.open(Settings.appContext, name));
+            assertFalse("a file no message pointed at stays gone", MessageLogMedia.file(Settings.appContext, orphan).exists());
+            awaitTagText(page, "message_log_space", text.get("message_log_space", text.megabytes(MessageLogMedia.bytes(Settings.appContext))));
+        }
+    }
+
+    private static void awaitTagText(View root, String tag, String expected) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5000;
+        TextView view;
+        do {
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            view = root.findViewWithTag(tag);
+            if (view != null && view.getVisibility() == View.VISIBLE && expected.equals(view.getText().toString())) return;
+            Thread.sleep(10);
+        } while (System.currentTimeMillis() < deadline);
+        fail("Expected " + tag + " to say " + expected + "; it says " + (view == null ? null : view.getText()));
+    }
+
     private static void awaitTag(View root, String tag) throws InterruptedException {
         long deadline = System.currentTimeMillis() + 5000;
         do {

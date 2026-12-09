@@ -15,6 +15,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -228,6 +229,54 @@ public class SettingsFeedbackTest {
         TextView text = shown.findViewWithTag(SettingsFeedback.MESSAGE_TAG);
         assertEquals("Couldn't save that. Try again.", text.getText().toString());
         assertEquals("the row on screen was never read out", View.ACCESSIBILITY_LIVE_REGION_POLITE,
+                text.getAccessibilityLiveRegion());
+    }
+
+    /**
+     * A list asked to draw the row again once the row with the result is laid out, but before the
+     * result's turn to be read, drops that row. The words are read on the row it draws next, never
+     * on the one it drops.
+     */
+    @Test public void aRedrawOwedWhenTheResultIsDueReadsItOnTheNextRow() {
+        SettingsFeedback[] feedback = new SettingsFeedback[1];
+        int[] drawn = {0};
+        BaseAdapter adapter = new BaseAdapter() {
+            @Override public int getCount() { return 1; }
+            @Override public Object getItem(int position) { return feedback[0]; }
+            @Override public long getItemId(int position) { return position; }
+            @Override public View getView(int position, View convertView, ViewGroup parent) {
+                LinearLayout row = new LinearLayout(parent.getContext());
+                row.setOrientation(LinearLayout.VERTICAL);
+                feedback[0].bind(row, row::isAttachedToWindow);
+                drawn[0]++;
+                return row;
+            }
+        };
+        feedback[0] = new SettingsFeedback(adapter::notifyDataSetChanged);
+        ListView list = new ListView(root.getContext());
+        root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 600));
+        list.setAdapter(adapter);
+        ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS);
+        int before = drawn[0];
+
+        // Right after the layout that draws the row with the result, and so after the result's own
+        // turn is queued, the list is asked to draw again, as a saved change's refresh does.
+        ViewTreeObserver tree = list.getViewTreeObserver();
+        tree.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override public void onGlobalLayout() {
+                tree.removeOnGlobalLayoutListener(this);
+                adapter.notifyDataSetChanged();
+            }
+        });
+        feedback[0].show("Saved. Restart Tumblr to apply this change.");
+        ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS);
+
+        assertTrue("the list didn't draw the row twice", drawn[0] >= before + 2);
+        LinearLayout shown = (LinearLayout) list.getChildAt(0);
+        assertTrue(shown.isAttachedToWindow());
+        TextView text = shown.findViewWithTag(SettingsFeedback.MESSAGE_TAG);
+        assertEquals("Saved. Restart Tumblr to apply this change.", text.getText().toString());
+        assertEquals("the result was read on a row the list then dropped", View.ACCESSIBILITY_LIVE_REGION_POLITE,
                 text.getAccessibilityLiveRegion());
     }
 

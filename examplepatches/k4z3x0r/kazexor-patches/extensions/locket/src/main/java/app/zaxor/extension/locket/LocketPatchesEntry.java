@@ -171,6 +171,7 @@ public final class LocketPatchesEntry {
                 }
                 LocketDisplayRefresh.applyRefreshRate(activity);
                 LocketDisplayRefresh.applyRecentsPrivacy(activity);
+                LocketWaveVEngines.applyHighContrastCameraHud(activity);
             } catch (RuntimeException ex) {
                 LocketPatchesLogger.warn("Entry", "Failed to apply window preferences: " + ex.getMessage());
             }

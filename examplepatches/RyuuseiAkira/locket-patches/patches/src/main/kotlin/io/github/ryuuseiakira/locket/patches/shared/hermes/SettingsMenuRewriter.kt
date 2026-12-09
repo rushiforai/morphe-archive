@@ -10,6 +10,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL1
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL3
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_DEFINE_OWN_BY_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_FALSE
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_FALSE_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_MOV
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_NEW_ARRAY
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_BY_VAL
@@ -100,7 +101,7 @@ internal object SettingsMenuRewriter {
                     if (call != null && code[pCall] == OP_CALL1 && call.calleeReg == get.dstReg) {
                         val pJmp = pCall + call.len
                         val jmp = HbcDecoder.decodeJump(code, pJmp)
-                        if (jmp != null && code[pJmp] == OP_JMP_FALSE) {
+                        if (jmp != null && (code[pJmp] == OP_JMP_FALSE || code[pJmp] == OP_JMP_FALSE_LONG)) {
                             betaBlockStart = pJmp + jmp.len
                             betaBlockEnd = jmp.targetRelPc
                             break
@@ -197,7 +198,7 @@ internal object SettingsMenuRewriter {
         val candidatePool = betaScratchRegs.filter { it < safeCall3Limit && it !in excluded } +
             ((safeCall3Limit - 1) downTo 0).filter { it !in excluded }
         for (cand in candidatePool.distinct()) {
-            if (!HbcDecoder.canReadBeforeWrite(code, listOf(insertOff), cand)) {
+            if (!HbcDecoder.canReadBeforeWrite(code, listOf(insertOff), cand, fn.frameSize)) {
                 deadRegs.add(cand)
                 if (deadRegs.size == 7) break
             }
@@ -248,7 +249,7 @@ internal object SettingsMenuRewriter {
         asm.putByVal(rMemoArr, rSlotReg, rProps)
         asm.mov(rMemoTarget, rProps)
 
-        val newCode = HbcRelocator.insertAndAdjustJumps(
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
             origCode = code,
             insertOff = insertOff,
             insertedBlock = asm.finish(),
@@ -258,10 +259,12 @@ internal object SettingsMenuRewriter {
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = fn,
-            newCode = newCode,
+            newCode = inserted.code,
             newFrameSize = fn.frameSize,
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = mutation.label,
+            exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         )
     }
 

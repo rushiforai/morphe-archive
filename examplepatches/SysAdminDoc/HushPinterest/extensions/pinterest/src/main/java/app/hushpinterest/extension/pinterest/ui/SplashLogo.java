@@ -49,10 +49,23 @@ import app.hushpinterest.extension.shared.settings.Setting;
  * ignores the call for an activity that's already gone, so an answer counts as given only when the
  * activity outlived the call. A build without the theme, Android 12 and older, or anything thrown
  * leaves Pinterest's own screen.
+ *
+ * <p>A picture picked when patching goes in the launch theme itself (#66): the answer Android keeps
+ * didn't hold on every start, and a cold start after a force stop or a killed task's restart showed
+ * Pinterest's logo. That
+ * build carries Pinterest's launch theme as it came, {@link #STOCK_THEME}, and hands it to Android
+ * in place of 0 for Pinterest's own screen. Pinterest's holiday launch animation, which plays over
+ * the launch screen once its code starts, gives way while the switch is on.
  */
 public final class SplashLogo {
     /** The theme the patch adds next to Pinterest's launch theme. */
     static final String THEME = "HushPinterestSplashLogo";
+
+    /**
+     * Pinterest's launch theme as it came, with Pinterest's own logo. A build patched with a picked
+     * logo carries it, since its launch theme itself shows the picked logo (#66).
+     */
+    static final String STOCK_THEME = "HushPinterestSplashStock";
 
     /** Where what Android was last told is kept, and the key it's under: true for the picked logo. */
     static final String STORE = "hushpinterest_splash_logo";
@@ -61,11 +74,15 @@ public final class SplashLogo {
     /** What's counted each time Android is told which launch screen to show. */
     static final String SET = "picked logo handed to Android";
     static final String CLEARED = "Pinterest's logo handed back";
+    static final String HOLIDAY_SKIPPED = "holiday launch animation skipped";
 
     /** Android's side, which a test replaces. */
     interface Splash {
         /** The number of {@link #THEME} in [activity]'s app, or 0 when this build has none. */
         int theme(Activity activity);
+
+        /** The number of {@link #STOCK_THEME}, or 0 when this build's launch theme already shows Pinterest's logo. */
+        int stock(Activity activity);
 
         /** Has Android show [theme] from the next start on; 0 gives Pinterest's own back. */
         void use(Activity activity, int theme);
@@ -111,6 +128,25 @@ public final class SplashLogo {
         }
     }
 
+    /**
+     * Injected before each return of Pinterest's check for its holiday launch animation, with its
+     * answer (non-zero plays the animation). Pinterest plays it over the launch screen once its own
+     * code starts, so with the switch on the picked logo gave way to the Christmas animation (#66).
+     * While the switch is on the answer is no. Off, paused or before the settings can be read,
+     * Pinterest's answer stands.
+     */
+    public static int holidayLaunch(int pinterest) {
+        try {
+            if (pinterest != 0 && UiHooks.enabled(FamilyNames.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_SPLASH_LOGO)) {
+                HookStatus.counted(FamilyNames.CUSTOM_SPLASH_LOGO, HOLIDAY_SKIPPED);
+                return 0;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CUSTOM_SPLASH_LOGO, "holiday launch", failure);
+        }
+        return pinterest;
+    }
+
     /** Has {@link #follow} run for [activity] on a background thread, so no frame waits on Android. */
     static void followLater(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
@@ -144,6 +180,9 @@ public final class SplashLogo {
                         wanted = false;
                     }
                 }
+                // A build patched with a picked logo shows it from its launch theme itself (#66), so
+                // Pinterest's own screen is the stock copy of that theme there, never 0.
+                if (!wanted) theme = splash.stock(activity);
                 // The picked logo is handed over once in every process, in case Android lost it.
                 // Pinterest's own is handed back only when Android may still hold the picked one.
                 boolean unchanged = applied != null && applied == wanted && (!wanted || toldThisProcess);
@@ -217,11 +256,19 @@ public final class SplashLogo {
      */
     static final class AndroidSplash implements Splash {
         @Override public int theme(Activity activity) {
+            return find(activity, THEME);
+        }
+
+        @Override public int stock(Activity activity) {
+            return find(activity, STOCK_THEME);
+        }
+
+        private static int find(Activity activity, String name) {
             Resources resources = activity.getResources();
-            int theme = resources.getIdentifier(THEME, "style", activity.getPackageName());
+            int theme = resources.getIdentifier(name, "style", activity.getPackageName());
             int own = activity.getApplicationInfo().theme;
             if (theme == 0 && own != 0) {
-                theme = resources.getIdentifier(THEME, "style", resources.getResourcePackageName(own));
+                theme = resources.getIdentifier(name, "style", resources.getResourcePackageName(own));
             }
             return theme;
         }

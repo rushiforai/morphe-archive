@@ -12,7 +12,9 @@ import app.morphe.hostsOf
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
+import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
+import app.morphe.patches.telegram.misc.localcontrols.controlField
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -49,8 +51,8 @@ class StickerSizeFixtureTest {
     @Test fun `the extension gets a sticker's largest side right after the bubble works it out`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
-            val context = PatchContexts.of((ExtensionDex.classes() + sizeHosts(build) + cacheHosts(build) + panelHosts(build))
-                .distinctBy { it.type })
+            val context = PatchContexts.of((ExtensionDex.classes() + sizeHosts(build) + cacheHosts(build) + panelHosts(build) +
+                recentHosts(build)).distinctBy { it.type })
             val plan = context.resolveStickerSize()
             val old = ImmutableMethod.of(plan.method)
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { stickerSizePatch.execute(context) })
@@ -86,6 +88,7 @@ class StickerSizeFixtureTest {
             assertEquals(1L, statusOf(context, "stickerSize"))
             assertEquals(1L, statusOf(context, "keepStickerCache"))
             assertEquals(1L, statusOf(context, "stickerPanelSize"))
+            assertEquals(1L, statusOf(context, "recentStickers"))
         }
     }
 
@@ -184,7 +187,7 @@ class StickerSizeFixtureTest {
     @Test fun `a sticker cell that no longer caps its sticker leaves only Sticker panel size out`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
-            val others = sizeHosts(build) + cacheHosts(build)
+            val others = sizeHosts(build) + cacheHosts(build) + recentHosts(build)
             // The bubble that sizes chat stickers also sizes things with dp(72) on some builds, and its hook still goes in.
             val hosts = panelHosts(build).filter { cls -> others.none { it.type == cls.type } }
             val context = PatchContexts.of((ExtensionDex.classes() + others + hosts).distinctBy { it.type })
@@ -201,6 +204,7 @@ class StickerSizeFixtureTest {
             assertEquals(1L, statusOf(context, "stickerSize"))
             assertEquals(1L, statusOf(context, "keepStickerCache"))
             assertEquals(0L, statusOf(context, "stickerPanelSize"))
+            assertEquals(1L, statusOf(context, "recentStickers"))
             for (cls in hosts) {
                 assertEquals("$name: ${cls.type} stays as it was", stock.getValue(cls.type),
                     context.tgMutableClassDefBy(cls.type).methods.map { m -> m.controlBody().map(::operands) })
@@ -249,7 +253,7 @@ class StickerSizeFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
             val hosts = cacheHosts(build)
-            val context = PatchContexts.of((ExtensionDex.classes() + sizeHosts(build) + hosts + panelHosts(build))
+            val context = PatchContexts.of((ExtensionDex.classes() + sizeHosts(build) + hosts + panelHosts(build) + recentHosts(build))
                 .distinctBy { it.type })
             val walk =hosts.flatMap { cls -> context.tgMutableClassDefBy(cls.type).methods.filter { it.isWalk() } }.single()
             val ask = walk.controlBody().indexOfFirst { it.controlRef() == SET_CONTAINS_REF }
@@ -262,6 +266,120 @@ class StickerSizeFixtureTest {
             assertEquals(1L, statusOf(context, "stickerSize"))
             assertEquals(0L, statusOf(context, "keepStickerCache"))
             assertEquals(1L, statusOf(context, "stickerPanelSize"))
+            assertEquals(1L, statusOf(context, "recentStickers"))
+            for (cls in hosts) {
+                assertEquals("$name: ${cls.type} stays as it was", stock.getValue(cls.type),
+                    context.tgMutableClassDefBy(cls.type).methods.map { m -> m.controlBody().map(::operands) })
+            }
+        }
+    }
+
+    @Test fun `the Recently Used list asks the runtime how many stickers to show and to keep`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of((ExtensionDex.classes() + recentHosts(build)).distinctBy { it.type })
+            val plan = context.resolveRecentStickers()
+            assertNull("$name: ${plan.missing}", plan.missing)
+            val methods = plan.edits.map { it.method }.distinct()
+            assertEquals("$name: the getter, a sent sticker and a loaded list's save", 3, methods.size)
+            val stockBodies = methods.associateWith { it.controlBody() }
+            val stock = methods.associateWith { m -> m.controlBody().map(::operands) }
+            val stockFlow = methods.associateWith { ControlFlow.of(it) }
+            plan.rehearse()
+            for (m in methods) assertEquals("$name: a rehearsal edits nothing", stock.getValue(m), m.controlBody().map(::operands))
+            plan.apply()
+
+            var kinds = 0
+            var shown = 0
+            val keptIn = mutableListOf<String>()
+            for (m in methods) {
+                val after = m.controlBody()
+                val hooks = after.indices.filter { after[it].controlRef() in RECENT_HOOKS }
+                val added = hooks.flatMap { if (after[it].controlRef() == RECENT_KIND) listOf(it) else listOf(it, it + 1) }.toSet()
+                val stockReal = stockBodies.getValue(m).indices.filter { stockBodies.getValue(m)[it].opcode != Opcode.NOP }
+                val kept = after.indices.filter { it !in added && after[it].opcode != Opcode.NOP }
+                assertEquals("$name: ${m.definingClass}->${m.name} keeps Telegram's code in order",
+                    stockReal.map { kind(stockBodies.getValue(m)[it]) }, kept.map { kind(after[it]) })
+                val moved = stockReal.zip(kept).toMap()
+                for (at in hooks) {
+                    val registers = after[at].namedRegisters()
+                    when (after[at].controlRef()) {
+                        RECENT_KIND -> {
+                            kinds++
+                            assertEquals("$name: the getter hands over the list's type on the way in", 0, at)
+                            assertEquals(name, listOf(m.parameterRegisterNumber(0)), registers)
+                            assertEquals(name, "getRecentStickers", m.origName)
+                        }
+                        RECENT_SHOWN -> {
+                            shown++
+                            val load = after[at - 1]
+                            assertEquals("$name: right after Telegram's 20", listOf(Opcode.CONST_16, 20, registers),
+                                listOf(load.opcode, (load as NarrowLiteralInstruction).narrowLiteral, load.namedRegisters()))
+                            assertEquals(name, listOf(Opcode.MOVE_RESULT, registers), listOf(after[at + 1].opcode, after[at + 1].namedRegisters()))
+                            assertEquals("$name: before Math.min takes it", RECENT_MIN, after[at + 2].controlRef())
+                            assertTrue(name, registers.single() in after[at + 2].namedRegisters())
+                        }
+                        RECENT_KEPT -> {
+                            keptIn += m.name
+                            val read = after[at - 1]
+                            assertEquals("$name: right after the limit is read", listOf(Opcode.IGET, RECENT_LIMIT), listOf(read.opcode, read.controlRef()))
+                            val (type, limit) = registers
+                            assertEquals("$name: the limit goes in and comes back", read.namedRegisters()[0], limit)
+                            assertEquals(name, listOf(Opcode.MOVE_RESULT, listOf(limit)), listOf(after[at + 1].opcode, after[at + 1].namedRegisters()))
+                            // The type: a sent sticker's copy of its parameter, or the save's own field.
+                            val source = after.subList(0, at).last { it.opcode.setsRegister() && it.namedRegisters().firstOrNull() == type }
+                            if (m.name == "run") {
+                                assertEquals("$name: the save's own type field", m.definingClass, source.controlField()?.definingClass)
+                            } else {
+                                assertEquals("$name: the sent sticker's type", listOf(type, m.parameterRegisterNumber(0)), source.namedRegisters())
+                            }
+                        }
+                    }
+                }
+                // A hook runs only on the way from the instruction before it, and whatever jumped to
+                // Telegram's instruction still lands on it, past the hook. Plus Messenger's unlimited
+                // recent stickers jump to Math.min with their own count and keep it.
+                val flow = ControlFlow.of(m)
+                for (at in hooks) {
+                    assertEquals("$name: ${m.name} $at", if (at == 0) emptyList() else listOf(at - 1), flow.normal.indices.filter { at in flow.normal[it] })
+                }
+                val before = stockFlow.getValue(m)
+                for (p in before.normal.indices) for (s in before.normal[p]) {
+                    val from = moved[p] ?: continue
+                    val to = moved[s] ?: continue
+                    val hooked = to - 1 in added
+                    if (hooked && s == p + 1) {
+                        assertEquals("$name: ${m.name} $p falls into the hook", listOf(from + 1), flow.normal[from])
+                    } else {
+                        assertTrue("$name: ${m.name} $p still goes to $s", to in flow.normal[from])
+                    }
+                }
+            }
+            assertEquals(name, 1, kinds)
+            assertEquals(name, 1, shown)
+            assertEquals("$name: a sent sticker and a loaded list's save", 2, keptIn.size)
+            assertEquals(name, 1, keptIn.count { it == "run" })
+        }
+    }
+
+    @Test fun `a Recently Used list no longer cut at 20 leaves only Recent stickers to keep out`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val others = sizeHosts(build) + cacheHosts(build) + panelHosts(build)
+            val hosts = recentHosts(build).filter { cls -> others.none { it.type == cls.type } }
+            val context = PatchContexts.of((ExtensionDex.classes() + others + hosts).distinctBy { it.type })
+            val getter = context.tgMutableClassDefBy(RECENT_MEDIA_DATA).methods.single { it.origName == "getRecentStickers" }
+            val body = getter.controlBody()
+            val cut = body.indices.single { body[it].opcode == Opcode.CONST_16 && (body[it] as NarrowLiteralInstruction).narrowLiteral == 20 }
+            getter.replaceInstruction(cut, "const/16 v${body[cut].namedRegisters().single()}, 30")
+            val stock = hosts.associate { cls -> cls.type to context.tgMutableClassDefBy(cls.type).methods.map { m -> m.controlBody().map(::operands) } }
+
+            assertEquals(name, listOf("Change sticker size: the recent stickers' list is no longer cut at 20 in one place (0). " +
+                "The patch goes on without Recent stickers to keep."), PatchLogCapture.warnings { stickerSizePatch.execute(context) })
+            assertEquals(1L, statusOf(context, "stickerSize"))
+            assertEquals(1L, statusOf(context, "keepStickerCache"))
+            assertEquals(1L, statusOf(context, "stickerPanelSize"))
+            assertEquals(0L, statusOf(context, "recentStickers"))
             for (cls in hosts) {
                 assertEquals("$name: ${cls.type} stays as it was", stock.getValue(cls.type),
                     context.tgMutableClassDefBy(cls.type).methods.map { m -> m.controlBody().map(::operands) })
@@ -301,6 +419,21 @@ class StickerSizeFixtureTest {
         (sized + building).distinctBy { it.type }
     }
 
+    /**
+     * MediaDataController and every class its processLoadedRecentDocuments (by its parameters, which
+     * R8 leaves alone) makes, the Runnable that saves a loaded list among them.
+     */
+    private fun recentHosts(build: File): List<ClassDef> = recentSlices.hostsOf(build) {
+        val controller = FixtureDex.classes(build, setOf(RECENT_MEDIA_DATA)).values.toList()
+        val made = controller.flatMap { cls -> cls.methods }.filter { m ->
+            m.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/util/ArrayList;", "Z", "I", "Z") && m.returnType == "V"
+        }.flatMap { m ->
+            m.controlBody().filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type }
+        }.toSet()
+        val runnables = FixtureDex.classesWhere(build, { true }) { m -> m.definingClass in made }
+        (controller + runnables).distinctBy { it.type }
+    }
+
     /** [operands], with a goto an insert pushed out of reach and widened read as the goto it was. */
     private fun kind(instruction: Instruction): List<Any?> = operands(instruction).let { shape ->
         if (instruction.opcode == Opcode.GOTO_16 || instruction.opcode == Opcode.GOTO_32) listOf(Opcode.GOTO) + shape.drop(1) else shape
@@ -334,5 +467,7 @@ class StickerSizeFixtureTest {
         val PANEL_LITERALS = listOf(COLUMN_DP, HEIGHT_DP, CAP_DP)
         val PANEL_HOOKS = setOf(PANEL_COLUMN, PANEL_CELL, PANEL_HEIGHT, PANEL_CAP)
         val panelSlices = mutableMapOf<File, List<ClassDef>>()
+        val recentSlices = mutableMapOf<File, List<ClassDef>>()
+        val RECENT_HOOKS = setOf(RECENT_KIND, RECENT_SHOWN, RECENT_KEPT)
     }
 }

@@ -72,7 +72,6 @@ val bulkSaveMomentsPatch = patch(
 
         queueBundleMutations(
             "Bulk save moments",
-            HermesMutation.CommandChannel,
             HermesMutation.FriendDirectorySync,
             HermesMutation.BulkSaveMoments,
         )

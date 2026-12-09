@@ -7,8 +7,7 @@ import app.notknownn.patches.youcut.Constants.COMPATIBILITY_YOUCUT
 @Suppress("unused")
 val youcutConsentPatch = patch(
     name = "Disable ad consent prompt",
-    description = "Skips the Google UMP consent wall: reports consent as already obtained and " +
-        "makes the form unavailable.",
+    description = "Skips the ad consent prompt.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_YOUCUT)

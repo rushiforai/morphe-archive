@@ -64,7 +64,7 @@ public final class ImageVpnController {
     public static synchronized void setEnabled(boolean value) {
         enabled = installed && value;
         if (!enabled && relay != null) { relay.close(); relay = null; }
-        if (!enabled && context != null) ImageVpnFetchManager.getInstance(context).close();
+        if (!enabled) ImageVpnFetchManager.closeIfCreated();
         lastError = enabled ? "IMAGE_VPN_IDLE" : "IMAGE_VPN_DISABLED";
     }
 

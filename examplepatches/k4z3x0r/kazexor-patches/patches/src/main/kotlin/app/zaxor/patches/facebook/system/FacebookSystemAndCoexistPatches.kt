@@ -12,6 +12,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -30,9 +31,11 @@ import app.zaxor.patches.facebook.shared.FacebookConstants.PERM_APP_COMM
 import app.zaxor.patches.facebook.shared.FacebookConstants.PERM_APP_COMM_FMT
 import app.zaxor.patches.facebook.shared.FacebookConstants.PERM_RECEIVER_ACCESS
 import app.zaxor.patches.facebook.shared.FacebookConstants.RENAMED_META_PREFIX
+import app.zaxor.patches.facebook.shared.FacebookConstants.TRUSTED_SELF_CLASS
 import app.zaxor.patches.facebook.shared.FacebookConstants.WINDOW_CONTROLLER_CLASS
 import app.zaxor.patches.facebook.shared.FacebookFeatureId
 import app.zaxor.patches.facebook.shared.currentFacebookState
+import app.zaxor.patches.facebook.shared.ensureFacebookX86TranslatedStartHooked
 import app.zaxor.patches.facebook.shared.facebookEl
 import app.zaxor.patches.facebook.shared.fbLocalRegisterCount
 import app.zaxor.patches.facebook.shared.fbMethodRef
@@ -383,46 +386,161 @@ val facebookCoexistMetaRestoreTrustPatch = patch(
             }
         }
 
-        // 5. Translated x86+arm start fix: skip MprotectCode, MprotectCodeLaterInit & InitCrashLoopMitigation on x86+arm hosts (fail-fast & branch-safe!)
-        val delegateMatches = mutableListOf<Method>()
-        classDefForEach { cd ->
-            if (isClassDefFromZaxor(cd)) return@classDefForEach
-            for (m in cd.methods) {
-                if (m.returnType == "V" && m.parameterTypes.isEmpty() && m.implementation != null &&
-                    methodContainsString(m, "CSE skip_app_inits: %s")
-                ) {
-                    delegateMatches += m
-                }
-            }
-        }
-        val delegateMethod = delegateMatches.singleOrNull()
-            ?: throw PatchException("Facebook Coexist: Expected 1 CSE skip_app_inits delegate, found ${delegateMatches.size}.")
-        val mutDelegate = findMutableFbMethod(delegateMethod)
-        val code = mutDelegate.instructions.toList()
-        val logIdx = code.indexOfFirst { it.fbStringRef() == "CSE skip_app_inits: %s" }
-        val stores = code.withIndex().filter { (idx, insn) ->
-            idx > logIdx && insn.opcode == Opcode.SPUT_OBJECT &&
-                ((insn as ReferenceInstruction).reference as? FieldReference)?.type == "Ljava/util/Set;"
-        }
-        if (stores.size != 1) {
-            throw PatchException("Facebook Coexist: Expected 1 Set sput-object after CSE skip_app_inits log, found ${stores.size}.")
-        }
-        val storeEntry = stores.single()
-        val storeIdx = storeEntry.index
-        val storeReg = (storeEntry.value as OneRegisterInstruction).registerA
-        val storeField = (storeEntry.value as ReferenceInstruction).reference as FieldReference
-        // Branch-target-safe: replace sput-object at storeIdx so any branch to storeIdx runs our hook first!
-        mutDelegate.replaceInstruction(
-            storeIdx,
-            "invoke-static/range { v$storeReg .. v$storeReg }, $HOOKS_CLASS->skipAppInitsForTranslatedHost(Ljava/util/Set;)Ljava/util/Set;",
-        )
-        mutDelegate.addInstruction(storeIdx + 1, "move-result-object v$storeReg")
-        mutDelegate.addInstruction(
-            storeIdx + 2,
-            "sput-object v$storeReg, ${storeField.definingClass}->${storeField.name}:${storeField.type}",
-        )
+        // 5. Translated x86+arm start fix via shared idempotent engine (zero collision with standalone x86_translated_start patch)
+        ensureFacebookX86TranslatedStartHooked()
 
         markFacebookFeatureApplied(FacebookFeatureId.COEXIST_META_RESTORE_TRUST)
+    }
+}
+
+// 5b. Fix internal links after re-signing (TrustedApp own-UID family trust — GPL-3.0: Just-a-lurker/facebook-morphe-patches@603ab8d5)
+@Suppress("unused")
+val facebookFixInternalLinksPatch = patch(
+    name = "Fix internal links after re-signing",
+    description = "Lets Meta's TrustedApp family checks accept this re-signed app itself (strictly Process.myUid()), fixing internal Bloks deep links such as saved Marketplace listings (GPL-3.0 upstream credit: Just-a-lurker/facebook-morphe-patches).",
+    default = true,
+) {
+    category(CATEGORY_SYSTEM)
+    dependsOn(facebookSettingsMenuPatch)
+    compatibleWith(COMPATIBILITY_FACEBOOK)
+
+    execute {
+        val wildcard = "*|all_packages|*"
+        val callerUidKey = "caller_uid"
+        val setDesc = "Ljava/util/Set;"
+        val mapDesc = "Ljava/util/Map;"
+        val listDesc = "Ljava/util/List;"
+
+        fun singleReadField(
+            insns: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
+            opcode: Opcode,
+            contract: String,
+            predicate: (FieldReference) -> Boolean,
+        ): FieldReference {
+            val matches = insns
+                .filter { it.opcode == opcode }
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                .filter(predicate)
+                .distinctBy { "${it.definingClass}->${it.name}:${it.type}" }
+            return matches.singleOrNull()
+                ?: throw PatchException("Facebook Fix internal links: expected 1 $contract, found ${matches.size}.")
+        }
+
+        val wildcardOwners = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
+        classDefForEach { cd ->
+            if (isClassDefFromZaxor(cd)) return@classDefForEach
+            if (cd.methods.any { m -> m.implementation != null && methodContainsString(m, wildcard) }) {
+                wildcardOwners += cd
+            }
+        }
+
+        val trustedMethod = wildcardOwners
+            .flatMap { it.methods }
+            .filter { method ->
+                method.name == "isAppIdentityTrusted" &&
+                    !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.returnType == "Z" &&
+                    method.parameterTypes.size == 2 &&
+                    method.parameterTypes[0].toString().startsWith("L") &&
+                    method.parameterTypes[1].toString() == "Z" &&
+                    method.implementation != null
+            }
+            .singleOrNull()
+            ?: throw PatchException("Facebook Fix internal links: could not uniquely locate isAppIdentityTrusted on class holding \"$wildcard\".")
+
+        val trustedAppType = trustedMethod.definingClass
+        val appIdentityType = trustedMethod.parameterTypes[0].toString()
+        val trustedInsns = trustedMethod.implementation?.instructions?.toList()
+            ?: throw PatchException("Facebook Fix internal links: $trustedAppType->isAppIdentityTrusted has no body.")
+
+        val allPkgCertsField = singleReadField(
+            trustedInsns,
+            Opcode.IGET_OBJECT,
+            "Set field on $trustedAppType",
+        ) { it.definingClass == trustedAppType && it.type == setDesc }
+
+        val perPkgCertsField = singleReadField(
+            trustedInsns,
+            Opcode.IGET_OBJECT,
+            "Map field on $trustedAppType",
+        ) { it.definingClass == trustedAppType && it.type == mapDesc }
+
+        val pkgNamesField = singleReadField(
+            trustedInsns,
+            Opcode.IGET_OBJECT,
+            "List field on $appIdentityType",
+        ) { it.definingClass == appIdentityType && it.type == listDesc }
+
+        val appIdentityClass = classDefByOrNull(appIdentityType)
+            ?: throw PatchException("Facebook Fix internal links: missing AppIdentity class $appIdentityType.")
+        val callerUidMethod = appIdentityClass.methods
+            .filter { it.implementation != null && methodContainsString(it, callerUidKey) }
+            .singleOrNull()
+            ?: throw PatchException("Facebook Fix internal links: could not locate \"$callerUidKey\" method on $appIdentityType.")
+        val uidField = singleReadField(
+            callerUidMethod.implementation!!.instructions.toList(),
+            Opcode.IGET,
+            "int uid field on $appIdentityType",
+        ) { it.definingClass == appIdentityType && it.type == "I" }
+
+        val familyFactory = wildcardOwners
+            .flatMap { it.methods }
+            .filter { method ->
+                AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.parameterTypes.isEmpty() &&
+                    method.returnType == trustedAppType &&
+                    method.implementation != null &&
+                    methodContainsString(method, wildcard)
+            }
+            .singleOrNull()
+            ?: throw PatchException("Facebook Fix internal links: could not locate static family TrustedApp factory returning $trustedAppType.")
+        val familyCertsField = singleReadField(
+            familyFactory.implementation!!.instructions.toList(),
+            Opcode.SGET_OBJECT,
+            "static Set field in ${familyFactory.definingClass}->${familyFactory.name}",
+        ) { it.type == setDesc }
+
+        // Widen uidField and familyCertsField visibility to PUBLIC so cross-class/cross-package iget/sget-object
+        // inside TrustedApp.isAppIdentityTrusted never throws IllegalAccessError / ART VerifyError.
+        fun widenFieldToPublic(ref: FieldReference) {
+            val mutCls = mutableClassDefBy(ref.definingClass)
+            val mutField = mutCls.fields.firstOrNull { it.name == ref.name && it.type == ref.type }
+                ?: return
+            val clearMask = AccessFlags.PRIVATE.value or AccessFlags.PROTECTED.value
+            mutField.accessFlags = (mutField.accessFlags and clearMask.inv()) or AccessFlags.PUBLIC.value
+        }
+        widenFieldToPublic(uidField)
+        widenFieldToPublic(familyCertsField)
+
+        val mutTrusted = findMutableFbMethod(trustedMethod)
+        if (mutTrusted.fbLocalRegisterCount() < 5) {
+            throw PatchException("Facebook Fix internal links: $trustedAppType->isAppIdentityTrusted lacks 5 local registers (has ${mutTrusted.fbLocalRegisterCount()}).")
+        }
+        val origFirst = mutTrusted.getInstruction(0)
+        mutTrusted.addInstructionsWithLabels(
+            0,
+            """
+                move-object/from16 v4, p1
+                if-eqz v4, :zaxor_fb_orig_trusted
+                iget v0, v4, ${uidField.definingClass}->${uidField.name}:${uidField.type}
+                invoke-static {}, Landroid/os/Process;->myUid()I
+                move-result v1
+                if-ne v0, v1, :zaxor_fb_orig_trusted
+                move-object/from16 v3, p0
+                iget-object v0, v3, ${allPkgCertsField.definingClass}->${allPkgCertsField.name}:${allPkgCertsField.type}
+                iget-object v1, v3, ${perPkgCertsField.definingClass}->${perPkgCertsField.name}:${perPkgCertsField.type}
+                iget-object v2, v4, ${pkgNamesField.definingClass}->${pkgNamesField.name}:${pkgNamesField.type}
+                sget-object v3, ${familyCertsField.definingClass}->${familyCertsField.name}:${familyCertsField.type}
+                invoke-static { v0, v1, v2, v3 }, $TRUSTED_SELF_CLASS->isTrustedSelf($setDesc$mapDesc$listDesc$setDesc)Z
+                move-result v0
+                if-eqz v0, :zaxor_fb_orig_trusted
+                const/4 v0, 0x1
+                return v0
+            """.trimIndent(),
+            ExternalLabel("zaxor_fb_orig_trusted", origFirst),
+        )
+
+        markFacebookFeatureApplied(FacebookFeatureId.FIX_INTERNAL_LINKS)
     }
 }
 
@@ -457,6 +575,7 @@ val facebookChangePackageNamePatch = patch(
         fun remapName(value: String): String? = when {
             value == PACKAGE_NAME -> targetPkg
             value.startsWith("$PACKAGE_NAME.") -> targetPkg + value.removePrefix(PACKAGE_NAME)
+            value.startsWith(RENAMED_META_PREFIX) -> "app.zaxor.$targetPkg." + value.removePrefix(RENAMED_META_PREFIX)
             else -> null
         }
 

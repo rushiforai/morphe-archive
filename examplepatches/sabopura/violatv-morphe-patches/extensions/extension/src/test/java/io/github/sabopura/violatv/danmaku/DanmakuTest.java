@@ -283,15 +283,18 @@ public class DanmakuTest {
         org.mockito.ArgumentCaptor<View.OnAttachStateChangeListener> watch = org.mockito.ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
         Danmaku.player(player, container);
         verify(player).addOnAttachStateChangeListener(watch.capture());
+        assertTrue(Danmaku.flying());
         List<Runnable> later = new ArrayList<>();
         try (MockedStatic<Layer> layers = mockStatic(Layer.class, CALLS_REAL_METHODS)) {
             layers.when(() -> Layer.later(any(), org.mockito.ArgumentMatchers.anyLong())).thenAnswer(call -> later.add(call.getArgument(0)));
-            // The player moves to the mini player: off screen it flies nothing, and the layer stays.
+            // The player moves to the mini player: off screen it flies nothing (chat.layers keeps the cheers in the rows), and the layer stays.
             attached = false;
             watch.getValue().onViewDetachedFromWindow(player);
+            assertFalse(Danmaku.flying());
             assertTrue(current() != null);
             attached = true;
             watch.getValue().onViewAttachedToWindow(player);
+            assertTrue(Danmaku.flying());
             later.remove(0).run();
             assertTrue("back on screen by the time it is looked at again: kept", current() != null);
             // Back to Home, Twitch's one main screen staying: not back after a while, the player was closed, and the
@@ -316,6 +319,29 @@ public class DanmakuTest {
         when(player.getContext()).thenThrow(new IllegalStateException("gone"));
         watch.getValue().onViewDetachedFromWindow(player);
         assertTrue(Guard.failed(Features.DANMAKU_CHAT));
+    }
+
+    @Test
+    public void whileChatLayersSplitsTheChatItsTalkDoesNotFly() throws ReflectiveOperationException {
+        assertFalse("no player on screen", Danmaku.flying());
+        Danmaku.player(player, container);
+        assertTrue(Danmaku.flying());
+        try (MockedStatic<io.github.sabopura.violatv.chat.Layers> layers = mockStatic(io.github.sabopura.violatv.chat.Layers.class)) {
+            layers.when(() -> io.github.sabopura.violatv.chat.Layers.flies(any())).thenReturn(false);
+            deliver(new Message("a", "TextToken(text=what build is that)"));
+        }
+        assertEquals(1, taken.size());
+        assertTrue(flights(current()).isEmpty());
+        deliver(new Message("a", "TextToken(text=LUL)"));
+        assertEquals(1, flights(current()).size());
+        // chat.layers' class failing to load stops it alone: the message flies, and danmaku goes on.
+        try (MockedStatic<io.github.sabopura.violatv.chat.Layers> layers = mockStatic(io.github.sabopura.violatv.chat.Layers.class)) {
+            layers.when(() -> io.github.sabopura.violatv.chat.Layers.flies(any())).thenThrow(new NoClassDefFoundError("refused"));
+            deliver(new Message("a", "TextToken(text=again)"));
+        }
+        assertEquals(2, flights(current()).size());
+        assertTrue(Guard.failed(Features.CHAT_LAYERS));
+        assertFalse(Guard.failed(Features.DANMAKU_CHAT));
     }
 
     @Test

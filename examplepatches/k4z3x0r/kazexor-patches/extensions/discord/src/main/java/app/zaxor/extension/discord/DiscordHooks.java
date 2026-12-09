@@ -33,6 +33,11 @@ public final class DiscordHooks {
             "_ga", "_gl", "mc_cid", "mc_eid", "pp", "ved", "ei"
     )));
 
+    private static final Set<String> WAVEV_KV_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "voice_ledger", "channel_notes"
+    )));
+    private static final int WAVEV_KV_MAX_LEN = 16384;
+
     private DiscordHooks() {
     }
 
@@ -112,6 +117,46 @@ public final class DiscordHooks {
             result = "opened";
         } else if ("sanitize_url".equals(cmd)) {
             result = sanitizeSingleUrl(arg1);
+        } else if ("monet".equals(cmd)) {
+            result = DiscordNativeWaveO.handleMonetBridge(arg1, arg2);
+        } else if ("font".equals(cmd)) {
+            result = DiscordNativeWaveO.handleFontBridge(arg1, arg2);
+        } else if ("emoji".equals(cmd)) {
+            result = DiscordNativeWaveO.handleEmojiBridge(arg1, arg2);
+        } else if ("compress".equals(cmd)) {
+            DiscordNativeWaveO.handleCompressBridgeAsync(arg1, promiseObj);
+            return true;
+        } else if ("voice_ogg".equals(cmd)) {
+            DiscordNativeWaveO.handleVoiceOggBridgeAsync(arg1, promiseObj);
+            return true;
+        } else if ("trim".equals(cmd)) {
+            boolean doTrim = !"stats".equals(arg1);
+            result = DiscordNativeWaveO.collectMemoryAndExitInfoJson(null, doTrim);
+        } else if ("haptic".equals(cmd)) {
+            DiscordNativeWaveO.triggerHapticPulse(null, arg1);
+            result = "vibrated";
+        } else if ("pip_media".equals(cmd)) {
+            result = DiscordNativeWaveO.handlePipBridge(arg1);
+        } else if ("vault".equals(cmd)) {
+            result = DiscordNativeWaveO.handleVaultBridge(arg1, arg2);
+        } else if ("voice_state".equals(cmd)) {
+            DiscordNativeWaveO.setVoiceCallState("1".equals(arg1) || "true".equals(arg1));
+            result = "updated";
+        } else if ("kv_get".equals(cmd)) {
+            result = handleWaveVKvGet(arg1);
+        } else if ("kv_set".equals(cmd)) {
+            result = handleWaveVKvSet(arg1, arg2);
+        } else if ("toast".equals(cmd)) {
+            final android.app.Activity top = DiscordRuntime.getTopActivity();
+            final String text = arg1 != null ? arg1.trim() : "";
+            if (top != null && !top.isFinishing() && !top.isDestroyed() && !text.isEmpty() && text.length() <= 240) {
+                top.runOnUiThread(() -> {
+                    try {
+                        android.widget.Toast.makeText(top, text, android.widget.Toast.LENGTH_SHORT).show();
+                    } catch (Throwable ignored) { }
+                });
+            }
+            result = "shown";
         } else if ("voice_elapsed".equals(cmd)) {
             int secs = 0;
             try {
@@ -137,6 +182,34 @@ public final class DiscordHooks {
         }
         resolveReactPromise(promiseObj, result);
         return true;
+    }
+
+    public static String handleWaveVKvGet(String key) {
+        if (key == null || !WAVEV_KV_KEYS.contains(key)) return "";
+        android.content.SharedPreferences sp = DiscordSettings.rawPrefs();
+        if (sp == null) return "";
+        try {
+            return sp.getString("wavev_kv_" + key, "");
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    public static String handleWaveVKvSet(String key, String value) {
+        if (key == null || !WAVEV_KV_KEYS.contains(key)) return "rejected";
+        if (value != null && value.length() > WAVEV_KV_MAX_LEN) return "rejected";
+        android.content.SharedPreferences sp = DiscordSettings.rawPrefs();
+        if (sp == null) return "unavailable";
+        try {
+            if (value == null || value.isEmpty()) {
+                sp.edit().remove("wavev_kv_" + key).apply();
+            } else {
+                sp.edit().putString("wavev_kv_" + key, value).apply();
+            }
+            return "saved";
+        } catch (Throwable ignored) {
+            return "error";
+        }
     }
 
     private static void resolveReactPromise(Object promiseObj, Object value) {

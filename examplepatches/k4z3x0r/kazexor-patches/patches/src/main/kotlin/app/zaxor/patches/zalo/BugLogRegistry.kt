@@ -164,6 +164,17 @@ internal object PatchId {
     const val LOCAL_MESSAGE_REMINDERS = "local-message-reminders"
     const val MEDIA_INFO = "media-info"
     const val CHAT_FOCUS_READER = "chat-focus-reader"
+    const val WALL_COMMENT_GOOGLE_PHOTOS_PICKER = "wall-comment-google-photos-picker"
+    const val CONFIRM_UNFRIEND_LEAVE_GROUP = "confirm-unfriend-leave-group"
+    const val VOICE_PLAYBACK_SPEED_MEMORY = "voice-playback-speed-memory"
+    const val AUTO_SAVE_CHAT_DRAFTS = "auto-save-chat-drafts"
+    const val CLEAN_TEXT_QUICK_COPY = "clean-text-quick-copy"
+    const val QUICK_JUMP_PINNED_MESSAGES = "quick-jump-pinned-messages"
+    const val COMPACT_STICKER_PICKER_BAR = "compact-sticker-picker-bar"
+    const val CALL_NETWORK_QUALITY_HUD = "call-network-quality-hud"
+    const val CHAT_MEDIA_CACHE_BREAKDOWN = "chat-media-cache-breakdown"
+    const val HIGH_CONTRAST_CHAT_TIMESTAMPS = "high-contrast-chat-timestamps"
+    const val MINI_CHAT_BOUNDS_ROTATION_GUARD = "mini-chat-bounds-rotation-guard"
 }
 
 private class BugLogRegistry {

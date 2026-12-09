@@ -33,6 +33,7 @@ public final class LocketDeletedMomentsStore {
 
     static final int MAX_ENTRIES = 1000;
     static final int MAX_UID_LENGTH = 128;
+    private static final long MAX_STORE_FILE_BYTES = 4L * 1024L * 1024L;
     private static final String FILE_NAME = "locket_patches_deleted_moments.json";
 
     private static final Object LOCK = new Object();
@@ -323,11 +324,21 @@ public final class LocketDeletedMomentsStore {
     }
 
     private static String readFileUtf8(File file) {
+        if (file == null || file.length() > MAX_STORE_FILE_BYTES) {
+            LocketPatchesLogger.warn("AntiUnsend", "Deleted moments file exceeded 4 MiB safety cap");
+            return null;
+        }
         try (FileInputStream fis = new FileInputStream(file);
              ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             byte[] buf = new byte[4096];
+            int total = 0;
             int n;
             while ((n = fis.read(buf)) >= 0) {
+                total += n;
+                if (total > MAX_STORE_FILE_BYTES) {
+                    LocketPatchesLogger.warn("AntiUnsend", "Deleted moments stream exceeded 4 MiB safety cap");
+                    return null;
+                }
                 baos.write(buf, 0, n);
             }
             return new String(baos.toByteArray(), StandardCharsets.UTF_8);

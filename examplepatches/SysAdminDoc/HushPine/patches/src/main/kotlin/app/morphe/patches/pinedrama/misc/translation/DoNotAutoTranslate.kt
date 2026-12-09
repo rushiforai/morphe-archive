@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.pinedrama.misc.translation
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -19,30 +20,49 @@ private const val PATCH_NAME = "Translate comments"
 /** The service every automatic translation decision goes through. The name survives obfuscation. */
 internal const val TRANSLATION_SERVICE = "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;"
 
-/** How many times that service reads TikTok's Don't translate list on 47.1.4: six decisions and one accessor. */
+/**
+ * How many times that service reads the Don't translate list: six decisions and one accessor, on
+ * TikTok 47.1.4 and on PineDrama 48.0.4 alike (`LJIILL`, `LJJJJJL`, `LJJLL`, `LJLIIL`, `LJZL`,
+ * `LLIIL` and the accessor `LLD` there).
+ */
 internal const val DO_NOT_TRANSLATE_READS = 7
 
-private const val DO_NOT_TRANSLATE_GETTER = "getSelectedDoNotTranslateLanguageCodes"
+/** The Keva key PineDrama keeps its Don't translate list under. */
+internal const val DO_NOT_TRANSLATE_KEY = "key_selected_do_not_translate_language_codes"
 
 private const val DO_NOT_AUTO_TRANSLATE = "Lapp/morphe/extension/pinedrama/translation/DoNotAutoTranslate;"
 
 /**
- * The index of the move-result-object after each read of PineDrama's Don't translate list in
- * [method]. The getter is found by name and shape, a no-argument call returning String[], and
- * not by the R8 name of the class it is called on. A read that isn't followed by the move that
- * takes its result stops the patch: the hook would otherwise land between the two.
+ * PineDrama's read of its Don't translate list. TikTok's service calls the controller's
+ * `getSelectedDoNotTranslateLanguageCodes`, but PineDrama's R8 folded that getter into the static
+ * it wraps (`LX/0Dwl;->LIZJ` on 48.0.4), so the service calls the static and no call by the old
+ * name is left in it. The static is the one that takes nothing, returns String[] and reads the
+ * list's Keva key; the key's other readers return a boolean or nothing.
  */
-internal fun Method.doNotTranslateReads(): List<Int> {
+internal object DoNotTranslateListFingerprint : Fingerprint(
+    isStatic = true,
+    returnType = "[Ljava/lang/String;",
+    parameters = listOf(),
+    strings = listOf(DO_NOT_TRANSLATE_KEY),
+)
+
+/** Whether this call is a call of [listRead], the static the fingerprint found. */
+private fun MethodReference.isListRead(listRead: MethodReference): Boolean =
+    definingClass == listRead.definingClass && name == listRead.name &&
+        returnType == listRead.returnType && parameterTypes.isEmpty()
+
+/**
+ * The index of the move-result-object after each read of PineDrama's Don't translate list in
+ * this method, a static call of [listRead]. A read that isn't followed by the move that takes
+ * its result stops the patch: the hook would otherwise land between the two.
+ */
+internal fun Method.doNotTranslateReads(listRead: MethodReference): List<Int> {
     val instructions = implementation?.instructions?.toList() ?: return emptyList()
     val results = mutableListOf<Int>()
     instructions.forEachIndexed { index, instruction ->
-        if (instruction.opcode != Opcode.INVOKE_VIRTUAL) return@forEachIndexed
+        if (instruction.opcode != Opcode.INVOKE_STATIC) return@forEachIndexed
         val call = instruction.getReference<MethodReference>() ?: return@forEachIndexed
-        if (call.name != DO_NOT_TRANSLATE_GETTER || call.returnType != "[Ljava/lang/String;" ||
-            call.parameterTypes.isNotEmpty()
-        ) {
-            return@forEachIndexed
-        }
+        if (!call.isListRead(listRead)) return@forEachIndexed
         val move = instructions.getOrNull(index + 1)
         if (move == null || move.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("$PATCH_NAME: the read of the Don't translate list in $definingClass->$name isn't followed by its result.")
@@ -58,12 +78,14 @@ internal fun Method.doNotTranslateReads(): List<Int> {
  * item's language with that list, so a language in it stays in the original. Nothing is written
  * back to PineDrama's list, and translating by hand never asks it.
  *
- * Fails closed: the service must hold exactly [DO_NOT_TRANSLATE_READS] reads, each result in a
- * register a plain invoke can name. Anything else stops the hook before an instruction is added.
+ * Fails closed: the list's static must be found, and the service must hold exactly
+ * [DO_NOT_TRANSLATE_READS] reads of it, each result in a register a plain invoke can name.
+ * Anything else stops the hook before an instruction is added.
  */
 internal fun BytecodePatchContext.hookDoNotAutoTranslate() {
+    val listRead = DoNotTranslateListFingerprint.method
     val service = mutableClassDefBy(TRANSLATION_SERVICE)
-    val sites = service.methods.map { it to it.doNotTranslateReads() }.filter { it.second.isNotEmpty() }
+    val sites = service.methods.map { it to it.doNotTranslateReads(listRead) }.filter { it.second.isNotEmpty() }
     val total = sites.sumOf { it.second.size }
     if (total != DO_NOT_TRANSLATE_READS) {
         throw PatchException(

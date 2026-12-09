@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "packageName": "com.aizztech.belanje",
+  "packageVersion": "5.7.0",
+  "isMount": false,
+  "appliedPatches": [
+    "Bill split QR controls",
+    "Business premium flags",
+    "DuitNow QR storage",
+    "Nity Mods menu",
+    "Payment reminder QR",
+    "Personal premium flags",
+    "Remove local plan limits"
+  ],
+  "failedPatches": [],
+  "stepResults": [
+    {
+      "step": "PATCHING",
+      "success": true
+    },
+    {
+      "step": "REBUILDING",
+      "success": true
+    }
+  ],
+  "runtimeTested": false,
+  "mppSha256": "36cf56057a30be331ff7eed2fd2089105cdbb07fe992baf2dcf99b3b7f37f562",
+  "uiTests": "pass: More section, inline reminder/bill controls, WhatsApp handler preserved, premium flags reversible, original purchase/expiry data preserved",
+  "hermesChecks": "pass: six intended functions changed; original strings preserved; valid branches and footer; APK asset matches generated bundle",
+  "installationStatus": "beta.3 startup confirmed on phone; beta.5 feature selection phone confirmation pending",
+  "version": "0.2.0-beta.5",
+  "hermesVmRegression": "PASS: call registers, original arguments, wrapper return values, exceptions, cached initialization, and modified plan captured by original closures",
+  "qrStorageAndroidTest": "PASS on API36 isolated test app: legacy migration, replacement URI and pixels, old file cleanup, failed import preservation, removal and reupload",
+  "selectionTests": "PASS: all 64 optional combinations in JS, nine real Morphe patch/rebuild configurations with exact selected-feature assets"
+}

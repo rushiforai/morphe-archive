@@ -11,11 +11,18 @@ import app.fakh.patches.shared.disableProviders
 import app.fakh.patches.shared.returnTrue
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import org.w3c.dom.Element
 
 /**
  * `DomainUserState.LoggedIn.toString()` carries the Kotlin data-class labels for both
@@ -69,6 +76,29 @@ private val adProvidersManifestPatch = patch {
     }
 }
 
+/**
+ * The Play Store build of the watch app is signed with another certificate than the patched phone app, so the two
+ * never find each other. The "install Facer on your watch" sheet says so instead. The watch APK has no such strings.
+ */
+private val watchPromptPatch = resourcePatch {
+    execute {
+        val texts = mapOf(
+            "connection_sheet_notinstalled_title" to "Facer also needs to be patched on your watch",
+            "connection_sheet_notinstalled_description" to
+                "Patch the Facer (Wear OS) app with the same Morphe Manager, then install it on your watch. " +
+                "The Play Store version will not be able to connect to this app.",
+        )
+        decode("res/values*/strings.xml").forEach { path ->
+            document(path).use { xml ->
+                val strings = xml.getElementsByTagName("string")
+                (0 until strings.length).map { strings.item(it) as Element }.forEach { string ->
+                    texts[string.getAttribute("name")]?.let { string.textContent = it }
+                }
+            }
+        }
+    }
+}
+
 @Suppress("unused")
 val premiumUnlockPatch = patch(
     name = "Premium unlock",
@@ -78,7 +108,7 @@ val premiumUnlockPatch = patch(
     compatibleWith(COMPATIBILITY_FACER_PHONE)
     compatibleWith(COMPATIBILITY_FACER_WEAR)
     category("Premium")
-    dependsOn(adProvidersManifestPatch)
+    dependsOn(adProvidersManifestPatch, watchPromptPatch)
 
     execute {
         val watchUserMatch = watchUserToStringFingerprint.methodOrNull
@@ -95,6 +125,26 @@ val premiumUnlockPatch = patch(
                     const/4 p4, 0x1
                 """,
             )
+
+            // The watch home shows "Get Premium" to a premium user who is signed out: it also checks the user ID.
+            var upsellChecks = 0
+            classDefForEach { classDef ->
+                classDef.methods.forEach methods@{ method ->
+                    val instructions = method.implementation?.instructions?.toList() ?: return@methods
+                    fun userField(index: Int, opcode: Opcode) = instructions.getOrNull(index)?.takeIf { it.opcode == opcode }
+                        ?.let { (it as ReferenceInstruction).reference as FieldReference }
+                        ?.definingClass == watchUserMutable.type
+                    val check = instructions.indices.singleOrNull {
+                        userField(it - 1, Opcode.IGET_OBJECT) && instructions[it].opcode == Opcode.IF_EQZ &&
+                            userField(it + 1, Opcode.IGET_BOOLEAN)
+                    } ?: return@methods
+                    mutableClassDefBy(classDef).methods
+                        .single { it.name == method.name && it.parameterTypes == method.parameterTypes }
+                        .replaceInstruction(check, "nop")
+                    upsellChecks++
+                }
+            }
+            if (upsellChecks != 1) throw PatchException("Expected 1 watch Get Premium check, found $upsellChecks")
 
             val loggedInWatchMutable = mutableClassDefBy(loggedInStateToStringFingerprint.classDef)
             val loggedInWatchInit = loggedInWatchMutable.methods.singleOrNull {

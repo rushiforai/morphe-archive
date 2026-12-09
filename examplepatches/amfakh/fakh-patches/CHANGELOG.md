@@ -1,3 +1,27 @@
+## [2.27.0](https://github.com/amfakh/fakh-patches/compare/v2.26.0...v2.27.0) (2026-12-08)
+
+### Highlights
+
+* **Facer:** the phone app finds the watch again
+
+### New Features
+
+* **RBTV+:** add support for `3.0.324` with Disable P2P sharing, Disable analytics and Hide ads ([be097ed](https://github.com/amfakh/fakh-patches/commit/be097ed15f76691db00866f16692ff087008092d))
+* **Facer:** add Hide promo popups ([c632300](https://github.com/amfakh/fakh-patches/commit/c632300f012363523a7d6fa883d798376aaf22a4))
+
+### Bug Fixes
+
+* **Facer:** the phone app finds the watch with GmsCore support ([99f6510](https://github.com/amfakh/fakh-patches/commit/99f651092a463afc47486364f5936397c4753036)), closes [#34](https://github.com/amfakh/fakh-patches/issues/34)
+* **Facer:** hide Get Premium on the watch ([c64c625](https://github.com/amfakh/fakh-patches/commit/c64c625305e85a7b63861852905e79b8b3e8c771))
+* **Facer:** remind you to patch the watch app too ([c64c625](https://github.com/amfakh/fakh-patches/commit/c64c625305e85a7b63861852905e79b8b3e8c771))
+* LinkedIn, Confluence, IDN, Jira, Smart Life, Tuya Smart, BARDI Smart Home and SYNC by Krisbow open the patch screens on root mount installs ([4220c4c](https://github.com/amfakh/fakh-patches/commit/4220c4c49368a0aa6fdc1dcc0ba3a249204d9d89), [6ea2600](https://github.com/amfakh/fakh-patches/commit/6ea2600e0b6e50d1c643b9f3bb27605d1a348da4)), closes [#35](https://github.com/amfakh/fakh-patches/issues/35)
+* **GitHub:** the navigation pill stays on one tab ([a205c21](https://github.com/amfakh/fakh-patches/commit/a205c2165f1bb476df2de323e32db4c50a259800))
+
+### Updated App Support
+
+* **GitHub:** add support for `1.287.0` ([1c575d1](https://github.com/amfakh/fakh-patches/commit/1c575d1cfacc12eb5a014c9c57dca6d1e68614ad))
+* **Facer:** drop the older Wear OS `7.0.82`, only `7.0.83` now ([c64c625](https://github.com/amfakh/fakh-patches/commit/c64c625305e85a7b63861852905e79b8b3e8c771))
+
 ## [2.26.0](https://github.com/amfakh/fakh-patches/compare/v2.25.0...v2.26.0) (2026-12-06)
 
 ### Highlights

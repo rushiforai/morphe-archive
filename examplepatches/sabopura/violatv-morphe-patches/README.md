@@ -35,15 +35,15 @@ Patches for the Twitch Android app, for use with [Morphe](https://github.com/Mor
 - **Appearance**: a calmer dark and light theme with readable chat names, player tools by the message box, and optional ambient tinting from the stream.
 - **Home, layout and privacy**: a tidier home and fewer buttons, no Turbo or subscription upsells, no analytics or tracking and more.
 
-There are 90 features in all. Most can be switched one by one in ViolaTV's settings, without patching again. Every setting says what it does, and the chat, danmaku, home and player pages show a preview of your changes.
+There are 103 features in all. Most can be switched one by one in ViolaTV's settings, without patching again. Every setting says what it does, and the chat, danmaku, home and player pages show a preview of your changes.
 
 ### Ways to start
 
 At the top of the settings, three rows each turn several features on in one tap. Every feature keeps its own switch, and Undo puts back only what the tap changed.
 
-- **Quiet watching**: One tap turns on what hides Twitch's pushes: subscription and Turbo offers, Bits around the chat, the banners above the chat (hype trains, leaderboards), the column over the video in landscape full screen, Stories and stream recaps on Home, and Twitch's own vibrations.
+- **Quiet watching**: One tap turns on what hides Twitch's pushes: subscription and Turbo offers, Bits around the chat, the banners above the chat (hype trains, leaderboards), watch streak pop-ups and celebrations, the column over the video in landscape full screen, Stories and stream recaps on Home, and Twitch's own vibrations.
 - **Save data and battery**: One tap starts videos at 480p on mobile data, keeps the next video from playing by itself, and stops what Twitch fetches in the background: new code for its screens, its experiments every 15 minutes, and what it shows on Google's screens.
-- **Enjoy chat**: One tap turns on what makes chat livelier: BetterTTV, FrankerFaceZ and 7TV emotes, FrankerFaceZ and Chatterino badges, first messages in a channel lit up, and a tap on a badge or emote telling what it is.
+- **Enjoy chat**: One tap turns on what makes chat livelier: the messages from before you came, BetterTTV, FrankerFaceZ and 7TV emotes, FrankerFaceZ and Chatterino badges, first messages in a channel lit up, a tap on a badge or emote telling what it is, messages that mention you lit up, and replies that show the whole message they answer.
 
 ### All features
 
@@ -67,19 +67,31 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 </details>
 <details>
-<summary>Chat (11)</summary>
+<summary>Chat (23)</summary>
 
 - **Show the time of every message** (off by default): Shows the time in front of the chat messages that arrive while you watch, which Twitch shows without one (it shows them only for the chat's history).
 - **Hide badges** (off by default): Leaves the badges out in front of names in chat and in video chat replay, for a quieter chat.
 - **Show emotes as text** (off by default): Shows emotes in chat as their names, without images, which also saves their downloads.
 - **Hide banners above the chat (hype trains, leaderboards)** (off by default): Hides the banners above the chat: hype trains, gift subs, promotions (SUBtember among them) and Bits spender rewards, the channel's leaderboards (Top Gifters, "Gift a Sub now to be #1!"), and the extensions' icons. Pinned messages and Shared Chat notices go too, each when you tick it.
+- **Hide pop-ups and celebrations** (off by default): Hides, each on its own, what you tick: the pop-up when you reach a watch streak, and on-screen celebrations (Power-ups and alerts).
+- **Hide reply headers** (off by default): Doesn't show the "Replying to" line above a reply in chat, with the message it answers, so a reply takes no more room than any other message.
 - **Keep deleted messages** (off by default): When a moderator deletes a message you already see, keeps it struck through and dimmed instead of a deletion notice; a clear of the whole chat does not empty it.
 - **Highlight first messages** (off by default): Turns the line of a viewer's first message in the channel faintly green.
 - **Show FrankerFaceZ and Chatterino badges** (off by default): Shows the badges FrankerFaceZ and Chatterino give their users next to Twitch's own, in live chat and video chat replay.
 - **Show pronouns in chat** (off by default): Shows the pronouns a viewer set on pronouns.alejo.io in front of their message, dimmed.
 - **Tap badges and emotes for details** (off by default): Tapping a badge or an emote that has no card of Twitch's shows what it is: a badge's set and version, an emote's code, and the service it comes from.
 - **Change chat text size and spacing** (off by default): Sets the size of chat text and the space between messages and between their lines, and can tint every other message so rows are easier to follow.
+- **Change the size of emotes, badges and GIFs** (off by default): Sets the size of the emotes and badges in chat messages, and can make the GIFs people send in chat smaller; third-party emotes follow the emote size.
 - **Hide and highlight messages**: Hides chat messages, live and in a video's chat replay, that contain words you list or come from people you list, and tints messages that contain your highlight words or come from people you highlight. Danmaku leaves the hidden ones out too.
+- **Show messages from before you came** (off by default): When you open a stream's chat, shows the messages sent just before you came above Twitch's "New" line, with the time they were sent, the way Twitch shows its own chat history. The service is told only the channel's name.
+- **Highlight messages that mention you**: Gives a live chat message that mentions you a faint tint and a line on its left: your user name or display name, with or without @, or a name you list. It can also vibrate once for each new one.
+- **Keep the streamer's messages** (off by default): Keeps the streamer's messages, and the moderators' if you like, in a thin bar above the live chat, so they stay after the chat moves on; a reply from the streamer shows the message it answers. Tap the bar to read the last ones in full, or close it.
+- **Show replied-to messages in full**: Shows the whole "Replying to" line above a reply, the way Twitch does once you tap the reply, instead of cutting it off with "…" after one line.
+- **Keep the keyboard after sending**: Leaves the keyboard open after you send a chat message, so you can keep typing.
+- **Translate chat** (off by default): Long-press a live chat message and choose Translate to read it in your phone's language, or translate each message that isn't in your language automatically. You can choose how translations appear: below the original, replacing it, translation first with the original below, inline, or replaced with a language tag. By default it uses Google Translate with no account or setup; you can also pick on-device translation (nothing is sent), DeepL, or MyMemory.
+- **Search the chat** (off by default): Long-press a live chat message to search the messages you have seen in this stream by words or names, or to list only that person's messages.
+- **Gather reactions in a fast chat** (off by default): When a live chat runs fast, messages that are only emotes, laughter, a stock reaction (GG, W, Pog…) or the same words as several others in the last 10 seconds leave the rows and are counted in a strip at the top of the chat ("😂 ×148  W ×96"), so the conversation stays in the rows long enough to read. With danmaku on, those reactions fly over the video instead, and the rest stays in the rows only.
+- **Keep your own notes on people in chat** (off by default): Long-press a live chat message and choose Add a note to write a note on its sender, such as who they are or where you met them. From then on their messages carry a small amber dot, and long-pressing one shows the note, to read or change. Every note is listed below, one per line, to change or remove.
 
 </details>
 <details>
@@ -130,13 +142,14 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 </details>
 <details>
-<summary>Home and layout (17)</summary>
+<summary>Home and layout (18)</summary>
 
 - **Show exact numbers** (off by default): Shows viewers, followers and other counts in full, such as 12,834 instead of 12.8K.
 - **Skip the mature warning and hide content labels** (off by default): Opens streams marked for mature audiences without the warning first, and hides the content classification label on them.
 - **Make dark mode backgrounds black** (off by default): In dark mode, turns the app's dark grey backgrounds pure black, which saves power on OLED screens.
 - **Start on another tab** (off by default): Opens the app on the tab you choose instead of Home.
 - **Hide Bits around the chat** (off by default): Hides the Bits button and picker by the chat's message box, the Bits spending trays, and the buttons to buy Bits, Get Bits above the chat among them.
+- **Hide Follow button above chat** (off by default): Hides the Follow button Twitch shows in the bar above the chat on channels you don't follow. When Subscribe, Gift a Sub, and Get Bits are already hidden, the whole bar collapses.
 - **Hide the paid promotion banner** (off by default): Hides the "Includes Paid Promotion" banner Twitch shows under the player while a stream is sponsored, and the same label among the stream's or video's details.
 - **Tidy the bottom bar** (off by default): Hides what you tick on the bottom bar: the Create button and the tabs' labels, each on its own.
 - **Stop Twitch's own vibrations** (off by default): Stops the vibrations Twitch's newer screens (such as the Home you get signed in) make with the phone's vibrator, which Android's touch vibration setting can't turn off, each on its own: the buzz when you claim channel points, tap a button or pick an item there; and its success and error buzzes.

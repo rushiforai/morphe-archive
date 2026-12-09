@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Self-test for the APK URL check shared by android-smoke.yml, clipboard-e2e.yml and
-# keyboard-onboarding-probe.yml. It runs the check as written in the workflows (from
-# `test -n "$APK_URL"` to the allowlist `esac`, so nothing is downloaded) and proves
-# that only the URL's real host is matched: a query, fragment, userinfo or port cannot
-# carry an allowlisted name past it. Usage: bash .github/scripts/url_allowlist_selftest.sh
+# Self-test for the APK URL check shared by android-smoke.yml, clipboard-e2e.yml,
+# keyboard-onboarding-probe.yml and orb-e2e.yml. It runs the check as written in the
+# workflows (from `test -n "$APK_URL"` to the allowlist `esac`, so nothing is
+# downloaded) and proves that only the URL's real host is matched: a query, fragment,
+# userinfo or port cannot carry an allowlisted name past it. Usage:
+# bash .github/scripts/url_allowlist_selftest.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-WORKFLOWS=(android-smoke.yml clipboard-e2e.yml keyboard-onboarding-probe.yml)
+WORKFLOWS=(android-smoke.yml clipboard-e2e.yml keyboard-onboarding-probe.yml orb-e2e.yml)
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 rc=0
 

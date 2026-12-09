@@ -67,7 +67,7 @@ public class ScreenDialogsTest {
         Dialog elsewhere = over(other, true);
         assertSame(sheet, ScreenDialogs.keep(sheet, Features.PLAYBACK_SLEEP_TIMER));
         ScreenDialogs.keep(closed, Features.PLAYBACK_SPEED);
-        ScreenDialogs.keep(elsewhere, Features.INTERFACE_CLEAR_STAGE);
+        ScreenDialogs.keep(elsewhere, Features.CHAT_SEARCH);
         // Android is told once to say when screens go.
         verify(app, times(1)).registerActivityLifecycleCallbacks(any(ScreenDialogs.Screens.class));
         new ScreenDialogs.Screens().onActivityDestroyed(screen);
@@ -91,8 +91,8 @@ public class ScreenDialogsTest {
     @Test
     public void aDialogNotOverAScreenIsLeftAlone() {
         Dialog toast = over(mock(Context.class), true);
-        ScreenDialogs.keep(toast, Features.INTERFACE_CLEAR_STAGE);
-        assertNull(ScreenDialogs.keep(null, Features.INTERFACE_CLEAR_STAGE));
+        ScreenDialogs.keep(toast, Features.CHAT_SEARCH);
+        assertNull(ScreenDialogs.keep(null, Features.CHAT_SEARCH));
         assertTrue(ScreenDialogs.SHOWN.isEmpty());
         assertFalse(ScreenDialogs.watching);
     }
@@ -116,7 +116,7 @@ public class ScreenDialogsTest {
         Dialog first = over(screen, true);
         Dialog second = over(screen, true);
         Dialog shownByClosing = over(other, true);
-        doAnswer(closed -> ScreenDialogs.keep(shownByClosing, Features.INTERFACE_CLEAR_STAGE)).when(second).dismiss();
+        doAnswer(closed -> ScreenDialogs.keep(shownByClosing, Features.CHAT_SEARCH)).when(second).dismiss();
         ScreenDialogs.keep(first, Features.PLAYBACK_SPEED);
         ScreenDialogs.keep(second, Features.PLAYBACK_SLEEP_TIMER);
         new ScreenDialogs.Screens().onActivityDestroyed(screen);

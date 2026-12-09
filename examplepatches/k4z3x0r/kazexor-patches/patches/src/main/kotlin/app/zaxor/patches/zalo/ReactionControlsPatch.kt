@@ -62,7 +62,7 @@ val reactionControlsPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -113,16 +113,13 @@ val reactionControlsPatch = patch(
         bakeStringStub(REACTION_CONTROLS, "bakedListenerDismissMethod", dismissMethod)
 
         fun hookVoidExits(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod, helperName: String) {
-            val code = checkNotNull(method.implementation).instructions.toList()
-            val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
-            check(returns.isNotEmpty())
-            for (retIdx in returns.asReversed()) {
-                method.replaceInstruction(
-                    retIdx,
-                    "invoke-static/range {p0 .. p0}, $REACTION_CONTROLS->$helperName(Landroid/view/View;)V",
-                )
-                method.addInstructions(retIdx + 1, "return-void")
-            }
+            val hooked = app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                method,
+                "invoke-static/range {p0 .. p0}, $REACTION_CONTROLS->$helperName(Landroid/view/View;)V",
+                "Zalo/ReactionControls/$helperName",
+                0,
+            )
+            check(hooked > 0)
         }
 
         // baseInit & onMeasure never overwrite p0; ReactionPickerInContextMenuView delegates through

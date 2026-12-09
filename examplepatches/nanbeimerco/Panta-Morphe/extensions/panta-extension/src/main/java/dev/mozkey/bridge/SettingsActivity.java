@@ -37,7 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * "Mozkey 設定", opened from the keyboard's settings list. Material 3 Expressive, built in code
+ * "日本語入力", opened from the keyboard's settings list. Material 3 Expressive, built in code
  * (the bridge has no resources of its own): dynamic colour, a large title that hands over to the
  * top bar as the list scrolls, grouped rows whose shape morphs when pressed, M3 switches and
  * dialogs, spring motion, and built-in data management for mozc.data and zenz.gguf.
@@ -131,7 +131,7 @@ public final class SettingsActivity extends Activity {
         back.setOnClickListener(v -> finish());
         bar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
         TextView small = new TextView(this);
-        small.setText("Mozkey 設定");
+        small.setText("日本語入力");
         small.setTextColor(c.onSurface);
         small.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         small.setPadding(dp(12), 0, 0, 0);
@@ -140,7 +140,7 @@ public final class SettingsActivity extends Activity {
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
         TextView large = new TextView(this);
-        large.setText("Mozkey 設定");
+        large.setText("日本語入力");
         large.setTextColor(c.onSurface);
         large.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36);
         large.setPadding(dp(24), dp(28), dp(24), dp(20));
@@ -164,14 +164,57 @@ public final class SettingsActivity extends Activity {
 
         for (Settings.Section s : Settings.SECTIONS) {
             addSectionHeader(s.title);
+            boolean isMeltype = "日英自動判別（Meltype）".equals(s.title);
             for (int i = 0; i < s.items.size(); i++) {
-                View row = row(s.items.get(i), i == 0, i == s.items.size() - 1);
+                boolean isLast = !isMeltype && i == s.items.size() - 1;
+                View row = row(s.items.get(i), i == 0, isLast);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
                 lp.setMargins(dp(16), i == 0 ? 0 : dp(2), dp(16), 0);
                 list.addView(row, lp);
             }
+            if (isMeltype) {
+                View learnRow = dataRow("学習した日英の語を管理", false, true, v -> showMeltypeLearnedDialog());
+                TextView sum = (TextView) learnRow.getTag();
+                int cnt = MeltypeBridge.learnedItems().size();
+                sum.setText(cnt == 0 ? "学習した語はまだありません" : cnt + " 語を学習済み（タップして確認・削除）");
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.setMargins(dp(16), dp(2), dp(16), 0);
+                list.addView(learnRow, lp);
+            }
         }
         return root;
+    }
+
+    private void showMeltypeLearnedDialog() {
+        java.util.List<dev.mozkey.bridge.meltype.LanguageMemory.LearnedItem> items = MeltypeBridge.learnedItems();
+        if (items.isEmpty()) {
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("学習した日英の語")
+                .setMessage("学習した語はまだありません。文節バーで英字・かなを切り替えるとここに記録されます。")
+                .setPositiveButton("閉じる", null)
+                .show();
+            return;
+        }
+        String[] labels = new String[items.size()];
+        for (int i = 0; i < items.size(); i++) {
+            dev.mozkey.bridge.meltype.LanguageMemory.LearnedItem it = items.get(i);
+            String lang = it.english ? "英語" : "日本語";
+            String ctx = it.contextLabel != null ? "（" + it.contextLabel + "）" : "";
+            String state = it.active ? "" : " [2回目待ち]";
+            labels[i] = it.word + " → " + lang + ctx + state;
+        }
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("学習した日英の語（タップで削除）")
+            .setItems(labels, (d, which) -> {
+                MeltypeBridge.forgetLearned(items.get(which).entryKey);
+                recreate();
+            })
+            .setNeutralButton("すべて消去", (d, w) -> {
+                MeltypeBridge.clearLearned();
+                recreate();
+            })
+            .setNegativeButton("閉じる", null)
+            .show();
     }
 
     private void addSectionHeader(String title) {
@@ -302,7 +345,18 @@ public final class SettingsActivity extends Activity {
         d.show();
     }
 
+    /** Built with the "Panta Offline Mode" patch: no INTERNET permission, no download. */
+    private boolean offline() {
+        return checkSelfPermission(android.Manifest.permission.INTERNET)
+            != android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
     private void startDownload(boolean isZenz) {
+        if (offline()) {
+            Toast.makeText(this, "オフラインモードではダウンロードできません。"
+                + "「端末のファイルからインポート」で入れてください", Toast.LENGTH_LONG).show();
+            return;
+        }
         setBusy(isZenz, true, "ダウンロード準備中...");
         new Thread(() -> {
             try {

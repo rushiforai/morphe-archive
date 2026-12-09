@@ -138,6 +138,14 @@ public final class TimelineFilter {
     static final Set<String> TAG_TYPES = Collections.singleton("TAG_CAROUSEL_CARD");
 
     /**
+     * A row of tags under a label the server sends with it ("Have a look around"), which Tumblr puts
+     * between the posts of a feed, the Following tab included. Unlike a tag card it stands alone, so
+     * it goes by its own kind, wherever a tag carousel would. A {@code FOLLOWED_SEARCH_TAG_RIBBON}
+     * isn't one: it's the row of the tags and searches you follow.
+     */
+    static final String TAG_RIBBON = "TAG_RIBBON";
+
+    /**
      * The kind of a prompt Tumblr puts in a page, its {@code Signpost}. Between a tag's posts it asks
      * you to share the tag, so it counts as a suggested tag only on a page that holds a post. The
      * same kind is the "Follow tags to get updates here" message of an empty Your tags tab.
@@ -466,7 +474,9 @@ public final class TimelineFilter {
             if (communities && COMMUNITY_TYPES.contains(kind)) {
                 return suggestion(FamilyNames.HIDE_SUGGESTED_COMMUNITIES);
             }
-            if (tags && TAG_TYPES.contains(kind)) return suggestion(FamilyNames.HIDE_SUGGESTED_TAGS);
+            if (tags && (TAG_TYPES.contains(kind) || TAG_RIBBON.equals(kind))) {
+                return suggestion(FamilyNames.HIDE_SUGGESTED_TAGS);
+            }
             if (tags && SIGNPOST.equals(kind)) {
                 return amongPosts(FamilyNames.HIDE_SUGGESTED_TAGS) ? suggestion(FamilyNames.HIDE_SUGGESTED_TAGS) : null;
             }

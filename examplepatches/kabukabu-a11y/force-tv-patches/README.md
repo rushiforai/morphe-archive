@@ -11,6 +11,8 @@ github.com/kabukabu-a11y/force-tv-patches
 https://raw.githubusercontent.com/kabukabu-a11y/force-tv-patches/main/patches-bundle.json
 ```
 
+**Rooted with LSPosed / Vector?** [Force TV for LSPosed](https://github.com/kabukabu-a11y/force-tv-lsposed) does the same system-wide via module scope, with no re-patching on app updates.
+
 日本語の説明は下半分にあります。
 
 ## How it works
@@ -82,6 +84,8 @@ License: GPLv3.
 アプリに「この端末は Android TV だ」と思わせる Morphe パッチ集です。スマホ向けビルドの中に TV 用インターフェースが隠れているアプリなら、それをどの端末でも引き出せます。root もブートローダー解除も不要です。
 
 **[➕ Morphe に追加](https://morphe.software/add-source?github=kabukabu-a11y/force-tv-patches&name=Force+TV+Patches)** — Morphe Manager を入れた Android 端末でこのリンクを開くと、ソースがそのまま Morphe に渡ります。
+
+**root化済み（LSPosed / Vector）の端末では** [Force TV for LSPosed](https://github.com/kabukabu-a11y/force-tv-lsposed) も使えます。モジュールのスコープで選ぶだけで、アプリ更新のたびにパッチし直す必要がありません。
 
 手動で追加する場合は、Morphe Manager の「ソース → + → リモート」に次のどちらかを貼ってください。
 

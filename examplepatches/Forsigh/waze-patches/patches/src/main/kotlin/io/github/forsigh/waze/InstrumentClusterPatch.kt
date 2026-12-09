@@ -32,6 +32,7 @@ val instrumentClusterPatch = bytecodePatch(
     )
 
     execute {
+    markPresent("instrument-cluster-support")
         recordBoolean(
             "clu", true,
             "CONFIG_VALUE_CAR_LIB_INSTRUMENT_CLUSTER_ENABLED",

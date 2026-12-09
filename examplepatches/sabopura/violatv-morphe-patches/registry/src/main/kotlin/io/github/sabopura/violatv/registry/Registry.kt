@@ -1233,6 +1233,52 @@ object Registry {
         ),
     )
 
+    val hideAlerts = Feature(
+        id = "chat.hide_alerts",
+        group = Group.CHAT,
+        title = Text("Hide pop-ups and celebrations", "ポップアップとお祝いの演出を隠す"),
+        does = Text(
+            "Hides, each on its own, what you tick: the pop-up when you reach a watch streak, and on-screen celebrations (Power-ups and alerts).",
+            "チェックしたものを 1 つずつ隠します。連続視聴記録に届いたときのポップアップと、画面のお祝い（パワーアップやアラート）の演出です。",
+        ),
+        doesNot = Text(
+            "Your watch streak still counts, and what anyone sends (Power-ups included) still reaches the streamer.",
+            "連続視聴記録はそのまま数えられます。だれかが送ったもの（パワーアップも）は、そのまま配信者に届きます。",
+        ),
+        searchTerms = Text("Watch Streak, Power-ups, alerts", "連続視聴記録、パワーアップ、アラート、視聴ストリーク、知らせと演出を隠す"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        checks = listOf(
+            Check("chat.hide_alerts.watch_streaks", Text("Watch streak pop-ups", "連続視聴記録のポップアップ"), true),
+            Check("chat.hide_alerts.celebrations", Text("On-screen celebrations", "画面のお祝い"), true),
+        ),
+    )
+
+    val hideReplies = Feature(
+        id = "chat.hide_replies",
+        group = Group.CHAT,
+        title = Text("Hide reply headers", "返信先の表示を隠す"),
+        does = Text(
+            "Doesn't show the \"Replying to\" line above a reply in chat, with the message it answers, so a reply takes no more room than any other message.",
+            "チャットの返信の上に出る「返信先」と、返信された元の発言の行を出しません。返信もほかの発言と同じ広さで並びます。",
+        ),
+        doesNot = Text(
+            "The reply itself still shows, with the @name it starts with, and you can still reply. Messages already in the chat keep their line. " +
+                "With \"Show replied-to messages in full\" on too, the line is hidden all the same.",
+            "返信の発言そのものと、その頭の @名前 は出ます。返信もできます。すでにチャットに出ている発言の行はそのままです。" +
+                "「返信先の発言を全部出す」も一緒にオンなら、行ごと隠れます。",
+        ),
+        searchTerms = Text("Replying to", "返信先は、返事"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
     val cookieNotice = Feature(
         id = "privacy.cookie_notice",
         group = Group.PRIVACY,
@@ -1314,6 +1360,26 @@ object Registry {
         restart = Restart.NONE,
         onMismatch = Mismatch.SKIP,
         internal = true,
+    )
+
+    val hideChatFollow = Feature(
+        id = "interface.hide_chat_follow",
+        group = Group.INTERFACE,
+        title = Text("Hide Follow button above chat", "チャット上のフォローボタンを隠す"),
+        does = Text(
+            "Hides the Follow button Twitch shows in the bar above the chat on channels you don't follow. When Subscribe, Gift a Sub, and Get Bits are already hidden, the whole bar collapses.",
+            "フォローしていないチャンネルでチャットの上に出る「フォロー」ボタンを隠します。サブスクライブ・サブスクを贈る・ビッツの購入も隠していれば、上の帯ごと消えます。",
+        ),
+        doesNot = Text(
+            "Takes effect from the next stream you open. Follow buttons on the channel's profile and stream info stay as they are.",
+            "次に開いた配信から効きます。チャンネルのプロフィールや配信情報のフォローボタンはそのまま残ります。",
+        ),
+        searchTerms = Text("Follow, chat header, Hide Follow", "フォロー、フォローボタン、チャット上"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
     )
 
     val hidePaidPromotion = Feature(
@@ -2515,6 +2581,58 @@ object Registry {
         ),
     )
 
+    val chatImageSize = Feature(
+        id = "chat.image_size",
+        group = Group.CHAT,
+        title = Text("Change the size of emotes, badges and GIFs", "エモート・バッジ・GIF の大きさを変える"),
+        does = Text(
+            "Sets the size of the emotes and badges in chat messages, and can make the GIFs people send in chat smaller; " +
+                "third-party emotes follow the emote size.",
+            "チャットの発言の中のエモートとバッジの大きさを変え、チャットに送られた GIF を小さくできます。" +
+                "ほかのサービスのエモートも、エモートの大きさに合わせます。",
+        ),
+        doesNot = Text(
+            "Emotes and badges outside chat messages, such as in the emote picker, channel points and the hype train, keep their size. " +
+                "To stop GIFs moving or hide them, apart from animated emotes, use Twitch's own chat settings (Animated GIFs, Show GIFs in Chat).",
+            "チャットの発言の外（エモートの一覧、チャンネルポイント、ハイプトレインなど）のエモートとバッジは、大きさが変わりません。" +
+                "GIF だけを止める・隠すには、Twitch 自身のチャット設定（「アニメーションGIF」「チャットでGIFを表示」）を使ってください。",
+        ),
+        searchTerms = Text("Emote, badge and GIF size", "スタンプ、GIF"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        // It changes how Twitch's chat looks, so it waits to be asked for.
+        defaultOn = false,
+        // Each image is sized as it loads, so the next message follows the choices.
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        choices = listOf(
+            Choice(
+                "chat.image_size.emote", Text("Emote size", "エモートの大きさ"),
+                listOf(
+                    Option("small", Text("Small", "小")), Option("standard", Text("Standard", "標準")),
+                    Option("large", Text("Large", "大")), Option("larger", Text("Larger", "特大")),
+                ),
+                "standard",
+            ),
+            Choice(
+                "chat.image_size.badge", Text("Badge size", "バッジの大きさ"),
+                listOf(
+                    Option("small", Text("Small", "小")), Option("standard", Text("Standard", "標準")),
+                    Option("large", Text("Large", "大")), Option("larger", Text("Larger", "特大")),
+                ),
+                "standard",
+            ),
+            Choice(
+                "chat.image_size.gif", Text("GIF size", "GIF の大きさ"),
+                listOf(
+                    Option("smaller", Text("Smaller", "もっと小さく")), Option("small", Text("Small", "小")),
+                    Option("standard", Text("Standard", "標準")),
+                ),
+                "standard",
+            ),
+        ),
+    )
+
     val chatFilters = Feature(
         id = "chat.filters",
         group = Group.CHAT,
@@ -2543,7 +2661,334 @@ object Registry {
         ),
     )
 
-    val features: List<Feature> = listOf(selfRepair, separateApp, pushNotifications, notificationCheck, settingsScreen, settingsRow, health, updateNotice, nativePlayer, startScreen, adId, recentSearches, cleanLinks, backgroundAudio, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatFilters, drops, danmaku, danmakuButton, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, muteLock, keepLatency, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, pipLinks, rnAnswers)
+    val recentMessages = Feature(
+        id = "chat.recent_messages",
+        group = Group.CHAT,
+        title = Text("Show messages from before you came", "入る前の発言を出す"),
+        does = Text(
+            "When you open a stream's chat, shows the messages sent just before you came above Twitch's \"New\" line, " +
+                "with the time they were sent, the way Twitch shows its own chat history. The service is told only the channel's name.",
+            "配信のチャットを開いたとき、入る直前の発言を、Twitch の「NEW」の線の上に、送られた時刻のまま、" +
+                "Twitch 自身のチャットの履歴と同じ形で出します。サービスに伝わるのはチャンネルの名前だけです。",
+        ),
+        doesNot = Text(
+            "Deleted messages and people you blocked are left out, and danmaku does not fly them. Opening the chat waits " +
+                "up to 4 seconds for the service; if it has not answered by then, the chat starts as usual.",
+            "消された発言とブロックした人の発言は出さず、弾幕にも流しません。チャットを開くとき、サービスの答えを最大 4 秒待ちます。" +
+                "それまでに答えがなければ、いつもどおり始まります。",
+        ),
+        searchTerms = Text("Recent messages, chat history", "過去のチャット、最近の発言、履歴"),
+        destinations = listOf(
+            Destination("recent-messages.robotty.de", Text("The last messages of the channel whose chat you open, by its name", "開いたチャットのチャンネルの最近の発言（チャンネルの名前で問い合わせ）")),
+        ),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        parts = listOf(Part("live_repeats", Text("Showing a message once when it also arrives live", "ライブでも届いた発言を二度出さない"))),
+    )
+
+    val mentions = Feature(
+        id = "chat.mentions",
+        group = Group.CHAT,
+        title = Text("Highlight messages that mention you", "名前を呼ばれた発言を目立たせる"),
+        does = Text(
+            "Gives a live chat message that mentions you a faint tint and a line on its left: your user name or display name, " +
+                "with or without @, or a name you list. It can also vibrate once for each new one.",
+            "ライブのチャットで、あなたの名前（ユーザー名か表示名。@ があってもなくても）か、リストの名前を含む発言に、" +
+                "薄い色と左の線を付けます。新しく届いたものごとに、1 回振動させることもできます。",
+        ),
+        doesNot = Text(
+            "Your own messages and video chat replay are left as they are. A name counts only as a whole word (\"ann\" " +
+                "doesn't mark \"anna\"); a Japanese name counts wherever it is. Signed out, only the names you list count.",
+            "自分の発言と、動画のチャットリプレイはそのままです。名前は単語として含むときだけ数えます（ann は anna に付きません）。" +
+                "日本語の名前は、どこに含まれていても数えます。ログインしていないときは、リストの名前だけを見ます。",
+        ),
+        searchTerms = Text("Messages that mention you, @mention", "名前を呼ばれたら知らせる、メンション"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        // It marks only messages that name you, and vibrates only when asked.
+        defaultOn = true,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        choices = listOf(
+            Choice(
+                "chat.mentions.vibrate", Text("Vibrate", "振動"),
+                listOf(
+                    Option("off", Text("Off", "しない")), Option("short", Text("Short", "短く")),
+                    Option("long", Text("Long", "長く")),
+                ),
+                "off",
+            ),
+        ),
+        lists = listOf(
+            WordList("chat.mentions.names", Text("Other names for you", "あなたの別の呼び名"), Text("A name per line", "1 行に 1 つ")),
+        ),
+    )
+
+    val streamerNotes = Feature(
+        id = "chat.streamer_notes",
+        group = Group.CHAT,
+        title = Text("Keep the streamer's messages", "配信者の発言を残す"),
+        does = Text(
+            "Keeps the streamer's messages, and the moderators' if you like, in a thin bar above the live chat, so they stay " +
+                "after the chat moves on; a reply from the streamer shows the message it answers. Tap the bar to read the " +
+                "last ones in full, or close it.",
+            "配信者の発言を、選べばモデレーターの発言も、ライブのチャットの上の細い帯に残します。チャットが流れても消えません。" +
+                "配信者の返信には、返信先の発言も出します。帯を押すと最近のものを全文で読め、閉じることもできます。",
+        ),
+        doesNot = Text(
+            "Bots such as Nightbot are left out, and so are the other channels' messages in a Shared Chat. The bar starts " +
+                "again for each channel, and video chat replay has none.",
+            "Nightbot などのボットと、統合チャットのほかのチャンネルの発言は入れません。帯はチャンネルごとに空から始まり、" +
+                "動画のチャットリプレイには出ません。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        // It adds a bar over the top of the chat, so it waits to be asked for.
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        checks = listOf(
+            Check("chat.streamer_notes.moderators", Text("Moderators' messages too", "モデレーターの発言も"), true),
+        ),
+    )
+
+    val fullReplies = Feature(
+        id = "chat.full_replies",
+        group = Group.CHAT,
+        title = Text("Show replied-to messages in full", "返信先の発言を全部出す"),
+        does = Text(
+            "Shows the whole \"Replying to\" line above a reply, the way Twitch does once you tap the reply, instead of " +
+                "cutting it off with \"…\" after one line.",
+            "返信の上の「返信先」の行を、1 行で「…」と切らずに、返信を押したときの Twitch と同じように全部出します。",
+        ),
+        doesNot = Text("Messages themselves are never cut off; this changes only the line above a reply. With \"Hide reply headers\" on, the line isn't there to show.",
+            "発言そのものは、もともと切られません。変わるのは返信の上の行だけです。「返信先の表示を隠す」がオンなら、行ごと隠れます。"),
+        searchTerms = Text("Replying to", "返信先は、返事"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = true,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
+    val keepKeyboard = Feature(
+        id = "chat.keep_keyboard",
+        group = Group.CHAT,
+        title = Text("Keep the keyboard after sending", "送ったあとキーボードを閉じない"),
+        does = Text(
+            "Leaves the keyboard open after you send a chat message, so you can keep typing.",
+            "チャットに発言を送ったあともキーボードを開いたままにして、続けて打てるようにします。",
+        ),
+        doesNot = Text(
+            "Twitch still closes it for a message it refuses (slow mode and the like), and when you leave the chat.",
+            "Twitch が送らなかったとき（低速モードなど）と、チャットを離れたときは、これまでどおり閉じます。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = true,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
+    val messageMenu = Feature(
+        id = "chat.message_menu",
+        group = Group.CHAT,
+        title = Text("Base for the chat's long-press menu", "チャットの長押しメニューの土台"),
+        does = Text(
+            "Lets the chat features add rows to the menu Twitch opens when you long-press a live chat message, and tells " +
+                "them which message each row on screen shows. If this isn't available, those rows aren't either.",
+            "ライブのチャットの発言を長押ししたときに Twitch が開くメニューに、チャットの機能が行を足せるようにし、" +
+                "画面のどの行がどの発言かを伝えます。これが使えないと、それらの行も出ません。",
+        ),
+        doesNot = Text(
+            "Changes nothing by itself: each chat feature that adds a row has its own switch.",
+            "これだけでは何も変えません。行を足すそれぞれの機能に、自分のスイッチがあります。",
+        ),
+        destinations = listOf(),
+        control = Control.PATCH,
+        defaultOn = true,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        internal = true,
+    )
+
+    val translate = Feature(
+        id = "chat.translate",
+        group = Group.CHAT,
+        title = Text("Translate chat", "チャットを訳す"),
+        does = Text(
+            "Long-press a live chat message and choose Translate to read it in your phone's language, or translate each " +
+                "message that isn't in your language automatically. You can choose how translations appear: below the " +
+                "original, replacing it, translation first with the original below, inline, or replaced with a language " +
+                "tag. By default it uses Google Translate with no account or setup; you can also pick on-device " +
+                "translation (nothing is sent), DeepL, or MyMemory.",
+            "ライブのチャットの発言を長押しして「訳す」を選ぶか、自分の言語でない発言を自動で端末の言語に訳します。" +
+                "表示形式は、原文の下に訳文・訳文に置き換え・訳文の下に小さく原文・同じ行の後ろに並べる・元の言語タグ付き置き換え" +
+                "から選べます。既定ではアカウント不要の Google 翻訳を使い、端末の中の翻訳（何も送らない）・DeepL・MyMemory も選べます。",
+        ),
+        doesNot = Text(
+            "Only the words of a message are translated or sent: names, @mentions, emotes and links are not. A message " +
+                "a moderator deleted is not translated, unless \"Keep deleted messages\" shows it. Video chat replay and the view of a reply thread (opened from a " +
+                "reply) are left as they are. Translating on the phone needs Android 12 or later and a translation service " +
+                "from the phone's maker (Pixel phones have one); where there is none, the settings say so. A message is " +
+                "translated once and remembered until the app closes.",
+            "訳すもの・送るものは発言の言葉だけで、名前・@ の呼びかけ・エモート・リンクは含めません。モデレーターが削除した" +
+                "発言は、「消された発言を残す」で見えているとき以外は訳しません。動画のチャットリプレイと、返信から開くスレッドの画面はそのままです。端末の中で訳すには、" +
+                "Android 12 以降と、端末の会社の翻訳サービス（Pixel にはあります）が要ります。無い端末では、設定にそう出ます。" +
+                "同じ文は一度だけ訳し、アプリを閉じるまで覚えます。",
+        ),
+        destinations = listOf(
+            Destination("translate.googleapis.com", Text("The words of a message to translate, when you pick Google Translate", "訳す発言の言葉（Google 翻訳を選んだとき）")),
+            Destination("api.mymemory.translated.net", Text("The words of a message to translate, when you pick MyMemory", "訳す発言の言葉（MyMemory を選んだとき）")),
+            Destination("api-free.deepl.com", Text("The words of a message to translate, with your DeepL API Free key, when you pick DeepL", "訳す発言の言葉と、DeepL API Free のキー（DeepL を選んだとき）")),
+            Destination("api.deepl.com", Text("The same, when your DeepL key is a paid (Pro) one", "同じもの（DeepL のキーが有料の Pro のとき）")),
+        ),
+        control = Control.SWITCH,
+        // It adds a row to Twitch's menu and lines under messages, so it waits to be asked for.
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        choices = listOf(
+            Choice(
+                "chat.translate.service", Text("Translate with", "訳し方"),
+                listOf(
+                    Option("google", Text("Google Translate (online, no account)", "Google 翻訳（外部、アカウント不要）")),
+                    Option("device", Text("This phone (nothing is sent)", "この端末（何も送らない）")),
+                    Option("deepl", Text("DeepL (online, your key)", "DeepL（外部、自分のキー）")),
+                    Option("mymemory", Text("MyMemory (online, no key)", "MyMemory（外部、キー不要）")),
+                ),
+                "google",
+            ),
+            Choice(
+                "chat.translate.style", Text("Display format", "表示形式"),
+                listOf(
+                    Option("below", Text("Below the original", "原文の下に訳文")),
+                    Option("replace", Text("Replace the original", "訳文に置き換え")),
+                    Option("above", Text("Translation first, original below", "訳文の下に小さく原文")),
+                    Option("inline", Text("Next to the original", "同じ行の後ろに並べる")),
+                    Option("tag", Text("Replace with language tag", "訳文に置き換え＋元の言語")),
+                ),
+                "below",
+            ),
+        ),
+        lists = listOf(
+            WordList(
+                "chat.translate.deepl_key", Text("DeepL API key", "DeepL の API キー"),
+                Text("Your key from your DeepL account (a free key ends in :fx)", "DeepL のアカウントのキー（無料のキーは :fx で終わる）"),
+                onlyWhen = When("chat.translate.service", "deepl"),
+            ),
+        ),
+        checks = listOf(
+            Check("chat.translate.auto", Text("Translate messages not in my language automatically", "自分の言語でない発言を自動で訳す"), true),
+        ),
+    )
+
+    val chatSearch = Feature(
+        id = "chat.search",
+        group = Group.CHAT,
+        title = Text("Search the chat", "チャットを探す"),
+        does = Text(
+            "Long-press a live chat message to search the messages you have seen in this stream by words or names, or " +
+                "to list only that person's messages.",
+            "ライブのチャットの発言を長押しすると、この配信で見た発言を、言葉か名前で探したり、その人の発言だけを並べたりできます。",
+        ),
+        doesNot = Text(
+            "It looks only at the messages that came while you watched (the last 500), and fetches nothing. They are " +
+                "forgotten when you open another channel or close the app; a message a moderator deleted leaves them once " +
+                "the chat shows it deleted, unless \"Keep deleted messages\" shows it. The view of a reply thread (opened from a reply) has no search.",
+            "見ているあいだに届いた発言（新しい 500 件）だけを見て、何も取りに行きません。別のチャンネルを開くか、" +
+                "アプリを閉じると忘れます。モデレーターが削除した発言は、チャットに削除済みと出た時点で外します（「消された発言を残す」で見えているときは残します）。" +
+                "返信から開くスレッドの画面には、探す行はありません。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
+    val chatLayers = Feature(
+        id = "chat.layers",
+        group = Group.CHAT,
+        title = Text("Gather reactions in a fast chat", "速いチャットの反応を帯にまとめる"),
+        does = Text(
+            "When a live chat runs fast, messages that are only emotes, laughter, a stock reaction (GG, W, Pog…) or the same " +
+                "words as several others in the last 10 seconds leave the rows and are counted in a strip at the top of the " +
+                "chat (\"😂 ×148  W ×96\"), so the conversation stays in the rows long enough to read. With danmaku on, " +
+                "those reactions fly over the video instead, and the rest stays in the rows only.",
+            "ライブのチャットが速いとき、エモートだけ・笑い・決まった反応（GG、W、草…）・直前 10 秒にほかの人と同じ言葉の発言を、" +
+                "行から外してチャットの上端の帯に数でまとめます（「😂 ×148  W ×96」）。会話の行が画面に長く残り、読めるようになります。" +
+                "弾幕がオンなら、反応は弾幕だけに流し、会話は行だけに出します。",
+        ),
+        doesNot = Text(
+            "Nothing changes while the chat is slow: it starts once more than 20 messages came in 10 seconds, and stops " +
+                "after 10 calmer seconds. Messages from the streamer, moderators, VIPs and you (in a Shared Chat, the other " +
+                "channel's too), replies, questions, links, first messages, Cheers with Bits and messages that mention you " +
+                "always stay in the rows, and so do short answers like yes, no, ok or a number until several others say the " +
+                "same. The messages from before you came, and messages \"Hide and highlight messages\" hides, aren't counted. " +
+                "The counted messages don't come back when you scroll up, but \"Search the chat\" still finds them, even one a " +
+                "moderator deleted later. A video's chat replay is left as it is.",
+            "遅いチャットでは何も変えません。10 秒に 20 件を超えたら分け始め、落ち着いた 10 秒のあとで戻します。配信者・モデレーター・" +
+                "VIP・自分の発言（統合チャットでは相手のチャンネルの方も）、返信、質問、リンク、初めての発言、ビッツの Cheer、名前を呼ばれた発言は、" +
+                "必ず行に残します。yes・no・ok・数字のような短い答えも、ほかの何人もが同じことを言うまでは行に残します。" +
+                "入る前の発言と、「発言を隠す・目立たせる」で隠した発言は数えません。" +
+                "数にまとめた発言は、遡っても行には出ませんが、「チャットを探す」では見つかります（あとでモデレーターが消した発言も）。" +
+                "動画のチャットリプレイはそのままです。",
+        ),
+        searchTerms = Text("Cheers above, talk below, emote spam", "感情は上に、会話は行に、草、連投"),
+        destinations = listOf(
+            Destination("static-cdn.jtvnw.net", Text("The images of Twitch's emotes counted in the strip", "帯に数える Twitch のエモートの画像")),
+            Destination("cdn.betterttv.net", Text("The images of BetterTTV emotes counted in the strip", "帯に数える BetterTTV のエモートの画像")),
+            Destination("cdn.frankerfacez.com", Text("The images of FrankerFaceZ emotes counted in the strip", "帯に数える FrankerFaceZ のエモートの画像")),
+            Destination("cdn.7tv.app", Text("The images of 7TV emotes counted in the strip", "帯に数える 7TV のエモートの画像")),
+        ),
+        control = Control.SWITCH,
+        // It takes messages out of Twitch's rows, and they don't come back when scrolling up, so it waits to be asked for.
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
+    val userNotes = Feature(
+        id = "chat.user_notes",
+        group = Group.CHAT,
+        title = Text("Keep your own notes on people in chat", "チャットの人に自分だけのメモを付ける"),
+        does = Text(
+            "Long-press a live chat message and choose Add a note to write a note on its sender, such as who they are or " +
+                "where you met them. From then on their messages carry a small amber dot, and long-pressing one shows the " +
+                "note, to read or change. Every note is listed below, one per line, to change or remove.",
+            "ライブのチャットの発言を長押しして「メモを付ける」を選ぶと、送った人にメモ（誰か、どこで知ったかなど）を付けられます。" +
+                "その人の発言には小さな琥珀色の点が付き、長押しするとメモを読んだり直したりできます。メモは全部この下に" +
+                " 1 行に 1 件で並び、直したり消したりできます。",
+        ),
+        doesNot = Text(
+            "The notes stay on this phone and are never sent: no one else sees them. They go into ViolaTV's settings " +
+                "backup, so they move with it. A video's chat replay and the view of a reply thread have no dots. A note " +
+                "follows the person's login name, so it stays when they change their display name. It keeps up to 1000 " +
+                "notes of up to 200 characters each; a note saved past that makes room by dropping the oldest.",
+            "メモはこの端末の中だけに置き、どこにも送りません。ほかの人には見えません。ViolaTV の設定の控え（バックアップ）には入るので、" +
+                "控えと一緒に移せます。動画のチャットリプレイと、返信から開くスレッドの画面には点が付きません。メモはその人の" +
+                "ログイン名に付くので、表示名を変えても残ります。メモは 1 件 200 字まで、1000 件まで置け、それを超えて保存すると" +
+                "いちばん古いものから消えます。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        // It adds a row to Twitch's menu and dots to rows, so it waits to be asked for.
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        lists = listOf(
+            WordList(
+                "chat.user_notes.notes", Text("Notes", "メモ"),
+                Text("One per line: the name, a colon, then the note (alice: met at the cup)", "1 行に 1 件：名前、コロン、メモ（alice: 大会で知った人）"),
+            ),
+        ),
+    )
+
+    val features: List<Feature> = listOf(selfRepair, separateApp, pushNotifications, notificationCheck, settingsScreen, settingsRow, health, updateNotice, nativePlayer, startScreen,
+        adId, recentSearches, cleanLinks, backgroundAudio, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, muteLock, keepLatency, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, pipLinks, rnAnswers)
 }
 
 /** Rows that turn several switches on at once, shown first on their group's page. */
@@ -2554,10 +2999,10 @@ object Presets {
         title = Text("Quiet watching", "静かな視聴"),
         does = Text(
             "One tap turns on what hides Twitch's pushes: subscription and Turbo offers, Bits around the chat, the banners above " +
-                "the chat (hype trains, leaderboards), the column over the video in landscape " +
+                "the chat (hype trains, leaderboards), watch streak pop-ups and celebrations, the column over the video in landscape " +
                 "full screen, Stories and stream recaps on Home, and Twitch's own vibrations.",
             "1 回押すと、Twitch の押しつけを隠す機能をまとめてオンにします。サブスクと Turbo の勧め、チャットまわりのビッツ、" +
-                "チャットの上の帯（ハイプトレイン・ランキング）、横向きの全画面で映像に重なる列、" +
+                "チャットの上の帯（ハイプトレイン・ランキング）、連続視聴記録のポップアップと画面のお祝い、横向きの全画面で映像に重なる列、" +
                 "ホームのストーリーと配信のまとめ、Twitch の勝手な振動です。",
         ),
         doesNot = Text(
@@ -2569,10 +3014,11 @@ object Presets {
                 "パッチで入れていない機能と、この版の Twitch で使えない機能は変えません。",
         ),
         features = listOf(
-            Registry.upsells, Registry.hideBits, Registry.hideHighlights, Registry.hideButtons,
+            Registry.upsells, Registry.hideBits, Registry.hideHighlights, Registry.hideAlerts, Registry.hideButtons,
             Registry.hideHomeSections, Registry.quietHaptics,
         ),
         checks = listOf(
+            "chat.hide_alerts.watch_streaks", "chat.hide_alerts.celebrations",
             "playback.hide_buttons.follow", "playback.hide_buttons.bits", "playback.hide_buttons.points", "playback.hide_buttons.combos",
             "interface.hide_home_sections.extras",
             "interface.quiet_haptics.taps", "interface.quiet_haptics.notices",
@@ -2606,29 +3052,30 @@ object Presets {
     )
 
     // What makes a chat livelier to read and join, without covering the video (danmaku) or showing what moderators
-    // removed (deleted messages).
+    // removed (deleted messages). Three of them ask services outside Twitch, which the description says.
     val enjoyChat = Preset(
         id = "chat.enjoy_chat",
         group = Group.CHAT,
         title = Text("Enjoy chat", "チャットを楽しむ"),
         does = Text(
-            "One tap turns on what makes chat livelier: BetterTTV, FrankerFaceZ and " +
-                "7TV emotes, FrankerFaceZ and Chatterino badges, first messages in a channel lit up, and a tap on a badge or emote " +
-                "telling what it is.",
-            "1 回押すと、チャットを楽しくする機能をまとめてオンにします。BetterTTV・FrankerFaceZ・7TV のエモート、" +
-                "FrankerFaceZ と Chatterino のバッジ、そのチャンネルで初めての発言を目立たせる、バッジやエモートを押して何かを見る、です。",
+            "One tap turns on what makes chat livelier: the messages from before you came, BetterTTV, FrankerFaceZ and " +
+                "7TV emotes, FrankerFaceZ and Chatterino badges, first messages in a channel lit up, a tap on a badge or emote " +
+                "telling what it is, messages that mention you lit up, and replies that show the whole message they answer.",
+            "1 回押すと、チャットを楽しくする機能をまとめてオンにします。入る前の発言、BetterTTV・FrankerFaceZ・7TV のエモート、" +
+                "FrankerFaceZ と Chatterino のバッジ、そのチャンネルで初めての発言を目立たせる、バッジやエモートを押して何かを見る、" +
+                "名前を呼ばれた発言を目立たせる、返信先の発言を全部出す、です。",
         ),
         doesNot = Text(
             "It is not a switch: each of those keeps its own switch, to turn back off one by one, and Undo puts back only what " +
-                "the tap changed. The emotes and the badges come from those services, which then " +
+                "the tap changed. The messages before you came, the emotes and the badges come from those services, which then " +
                 "learn the channel's name (see Where ViolaTV connects). It turns nothing off and leaves the danmaku as it is.",
             "スイッチではありません。それぞれの機能のスイッチはそのまま残り、あとから 1 つずつオフにできます。「元に戻す」は、押して変えたものだけを戻します。" +
-                "エモート・バッジはそれぞれのサービスから取るので、チャンネルの名前が伝わります（「通信先の一覧」に載っています）。" +
+                "入る前の発言・エモート・バッジはそれぞれのサービスから取るので、チャンネルの名前が伝わります（「通信先の一覧」に載っています）。" +
                 "オフにするものはなく、弾幕も変えません。",
         ),
         features = listOf(
-            Registry.thirdPartyEmotes, Registry.thirdPartyBadges, Registry.firstMessage,
-            Registry.imageInfo,
+            Registry.recentMessages, Registry.thirdPartyEmotes, Registry.thirdPartyBadges, Registry.firstMessage,
+            Registry.imageInfo, Registry.mentions, Registry.fullReplies,
         ),
     )
 
@@ -2636,12 +3083,12 @@ object Presets {
 
     /** The three ways to start (S7), in the order the settings offer them. */
     val starts: List<Start> = listOf(
-        Start(quietWatching, Text("Turns on hiding offers, chat banners, Bits and vibrations",
-            "オンにする：勧め・チャットの上の帯・ビッツ・勝手な振動を隠す")),
+        Start(quietWatching, Text("Turns on hiding offers, chat banners, Bits, pop-ups and vibrations",
+            "オンにする：勧め・チャットの上の帯・ビッツ・ポップアップ・勝手な振動を隠す")),
         Start(saveData, Text("Turns on 480p on mobile data and stops background fetches",
             "オンにする：モバイル通信は 480p、裏の通信と自動再生を止める")),
-        Start(enjoyChat, Text("Turns on more emotes, badges and first-message highlights",
-            "オンにする：外部のエモートとバッジ、初めての発言を目立たせる")),
+        Start(enjoyChat, Text("Turns on messages from before you came, more emotes and badges",
+            "オンにする：入る前の発言、外部のエモートとバッジ")),
     )
 }
 

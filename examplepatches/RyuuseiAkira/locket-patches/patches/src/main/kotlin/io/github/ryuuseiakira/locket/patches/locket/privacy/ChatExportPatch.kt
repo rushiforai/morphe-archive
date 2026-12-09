@@ -66,7 +66,6 @@ val chatExportPatch = patch(
 
         queueBundleMutations(
             "Chat conversation export",
-            HermesMutation.CommandChannel,
             HermesMutation.FriendDirectorySync,
             HermesMutation.ChatExport,
         )

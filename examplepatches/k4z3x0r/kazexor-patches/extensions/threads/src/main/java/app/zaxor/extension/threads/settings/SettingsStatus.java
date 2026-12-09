@@ -88,4 +88,11 @@ public final class SettingsStatus {
     // Threads X0R Wave J: Monochrome Reading & Local Drafts Vault
     public static boolean grayscaleReadingMode() { return false; }
     public static boolean localNotesVault() { return false; }
+
+    // Threads X0R Wave V: Wellbeing, Offline Vault, A11y, Metered Guard & Pre-Upload EXIF Strip
+    public static boolean threadsAntiDoomscrollTimer() { return false; }
+    public static boolean threadsOfflinePostVault() { return false; }
+    public static boolean threadsHighContrastTimestamps() { return false; }
+    public static boolean threadsMeteredMediaGuard() { return false; }
+    public static boolean threadsPreUploadExifStrip() { return false; }
 }

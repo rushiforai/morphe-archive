@@ -6,13 +6,13 @@
 package app.fakh.extension.smartlife;
 
 import android.content.Context;
-import android.content.Intent;
 import android.util.Log;
 import android.view.View;
 import android.widget.TabHost;
 import android.widget.TabWidget;
 import android.widget.TextView;
 
+import app.fakh.extension.shared.HostedScreens;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -180,6 +180,6 @@ public final class Switches {
         if (rows.get(context) != cell) return;
         TextView title = row.findViewById(context.getResources().getIdentifier("menu_list_title", "id", context.getPackageName()));
         if (title != null) title.setText("Fakh Patches");
-        row.setOnClickListener(view -> context.startActivity(new Intent(context, FakhPatchesActivity.class)));
+        row.setOnClickListener(view -> context.startActivity(HostedScreens.intent(context, FakhPatchesActivity.class)));
     }
 }

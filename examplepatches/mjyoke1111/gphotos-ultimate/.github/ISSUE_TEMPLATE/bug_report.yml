@@ -1,0 +1,88 @@
+name: 🐞 Bug report
+description: Report a bug or an issue.
+title: 'bug: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # GPhotos Ultimate Bug Report
+
+        Before creating a new bug report, please ensure:
+        - You are using the latest **[Morphe MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases)**. Official ReVanced GmsCore is **not supported** and causes map crashes.
+        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/mjyoke1111/gphotos-ultimate/issues?q=is%3Aissue).
+
+  - type: dropdown
+    id: gmscore_source
+    attributes:
+      label: MicroG / GmsCore Build
+      description: |
+        What microG / GmsCore build is installed on your device?
+        GPhotos Ultimate requires **Morphe MicroG-RE** for proper map and service support.
+      options:
+        - "Morphe MicroG-RE (from https://github.com/MorpheApp/MicroG-RE/releases) [Supported]"
+        - "ReVanced GmsCore (Unsupported - known to cause map crashes)"
+        - "Upstream microG / Other variant"
+        - "Rooted / Native Google Play Services (No MicroG)"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Device & Version Information
+      description: Please list your device model, Android OS version, Google Photos version, and GPhotos Ultimate bundle version.
+      placeholder: "Device: Pixel 8 / Galaxy S24 | Android OS: 14 / 15 | Photos: 8.0.0.1011730683 | Bundle: v1.0.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description & Steps to reproduce
+      description: |
+        - Detailed explanation of what happened vs what was expected.
+        - Steps to reproduce the bug:
+          1. Open the app
+          2. Go to '...'
+          3. Scroll down / tap '...'
+          4. See crash or error
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Screen recordings (Optional)
+      description: |
+        Attach any relevant screenshots or screen recordings.
+        **Image size**: Keep screenshots compact for scrolling rather than filling the whole screen:
+        - Resize image with `<img width="300" src="...">` (remove `height="..."` if auto-inserted).
+        - Or wrap screenshots in a collapsible section:
+          `<details><summary>Screenshots</summary>...<img width="300" src="...">...</details>`
+      placeholder: |
+        <!-- Tip: When pasting images, resize with: <img width="300" src="..."> -->
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error logs
+      description: |
+        Please provide the diagnostic log or crash report:
+        - **Option 1 (Recommended)**: In Google Photos, go to **Settings > Diagnostics & Logs**. Tap **Export File** and drag-and-drop the exported `.log` file into this box, OR tap **Copy (GitHub)** and paste the pre-formatted report directly.
+        - **Option 2 (Terminal/ADB)**: Run `adb logcat -d -s AndroidRuntime:E DEBUG:*` to capture clean crash exceptions.
+        - **Notice**: If your log is longer than 25 lines, please attach the `.log` or `.txt` file instead of pasting an uncollapsed wall of text.
+      render: shell
+
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Acknowledgements
+      description: Your bug report will be closed if you don't follow the checklist below.
+      options:
+        - label: I am using the latest [Morphe MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) (or verified the issue is not caused by unsupported GmsCore builds).
+          required: true
+        - label: I have checked all open and closed bug reports and this is not a duplicate.
+          required: true
+        - label: All requested information has been provided properly.
+          required: true

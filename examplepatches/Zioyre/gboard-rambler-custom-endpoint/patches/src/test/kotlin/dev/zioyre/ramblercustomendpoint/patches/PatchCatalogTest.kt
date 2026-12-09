@@ -19,9 +19,9 @@ class PatchCatalogTest {
         val compat = patch.compatibility!!.single()
         assertEquals(GBOARD_PACKAGE, compat.packageName)
         assertTrue(compat.targets.any { it.version == VERIFIED_GBOARD_VERSION && !it.isExperimental })
-        assertTrue(compat.targets.any { it.version == EXPERIMENTAL_GBOARD_VERSION && it.isExperimental })
-        // Same verified target string as GboardWu v4.5.0 and Rambler Enhancements v1.3.8.
-        assertEquals("18.5.4.993608717-release-arm64-v8a", VERIFIED_GBOARD_VERSION)
+        assertTrue(compat.targets.any { it.version == PREVIOUS_GBOARD_VERSION && !it.isExperimental })
+        // Same verified target string as Gboard Patches v5.0.0 and Rambler Enhancements v2.0.0.
+        assertEquals("18.8.3.1022711984-release-arm64-v8a", VERIFIED_GBOARD_VERSION)
     }
 
     @Test
@@ -31,7 +31,7 @@ class PatchCatalogTest {
         assertEquals("Rambler Custom Endpoint", entry.get("name").asString)
         val versions = entry.getAsJsonObject("compatiblePackages").getAsJsonArray(GBOARD_PACKAGE)
             .map { it.asString }
-        assertEquals(listOf(VERIFIED_GBOARD_VERSION, EXPERIMENTAL_GBOARD_VERSION), versions)
+        assertEquals(listOf(VERIFIED_GBOARD_VERSION, PREVIOUS_GBOARD_VERSION), versions)
         // Internal resource patch is unnamed so it never shows up as a user-facing toggle.
         assertEquals(0, entry.getAsJsonArray("dependencies").size())
 

@@ -27,7 +27,7 @@ internal object PrepareAdPlanGetAdPlanFingerprint : Fingerprint(
 @Suppress("unused")
 val skipAdsPatch: BytecodePatch = bytecodePatch(
     name = "Skip ads",
-    description = "Gives every title an empty ad plan, so no ad break is scheduled.",
+    description = "Gives every title an empty ad plan, so no ad break is scheduled. MGM+ 240 only.",
 ) {
     category("Ads")
     compatibleWith(Constants.COMPATIBILITY)
@@ -42,8 +42,12 @@ val skipAdsPatch: BytecodePatch = bytecodePatch(
     )
 
     execute {
+        // 243 plays through Amazon's newer XP player, which schedules ads in
+        // its own JavaScript and has no PrepareAdPlan. There the patch leaves
+        // the app as it is rather than failing the whole patching run.
+        val getAdPlan = PrepareAdPlanGetAdPlanFingerprint.methodOrNull ?: return@execute
         // getAdPlan has .registers 18, so v0 is free.
-        PrepareAdPlanGetAdPlanFingerprint.method.addInstructions(
+        getAdPlan.addInstructions(
             0,
             """
                 sget-object v0, Lcom/amazon/avod/media/ads/internal/EmptyAdPlan;->INSTANCE:Lcom/amazon/avod/media/ads/internal/EmptyAdPlan;

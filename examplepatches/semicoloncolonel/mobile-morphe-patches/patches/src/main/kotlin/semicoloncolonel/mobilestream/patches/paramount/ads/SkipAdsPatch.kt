@@ -43,7 +43,7 @@ val skipAdsPatch = bytecodePatch(
     description = "Removes pre-roll, mid-roll, and pause ads in on-demand videos.",
 ) {
     category("Ads")
-    compatibleWith(Constants.COMPATIBILITY)
+    compatibleWith(Constants.COMPATIBILITY, Constants.INTERNATIONAL_COMPATIBILITY)
 
     execute {
         // 1) Every ad pod: "do not play". shouldPlayAd has .locals 1.

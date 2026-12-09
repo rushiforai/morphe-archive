@@ -83,7 +83,10 @@ final class LiquidGlassCategory {
         if (build.contains(PatchFamily.GLASS_TAB_BAR)) screens(glass, context);
         if (build.contains(PatchFamily.HOME_TOP_BAR)) {
             glass.addPreference(toggle(context, Settings.SEE_THROUGH_HOME_TOP_BAR, L10n.t("See-through top bar"),
-                    L10n.t("Shows your feed blurred under Home's top bar, like frosted glass.")));
+                    build.contains(PatchFamily.GLASS_TAB_BAR)
+                            ? L10n.t("Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore "
+                                    + "and profiles blur softly just under their top bars too.")
+                            : L10n.t("Shows your feed blurred under Home's top bar, like frosted glass.")));
         }
         if (build.contains(PatchFamily.HOME_TOP_BAR) || build.contains(PatchFamily.GLASS_CHAT)) {
             glass.addPreference(toggle(context, Settings.GLASS_SOFT_FADE, L10n.t("Soft fade under glass top bars"),
@@ -109,9 +112,7 @@ final class LiquidGlassCategory {
         glass.addPreference(preview);
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_BLUR, L10n.t("Blur behind the tab bar"),
                 slowsOlderPhones(L10n.t("Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint."))));
-        SliderRow blurRow = glassBlurRow(context);
-        preview.follow(blurRow, GlassPreview.BLUR);
-        glass.addPreference(blurRow);
+        glass.addPreference(glassBlurRow(context));
         glass.addPreference(glassSaturationRow(context));
         SliderRow tintRow = glassOpacityRow(context);
         preview.follow(tintRow, GlassPreview.TINT);
@@ -127,19 +128,20 @@ final class LiquidGlassCategory {
                 L10n.t("Takes the thin rim off the glass pill and its highlight, so the glass has no edge line."));
         preview.redrawOn(outline);
         glass.addPreference(outline);
-        glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_LIQUID, L10n.t("Liquid glass look"),
+        // The sample shows Search in its own circle as each of these two changes.
+        Preference liquid = toggle(context, Settings.GLASS_TAB_BAR_LIQUID, L10n.t("Liquid glass look"),
                 slowsOlderPhones(L10n.t("Rounds the pill and its highlight and puts Search in a glass circle of its own. Scrolling "
                         + "a list down shrinks the bar to the tab you're on and Search, unless Hide the tab bar as "
-                        + "you scroll is on. Restart Instagram after changing it."))));
+                        + "you scroll is on. Restart Instagram after changing it.")));
+        preview.redrawOn(liquid);
+        glass.addPreference(liquid);
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_STRETCH, L10n.t("Stretch between tabs"),
                 L10n.t("The liquid highlight draws out toward the tab you picked and pulls back together as it lands, "
                         + "like a drop of liquid.")));
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_REFRACT, L10n.t("Bend light at the edges"),
                 slowsOlderPhones(L10n.t("The pill's rim bends what's behind it like real glass, so what passes under the "
                         + "edge shows upside down. Android 13 and newer. Restart Instagram after changing it."))));
-        SliderRow refractRow = glassRefractRow(context);
-        preview.follow(refractRow, GlassPreview.BEND);
-        glass.addPreference(refractRow);
+        glass.addPreference(glassRefractRow(context));
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_KEEP_SIZE, L10n.t("Keep the pill full size"),
                 L10n.t("Scrolling a list down leaves the liquid pill as it is, every tab in place. Restart "
                         + "Instagram after changing it.")));
@@ -149,17 +151,21 @@ final class LiquidGlassCategory {
                         + "eases back when you let go. Tapping another tab swells it on the way there too. The "
                         + "bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after "
                         + "changing it."))));
-        glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_SEARCH_IN_PILL, L10n.t("Keep Search in the pill"),
+        Preference searchInPill = toggle(context, Settings.GLASS_TAB_BAR_SEARCH_IN_PILL, L10n.t("Keep Search in the pill"),
                 L10n.t("With Liquid glass look on, Search stays in the pill with the other tabs instead of a "
-                        + "glass circle of its own. Restart Instagram after changing it.")));
+                        + "glass circle of its own. Restart Instagram after changing it."));
+        preview.redrawOn(searchInPill);
+        glass.addPreference(searchInPill);
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL, L10n.t("Shrink the pill as you scroll"),
                 L10n.t("With Liquid glass look off, scrolling a list down makes the pill smaller, and scrolling up "
                         + "or changing tab brings it back to full size. Hide the tab bar as you scroll takes over "
                         + "when it's on. Restart Instagram after changing it.")));
-        glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_MATERIAL, L10n.t("Material look"),
+        Preference material = toggle(context, Settings.GLASS_TAB_BAR_MATERIAL, L10n.t("Material look"),
                 L10n.t("With Liquid glass look off, the pill looks like Android's own Material 3 bars. It's solid, "
                         + "with no blur, in your phone's colors on Android 12 and newer, and a round marker sits on "
-                        + "the tab you're on. Restart Instagram after changing it.")));
+                        + "the tab you're on. Restart Instagram after changing it."));
+        preview.redrawOn(material);
+        glass.addPreference(material);
         glass.addPreference(glassSideMarginRow(context));
         glass.addPreference(glassHeightRow(context));
         glass.addPreference(glassCornersRow(context));
@@ -198,6 +204,11 @@ final class LiquidGlassCategory {
         glass.addPreference(toggle(context, Settings.GLASS_MENUS, L10n.t("Glass menus"),
                 L10n.t("HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. "
                         + "Needs Android 12 or newer for the blur.")));
+        glass.addPreference(toggle(context, Settings.GLASS_MENU_RIM, L10n.t("Brighter rim on glass menus"),
+                L10n.t("Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.")));
+        glass.addPreference(toggle(context, Settings.GLASS_DIALOGS, L10n.t("Glass dialogs"),
+                L10n.t("HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, "
+                        + "open on the same rounded glass as the menus.")));
     }
 
     /** Glass in chats, and on the reply box of stories, which Glass in chats' patch draws. */
@@ -224,6 +235,9 @@ final class LiquidGlassCategory {
         glass.addPreference(toggle(context, Settings.GLASS_CHAT_NAME_SHADOW, L10n.t("Shadow behind a chat's name"),
                 L10n.t("Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay "
                         + "easy to read over messages passing under the glass.")));
+        glass.addPreference(toggle(context, Settings.GLASS_CHAT_BOX_RIM, L10n.t("Rim around the message bar"),
+                L10n.t("Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a "
+                        + "bright photo.")));
         glass.addPreference(toggle(context, Settings.GLASS_STORY_REPLY_BOX, L10n.t("Glass reply box on stories"),
                 L10n.t("Gives the Send message box on other people's stories frosted glass, so it's easy to read "
                         + "over any story. Needs Android 12 or newer for the blur.")));

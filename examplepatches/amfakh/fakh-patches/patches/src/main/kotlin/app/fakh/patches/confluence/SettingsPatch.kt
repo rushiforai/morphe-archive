@@ -5,7 +5,9 @@
 
 package app.fakh.patches.confluence
 
+import app.fakh.patches.shared.checkHostActivities
 import app.fakh.patches.shared.featuresPatch
+import app.fakh.patches.shared.hostedScreensPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -35,6 +37,7 @@ private val textTransformFingerprint = Fingerprint(
 private val fakhPatchesPagePatch = patch {
     execute {
         document("AndroidManifest.xml").use { manifest ->
+            manifest.checkHostActivities("com.facebook.react.devsupport.DevSettingsActivity")
             val activity = manifest.createElement("activity")
             activity.setAttribute("android:name", PAGE)
             activity.setAttribute("android:exported", "false")
@@ -52,7 +55,7 @@ private val fakhPatchesPagePatch = patch {
  */
 internal val settingsPatch = patch {
     extendWith("extensions/extension.mpe")
-    dependsOn(fakhPatchesPagePatch, featuresPatch)
+    dependsOn(fakhPatchesPagePatch, featuresPatch, hostedScreensPatch)
 
     execute {
         textTransformFingerprint.method.addInstructions(

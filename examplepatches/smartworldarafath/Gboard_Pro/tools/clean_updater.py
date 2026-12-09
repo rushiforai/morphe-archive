@@ -6,7 +6,7 @@ files = [
     ('PixelBoardUpdateManager.java', 'https://raw.githubusercontent.com/Akshayykadam/PixelBoard/main/pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateManager.java')
 ]
 
-dest_dir = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater'
+dest_dir = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater'
 
 for fname, url in files:
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})

@@ -51,6 +51,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SHOW_IMAGE_DESCRIPTIONS = new BooleanSetting("hushtumblr_show_image_descriptions", FALSE);
     public static final BooleanSetting SHARE_VIDEO_LINKS = new BooleanSetting("hushtumblr_share_video_links", FALSE);
     public static final BooleanSetting FIT_FULL_SCREEN_VIDEOS = new BooleanSetting("hushtumblr_fit_full_screen_videos", FALSE);
+    /** Full screen stays on the blog (#28). Read as each post opens full screen, so it needs no restart. */
+    public static final BooleanSetting FULL_SCREEN_STAYS_ON_BLOG = new BooleanSetting("hushtumblr_full_screen_stays_on_blog", FALSE);
     public static final BooleanSetting TAP_TO_PLAY_FEED_VIDEOS = new BooleanSetting("hushtumblr_tap_to_play_feed_videos", FALSE);
     public static final BooleanSetting SHARPER_IMAGES = new BooleanSetting("hushtumblr_sharper_images", FALSE);
     public static final BooleanSetting COLLAPSE_LONG_POSTS = new BooleanSetting("hushtumblr_collapse_long_posts", FALSE);
@@ -222,8 +224,8 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtumblr_hide_unjoined_community_posts", FALSE);
 
     /**
-     * The carousels of tags Tumblr suggests you follow, and their headings, and the prompts to share
-     * a tag between its posts, come out of each page
+     * The carousels and rows of tags Tumblr suggests you follow, and their headings, and the prompts
+     * to share a tag between its posts, come out of each page
      * ({@link app.hushtumblr.extension.tumblr.timeline.TimelineFilter}). Off to start.
      */
     public static final BooleanSetting HIDE_SUGGESTED_TAGS =
@@ -458,6 +460,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting DARK_BACKGROUND_WALLPAPER =
             new BooleanSetting("hushtumblr_dark_background_wallpaper", FALSE, true,
                     () -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
+    /**
+     * A blog's page leaves out the picture at its top, the way Tumblr lays out a blog whose owner
+     * turned it off ({@link app.hushtumblr.extension.tumblr.ui.BlogHeaderImages}). Off to start.
+     */
+    public static final BooleanSetting HIDE_BLOG_HEADER_IMAGES =
+            new BooleanSetting("hushtumblr_hide_blog_header_images", FALSE);
 
     /**
      * The bottom bar doesn't show the Explore tab's button; the tab itself stays in Tumblr's list

@@ -55,20 +55,26 @@ public final class SpotifyPlayerTheme {
 
     /** Hooked at entry of OverlayHidingGradientBackgroundView.setColor(I)V. */
     public static int transformPlayerColor(int originalColor) {
-        if (!SpotifySettings.isActive("dark_amoled_player")) {
-            return originalColor;
+        if (SpotifySettings.isActive("dark_amoled_player")) {
+            int idx = SpotifySettings.getPlayerPaletteIndex();
+            return PLAYER_BG[Math.max(0, Math.min(PLAYER_BG.length - 1, idx))];
         }
-        int idx = SpotifySettings.getPlayerPaletteIndex();
-        return PLAYER_BG[Math.max(0, Math.min(PLAYER_BG.length - 1, idx))];
+        if (SpotifySettings.isActive("high_contrast_now_playing")) {
+            return SpotifyWaveVHelpers.ensureWcagAaBackdropColor(originalColor);
+        }
+        return originalColor;
     }
 
     /** Hooked at entry of MiniPlayer MotionLayout background tint setter. */
     public static int transformMiniPlayerColor(int originalColor) {
-        if (!SpotifySettings.isActive("dark_amoled_player")) {
-            return originalColor;
+        if (SpotifySettings.isActive("dark_amoled_player")) {
+            int idx = SpotifySettings.getPlayerPaletteIndex();
+            return MINI_PLAYER_BG[Math.max(0, Math.min(MINI_PLAYER_BG.length - 1, idx))];
         }
-        int idx = SpotifySettings.getPlayerPaletteIndex();
-        return MINI_PLAYER_BG[Math.max(0, Math.min(MINI_PLAYER_BG.length - 1, idx))];
+        if (SpotifySettings.isActive("high_contrast_now_playing")) {
+            return SpotifyWaveVHelpers.ensureWcagAaBackdropColor(originalColor);
+        }
+        return originalColor;
     }
 
     private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.lang.reflect.Field> FEATURE_TYPE_FIELD_CACHE =
@@ -326,39 +332,43 @@ public final class SpotifyPlayerTheme {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static java.util.List<?> filterHomeSections(java.util.List<?> sections) {
         if (sections == null || sections.isEmpty()) return sections;
-        if (!SpotifySettings.isActive("hide_podcasts_filter")
-                && !SpotifySettings.isActive("hide_video_shelves")
-                && !SpotifySettings.isActive("hide_concerts_promos")
-                && !SpotifySettings.isActive("hide_clips_merch_minichat")) {
-            return sections;
-        }
-        java.util.ArrayList<Object> kept = new java.util.ArrayList<>(sections.size());
-        boolean changed = false;
-        for (Object item : sections) {
-            if (shouldHideHomeSection(item)) {
-                changed = true;
-            } else {
-                kept.add(item);
-            }
-        }
-        if (!changed) return sections;
-        try {
-            // Preserve Protobuf Internal$ProtobufList concrete subtype so check-cast on obfuscated interface passes 100%.
-            // ProtobufArrayList.mutableCopyWithCapacity(int) requires capacity >= current size, so pass max(size, kept).
-            int capacity = Math.max(sections.size(), kept.size());
-            java.lang.reflect.Method m = findMutableCopyMethod(sections.getClass());
-            if (m != null) {
-                Object copy = m.invoke(sections, capacity);
-                if (copy instanceof java.util.List && copy != sections && sections.getClass().isInstance(copy)) {
-                    java.util.List listCopy = (java.util.List) copy;
-                    listCopy.clear();
-                    listCopy.addAll(kept);
-                    return listCopy;
+        boolean wantFilter = SpotifySettings.isActive("hide_podcasts_filter")
+                || SpotifySettings.isActive("hide_video_shelves")
+                || SpotifySettings.isActive("hide_concerts_promos")
+                || SpotifySettings.isActive("hide_clips_merch_minichat");
+        java.util.List<?> result = sections;
+        if (wantFilter) {
+            java.util.ArrayList<Object> kept = new java.util.ArrayList<>(sections.size());
+            boolean changed = false;
+            for (Object item : sections) {
+                if (shouldHideHomeSection(item)) {
+                    changed = true;
+                } else {
+                    kept.add(item);
                 }
             }
-        } catch (Throwable ignored) {
-            return sections;
+            if (changed) {
+                try {
+                    // Preserve Protobuf Internal$ProtobufList concrete subtype so check-cast on obfuscated interface passes 100%.
+                    // ProtobufArrayList.mutableCopyWithCapacity(int) requires capacity >= current size, so pass max(size, kept).
+                    int capacity = Math.max(sections.size(), kept.size());
+                    java.lang.reflect.Method m = findMutableCopyMethod(sections.getClass());
+                    if (m != null) {
+                        Object copy = m.invoke(sections, capacity);
+                        if (copy instanceof java.util.List && copy != sections && sections.getClass().isInstance(copy)) {
+                            java.util.List listCopy = (java.util.List) copy;
+                            listCopy.clear();
+                            listCopy.addAll(kept);
+                            result = listCopy;
+                        }
+                    } else if (sections.getClass() == java.util.ArrayList.class) {
+                        result = kept;
+                    }
+                } catch (Throwable ignored) {
+                    result = sections;
+                }
+            }
         }
-        return sections.getClass() == java.util.ArrayList.class ? kept : sections;
+        return SpotifyHomeListBridge.applyPinnedShortcuts(result);
     }
 }

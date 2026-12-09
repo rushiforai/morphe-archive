@@ -1,0 +1,225 @@
+package io.github.forsigh.waze.extension.audioapps.radars;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.os.SystemClock;
+import android.util.Log;
+
+import androidx.car.app.AppManager;
+import androidx.car.app.CarContext;
+import androidx.car.app.Session;
+import androidx.car.app.model.Alert;
+import androidx.car.app.model.AlertCallback;
+import androidx.car.app.model.CarIcon;
+import androidx.car.app.model.CarText;
+import androidx.core.graphics.drawable.IconCompat;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleEventObserver;
+import androidx.lifecycle.LifecycleOwner;
+
+/**
+ * The radar card on Android Auto. Waze draws its car map itself and takes no extra views, so the card
+ * is an Android Auto alert (the box Waze uses for its own alerts): camera type, distance left, speed
+ * against limit, and the limit sign as its icon. Waze's own alerts go first: while one is up, the radar
+ * goes on one line under Waze's text, and the card comes back once it is gone. Everything runs on the
+ * main thread (location callbacks and the car session both live there).
+ */
+public final class CarCard {
+    private static final String TAG = "ForsighRadars";
+    /** Our alert's id; Waze numbers its own alerts from 0 upwards. */
+    private static final int ALERT_ID = 0x52424F54;
+    /** The car keeps an alert this long without news; every update restarts it. */
+    private static final long DURATION_MS = 30_000L;
+    /** At most one alert update this often, unless the text changed. */
+    private static final long MIN_UPDATE_MS = 1_000L;
+
+    private static Session session;
+    private static boolean shown;
+    private static String shownText;
+    private static long shownAt;
+    /** A Waze alert is on the car screen until then (0: none). */
+    private static long wazeAlertUntil;
+    private static int wazeAlertId = -1;
+    /** Waze's alert on the car screen, and its own subtitle before the radar line went in. */
+    private static Alert wazeAlert;
+    private static CarText wazeSubtitle;
+    /** The radar line Waze's alert carries while a camera is ahead (null: none). */
+    private static String radarLine;
+    /** The camera that line is about, to re-show Waze's alert only when it changes. */
+    private static String radarKey;
+
+    private CarCard() {
+    }
+
+    /** Hook: Waze created its car session. Starts the camera feed and its location without the phone screen. */
+    public static void attach(Object created) {
+        if (!(created instanceof Session)) return;
+        Session s = (Session) created;
+        if (session == s) return; // both onCreateSession overloads may hand over the same session
+        session = s;
+        shown = false;
+        try {
+            s.getLifecycle().addObserver(new LifecycleEventObserver() {
+                @Override
+                public void onStateChanged(LifecycleOwner owner, Lifecycle.Event event) {
+                    if (event == Lifecycle.Event.ON_DESTROY && session == s) {
+                        session = null;
+                        shown = false;
+                        Radars.carEnded();
+                    }
+                }
+            });
+            // the car context is not attached yet while the session is being created
+            Radars.startForCar(Contexts.app());
+            Log.i(TAG, "radars: car session");
+        } catch (Throwable t) {
+            Log.w(TAG, "radars: no car card", t);
+        }
+    }
+
+    /** True while the car screen is up. */
+    static boolean active() {
+        Session s = session;
+        return s != null && s.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.CREATED);
+    }
+
+    /**
+     * Hook: an alert is about to show on the car screen (ours or Waze's); returns the alert to show.
+     * The car shows one alert at a time and Waze's go first, so while a camera is ahead its line is
+     * added under Waze's own text: both stay on screen.
+     */
+    public static Object alertShown(Object alert) {
+        if (!(alert instanceof Alert)) return alert;
+        Alert a = (Alert) alert;
+        if (a.getId() == ALERT_ID) return alert;
+        if (a != wazeAlert) { // a re-show of the same alert is our own refresh: keep Waze's timing
+            wazeAlert = a;
+            wazeSubtitle = a.getSubtitle();
+            wazeAlertId = a.getId();
+            wazeAlertUntil = SystemClock.uptimeMillis() + a.getDurationMillis();
+        }
+        shown = false; // Waze's alert takes the box: ours is gone
+        withRadarLine(a);
+        return alert;
+    }
+
+    /** Hook: an alert left the car screen. */
+    public static void alertDismissed(int id) {
+        if (id == wazeAlertId) {
+            wazeAlertUntil = 0;
+            wazeAlert = null;
+        }
+    }
+
+    /** Waze's subtitle, then the radar line when a camera is ahead. */
+    private static void withRadarLine(Alert a) {
+        CharSequence own = wazeSubtitle == null ? null : wazeSubtitle.toCharSequence();
+        String line = radarLine;
+        CarText subtitle = line == null ? wazeSubtitle
+                : CarText.create(own == null || own.length() == 0 ? line : own + "  ·  " + line);
+        try {
+            java.lang.reflect.Field f = Alert.class.getDeclaredField("mSubtitle");
+            f.setAccessible(true);
+            f.set(a, subtitle);
+        } catch (Throwable t) {
+            Log.w(TAG, "radars: no radar line in Waze's alert", t);
+        }
+    }
+
+    /** Puts Waze's alert back on screen with the current radar line, when the line's camera changed. */
+    private static void refreshWazeAlert(String key) {
+        if (key == null ? radarKey == null : key.equals(radarKey)) return;
+        radarKey = key;
+        Session s = session;
+        Alert a = wazeAlert;
+        if (s == null || a == null || SystemClock.uptimeMillis() >= wazeAlertUntil) return;
+        try {
+            s.getCarContext().getCarService(AppManager.class).showAlert(a); // the hook adds the line
+        } catch (Throwable t) {
+            Log.w(TAG, "radars: Waze alert refresh failed", t);
+        }
+    }
+
+    /** Shows or refreshes the card for a camera {@code distance} meters ahead. */
+    static void show(String title, int distance, int speedKmh, int limitKmh) {
+        Session s = session;
+        if (s == null || !active()) return;
+        long now = SystemClock.uptimeMillis();
+        boolean over = limitKmh > 0 && speedKmh > limitKmh;
+        String unit = Texts.speedUnit();
+        // distance first and no unit: the car cuts Waze's subtitle after two lines
+        radarLine = Texts.distance(distance) + "  ·  " + title + (limitKmh > 0 ? " " + Texts.speed(limitKmh) : "");
+        if (now < wazeAlertUntil) {
+            refreshWazeAlert(title + limitKmh + "@" + distance / 100); // every 100 m
+            return;
+        }
+        radarKey = null;
+        String subtitle = Texts.distance(distance) + "  ·  "
+                + (speedKmh < 0 ? "—" : Texts.speed(speedKmh)) + " / "
+                + (limitKmh > 0 ? String.valueOf(Texts.speed(limitKmh)) : "?") + " " + unit;
+        String text = title + "|" + subtitle + "|" + over;
+        if (shown && text.equals(shownText) && now - shownAt < DURATION_MS / 2) return;
+        if (shown && now - shownAt < MIN_UPDATE_MS) return;
+        try {
+            CarContext context = s.getCarContext();
+            Alert alert = new Alert.Builder(ALERT_ID, CarText.create(title), DURATION_MS)
+                    .setSubtitle(CarText.create(subtitle))
+                    .setIcon(new CarIcon.Builder(IconCompat.createWithBitmap(sign(limitKmh, over))).build())
+                    .setCallback(new AlertCallback() {
+                        @Override
+                        public void onCancel(int reason) {
+                            shown = false;
+                        }
+
+                        @Override
+                        public void onDismiss() {
+                            shown = false;
+                        }
+                    })
+                    .build();
+            context.getCarService(AppManager.class).showAlert(alert);
+            shown = true;
+            shownText = text;
+            shownAt = now;
+        } catch (Throwable t) {
+            Log.w(TAG, "radars: car card failed", t);
+        }
+    }
+
+    /** Takes the card off the car screen. */
+    static void hide() {
+        radarLine = null;
+        refreshWazeAlert(null);
+        Session s = session;
+        if (s == null || !shown) return;
+        shown = false;
+        try {
+            s.getCarContext().getCarService(AppManager.class).dismissAlert(ALERT_ID);
+        } catch (Throwable t) {
+            Log.w(TAG, "radars: car card dismiss failed", t);
+        }
+    }
+
+    /** The limit sign: red ring on white, or all red when over the limit; "!" without a known limit. */
+    private static Bitmap sign(int limitKmh, boolean over) {
+        int size = 128;
+        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float r = size / 2f;
+        p.setColor(Color.rgb(0xE5, 0x39, 0x35));
+        c.drawCircle(r, r, r, p);
+        p.setColor(over ? Color.rgb(0xE5, 0x39, 0x35) : Color.WHITE);
+        c.drawCircle(r, r, r * 0.78f, p);
+        p.setColor(over ? Color.WHITE : Color.BLACK);
+        p.setFakeBoldText(true);
+        p.setTextAlign(Paint.Align.CENTER);
+        String label = limitKmh > 0 ? String.valueOf(Texts.speed(limitKmh)) : "!";
+        p.setTextSize(label.length() > 2 ? size * 0.36f : size * 0.46f);
+        Paint.FontMetrics fm = p.getFontMetrics();
+        c.drawText(label, r, r - (fm.ascent + fm.descent) / 2, p);
+        return b;
+    }
+}

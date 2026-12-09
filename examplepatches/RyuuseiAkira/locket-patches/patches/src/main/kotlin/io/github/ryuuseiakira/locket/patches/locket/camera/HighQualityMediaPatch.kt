@@ -89,11 +89,13 @@ val highQualityMediaPatch = patch(
             "15 s (Default)" to 15,
             "30 s" to 30,
             "60 s" to 60,
+            "90 s" to 90,
+            "120 s" to 120,
         ),
         title = "Max camera video duration (s)",
-        description = "Maximum camera video recording length in seconds (3–60 s).",
+        description = "Maximum camera video recording length in seconds (3–120 s).",
         required = true,
-    ) { value -> value != null && value in 3..60 }
+    ) { value -> value != null && value in 3..120 }
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.HIGH_QUALITY_MEDIA)
@@ -112,8 +114,8 @@ val highQualityMediaPatch = patch(
         if (vidPx !in 720..2160) {
             throw PatchException("videoResolutionPx must be in 720..2160 (got $vidPx).")
         }
-        if (durSec !in 3..60) {
-            throw PatchException("maxRecordingSeconds must be in 3..60 (got $durSec).")
+        if (durSec !in 3..120) {
+            throw PatchException("maxRecordingSeconds must be in 3..120 (got $durSec).")
         }
 
         applyPatchDefaultInMainApplication(PatchOptionId.HQ_IMAGE_SIZE_PX, imgPx.toString())

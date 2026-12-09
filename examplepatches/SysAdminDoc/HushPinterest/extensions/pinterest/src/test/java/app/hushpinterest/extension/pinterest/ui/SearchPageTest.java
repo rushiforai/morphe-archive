@@ -33,7 +33,8 @@ public class SearchPageTest {
     private FrameLayout page;
     private View list;
     private View spinner;
-    private View header;
+    private FrameLayout header;
+    private View field;
     private View back;
 
     @Before public void page() {
@@ -41,7 +42,11 @@ public class SearchPageTest {
         page = UiHooksForTests.namedFrame("loading_container");
         spinner = new View(page.getContext());
         list = UiHooksForTests.named("swipe_container");
-        header = UiHooksForTests.named("header_bar");
+        header = UiHooksForTests.namedFrame("header_bar");
+        FrameLayout row = new FrameLayout(page.getContext());
+        field = UiHooksForTests.named("header_static_search_bar");
+        row.addView(field);
+        header.addView(row);
         back = UiHooksForTests.named("slp_back_button_container");
         page.addView(spinner);
         page.addView(list);
@@ -96,6 +101,39 @@ public class SearchPageTest {
         assertEquals(View.VISIBLE, list.getVisibility());
     }
 
+    /**
+     * #63 (Galaxy A36): Blank Search page left the Search tab black and empty, since the page's
+     * header held no search field there and everything else was folded. A page whose header holds
+     * no search field on show is left whole, so the search field Pinterest puts elsewhere still
+     * works, and that's counted. Once the header shows its field, the next layout folds the rest,
+     * and a field that goes away again brings the page back.
+     */
+    @Test public void aHeaderWithNoSearchFieldLeavesThePageWhole() {
+        Settings.BLANK_SEARCH_PAGE.save(true);
+        field.setVisibility(View.GONE);
+        InterfaceControls.searchLanding(page);
+        assertEquals(View.VISIBLE, list.getVisibility());
+        assertEquals(View.VISIBLE, spinner.getVisibility());
+        assertEquals(1, counted(InterfaceControls.SEARCH_PAGE_KEPT));
+        field.setVisibility(View.VISIBLE);
+        page.layout(0, 0, 100, 100);
+        assertEquals(View.GONE, list.getVisibility());
+        assertEquals(View.VISIBLE, header.getVisibility());
+        ((FrameLayout) field.getParent()).removeView(field);
+        page.layout(0, 0, 100, 120);
+        assertEquals("the field left the header", View.VISIBLE, list.getVisibility());
+        assertEquals(View.VISIBLE, spinner.getVisibility());
+    }
+
+    /** A page with no header at all is left whole too. */
+    @Test public void aPageWithNoHeaderIsLeftWhole() {
+        Settings.BLANK_SEARCH_PAGE.save(true);
+        page.removeView(header);
+        InterfaceControls.searchLanding(page);
+        assertEquals(View.VISIBLE, list.getVisibility());
+        assertEquals(View.VISIBLE, back.getVisibility());
+    }
+
     /** Off, Pinterest decides where the page's search bar goes, the bottom bar included. */
     @Test public void offLeavesTheSearchBarWherePinterestPutsIt() {
         assertEquals(1, InterfaceControls.searchBarBelow(1));
@@ -121,7 +159,11 @@ public class SearchPageTest {
     }
 
     private static long keptAtTheTop() {
-        String what = "search bar kept at the top ";
+        return counted("search bar kept at the top");
+    }
+
+    private static long counted(String counted) {
+        String what = counted + " ";
         for (String line : HookStatus.report()) {
             int at = line.startsWith(FamilyNames.HIDE_SEARCH_HISTORY + ":") ? line.indexOf(what) : -1;
             if (at >= 0) return Long.parseLong(line.substring(at + what.length()).split(",")[0]);

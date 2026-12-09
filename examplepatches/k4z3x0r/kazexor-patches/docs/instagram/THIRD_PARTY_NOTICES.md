@@ -18,6 +18,8 @@ Instagram X0R's clean-room architecture was informed by public research across t
 | **Oxbow / Feurstagram** | GPL-3.0 | Ghost Mode, distraction-free tab filtering, and Reels pager controls research |
 | **Proteus & Brosssh** | GPL-3.0 | Feed/Explore decluttering and notification grouping research |
 | **Southstar21, Wagg13Patch, Kveld9, Foxxo, Brandonp2412, Prophet1218-iris, Warleysr, Dudek, Zerobun0, Giaaaacomo, Dan1el, M3-Redesign** | GPL-3.0 | Signature coexistence, custom sharing domains, SDR display, and UI decluttering concepts |
+| **AhmedYarub Morphe Patches** (`ahmedyarub/morphe-patches`, `@779ea8c`) | GPL-3.0 | Overflow menu customization and Reels quick Not-Interested topic filter concepts |
+| **SatanMerde D-moniakPatches** (`SatanMerde/D-moniakPatches`, `@cbb9fb6`) | GPL-3.0 | Wave M/T Reels & Feed declutter cross-verification research |
 | **AAK1767 SaveInstants** | GPL-3.0 | QuickSnap (`Instants`) structural capture research |
 | **Sayan201 Jellyfinsta-Morphe** (`Sayan201/jellyfinsta-morphe`) | GPL-3.0 | Android 12+ `com.google.iid.TOKEN_REQUEST` `PendingIntent.FLAG_IMMUTABLE` notification registration crash fix (`c99c8b7`, Dec 2026) |
 | **Instafel** (`mamiiblt`) | MIT | Public MobileConfig `params_map.txt` documentation research (no code copied; zero hardcoded MobileConfig IDs shipped) |

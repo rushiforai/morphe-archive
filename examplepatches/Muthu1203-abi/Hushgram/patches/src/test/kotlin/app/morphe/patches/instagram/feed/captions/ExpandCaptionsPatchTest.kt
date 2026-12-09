@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -93,6 +94,114 @@ class ExpandCaptionsPatchTest {
         val measurer = context.mutableClassDefBy(MEASURER).methods.single().code()
         assertTrue("the measurer is left alone", measurer.none { it.method()?.toString() == CAPTION_MAX_LINES })
     }
+
+    /** #771: the hashtag hook is in the CaptionHashtags the bundle ships, public and static. */
+    @Test
+    fun theHashtagHookIsInTheExtension() {
+        val declared = ExtensionDex.classDef(CAPTION_HASHTAGS).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("$CAPTION_WITHOUT_HASHTAGS is not in the extension: $declared", CAPTION_WITHOUT_HASHTAGS.substringAfter("->") in declared)
+    }
+
+    /**
+     * #771: the two methods handing the caption to the call that puts it after the name, the builder
+     * and the open caption's builder, and in each the caption's reads out of the post's comment: the
+     * translation and the text field in the builder, the text field in the other, each with the
+     * register the props sit in.
+     */
+    @Test
+    fun theCaptionTextIsFound() {
+        val context = PatchContexts.of(classes())
+        val found = context.findCaptionText(context.findCaptionTrim())
+
+        assertEquals(BUILDER, found.type)
+        assertEquals(PROPS, found.props)
+        assertEquals("$PROPS->surface:$SURFACE", found.surface)
+        assertEquals(setOf("A03", "A0F"), found.builders.map { it.name }.toSet())
+        val trim = found.builders.single { it.name == "A03" }
+        assertEquals(listOf(CONTEXT, PROPS, STRING), trim.parameters)
+        assertEquals(SPANNABLE, trim.returnType)
+        assertEquals("the translation, then the text field", listOf(true, false), trim.reads.map { it.translated })
+        assertEquals("where each read's answer is taken", listOf(32, 44), trim.reads.map { it.read })
+        assertEquals("both into v0", listOf(0, 0), trim.reads.map { it.text })
+        assertEquals("the props in v6", listOf(6, 6), trim.reads.map { it.props })
+        val open = found.builders.single { it.name == "A0F" }
+        assertEquals(listOf(CONTEXT, PROPS, STRING, STRING), open.parameters)
+        assertEquals("the translation, then the text field", listOf(true, false), open.reads.map { it.translated })
+        assertEquals("where each read's answer is taken", listOf(20, 37), open.reads.map { it.read })
+        assertEquals("both into v7", listOf(7, 7), open.reads.map { it.text })
+        assertEquals("the props in v6", listOf(6, 6), open.reads.map { it.props })
+    }
+
+    /**
+     * #771: each read of the caption goes past CaptionHashtags right after it, with the props' surface.
+     * The text field's read jumps back to where the translation's read goes on, and lands past the
+     * translation's hook.
+     */
+    @Test
+    fun theHashtagHookFollowsEachCaptionRead() {
+        val context = PatchContexts.of(classes())
+        val found = context.findCaptionText(context.findCaptionTrim())
+        val stock = found.builders.associate { it.name to context.textBuilder(found, it).code() }
+        val stockTargets = stock.mapValues { branchTargets(it.value) }
+        val trim = found.builders.single { it.name == "A03" }
+        val merge = trim.reads.single { it.translated }.read + 1
+        assertTrue("the stand-in jumps back onto the translation's next instruction", merge in stockTargets.getValue("A03"))
+
+        found.write(context)
+
+        for (builder in found.builders) {
+            assertTextHooked("stand-in ${builder.name}", context.textBuilder(found, builder).code(), stock.getValue(builder.name),
+                stockTargets.getValue(builder.name), builder, found.surface)
+        }
+        val code = context.textBuilder(found, trim).code()
+        val goto = code.indices.single { code[it].opcode.kind() == Opcode.GOTO }
+        val landing = landing(code, goto)
+        assertEquals("the text's jump lands on Instagram's merge", Opcode.IF_EQZ, code[landing].opcode)
+        assertEquals("right past the translation's hook", CAPTION_WITHOUT_HASHTAGS, code[landing - 2].method()?.toString())
+    }
+
+    /** #771: the whole patch hooks every read of the caption, the line count's hook in the same builder included. */
+    @Test
+    fun theWholePatchAsksForTheCaptionToo() {
+        val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + classes())
+        val found = context.findCaptionText(context.findCaptionTrim())
+        val stock = found.builders.associate { it.name to context.textBuilder(found, it).code() }
+        val stockTargets = stock.mapValues { branchTargets(it.value) }
+
+        expandCaptionsPatch.execute(context)
+
+        for (builder in found.builders) {
+            assertTextHooked("whole patch ${builder.name}", context.textBuilder(found, builder).code(), stock.getValue(builder.name),
+                stockTargets.getValue(builder.name), builder, found.surface)
+        }
+        val asking = context.mutableClassDefBy(BUILDER).methods.filter { method ->
+            method.code().any { it.method()?.toString() == CAPTION_WITHOUT_HASHTAGS }
+        }.map { it.name }.sorted()
+        assertEquals("only the two builders ask", listOf("A03", "A0F"), asking)
+    }
+
+    @Test
+    fun aBuilderNotPuttingTheCaptionInFailsThePatch() = refusedText("found 0", classes(text = "uncalled"))
+
+    @Test
+    fun noCaptionReadFailsThePatch() = refusedText("text field 0 times", classes(text = "none"))
+
+    @Test
+    fun twoTextReadsFailThePatch() = refusedText("text field 2 times", classes(text = "twice"))
+
+    @Test
+    fun aCaptionReadOverItsPropsFailsThePatch() = refusedText("writes over the props", classes(text = "over"))
+
+    @Test
+    fun aCaptionFromNoPropsFailsThePatch() = refusedText("with no call taking", classes(text = "unprovided"))
+
+    @Test
+    fun twoTranslationsFailThePatch() = refusedText("reads 2 translations", classes(text = "translations"))
+
+    @Test
+    fun aStaticTextBuilderFailsThePatch() = refusedText("is static", classes(text = "static"))
 
     /**
      * #821: the Reels tab's own caption renders settle their line count where the open caption's
@@ -306,6 +415,33 @@ class ExpandCaptionsPatchTest {
         val found = context.findCaptionTrim()
         val stock = context.builder(found).code()
         val propsRegister = context.builder(found).parameterRegisterNumber(1)
+        // #771: the caption builder and the open caption's builder each read the caption's
+        // translation and then its text out of the post's comment, and each is the one method of its
+        // shape in the slice holding itas-android, the way the contracts' rules pick them.
+        val text = context.findCaptionText(found)
+        assertEquals("$label: the two builders", 2, text.builders.size)
+        val trimText = text.builders.singleOrNull { it.name == found.name && it.parameters == found.parameters }
+            ?: throw AssertionError("$label: the caption builder isn't among ${text.builders.map { it.name }}")
+        assertEquals("$label: the caption builder's reads", listOf(true, false), trimText.reads.map { it.translated })
+        val openText = text.builders.single { it !== trimText }
+        assertEquals("$label: the open caption's builder's reads", listOf(true, false), openText.reads.map { it.translated })
+        assertEquals("$label: the open caption's builder's shape", 4, openText.parameters.size)
+        assertTrue("$label: the open caption's builder's shape: ${openText.parameters}",
+            openText.parameters[0] == CONTEXT && openText.parameters[1] == text.props && openText.parameters[2] == STRING && openText.parameters[3] == STRING)
+        for (builder in text.builders) {
+            val method = context.textBuilder(text, builder)
+            val shape = method.parameterTypes.map(CharSequence::toString)
+            val static = AccessFlags.STATIC.isSet(method.accessFlags)
+            assertTrue("$label: ${builder.name} holds itas-android", context.loadsString(method, ITAS))
+            val sameShape = sliced.flatMap { holder -> context.mutableClassDefBy(holder.type).methods.toList() }.filter { other ->
+                AccessFlags.STATIC.isSet(other.accessFlags) == static && other.returnType == SPANNABLE &&
+                    other.parameterTypes.map(CharSequence::toString).map { if (it.startsWith("LX/")) "LX/" else it } ==
+                    shape.map { if (it.startsWith("LX/")) "LX/" else it } && context.loadsString(other, ITAS)
+            }
+            assertEquals("$label: one method of ${builder.name}'s shape holds itas-android", 1, sameShape.size)
+        }
+        val textStock = text.builders.associate { it.name to context.textBuilder(text, it).code() }
+        val textStockTargets = textStock.mapValues { branchTargets(it.value) }
         // #821: both looks of the Reels tab's own caption, on every build.
         val reels = context.findReelCaptionLines()
         assertEquals("$label: the reel caption's two looks", 2, reels.size)
@@ -341,6 +477,78 @@ class ExpandCaptionsPatchTest {
             }.map { "${it.definingClass}->${it.name}" }
         }
         assertEquals("$label: only the caption builder asks", listOf("${found.type}->${found.name}"), hooked)
+        // #771: and every read of the caption in those two builders goes past CaptionHashtags, nowhere else.
+        for (builder in text.builders) {
+            assertTextHooked("$label ${text.type}->${builder.name}", context.textBuilder(text, builder).code(),
+                textStock.getValue(builder.name), textStockTargets.getValue(builder.name), builder, text.surface)
+        }
+        val asking = sliced.flatMap { holder ->
+            context.mutableClassDefBy(holder.type).methods.filter { method ->
+                method.code().any { it.method()?.toString() == CAPTION_WITHOUT_HASHTAGS }
+            }.map { "${it.definingClass}->${it.name}" }
+        }
+        assertEquals("$label: only the two builders ask for the caption",
+            text.builders.map { "${text.type}->${it.name}" }.sorted(), asking.sorted())
+    }
+
+    /**
+     * #771: three instructions right after each of [builder]'s caption reads: the surface out of the
+     * props into a borrowed low local, the call with the surface and the caption, and its answer over
+     * the caption. Instagram's next instruction follows, whatever landed on it still does and nothing
+     * lands on the hook, and Instagram's own code is all still there, the line count's hook aside.
+     * [stockTargets] is read before the patch runs: dexlib2's branch offsets are live, so the stock
+     * list's own branches already land where the patched method's do once the hook is in.
+     */
+    private fun assertTextHooked(
+        what: String, code: List<Instruction>, stock: List<Instruction>, stockTargets: Set<Int>,
+        builder: CaptionTextBuilder, surfaceField: String,
+    ) {
+        val calls = code.indices.filter { code[it].method()?.toString() == CAPTION_WITHOUT_HASHTAGS }
+        assertEquals("$what: a hook for each read", builder.reads.size, calls.size)
+        val targets = branchTargets(code)
+        for ((at, read) in calls.zip(builder.reads)) {
+            val taken = code[at - 2]
+            assertEquals("$what: the caption's answer first", Opcode.MOVE_RESULT_OBJECT, taken.opcode)
+            assertEquals("$what: in the caption's register", read.text, (taken as OneRegisterInstruction).registerA)
+            val asked = code[at - 3].method()
+            if (read.translated) {
+                assertEquals("$what: the translation's look-up", STRING, asked?.returnType)
+                assertEquals("$what: the translation's look-up", listOf(STRING), asked?.parameterTypes?.map(CharSequence::toString))
+            } else {
+                assertEquals("$what: the text field's read", listOf("I"), asked?.parameterTypes?.map(CharSequence::toString))
+                assertEquals("$what: by its number", CAPTION_TEXT_FIELD, (code[at - 4] as NarrowLiteralInstruction).narrowLiteral)
+            }
+            val surface = code[at - 1]
+            assertEquals("$what: the surface", Opcode.IGET_OBJECT, surface.opcode)
+            assertEquals("$what: the surface field", surfaceField, (surface as ReferenceInstruction).reference.toString())
+            val holder = (surface as TwoRegisterInstruction).registerA
+            assertEquals("$what: read from the props", read.props, surface.registerB)
+            val call = code[at] as FiveRegisterInstruction
+            assertEquals("$what: a static call", Opcode.INVOKE_STATIC, code[at].opcode)
+            assertEquals("$what: two arguments", 2, call.registerCount)
+            assertEquals("$what: the surface and the caption", listOf(holder, read.text), listOf(call.registerC, call.registerD))
+            assertEquals("$what: its answer", Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
+            assertEquals("$what: over the caption", read.text, (code[at + 1] as OneRegisterInstruction).registerA)
+            assertTrue("$what: a low local of its own", holder <= 15 && holder != read.text && holder != read.props)
+            assertTrue("$what: nothing lands on the hook", (at - 1..at + 1).none { it in targets })
+            assertEquals("$what: Instagram's next instruction follows", stock[read.read + 1].opcode.kind(), code[at + 2].opcode.kind())
+            assertEquals("$what: what landed after the read still does", read.read + 1 in stockTargets, at + 2 in targets)
+        }
+        assertEquals("$what: as many landings", stockTargets.size, targets.size)
+        val lines = code.indices.filter { code[it].method()?.toString() == CAPTION_MAX_LINES }.flatMap { it - 3..it + 2 }
+        assertStockKept(what, stock, code.filterIndexed { index, _ -> !isHashtagHook(code, index) && index !in lines })
+    }
+
+    /** Whether [index] is one of the three instructions of a hashtag hook: the surface, the call or its answer. */
+    private fun isHashtagHook(code: List<Instruction>, index: Int): Boolean =
+        (index - 1..index + 1).any { code.getOrNull(it)?.method()?.toString() == CAPTION_WITHOUT_HASHTAGS }
+
+    /** Where the branch at [at] lands. */
+    private fun landing(code: List<Instruction>, at: Int): Int {
+        val addresses = IntArray(code.size + 1)
+        code.forEachIndexed { index, instruction -> addresses[index + 1] = addresses[index] + instruction.codeUnits }
+        val target = addresses[at] + (code[at] as OffsetInstruction).codeOffset
+        return code.indices.single { addresses[it] == target }
     }
 
     /**
@@ -378,7 +586,8 @@ class ExpandCaptionsPatchTest {
         assertEquals("$what: the cut follows", Opcode.INVOKE_STATIC_RANGE, code[start + 6].opcode)
         assertTrue("$what: the cut follows", code[start + 6].method()?.isTrim() == true)
         assertTrue("$what: low locals, as the invoke and the iget need", holder <= 15 && count <= 15 && holder != count)
-        assertStockKept(what, stock, code.filterIndexed { index, _ -> index !in start..start + 5 })
+        // The hashtag hooks (#771) sit in the same builder once the whole patch ran; assertTextHooked holds them to their places.
+        assertStockKept(what, stock, code.filterIndexed { index, _ -> index !in start..start + 5 && !isHashtagHook(code, index) })
     }
 
     private fun assertStockKept(what: String, stock: List<Instruction>, kept: List<Instruction>) {
@@ -471,9 +680,22 @@ class ExpandCaptionsPatchTest {
         assertTrue(failure.message!!, failure.message!!.startsWith("Expand captions: ") && failure.message!!.contains(why))
     }
 
+    private fun refusedText(why: String, classes: List<ClassDef>) {
+        val failure = assertThrows(PatchException::class.java) {
+            val context = PatchContexts.of(classes)
+            context.findCaptionText(context.findCaptionTrim())
+        }
+        assertTrue(failure.message!!, failure.message!!.startsWith("Expand captions: the caption's text: ") && failure.message!!.contains(why))
+    }
+
     private fun BytecodePatchContext.builder(found: CaptionTrim): Method =
         mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
+        }
+
+    private fun BytecodePatchContext.textBuilder(found: CaptionText, builder: CaptionTextBuilder): Method =
+        mutableClassDefBy(found.type).methods.single {
+            it.name == builder.name && it.returnType == builder.returnType && it.parameterTypes.map(CharSequence::toString) == builder.parameters
         }
 
     private fun BytecodePatchContext.method(type: String, name: String): Method = classDefBy(type).methods.first { it.name == name }
@@ -494,12 +716,22 @@ class ExpandCaptionsPatchTest {
         const val STRING = "Ljava/lang/String;"
         const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
         const val SPANNABLE = "Landroid/text/SpannableStringBuilder;"
+        const val SEARCH_CONTEXT = "Lcom/instagram/search/common/analytics/SearchContext;"
+        const val ITAS = "itas-android"
         const val LAYOUT = "Lfixture/Layout;"
         const val PROPS = "Lfixture/CaptionProps;"
         const val SURFACE = "Lfixture/Surface;"
         const val KIND = "Lfixture/Kind;"
         const val BUILDER = "Lfixture/CaptionBuilder;"
         const val MEASURER = "Lfixture/Measurer;"
+        const val TREE = "Lfixture/Tree;"
+
+        /** The call handing over the comment the props hold, shaped like 457's LX/05i2->A00. */
+        const val COMMENT_OF = "Lfixture/Comments;->of($PROPS)$TREE"
+        const val NO_COMMENT = "Lfixture/Comments;->none()$TREE"
+
+        /** "text".hashCode(), the number the comment's text field is looked up by. */
+        const val TEXT_FIELD = "0x36452d"
         const val TRIM_ARGUMENTS = "($LAYOUT$CHAR_SEQUENCE$CHAR_SEQUENCE${CHAR_SEQUENCE}IZ)$CHAR_SEQUENCE"
 
         /** Shaped like 456's LX/01Gc->A00, the helper ExpandingTextView's onMeasure cuts with. */
@@ -542,12 +774,30 @@ class ExpandCaptionsPatchTest {
          * Shaped like 456's LX/02pL->A03: static (Context, props, String), 30 locals, the props read
          * once at the start, and the cut a range call over v24..v29 with the count in v28. "twice"
          * cuts again after, "jump" branches straight onto the cut, "spoiled" reuses the props'
-         * register first.
+         * register first. Past the cut it reads the caption the way 457's LX/02oM->A03 does (#771):
+         * the translation, tested once for being empty and then looked up again, falls through to the
+         * merge, and the comment's text field, read at the method's end, jumps back onto it. Then it
+         * hands the caption to [captionText]'s A01 unless [text] is "uncalled". [text] also shapes
+         * the reads: "none" reads no text field, "twice" reads it twice, "over" writes over the
+         * props before the read, "unprovided" reads it from a comment no call on the props gave,
+         * "translations" looks a translation up twice.
          */
-        fun builder(owner: String, variant: String): Method {
+        fun builder(owner: String, variant: String, text: String = "ok"): Method {
             val jump = if (variant == "jump") "if-eqz v6, :cut" else ""
             val spoil = if (variant == "spoiled") "move-object/from16 v31, v0" else ""
             val again = if (variant == "twice") "invoke-static/range {v24 .. v29}, $HELPER\nmove-result-object v7" else ""
+            val named = if (text == "uncalled") "" else
+                "invoke-direct/range {v18 .. v23}, $owner->A01($CONTEXT$SPANNABLE$PROPS$SEARCH_CONTEXT$STRING)$SPANNABLE\nmove-result-object v7"
+            val lookUp = "invoke-virtual {v9, v0}, $owner->A0G($STRING)$STRING\nmove-result-object v0"
+            val translations = if (text == "translations") lookUp else ""
+            val comment = if (text == "unprovided") "invoke-static {}, $NO_COMMENT" else "invoke-static {v6}, $COMMENT_OF"
+            val field = if (text == "none") "const v1, 0x1" else "const v1, $TEXT_FIELD"
+            val second = if (text == "twice") {
+                "$comment\nmove-result-object v0\nconst v1, $TEXT_FIELD\ninvoke-interface {v0, v1}, $TREE->string(I)$STRING\nmove-result-object v0"
+            } else {
+                ""
+            }
+            val over = if (text == "over") "const/4 v6, 0x0" else ""
             return method(owner, "A03", listOf(CONTEXT, PROPS, STRING), SPANNABLE, PUBLIC_STATIC, 33, """
                 move-object/from16 v6, v31
                 const/4 v7, 0x2
@@ -564,9 +814,125 @@ class ExpandCaptionsPatchTest {
                 invoke-static/range {v24 .. v29}, $HELPER
                 move-result-object v7
                 $again
+                const/4 v9, 0x0
+                const-string v4, ""
+                iget-boolean v1, v6, $PROPS->translated:Z
+                if-eqz v1, :own
+                invoke-static {v6}, $COMMENT_OF
+                move-result-object v0
+                const/16 v1, 0xdfb
+                invoke-interface {v0, v1}, $TREE->string(I)$STRING
+                move-result-object v0
+                $lookUp
+                if-eqz v0, :own
+                invoke-virtual {v0}, $STRING->length()I
+                move-result v1
+                if-eqz v1, :own
+                invoke-static {v6}, $COMMENT_OF
+                move-result-object v0
+                const/16 v1, 0xdfb
+                invoke-interface {v0, v1}, $TREE->string(I)$STRING
+                move-result-object v0
+                $lookUp
+                $translations
+                :merge
+                if-eqz v0, :kept
+                move-object v4, v0
+                :kept
+                $named
                 new-instance v0, $SPANNABLE
                 invoke-direct {v0, v7}, $SPANNABLE-><init>($CHAR_SEQUENCE)V
                 return-object v0
+                :own
+                $comment
+                move-result-object v0
+                $over
+                $field
+                invoke-interface {v0, v1}, $TREE->string(I)$STRING
+                move-result-object v0
+                $second
+                goto :merge
+            """.trimIndent())
+        }
+
+        /**
+         * Shaped like 457's LX/02oM->A0F, the open caption's builder (#771): instance (Context, props,
+         * String, String), the props in v6, the translation looked up twice the way the builder does,
+         * the second answer into v7, or else the comment's text field read into v7 at the end, jumping
+         * back past the translation's test. Then the caption goes in a SpannableStringBuilder to A01.
+         */
+        fun openBuilder(owner: String): Method =
+            method(owner, "A0F", listOf(CONTEXT, PROPS, STRING, STRING), SPANNABLE, PUBLIC_FINAL, 14, """
+                move-object v6, v11
+                iget-boolean v0, v6, $PROPS->translated:Z
+                if-eqz v0, :own
+                invoke-static {v6}, $COMMENT_OF
+                move-result-object v0
+                const/16 v1, 0xdfb
+                invoke-interface {v0, v1}, $TREE->string(I)$STRING
+                move-result-object v0
+                invoke-virtual {v9, v0}, $owner->A0G($STRING)$STRING
+                move-result-object v0
+                if-eqz v0, :own
+                invoke-virtual {v0}, $STRING->length()I
+                move-result v0
+                if-eqz v0, :own
+                invoke-static {v6}, $COMMENT_OF
+                move-result-object v0
+                const/16 v1, 0xdfb
+                invoke-interface {v0, v1}, $TREE->string(I)$STRING
+                move-result-object v0
+                invoke-virtual {v9, v0}, $owner->A0G($STRING)$STRING
+                move-result-object v7
+                if-eqz v7, :own
+                :have
+                new-instance v2, $SPANNABLE
+                invoke-direct {v2}, $SPANNABLE-><init>()V
+                invoke-virtual {v2, v7}, $SPANNABLE->append($CHAR_SEQUENCE)$SPANNABLE
+                move-object v0, v9
+                move-object v1, v10
+                move-object v3, v6
+                const/4 v4, 0x0
+                move-object v5, v12
+                invoke-direct/range {v0 .. v5}, $owner->A01($CONTEXT$SPANNABLE$PROPS$SEARCH_CONTEXT$STRING)$SPANNABLE
+                move-result-object v0
+                return-object v0
+                :own
+                invoke-static {v6}, $COMMENT_OF
+                move-result-object v1
+                const v0, $TEXT_FIELD
+                invoke-interface {v1, v0}, $TREE->string(I)$STRING
+                move-result-object v7
+                if-nez v7, :have
+                const-string v7, ""
+                goto :have
+            """.trimIndent())
+
+        /**
+         * Shaped like 457's LX/02oM->A01 (#771): private instance (Context, caption, props,
+         * SearchContext, String) putting the props' own String after the caption, which is empty on
+         * the feeds and Reels. "static" makes the method static.
+         */
+        fun captionText(owner: String, text: String): Method {
+            val flags = if (text == "static") AccessFlags.PRIVATE.value or AccessFlags.STATIC.value
+                else AccessFlags.PRIVATE.value or AccessFlags.FINAL.value
+            return method(owner, "A01", listOf(CONTEXT, SPANNABLE, PROPS, SEARCH_CONTEXT, STRING), SPANNABLE, flags, 12, """
+                move-object v3, v9
+                const-string v4, "$ITAS"
+                iget-object v2, v3, $PROPS->caption:$STRING
+                invoke-virtual {v2}, $STRING->length()I
+                move-result v1
+                if-lez v1, :done
+                new-instance v0, $SPANNABLE
+                invoke-direct {v0, v8}, $SPANNABLE-><init>($CHAR_SEQUENCE)V
+                const-string v1, " "
+                invoke-virtual {v0, v1}, $SPANNABLE->append($CHAR_SEQUENCE)$SPANNABLE
+                move-result-object v1
+                invoke-virtual {v1, v2}, $SPANNABLE->append($CHAR_SEQUENCE)$SPANNABLE
+                move-result-object v8
+                :done
+                iget-object v0, v3, $PROPS->surface:$SURFACE
+                return-object v8
             """.trimIndent())
         }
 
@@ -674,6 +1040,7 @@ class ExpandCaptionsPatchTest {
             variant: String = "ok",
             surfaces: Int = 1,
             reels: List<String> = listOf("goto", "fallthrough"),
+            text: String = "ok",
         ): List<ClassDef> {
             val reelClasses = reels.mapIndexed { index, shape ->
                 reelRender(if (shape == "fallthrough" || index > 0) REEL_FALLTHROUGH else REEL_GOTO, shape)
@@ -683,10 +1050,13 @@ class ExpandCaptionsPatchTest {
                 ImmutableField(PROPS, "kind", KIND, PUBLIC_FINAL, null, null, null),
                 ImmutableField(PROPS, "fallback", SURFACE, PUBLIC_STATIC, null, null, null),
                 ImmutableField(PROPS, "lines", "Ljava/lang/Integer;", PUBLIC_FINAL, null, null, null),
+                ImmutableField(PROPS, "title", STRING, PUBLIC_FINAL, null, null, null),
+                ImmutableField(PROPS, "caption", STRING, PUBLIC_FINAL, null, null, null),
             )
             val props = ImmutableClassDef(PROPS, PUBLIC_FINAL, OBJECT, null, null, null, fields, emptyList())
             val builderClasses = listOf(BUILDER, "Lfixture/OtherBuilder;").take(builders).map { type ->
-                ImmutableClassDef(type, PUBLIC_FINAL, OBJECT, null, null, null, null, listOf(builder(type, variant)))
+                ImmutableClassDef(type, PUBLIC_FINAL, OBJECT, null, null, null, null,
+                    listOf(builder(type, variant, text), openBuilder(type), captionText(type, text)))
             }
             // Calls the helper too, static with a Context first, but hands back plain text, like 456's LX/0AIr->A00.
             val measurer = method(MEASURER, "A00", listOf(CONTEXT, PROPS), CHAR_SEQUENCE, PUBLIC_STATIC, 8, """

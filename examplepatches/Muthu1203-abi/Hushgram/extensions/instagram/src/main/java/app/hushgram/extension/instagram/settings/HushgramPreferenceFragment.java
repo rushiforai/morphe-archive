@@ -122,6 +122,7 @@ import app.hushgram.extension.instagram.feed.CaptionLines;
 import app.hushgram.extension.instagram.feed.CornerSize;
 import app.hushgram.extension.instagram.feed.LikeAnimation;
 import app.hushgram.extension.instagram.feed.LikePicture;
+import app.hushgram.extension.instagram.feed.HeaderLine;
 import app.hushgram.extension.instagram.feed.MenuItems;
 import app.hushgram.extension.instagram.feed.FeedSeekShape;
 import app.hushgram.extension.instagram.feed.OverlayLook;
@@ -136,6 +137,7 @@ import app.hushgram.extension.instagram.misc.SpoofLocation;
 import app.hushgram.extension.instagram.share.ShareSheetActions;
 import app.hushgram.extension.instagram.share.SharingDomain;
 import app.hushgram.extension.instagram.stories.StoryBarThickness;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StorySeekBarPosition;
 import app.hushgram.extension.instagram.stories.StoryCommentLine;
 import app.hushgram.extension.instagram.stories.StoryControlsSpacing;
@@ -194,6 +196,7 @@ import app.hushgram.extension.instagram.download.PostDetails;
 import app.hushgram.extension.instagram.download.HoldFingers;
 import app.hushgram.extension.instagram.download.HoldTime;
 import app.hushgram.extension.instagram.download.ReelSoundButton;
+import app.hushgram.extension.instagram.download.ReelSpeedButton;
 import app.hushgram.extension.instagram.download.SaveControl;
 import app.hushgram.extension.instagram.download.SaveLeftovers;
 import app.hushgram.extension.instagram.download.SaveFolder;
@@ -237,30 +240,64 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String SUPPORT_ADDRESS = SUPPORT_URL.substring(SUPPORT_URL.indexOf("://") + 3);
     /** The key of Support HushGram, the settings home's last row. */
     static final String SUPPORT_ROW_KEY = "action_support_hushgram";
-    /** The row right above Support HushGram that opens a filled-in bug report on GitHub. */
+    /** The row under the last category, closing its card, that opens a filled-in bug report on GitHub. */
     static final String REPORT_ROW_KEY = "action_report_problem";
+    /**
+     * The two view switches, which share one small card. While the categories show it sits at the
+     * bottom of the home page, under Report a problem; the long list keeps it right under Search,
+     * so the way back to the categories never sits under every setting (#970).
+     */
+    static final String VIEW_TOGGLE_KEY = "hushgram_view_toggle";
+    static final String GRID_TOGGLE_KEY = "hushgram_grid_toggle";
+    /** Reset to defaults, the last card on a category's own page (#970). */
+    static final String RESET_ROW_KEY = "hushgram_reset_page";
     /** Lock these settings (#301), right under Pause HushGram. */
     static final String LOCK_ROW_KEY = "hushgram_settings_lock_row";
     /** The English of the row listing what Pause can't reach, and its key in {@link L10n}. */
     static final String STAYS_WHILE_PAUSED = "Stays in while paused";
-    /** The Before you sign in notice's key, which finds it on the screen. */
-    static final String SIGN_IN_NOTICE_KEY = "hushgram_sign_in_notice";
+    /** The risk notice's key (Your account could get banned), which finds it on the screen. */
+    static final String RISK_NOTICE_KEY = "hushgram_risk_notice";
+    /** The row in About that shows the risk notice again, after Got it took it off the top (D#966). */
+    static final String RISK_AGAIN_KEY = "hushgram_risk_notice_again";
+    /** If your account gets suspended, the section above Support HushGram, and its link's key. */
+    static final String SUSPENDED_KEY = "hushgram_if_suspended";
+    static final String SUSPENDED_HELP_KEY = "hushgram_if_suspended_help";
+    /** Instagram's help page on a suspended or disabled account and how to appeal. */
+    static final String SUSPENDED_HELP_URL = "https://help.instagram.com/366993040048856";
+    static final String SUSPENDED_HELP_ADDRESS = SUSPENDED_HELP_URL.substring(SUSPENDED_HELP_URL.indexOf("://") + 3);
+    /**
+     * Set by tests that count the home page's rows from Search down, written before the notice
+     * came first. The page always shows it.
+     */
+    static boolean riskNoticeOffForTests;
     /**
      * Export and Import HushGram settings, which the Settings backup category builds. On the home
-     * page they sit right under the notice (#984); a search or the category's own page shows them
-     * in the category, as before.
+     * page they sit at the bottom, over If your account gets suspended and Support HushGram (#984,
+     * #970). A search or the category's own page shows them in the category, as before.
      */
     static final String EXPORT_ROW_KEY = "hushgram_export_configuration";
     static final String IMPORT_ROW_KEY = "hushgram_import_configuration";
     /**
-     * Their orders, which put them after the notice and ahead of the grid switch on the home page,
-     * and the Date and Undo rows' around them in the category, so its own page keeps its order.
+     * Their orders in the category, with the Date and Undo rows' around them, so its own page keeps
+     * its order. On the home page placeHomeRows gives the two the bottom orders below.
      */
     static final int EXPORT_ORDER = -28;
     static final int DATE_IN_NAME_ORDER = -27;
     static final int IMPORT_ORDER = -26;
     static final int UNDO_ORDER = -25;
-    private static final int GRID_TOGGLE_ORDER = -24;
+    /** The list switch under Search, for the long list (#970). */
+    private static final int VIEW_TOGGLE_ORDER = -45;
+    /**
+     * The bottom of the home page (#970): the last category's card with Report a problem closing it,
+     * then the view switches' card, then Export and Import's, then If your account gets suspended
+     * (Integer.MAX_VALUE / 2 - 1) and Support HushGram, each on its own.
+     * Native Preference.compareTo subtracts orders, so they stay under Integer.MAX_VALUE / 2.
+     */
+    private static final int REPORT_ORDER = Integer.MAX_VALUE / 2 - 10;
+    private static final int BOTTOM_VIEW_TOGGLE_ORDER = Integer.MAX_VALUE / 2 - 8;
+    private static final int BOTTOM_GRID_TOGGLE_ORDER = Integer.MAX_VALUE / 2 - 7;
+    private static final int BOTTOM_EXPORT_ORDER = Integer.MAX_VALUE / 2 - 5;
+    private static final int BOTTOM_IMPORT_ORDER = Integer.MAX_VALUE / 2 - 4;
     static final String CLEAR_MEDIA_CACHE_NOW = "hushgram_clear_media_cache_now";
     static final String CLEAR_DOWNLOAD_HISTORY = "hushgram_clear_download_history";
     /** The row listing who left your Followers list, and the row that forgets them. */
@@ -370,6 +407,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     @Nullable private Row support;
     /** Report a problem, right above Support HushGram. */
     @Nullable private Row report;
+    /** Reset to defaults, a category page's last card (#970). */
+    @Nullable private Row resetRow;
+    /** Set while Reset to defaults or its Undo saves, so a second tap waits for the first. */
+    private boolean resetting;
+    /** The page whose Undo is offered under the list, or null. */
+    @Nullable private PreferenceCategory undoPage;
     /** Keep the actual row objects, including their values and listeners, while filtering. */
     private final Map<PreferenceCategory, List<Preference>> searchableRows = new LinkedHashMap<>();
     private final Map<Preference, String> searchAliases = new HashMap<>();
@@ -403,8 +446,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private int shownGroup = -1;
     /** HushGram's name over the page while the black or the light look is on (#455, #762). */
     @Nullable private Preference header;
-    /** Before you sign in, while no tap has hidden it. The home page's, like the status card. */
-    @Nullable private Preference beforeSignIn;
+    /** The risk notice, under the header. The home page's, like the status card. */
+    @Nullable private Preference riskNotice;
+    /** If your account gets suspended, and its rows, kept apart from the categories above it. */
+    @Nullable private Heading suspended;
+    private final List<Preference> suspendedRows = new ArrayList<>();
+    /** Whether a tap has opened it. */
+    private boolean suspendedOpen;
     @Nullable private String restoredCategory;
     private int restoredPosition = -1;
     private int restoredTop;
@@ -450,6 +498,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             restoredPosition = state.getInt("hushgram_category_position", -1);
             restoredTop = state.getInt("hushgram_category_top", 0);
             shownGroup = state.getInt("hushgram_category_group", -1);
+            suspendedOpen = state.getBoolean("hushgram_suspended_open", false);
             documentRequest = state.getInt("hushgram_document_request", 0);
             // Older saved pages used the operation itself as their Android request code.
             documentCode = state.getInt("hushgram_document_code", documentRequest);
@@ -490,6 +539,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         state.putString("hushgram_configuration_export", configurationExportToken);
         state.putStringArrayList("hushgram_expanded_categories", new ArrayList<>(expandedCategories));
         state.putInt("hushgram_category_group", shownGroup);
+        state.putBoolean("hushgram_suspended_open", suspendedOpen);
         if (lastCategory != null) state.putString("hushgram_open_category", lastCategory);
         ListView list = listView();
         boolean searching = !searchQuery.trim().isEmpty();
@@ -586,8 +636,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (off != shown) pinned.setVisibility(off ? View.VISIBLE : View.INVISIBLE);
     }
 
-    /** A group's chip was tapped: the list of categories shows that group alone, or every one for -1. */
-    private void pickGroup(int group) {
+    /**
+     * The list of categories shows [group] alone, or every one for -1 (#642). The list's group chips
+     * called it until the redesign (#970) gave each group its own card; the strip can still show
+     * them, and a page's chips still keep to the picked group.
+     */
+    void pickGroup(int group) {
         if (shownGroup == group || shownPage() != null || !searchText(searchQuery).trim().isEmpty()) return;
         View pinned = categoryStrip == null ? null : categoryStrip.pinnedIfMade();
         boolean fromPinned = pinned != null && pinned.getVisibility() == View.VISIBLE;
@@ -712,7 +766,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         lockedRows.clear();
 
         viewToggle = new Row(context);
-        viewToggle.setKey("hushgram_view_toggle");
+        viewToggle.setKey(VIEW_TOGGLE_KEY);
         viewToggle.setPersistent(false);
         viewToggle.setOnPreferenceClickListener(tapped -> {
             Preference own = findPreference(Settings.CATEGORY_PAGES.key);
@@ -726,7 +780,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             return true;
         });
         gridToggle = new Row(context);
-        gridToggle.setKey("hushgram_grid_toggle");
+        gridToggle.setKey(GRID_TOGGLE_KEY);
         gridToggle.setPersistent(false);
         gridToggle.setOnPreferenceClickListener(tapped -> {
             if (!allowMutation()) return true;
@@ -748,16 +802,18 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         Preference status = statusCard(context);
         status.setOrder(-40);
         screen.addPreference(status);
-        // Search and the list switch lead the page; notices and recovery follow them.
-        beforeSignIn = null;
-        if (!Settings.SIGN_IN_NOTICE_HIDDEN.savedValue()) {
-            Preference notice = beforeSignIn = signInNotice(context, screen);
-            notice.setOrder(-30);
+        // The risk notice comes first, under the header, then Search and, in the long list, the list
+        // switch; recovery follows them. Got it takes the notice off for good.
+        riskNotice = null;
+        if (!riskNoticeOffForTests && !Settings.RISK_NOTICE_DISMISSED.savedValue()) {
+            Preference notice = riskNotice = riskNotice(context, this::dismissRiskNotice);
+            notice.setOrder(-55);
             screen.addPreference(notice);
         }
-        viewToggle.setOrder(-45);
+        // filterSettings moves both to the bottom while the categories show.
+        viewToggle.setOrder(VIEW_TOGGLE_ORDER);
         screen.addPreference(viewToggle);
-        gridToggle.setOrder(GRID_TOGGLE_ORDER);
+        gridToggle.setOrder(BOTTOM_GRID_TOGGLE_ORDER);
         search = new SearchRow(context);
         search.setOrder(-50);
         search.setKey("hushgram_settings_search");
@@ -829,7 +885,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         bug.setTitle(L10n.t("Report a problem"));
         bug.setSummary(L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."));
         bug.setPersistent(false);
-        bug.setOrder(Integer.MAX_VALUE / 2 - 1);
+        // Closing the last category's card, over the bottom rows and If your account gets suspended.
+        bug.setOrder(REPORT_ORDER);
         bug.setOnPreferenceClickListener(p -> {
             ReportProblemForm.open(p.getContext(), everyRow());
             return true;
@@ -850,6 +907,18 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             return true;
         });
         mark(donate, SettingsIcons.OPENING);
+
+        // Outside every category too: filterSettings puts it under the rows of a category's own page.
+        Row reset = resetRow = new Row(context);
+        reset.setKey(RESET_ROW_KEY);
+        reset.setTitle(L10n.t("Reset to defaults"));
+        reset.setPersistent(false);
+        reset.actsAtOnce = true;
+        reset.setOrder(Integer.MAX_VALUE / 2 - 2);
+        reset.setOnPreferenceClickListener(p -> {
+            resetPage();
+            return true;
+        });
         Set<String> categoryKeys = new HashSet<>();
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference section = screen.getPreference(i);
@@ -907,6 +976,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 }
                 if (Settings.REMOVE_BUILD_EXPIRED_POPUP.key.equals(key)) aliases.append(' ').append(L10n.t("Updates"));
                 if (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)) aliases.append(" haptic haptics feedback");
+                // The line under names and what's on it (#771).
+                if (Settings.HIDE_FEED_HEADER_LINE.key.equals(key) || Settings.HIDE_REEL_HEADER_LINE.key.equals(key)
+                        || Settings.FEED_HEADER_LINE_HIDDEN.key.equals(key) || Settings.REEL_HEADER_LINE_HIDDEN.key.equals(key)) {
+                    aliases.append(" song music audio place location suggested suggestion suggestions label labels");
+                }
+                if (Settings.HIDE_FEED_HASHTAGS.key.equals(key) || Settings.HIDE_REEL_HASHTAGS.key.equals(key)) {
+                    aliases.append(" hashtag hashtags tag tags caption");
+                }
+                if (Settings.REEL_CAPTION_LINES.key.equals(key)) aliases.append(" caption captions lines more expand");
                 if (Settings.SWIPE_SAVED_REELS.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark");
                 }
@@ -917,6 +995,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 // The shortcut chat is one of your messages (discussion #988).
                 if (Settings.SHORTCUT_CHAT_TAB_TARGET.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Messages")).append(" chat chats dm dms direct message");
+                }
+                // The speed icon's rows answer the words its request used (#990).
+                if (Settings.SPEED_ON_BUTTON.key.equals(key) || Settings.SPEED_BUTTON_STEPS.key.equals(key)
+                        || Settings.SPEED_STEP_LIST.key.equals(key)) {
+                    aliases.append(" speed playback");
                 }
                 // Instagram's menu calls clear mode Full screen (#480).
                 if (Settings.KEEP_REEL_CLEAR_MODE.key.equals(key) || Settings.START_REEL_CLEAR_MODE.key.equals(key)
@@ -952,6 +1035,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.TAP_TO_PLAY_AUTO_SCROLL_WAITS.key.equals(key));
                     belongs |= family == PatchFamily.STORY_TIME && Settings.STORY_TIME_MODE.key.equals(key);
                     belongs |= family == PatchFamily.STORY_MENTIONS && Settings.STORY_MENTIONS_LOOK.key.equals(key);
+                    belongs |= (family == PatchFamily.STORY_SEEN || family == PatchFamily.STORY_DOWNLOAD)
+                            && Settings.STORY_BUTTONS_PLACE.key.equals(key);
                     belongs |= family == PatchFamily.CAROUSEL_ARROWS && Settings.CAROUSEL_PILL_LOOK.key.equals(key);
                     belongs |= family == PatchFamily.FEED_SEEK_BAR && (Settings.FEED_SEEK_BAR_LOOK.key.equals(key)
                             || Settings.SEEK_BAR_SHAPE.key.equals(key)
@@ -965,7 +1050,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             && Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key.equals(key);
                     belongs |= family == PatchFamily.REEL_SEEK_BAR && Settings.REEL_SEEK_GESTURE_GAP.key.equals(key);
                     belongs |= family == PatchFamily.FEED_AUTO_SCROLL && Settings.FEED_AUTO_SCROLL_SECONDS.key.equals(key);
-                    belongs |= family == PatchFamily.EXPAND_CAPTIONS && Settings.CAPTION_LINES.key.equals(key);
+                    belongs |= family == PatchFamily.EXPAND_CAPTIONS && (Settings.CAPTION_LINES.key.equals(key)
+                            || Settings.REEL_CAPTION_LINES.key.equals(key));
+                    belongs |= family == PatchFamily.FEED_HEADER_LINE && (Settings.FEED_HEADER_LINE_HIDDEN.key.equals(key)
+                            || Settings.REEL_HEADER_LINE_HIDDEN.key.equals(key));
                     belongs |= family == PatchFamily.MEDIA_CACHE && (Settings.MEDIA_CACHE_LIMIT_MB.key.equals(key)
                             || CLEAR_MEDIA_CACHE_NOW.equals(key) || StorageCategory.SPACE_USED.equals(key));
                     belongs |= family == PatchFamily.STORY_SWIPE_REPLY
@@ -989,6 +1077,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.GLASS_TAB_BAR_TINT.key.equals(key) || Settings.GLASS_TAB_BAR_TINT_CUSTOM.key.equals(key)
                             || Settings.GLASS_TAB_BAR_SIDE_MARGIN.key.equals(key)
                             || Settings.GLASS_TAB_BAR_SATURATION.key.equals(key));
+                    belongs |= family == PatchFamily.SHARED_POST_LOOK && Settings.IOS_SHARED_POST_SHADOW.key.equals(key);
                     belongs |= family == PatchFamily.GLASS_CHAT && (Settings.GLASS_CHAT_TOP_BAR_OPACITY.key.equals(key)
                             || Settings.GLASS_CHAT_BOX_OPACITY.key.equals(key));
                     belongs |= family == PatchFamily.VIDEO_DOWNLOAD && (Settings.HOLD_TO_DOWNLOAD.key.equals(key)
@@ -999,19 +1088,24 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.FEED_DOWNLOAD_ALL_PAGES.key.equals(key);
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.REEL_DOWNLOAD_BUTTON_ASKS.key.equals(key);
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.REEL_NOT_INTERESTED_BUTTON.key.equals(key);
+                    belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.REEL_INTERESTED_BUTTON.key.equals(key);
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.REEL_BLOCK_BUTTON.key.equals(key);
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.TEXT_BUTTON_ON_REELS.key.equals(key);
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.WHOLE_REEL_IN_REEL_MENU.key.equals(key);
+                    belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.REEL_DONT_SUGGEST.key.equals(key);
                     belongs |= (family == PatchFamily.STORY_DOWNLOAD || family == PatchFamily.FULL_SCREEN_BARS)
                             && Settings.WHOLE_STORY_IN_STORY_MENU.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.KEEP_REEL_SPEED)
-                            && (Settings.SPEED_BUTTON_ON_REELS.key.equals(key) || Settings.SPEED_IN_REEL_MENU.key.equals(key));
+                            && (Settings.SPEED_BUTTON_ON_REELS.key.equals(key) || Settings.SPEED_IN_REEL_MENU.key.equals(key)
+                            || Settings.SPEED_ON_BUTTON.key.equals(key) || Settings.SPEED_BUTTON_STEPS.key.equals(key)
+                            || Settings.SPEED_STEP_LIST.key.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.REEL_AUTO_SCROLL)
                             && Settings.AUTO_SCROLL_IN_REEL_MENU.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.REEL_DECLUTTER)
                             && Settings.FULL_SCREEN_BUTTON_ON_REELS.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.REEL_TAP_AND_VOLUME)
-                            && (Settings.MUTE_BUTTON_ON_REELS.key.equals(key) || Settings.MUTE_BUTTON_IN_CLEAR_MODE.key.equals(key));
+                            && (Settings.MUTE_BUTTON_ON_REELS.key.equals(key) || Settings.MUTE_BUTTON_IN_CLEAR_MODE.key.equals(key)
+                            || Settings.PLAY_PAUSE_BUTTON_ON_REELS.key.equals(key));
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && (Settings.HIDE_SOUND_REELS.key.equals(key)
                             || HIDDEN_SOUNDS_ROW.equals(key) || Settings.HIDE_SOUND_HOME.key.equals(key));
                     belongs |= family == PatchFamily.ACCENT_COLOR && (Settings.ACCENT_HUE.key.equals(key)
@@ -1031,7 +1125,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.HIDDEN_OWN_PROFILE_TABS.key.equals(key));
                     belongs |= family == PatchFamily.MESSAGE_BOX && Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key.equals(key);
                     belongs |= family == PatchFamily.ASK_BEFORE_CALL && Settings.CHAT_HEADER_MENU.key.equals(key);
-                    belongs |= family == PatchFamily.MENU_ITEMS && Settings.HIDDEN_MENU_ITEMS.key.equals(key);
+                    belongs |= family == PatchFamily.MENU_ITEMS
+                            && (Settings.HIDDEN_MENU_ITEMS.key.equals(key) || Settings.MENU_ORDER.key.equals(key));
                     belongs |= family == PatchFamily.COMMENT_TRANSLATE && Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key.equals(key);
                     belongs |= family == PatchFamily.REELS_TAB
                             && (Settings.START_TAB.key.equals(key) || Settings.TAB_ORDER.key.equals(key)
@@ -1115,6 +1210,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     if (Settings.HIDE_EXPLORE_WIDE_VIDEOS.key.equals(key)) aliases.append(" horizontal landscape long videos");
                     if (Settings.HOLD_STORY_FAST_SIDES.key.equals(key)) aliases.append(" sides edges left right middle");
                     if (Settings.REEL_ABOVE_SHEETS.key.equals(key)) aliases.append(" options three dots send half");
+                    if (Settings.HIDE_REEL_SOCIAL_FOOTER.key.equals(key)) aliases.append(" liked by followed by others commented faces");
+                    if (Settings.HIDDEN_MENU_ITEMS.key.equals(key)) aliases.append(" copy username copy text story menu");
+                    if (Settings.MENU_ORDER.key.equals(key)) aliases.append(" menu order rearrange reorder three dots move up down");
+                    if (Settings.HIDE_SEARCH_RECENT_STORIES.key.equals(key)) aliases.append(" recent stories search circles");
+                    if (Settings.STORY_BUTTONS_PLACE.key.equals(key)) aliases.append(" mark as seen download three dots story menu bottom thumb header");
+                    if (Settings.STORY_MENTIONS_LOOK.key.equals(key)) aliases.append(" mentions three dots story menu");
                     if (Settings.KEEP_PLAYING_IN_BACKGROUND.key.equals(key)) {
                         aliases.append(" background audio minimized screen off notification music");
                     }
@@ -1142,6 +1243,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return true;
             });
         }
+        // After the categories are walked, so it isn't taken for one of them.
+        suspended = suspendedSection(context, screen);
         // After every row is known: a first open counts them all as seen, so a fresh install has no dots.
         NewRowDots.start(context, searchableRows);
         Set<String> available = new HashSet<>();
@@ -1170,7 +1273,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /** Whether a tapped category opens on a page of its own (#525). */
-    private static boolean ownPages() {
+    static boolean ownPages() {
         return categoryPages() && Settings.CATEGORY_OWN_PAGE.savedValue();
     }
 
@@ -1392,6 +1495,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         // it there is no field, and the next one is built from the query.
         if (field != null) field.setText("");
         if (!searchQuery.isEmpty()) searchSettings("");
+        // The list's other views of the field take the cleared search as they bind again.
+        rebindRows();
         ListView list = listView();
         if (list != null) list.post(() -> list.setSelection(0));
         return true;
@@ -1441,16 +1546,16 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         body.requestFocus();
     }
 
-    /**
-     * The bar's title: the search while there is one, a category's name on its own page, else
-     * HushGram unless the header shows it.
-     */
+    /** The bar's title: the search while there is one, else HushGram unless the header shows it. */
     private void showTitle() {
         if (!(getParentFragment() instanceof SettingsDialog)) return;
         boolean searching = !searchText(searchQuery).trim().isEmpty();
-        PreferenceCategory page = searching ? null : shownPage();
-        ((SettingsDialog) getParentFragment()).showTitle(searching ? L10n.t("Search settings")
-                : page != null ? page.getTitle() : null, headerNameShown());
+        // HushGram's name, like its header and the risk notice, is the main page's alone: a category's
+        // own page starts with Search and names itself in its hero, so the bar over it stays empty
+        // (Matt, 2026-12-03).
+        boolean onPage = !searching && shownPage() != null;
+        ((SettingsDialog) getParentFragment()).showTitle(searching ? L10n.t("Search settings") : null,
+                onPage || headerNameShown());
     }
 
     /**
@@ -1468,6 +1573,150 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private void showRestart() {
         if (getParentFragment() instanceof SettingsDialog) {
             ((SettingsDialog) getParentFragment()).showRestart(restartActionAvailable());
+        }
+    }
+
+    /**
+     * The settings Reset to defaults puts back on [page] (#970): its switches, its lists' choices
+     * and its sliders, in the page's order. Pause and diagnostics, the backup, Set when you patched
+     * and About have none. Left as they are: the locks and their PIN's choices, the choices that
+     * stand for a file (a font, an emoji file, a picture), how long the viewing history keeps what
+     * it saved, and every text, list of words or accounts you typed in.
+     */
+    List<Setting<?>> resettable(PreferenceCategory page) {
+        List<Setting<?>> settings = new ArrayList<>();
+        String icon = iconOf(page);
+        if (page == recovery || page == about || SettingsIcons.TOOLS.equals(icon) || SettingsIcons.BUILD.equals(icon)) {
+            return settings;
+        }
+        List<Preference> rows = searchableRows.get(page);
+        if (rows == null) return settings;
+        Map<String, Setting<?>> eligible = ConfigurationBackup.eligible();
+        for (Preference row : rows) addResettable(row, eligible, settings);
+        return settings;
+    }
+
+    private static void addResettable(Preference row, Map<String, Setting<?>> eligible, List<Setting<?>> into) {
+        if (row instanceof PreferenceGroup) {
+            PreferenceGroup group = (PreferenceGroup) row;
+            for (int i = 0; i < group.getPreferenceCount(); i++) addResettable(group.getPreference(i), eligible, into);
+            return;
+        }
+        Setting<?> setting = row.getKey() == null ? null : eligible.get(row.getKey());
+        if (setting == null || into.contains(setting) || keptByReset(setting)) return;
+        Object fallback = setting.defaultValue;
+        boolean choice = fallback instanceof Boolean || fallback instanceof Enum || fallback instanceof Integer
+                || fallback instanceof Float || fallback instanceof String && row instanceof ListPreference;
+        boolean control = row instanceof TwoStatePreference || row instanceof ListPreference || row instanceof SliderRow;
+        if (choice && control) into.add(setting);
+    }
+
+    private static boolean keptByReset(Setting<?> setting) {
+        return setting == Settings.LOCK_MESSAGES || setting == Settings.LOCK_APP || setting == Settings.LOCK_SAVED
+                || setting == Settings.LOCK_EACH_CHAT || setting == Settings.LOCK_AGAIN || setting == Settings.UNLOCK_WITH
+                || setting.key.startsWith("hushgram_settings_lock") || setting == BaseSettings.PAUSED
+                || setting == BaseSettings.DEBUG || setting == Settings.FONT || setting == Settings.EMOJI_FONT
+                || setting == Settings.STORY_FONTS || setting == Settings.STORY_EMOJI || setting == Settings.NOTO_EMOJI
+                || setting == Settings.SETTINGS_HEADER_LOGO || setting == Settings.CHAT_BACKGROUND_PICTURE
+                || setting == Settings.HEADER_PICTURE || setting == Settings.VIEWING_HISTORY_DAYS;
+    }
+
+    /**
+     * Reset to defaults (#970): the page's switches and choices go back to how HushGram comes, at
+     * once and without a question, and Undo under the page puts each one back. Saved as one batch,
+     * as an import is, so no row's own tap runs: none opens a picker or asks for a PIN. A change
+     * that waits on a restart offers Restart now as a flip of its row does.
+     */
+    void resetPage() {
+        PreferenceCategory page = shownPage();
+        if (page == null || resetting || getContext() == null || !allowMutation()) return;
+        Map<Setting<?>, Object> defaults = new LinkedHashMap<>();
+        for (Setting<?> setting : resettable(page)) {
+            if (!java.util.Objects.equals(setting.savedValue(), setting.defaultValue)) defaults.put(setting, setting.defaultValue);
+        }
+        if (defaults.isEmpty()) {
+            Utils.showToastShort(L10n.t("This page is already at its defaults."));
+            return;
+        }
+        saveForReset(defaults, page, false, 0);
+    }
+
+    /** Undo after Reset to defaults: each setting back to [before], unless it was changed again since. */
+    private void undoReset(PreferenceCategory page, Map<Setting<?>, Object> before, Map<Setting<?>, Object> reset) {
+        if (resetting || !allowMutation()) return;
+        Map<Setting<?>, Object> back = new LinkedHashMap<>();
+        int kept = 0;
+        for (Map.Entry<Setting<?>, Object> entry : before.entrySet()) {
+            Setting<?> setting = entry.getKey();
+            if (java.util.Objects.equals(setting.savedValue(), reset.get(setting))) back.put(setting, entry.getValue());
+            else kept++;
+        }
+        if (back.isEmpty()) {
+            Utils.showToastShort(L10n.t("Restored. Your newer changes stay."));
+            return;
+        }
+        saveForReset(back, page, true, kept);
+    }
+
+    /** Saves [values] off the main thread as one batch, then shows them and what comes next. */
+    private void saveForReset(Map<Setting<?>, Object> values, PreferenceCategory page, boolean undo, int kept) {
+        Map<Setting<?>, Object> before = new LinkedHashMap<>();
+        for (Setting<?> setting : values.keySet()) before.put(setting, setting.savedValue());
+        resetting = true;
+        // What the app runs with, so a change that waits on a restart still owes one.
+        for (Map.Entry<Setting<?>, Object> entry : before.entrySet()) {
+            AbstractPreferenceFragment.noteRunningValue(entry.getKey(), entry.getValue());
+        }
+        if (!Utils.runOnBackgroundThread(() -> {
+            String failure = null;
+            try {
+                // The lock can close while the batch waits for its thread.
+                if (SettingsLock.locked()) failure = heldMessage();
+                else Setting.saveAll(values);
+            } catch (IOException failed) {
+                // A batch that fails puts back what it can; the rows then show what's saved.
+                Logger.printInfo(() -> "Reset to defaults couldn't save", failed);
+                failure = L10n.t("Couldn't finish that change. Showing what's saved.");
+            }
+            String outcome = failure;
+            Utils.runOnMainThread(() -> resetSaved(page, before, values, undo, kept, outcome));
+        })) {
+            resetting = false;
+            Utils.showToastLong(L10n.t("Couldn't start that. Try again."));
+        }
+    }
+
+    private void resetSaved(PreferenceCategory page, Map<Setting<?>, Object> before, Map<Setting<?>, Object> saved,
+                            boolean undo, int kept, @Nullable String failure) {
+        resetting = false;
+        for (Map.Entry<Setting<?>, Object> entry : before.entrySet()) noteRestartPending(entry.getKey(), entry.getValue());
+        if (!isAdded()) return;
+        // What a flip of these rows does besides saving: the page's look, the app icon's shortcut,
+        // the profile menu's long press.
+        Context context = getContext();
+        if (context != null && before.containsKey(Settings.SETTINGS_SHORTCUT)) SettingsEntry.shortcutSwitchChanged(context);
+        if (before.containsKey(Settings.PROFILE_MENU_LONG_PRESS)) ProfileMenuPress.applyChoice();
+        updateUIToSettingValues();
+        applyLook();
+        showRestart();
+        SettingsDialog screen = getParentFragment() instanceof SettingsDialog ? (SettingsDialog) getParentFragment() : null;
+        if (failure != null) {
+            undoPage = null;
+            if (screen != null) screen.hideUndo();
+            Utils.showToastLong(failure);
+        } else if (undo) {
+            undoPage = null;
+            if (screen != null) screen.hideUndo();
+            // Two lines at most in every language, so the count of kept choices stays out.
+            Utils.showToastShort(kept == 0 ? L10n.t("Settings restored.") : L10n.t("Restored. Your newer changes stay."));
+        } else {
+            String message = L10n.t("This page is back to its defaults.");
+            if (screen == null) {
+                Utils.showToastShort(message);
+                return;
+            }
+            undoPage = page;
+            screen.showUndo(message, () -> undoReset(page, before, saved));
         }
     }
 
@@ -1513,7 +1762,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         group.addPreference(row);
     }
 
-    /** Export and Import, which lead the home page (#984). */
+    /** Export and Import, which sit on the home page itself (#984, #970). */
     private static boolean leadsHome(Preference row) {
         String key = row.getKey();
         return EXPORT_ROW_KEY.equals(key) || IMPORT_ROW_KEY.equals(key);
@@ -1561,6 +1810,140 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (name != null) return name;
         Preference own = findPreference(setting.key);
         return own == null || own.getTitle() == null ? setting.key : own.getTitle();
+    }
+
+    /** The row under Reels that opens the list of speeds a tap on the speed icon steps through (#990). */
+    Row speedStepsRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.SPEED_STEP_LIST.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Speeds to step through"));
+        row.setSummary(speedStepsSummary(Settings.SPEED_STEP_LIST.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickSpeedSteps(row);
+            return true;
+        });
+        return row;
+    }
+
+    /**
+     * The row under Hide the line under names, on reels with [reels], that opens the list of what that line
+     * loses (#771). It rests, greyed, while its switch is off.
+     */
+    Row headerLineRow(Context context, boolean reels) {
+        StringSetting setting = reels ? Settings.REEL_HEADER_LINE_HIDDEN : Settings.FEED_HEADER_LINE_HIDDEN;
+        Row row = new Row(context);
+        row.setKey(setting.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("What to hide under names"));
+        row.setSummary(headerLineSummary(setting.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickHeaderLine(row, setting);
+            return true;
+        });
+        return row;
+    }
+
+    /** The speeds [saved] picks, for the row's summary: the ones a tap steps through. */
+    static String speedStepsSummary(String saved) {
+        List<String> labels = new ArrayList<>();
+        for (float speed : ReelSpeedButton.stepsOf(saved)) labels.add(L10n.isolate(ReelSpeedButton.labelOf(speed)));
+        String speeds = String.join(", ", labels);
+        return L10n.f("A tap goes through %1$s, then starts over.", speeds);
+    }
+
+    /**
+     * The menu's speeds, ticked while a tap on the speed icon steps through them. A change saves at
+     * once. At least two stay ticked, so a tap always has somewhere to go.
+     */
+    void pickSpeedSteps(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        float[] speeds = ReelSpeedButton.offered();
+        List<Float> picked = new ArrayList<>();
+        for (float speed : ReelSpeedButton.stepsOf(Settings.SPEED_STEP_LIST.savedValue())) picked.add(speed);
+        CharSequence[] labels = new CharSequence[speeds.length];
+        boolean[] ticked = new boolean[speeds.length];
+        for (int i = 0; i < speeds.length; i++) {
+            labels[i] = ReelSpeedButton.labelOf(speeds[i]);
+            ticked[i] = picked.contains(speeds[i]);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("Speeds to step through"));
+        builder.setMultiChoiceItems(labels, ticked, (dialog, which, on) -> {
+            Float speed = speeds[which];
+            if (!allowMutation(row, true)) {
+                setChecked((AlertDialog) dialog, which, picked.contains(speed));
+                return;
+            }
+            if (!on && picked.size() <= 2 && picked.contains(speed)) {
+                ticked[which] = true;
+                setChecked((AlertDialog) dialog, which, true);
+                Utils.showToastShort(L10n.t("Keep at least two speeds."));
+                return;
+            }
+            picked.remove(speed);
+            if (on) picked.add(speed);
+            Settings.SPEED_STEP_LIST.save(ReelSpeedButton.join(ReelSpeedButton.parse(ReelSpeedButton.join(picked))));
+            row.setSummary(speedStepsSummary(Settings.SPEED_STEP_LIST.savedValue()));
+        });
+        show(builder.setPositiveButton(L10n.t("OK"), null));
+    }
+
+    /** What the line under names loses with [saved] picked, for the row's summary. */
+    static String headerLineSummary(String saved) {
+        Set<String> picked = HeaderLine.parse(saved);
+        List<String> labels = new ArrayList<>();
+        for (String name : HeaderLine.OFFERED) {
+            if (picked.contains(name)) labels.add(L10n.isolate(headerLineLabel(name)));
+        }
+        if (labels.isEmpty()) {
+            return L10n.t("Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.");
+        }
+        String joined = String.join(", ", labels);
+        return L10n.f("Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.", joined);
+    }
+
+    /** What the list under names calls the group [name]. */
+    static String headerLineLabel(String name) {
+        switch (name) {
+            case HeaderLine.SONG:
+                return L10n.t("Song");
+            case HeaderLine.PLACE:
+                return L10n.t("Place");
+            case HeaderLine.SUGGESTED:
+                return L10n.t("Suggested for you and similar");
+            default:
+                return L10n.t("Other labels");
+        }
+    }
+
+    /**
+     * Each group the line under names can lose, ticked while it goes (#771). A change saves at once and
+     * shows as headers are built again. Sponsored and Paid partnership aren't listed: they always stay.
+     */
+    void pickHeaderLine(Row row, StringSetting setting) {
+        Context context = getActivity();
+        if (context == null) return;
+        Set<String> picked = new LinkedHashSet<>(HeaderLine.parse(setting.savedValue()));
+        List<String> names = HeaderLine.OFFERED;
+        CharSequence[] labels = new CharSequence[names.size()];
+        boolean[] checked = new boolean[names.size()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = headerLineLabel(names.get(i));
+            checked[i] = picked.contains(names.get(i));
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("What to hide under names"));
+        builder.setMultiChoiceItems(labels, checked, (dialog, which, on) -> {
+            if (!allowMutation(row, true)) {
+                setChecked((AlertDialog) dialog, which, picked.contains(names.get(which)));
+                return;
+            }
+            if (on) picked.add(names.get(which));
+            else picked.remove(names.get(which));
+            setting.save(HeaderLine.join(picked));
+            row.setSummary(headerLineSummary(setting.savedValue()));
+        });
+        show(builder.setPositiveButton(L10n.t("OK"), null));
     }
 
     /** The row under Messages that opens the list of message box buttons to show (#217). */
@@ -1790,10 +2173,20 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Block");
             case "HIDE_ACCOUNT":
                 return L10n.t("Hide posts from this account");
+            case "AI_INFO":
+                return L10n.t("AI info");
+            case "META_AI":
+                return L10n.t("Meta AI rows");
             case "STORY_LOOP":
                 return L10n.t("Loop this story");
             case "PRIORITY":
                 return L10n.t("Add to Stories priority");
+            case "COPY_USERNAME":
+                return L10n.t("Copy username");
+            case "COPY_TEXT":
+                return L10n.t("Copy text");
+            case "STORY_WHOLE":
+                return L10n.t("Show the whole story");
             default:
                 return L10n.t("Playback");
         }
@@ -1836,6 +2229,209 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             row.setSummary(menuItemsSummary(""));
             for (int i = 0; i < names.size(); i++) dialog.getListView().setItemChecked(i, true);
         });
+    }
+
+    /** The row under Feed, below the items, that opens the list to put the three-dot menus' items in your order (#1016). */
+    Row menuOrderRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.MENU_ORDER.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Menu order"));
+        row.setSummary(menuOrderSummary(Settings.MENU_ORDER.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickMenuOrder(row);
+            return true;
+        });
+        return row;
+    }
+
+    /** What the order in [saved] puts first in each menu, for the row's summary. */
+    static String menuOrderSummary(String saved) {
+        String posts = menuOrderLabels(MenuItems.postOrder(saved));
+        String stories = menuOrderLabels(MenuItems.storyOrder(saved));
+        if (posts.isEmpty() && stories.isEmpty()) {
+            return L10n.t("Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.");
+        }
+        List<String> parts = new ArrayList<>();
+        if (!posts.isEmpty()) parts.add(L10n.f("Posts and reels start with %1$s.", posts));
+        if (!stories.isEmpty()) parts.add(L10n.f("Stories start with %1$s.", stories));
+        return String.join(" ", parts);
+    }
+
+    /** [names], items of the three-dot menus, as the list calls them, one after the other. */
+    private static String menuOrderLabels(List<String> names) {
+        List<String> labels = new ArrayList<>();
+        for (String name : names) labels.add(L10n.isolate(menuItemLabel(name)));
+        return String.join(", ", labels);
+    }
+
+    /**
+     * Moves [name] in [chosen], the items one part of Menu order puts first, and answers whether it
+     * moved. Up on an item not put first yet adds it after the others; down on the last one sends it
+     * back to Instagram's order. The first can't go up, nor an item not put first go down.
+     */
+    static boolean moveMenuItem(List<String> chosen, String name, boolean up) {
+        int at = chosen.indexOf(name);
+        if (up) {
+            if (at == 0) return false;
+            if (at < 0) chosen.add(name);
+            else java.util.Collections.swap(chosen, at, at - 1);
+            return true;
+        }
+        if (at < 0) return false;
+        if (at == chosen.size() - 1) chosen.remove(at);
+        else java.util.Collections.swap(chosen, at, at + 1);
+        return true;
+    }
+
+    /** One part of Menu order's list as it shows: [chosen] first, then the rest of [offered] in its order. */
+    static List<String> menuOrderShown(List<String> chosen, List<String> offered) {
+        List<String> shown = new ArrayList<>(chosen);
+        for (String name : offered) {
+            if (!shown.contains(name)) shown.add(name);
+        }
+        return shown;
+    }
+
+    /**
+     * Menu order's list (#1016): a part for posts and reels and one for stories, each with the items
+     * put first at the top, in their order, and the rest under them, which keep Instagram's order.
+     * Up and down beside an item save at once and show the next time a menu opens. Reset puts every
+     * menu back in Instagram's order without closing the list.
+     */
+    void pickMenuOrder(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        String saved = Settings.MENU_ORDER.savedValue();
+        List<String> posts = new ArrayList<>(MenuItems.postOrder(saved));
+        List<String> stories = new ArrayList<>(MenuItems.storyOrder(saved));
+        int inset = Math.round(20 * context.getResources().getDisplayMetrics().density);
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setLayoutDirection(L10n.rightToLeft(context) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        list.setPaddingRelative(inset, inset / 2, inset / 2, inset / 2);
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(list);
+        fillMenuOrder(list, row, posts, stories);
+        AlertDialog dialog = show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Menu order"))
+                .setView(scroll)
+                .setNeutralButton(L10n.t("Reset"), null)
+                .setPositiveButton(L10n.t("OK"), null));
+        if (dialog == null) return;
+        // A click listener of its own, so Reset puts every menu back without closing the list.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(tapped -> {
+            if (!allowMutation(row, true)) return;
+            posts.clear();
+            stories.clear();
+            Settings.MENU_ORDER.save("");
+            row.setSummary(menuOrderSummary(""));
+            fillMenuOrder(list, row, posts, stories);
+        });
+    }
+
+    /** Fills [list] afresh with Menu order's two parts, [posts] and [stories] the items each puts first. */
+    private static void fillMenuOrder(LinearLayout list, Row row, List<String> posts, List<String> stories) {
+        list.removeAllViews();
+        TextView intro = new TextView(list.getContext());
+        intro.setText(L10n.t("Move an item up to put it first. The items you haven't moved keep Instagram's order after them."));
+        intro.setTextSize(14);
+        intro.setTextColor(ScreenColors.current().summary);
+        list.addView(intro);
+        addMenuOrderPart(list, row, false, posts, stories);
+        addMenuOrderPart(list, row, true, posts, stories);
+    }
+
+    /** The heading of one part of Menu order's list and a line for each of its items, with up and down. */
+    private static void addMenuOrderPart(LinearLayout list, Row row, boolean storyPart, List<String> posts, List<String> stories) {
+        Context context = list.getContext();
+        ScreenColors colors = ScreenColors.current();
+        float density = context.getResources().getDisplayMetrics().density;
+        List<String> chosen = storyPart ? stories : posts;
+        List<String> shown = menuOrderShown(chosen, storyPart ? MenuItems.STORY_ORDER : MenuItems.POST_ORDER);
+        TextView heading = new TextView(context);
+        heading.setText(storyPart ? L10n.t("Stories") : L10n.t("Posts and reels"));
+        heading.setTextSize(14);
+        heading.setTypeface(heading.getTypeface(), android.graphics.Typeface.BOLD);
+        heading.setTextColor(colors.accent);
+        heading.setPaddingRelative(0, Math.round(16 * density), 0, Math.round(4 * density));
+        heading.setAccessibilityHeading(true);
+        list.addView(heading);
+        int side = Math.round(48 * density);
+        for (int i = 0; i < shown.size(); i++) {
+            String name = shown.get(i);
+            boolean placed = i < chosen.size();
+            if (i == chosen.size() && i > 0) {
+                TextView rest = new TextView(context);
+                rest.setText(L10n.t("Then in Instagram's order"));
+                rest.setTextSize(13);
+                rest.setTextColor(colors.summary);
+                rest.setPaddingRelative(0, Math.round(8 * density), 0, Math.round(4 * density));
+                list.addView(rest);
+            }
+            LinearLayout item = new LinearLayout(context);
+            item.setOrientation(LinearLayout.HORIZONTAL);
+            item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            item.setMinimumHeight(Math.round(52 * density));
+            TextView label = new TextView(context);
+            label.setText(menuItemLabel(name));
+            label.setTextSize(16);
+            label.setTextColor(colors.title);
+            item.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            item.addView(menuOrderButton(list, row, posts, stories, storyPart, name, true, !placed || i > 0),
+                    new LinearLayout.LayoutParams(side, side));
+            item.addView(menuOrderButton(list, row, posts, stories, storyPart, name, false, placed),
+                    new LinearLayout.LayoutParams(side, side));
+            list.addView(item);
+        }
+    }
+
+    /** Up or down beside [name] in Menu order's list, which moves it and saves at once. */
+    private static ImageView menuOrderButton(LinearLayout list, Row row, List<String> posts, List<String> stories,
+            boolean storyPart, String name, boolean up, boolean enabled) {
+        Context context = list.getContext();
+        ImageView button = new ImageView(context);
+        // The settings' back arrow turned to point up or down. It's mirrored right to left, so there it turns the other way.
+        button.setImageDrawable(SettingsIcons.icon(context, SettingsIcons.BACK, ScreenColors.current().accent));
+        button.setRotation(up != (list.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) ? 90 : -90);
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int inset = Math.round(12 * context.getResources().getDisplayMetrics().density);
+        button.setPadding(inset, inset, inset, inset);
+        String label = menuItemLabel(name);
+        String said = up ? L10n.f("Move %1$s up", label) : L10n.f("Move %1$s down", label);
+        button.setContentDescription(said);
+        button.setTag(menuOrderTag(storyPart, name, up));
+        button.setEnabled(enabled);
+        TypedValue ripple = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
+                && ripple.resourceId != 0) {
+            button.setBackgroundResource(ripple.resourceId);
+        }
+        button.setOnClickListener(tapped -> moveInMenuOrder(list, row, posts, stories, storyPart, name, up));
+        return button;
+    }
+
+    private static String menuOrderTag(boolean storyPart, String name, boolean up) {
+        return (storyPart ? MenuItems.STORY_MARK : "") + name + (up ? "+up" : "+down");
+    }
+
+    /**
+     * Moves [name] in its part of Menu order's list, saves the order and builds the list again. A
+     * screen reader's focus goes to the moved item's button that can still be pressed, and it hears
+     * where the item landed.
+     */
+    private static void moveInMenuOrder(LinearLayout list, Row row, List<String> posts, List<String> stories,
+            boolean storyPart, String name, boolean up) {
+        List<String> chosen = storyPart ? stories : posts;
+        if (!allowMutation(row, true) || !moveMenuItem(chosen, name, up)) return;
+        Settings.MENU_ORDER.save(MenuItems.joinOrder(posts, stories));
+        row.setSummary(menuOrderSummary(Settings.MENU_ORDER.savedValue()));
+        fillMenuOrder(list, row, posts, stories);
+        List<String> shown = menuOrderShown(chosen, storyPart ? MenuItems.STORY_ORDER : MenuItems.POST_ORDER);
+        View again = list.findViewWithTag(menuOrderTag(storyPart, name, up));
+        if (again == null || !again.isEnabled()) again = list.findViewWithTag(menuOrderTag(storyPart, name, !up));
+        if (again != null) again.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        list.announceForAccessibility(L10n.f("%1$s is now %2$d of %3$d", menuItemLabel(name), shown.indexOf(name) + 1, shown.size()));
     }
 
     /** The row under Profiles that opens the list of tabs to show on your own profile (#296). */
@@ -2011,6 +2607,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         });
         row.setChecked(GhostMode.on(GhostMode.picked(ghostSwitches)));
         mark(row, SettingsIcons.HIDDEN);
+        // Every switch it turns is one Meta can see. No key: a key with no setting is logged as a fault.
+        MetaSees.mark(row);
         return row;
     }
 
@@ -2093,19 +2691,20 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         PreferenceCategory under = pages ? shownPage() : null;
         PreferenceCategory page = listing ? under : null;
         boolean own = listing && ownPages();
-        // The home page with no search: Export and Import sit on it under the notice (#984).
+        // The home page with no search: Export and Import sit on it, at the bottom (#984, #970).
         boolean home = under == null && terms.length == 0;
-        // Each look puts HushGram's name at the top (#455, #762, #797).
+        placeHomeRows(home, pages);
+        // A look's grid tiles show their titles alone (#455, #762, #797).
         boolean named = Settings.SETTINGS_BLACK_LOOK.savedValue() || Settings.SETTINGS_LIGHT_LOOK.savedValue()
                 || Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue() || Settings.SETTINGS_INSTAGRAM_LOOK.savedValue();
-        for (Preference top : new Preference[]{header, statusCard, beforeSignIn, viewToggle, gridToggle, search}) {
+        for (Preference top : new Preference[]{header, riskNotice, statusCard, viewToggle, gridToggle, search}) {
             if (top == null) continue;
-            // A tap hid the notice for good and took it off the screen. It stays off.
-            if (top == beforeSignIn && Settings.SIGN_IN_NOTICE_HIDDEN.savedValue()) continue;
-            // The header stays while searching. Taking a row off above the field moved the field's
-            // place in the list mid-word, and a hardware keyboard's next key was dropped.
+            // The header, with HushGram's name, heads the home page in every look (#970). The header
+            // and the risk notice stay while searching, and the search scrolls them off: taking a row
+            // off above the field moved the field's place in the list mid-word, and a hardware
+            // keyboard's next key was dropped.
             boolean hidden = under != null && top != search || (top == statusCard ? !HushgramPause.isPaused()
-                    : top == gridToggle ? !listing : top == header && !named);
+                    : top == gridToggle && !listing);
             if (hidden) {
                 if (top.getParent() == screen) screen.removePreference(top);
             } else if (top.getParent() != screen) screen.addPreference(top);
@@ -2141,6 +2740,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         // A group whose categories all went away shows every group again.
         if (shownGroup >= 0 && (shownGroup >= CategoryGroups.COUNT || !offered[shownGroup])) shownGroup = -1;
         int[] listedIn = new int[CategoryGroups.COUNT];
+        // A category's own page ends with Reset to defaults while it has something to put back (#970).
+        boolean resets = page != null && !resettable(page).isEmpty();
         List<Heading> tiles = new ArrayList<>();
         List<Heading> chips = new ArrayList<>();
         int matches = 0;
@@ -2160,7 +2761,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     : !listing || held || !own && expandedCategories.contains(group.getKey());
             boolean filled = false;
             for (Preference row : section.getValue()) {
-                // Export and Import lead the home page, one row each: moved there, never copied.
+                // Export and Import sit on the home page, one row each: moved there, never copied.
                 // Anywhere else they're back in their category like its other rows.
                 if (leadsHome(row)) {
                     if (home) {
@@ -2191,7 +2792,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     else if (!expanded && lastCarouselSave.getParent() == group) group.removePreference(lastCarouselSave);
                 }
             }
-            if (group instanceof Heading) ((Heading) group).display(listing && !held && page == null, expanded, named);
+            if (group instanceof Heading) {
+                Heading heading = (Heading) group;
+                heading.display(listing && !held && page == null, expanded, named);
+                // Its own page opens with its tile and name in one row: the hero (#970).
+                heading.showHero(group == page);
+            }
             boolean tile = gridOn && filled && group instanceof Heading && !outside;
             if (tile) tiles.add((Heading) group);
             if (page != null && filled && group instanceof Heading && !outside) chips.add((Heading) group);
@@ -2214,14 +2820,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             } else if (categoryGrid.getParent() == screen) screen.removePreference(categoryGrid);
         }
         if (categoryStrip != null) {
-            List<Integer> groups = new ArrayList<>();
-            for (int each = 0; each < offered.length; each++) if (offered[each]) groups.add(each);
-            boolean shown = true;
-            if (page instanceof Heading && chips.size() > 1) {
-                categoryStrip.show(chips, (Heading) page);
-            } else if (listing && page == null && groups.size() > 1) {
-                categoryStrip.showGroups(groups, shownGroup);
-            } else shown = false;
+            // The list's group chips went with the redesign (#970): each group's name heads its own
+            // card. A category's page keeps its chips, which move sideways, never deeper.
+            boolean shown = page instanceof Heading && chips.size() > 1;
+            if (shown) categoryStrip.show(chips, (Heading) page);
             if (shown) {
                 if (categoryStrip.getParent() != screen) screen.addPreference(categoryStrip);
             } else if (categoryStrip.getParent() == screen) screen.removePreference(categoryStrip);
@@ -2241,6 +2843,37 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (shown) {
                 if (row.getParent() != screen) screen.addPreference(row);
             } else if (row.getParent() == screen) screen.removePreference(row);
+        }
+        // If your account gets suspended, right above Support HushGram: open in place after a tap on its
+        // heading, and in a search, its rows that match. Never a tile, a chip or a page of its own.
+        if (suspended != null) {
+            boolean open = !listing || suspendedOpen;
+            String heading = searchText(suspended.getTitle()) + " " + searchText(suspended.getSummary());
+            boolean filled = false;
+            for (Preference row : suspendedRows) {
+                String text = heading + " " + searchText(row.getTitle()) + " " + searchText(row.getSummary())
+                        + " banned ban suspended suspension disabled disable appeal locked account help";
+                boolean match = SearchWords.holdsAll(text, needs);
+                if (terms.length > 0 && match) matches++;
+                filled |= match;
+                if (open && match) {
+                    if (row.getParent() != suspended) suspended.addPreference(row);
+                } else if (row.getParent() == suspended) suspended.removePreference(row);
+            }
+            suspended.display(listing, open, named);
+            if (filled && page == null) {
+                if (suspended.getParent() != screen) screen.addPreference(suspended);
+            } else if (suspended.getParent() == screen) screen.removePreference(suspended);
+        }
+        if (resetRow != null) {
+            if (resets) {
+                if (resetRow.getParent() != screen) screen.addPreference(resetRow);
+            } else if (resetRow.getParent() == screen) screen.removePreference(resetRow);
+        }
+        // An Undo belongs to the page it put back; another page, or a search, lets it go.
+        if (undoPage != null && undoPage != page) {
+            undoPage = null;
+            if (getParentFragment() instanceof SettingsDialog) ((SettingsDialog) getParentFragment()).hideUndo();
         }
         // removePreference notifies even when absent. No-op changes mustn't rebind live Cancel.
         if (terms.length > 0 && matches == 0) {
@@ -2267,6 +2900,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             lockHolds = state == SettingsLock.State.LOCKED || state == SettingsLock.State.WAITING;
             if (lockHolds) {
                 for (Preference row : everyRow()) holdLocked(row);
+                holdLocked(resetRow);
                 closeMutatingDialogs();
             } else if (!lockedRows.isEmpty()) {
                 for (Preference row : lockedRows) row.setEnabled(true);
@@ -2430,8 +3064,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         switch (state) {
             case LOCKED:
                 row.setTitle(L10n.t("Ask to unlock"));
-                row.setSummary(L10n.f("These settings are locked. Tap to start the %1$s wait, then they open for 10 minutes.",
-                        waitName(SettingsLock.hours())));
+                SettingsLock.Unlock unlock = SettingsLock.unlock();
+                if (unlock == SettingsLock.Unlock.PHONE_LOCK) {
+                    row.setSummary(L10n.t("These settings are locked. Tap to unlock them with your fingerprint, face or phone lock."));
+                } else if (unlock == SettingsLock.Unlock.PIN) {
+                    row.setSummary(L10n.t("These settings are locked. Tap to unlock them with your PIN."));
+                } else {
+                    row.setSummary(L10n.f("These settings are locked. Tap to start the %1$s wait, then they open for 10 minutes.",
+                            waitName(SettingsLock.hours())));
+                }
                 break;
             case WAITING:
                 row.setTitle(L10n.t("Unlock asked"));
@@ -2477,17 +3118,21 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * A tap on the lock's row. Off or open, it offers the waits (and while open, turning the lock
-     * off). Locked, it starts the wait. Waiting, it says when the settings open and offers to stop
-     * the wait, which keeps them locked.
+     * A tap on the lock's row. Off or open, it offers the waits, the phone's lock and the HushGram
+     * PIN (discussion #1085), with the lock's own choice marked (and while open, turning the lock
+     * off). Locked, it asks the phone's lock or the PIN when the lock opens that way, else starts the
+     * wait. Waiting, it says when the settings open and offers to stop the wait, which keeps them
+     * locked.
      */
     void tapLock() {
         Context context = getContext();
         if (context == null) return;
         SettingsLock.State state = SettingsLock.state();
         if (state == SettingsLock.State.LOCKED) {
-            if (SettingsLock.ask()) Utils.showToastLong(L10n.f("These settings open at %1$s, for 10 minutes.", lockTime(context)));
-            else changeFailed();
+            if (!askToOpen(getActivity())) {
+                if (SettingsLock.ask()) Utils.showToastLong(L10n.f("These settings open at %1$s, for 10 minutes.", lockTime(context)));
+                else changeFailed();
+            }
             showLock();
             return;
         }
@@ -2505,22 +3150,77 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
         boolean open = state == SettingsLock.State.OPEN;
         int[] waits = SettingsLock.WAITS;
-        CharSequence[] names = new CharSequence[waits.length + (open ? 1 : 0)];
+        int phoneLock = waits.length;
+        int pin = waits.length + 1;
+        CharSequence[] names = new CharSequence[waits.length + 2 + (open ? 1 : 0)];
         for (int i = 0; i < waits.length; i++) names[i] = waitName(waits[i]);
-        if (open) names[waits.length] = L10n.t("Turn the lock off");
+        names[phoneLock] = L10n.t("Phone lock");
+        names[pin] = L10n.t("HushGram PIN");
+        if (open) names[pin + 1] = L10n.t("Turn the lock off");
         show(new AlertDialog.Builder(themed(context))
                 .setTitle(L10n.t("Lock these settings"))
-                .setItems(names, (shown, which) -> {
-                    if (which < waits.length) {
-                        if (SettingsLock.lock(waits[which])) Utils.showToastLong(L10n.t("Settings locked"));
-                        else if (SettingsLock.locked()) sayLocked();
-                        else changeFailed();
-                    } else if (SettingsLock.off()) {
-                        Utils.showToastLong(L10n.t("Lock turned off"));
-                    } else changeFailed();
+                .setSingleChoiceItems(names, open ? lockChoice() : -1, (shown, which) -> {
+                    shown.dismiss();
+                    if (which == pin && !PinLock.isSet()) {
+                        // The PIN to open them with is set first. Cancel it and nothing locks.
+                        Activity activity = getActivity();
+                        if (activity == null) return;
+                        PinLock.promptNew(activity, saved -> {
+                            if (saved) lockWith(0, SettingsLock.Unlock.PIN);
+                            showLock();
+                        });
+                        return;
+                    }
+                    if (which < waits.length) lockWith(waits[which], SettingsLock.Unlock.WAIT);
+                    else if (which == phoneLock) lockWith(0, SettingsLock.Unlock.PHONE_LOCK);
+                    else if (which == pin) lockWith(0, SettingsLock.Unlock.PIN);
+                    else if (SettingsLock.off()) Utils.showToastLong(L10n.t("Lock turned off"));
+                    else changeFailed();
                     showLock();
                 })
                 .setNegativeButton(L10n.t("Cancel"), null), false);
+    }
+
+    /** The place of the lock's own choice in the lock's list: its wait, then the phone's lock, then the PIN. */
+    private static int lockChoice() {
+        switch (SettingsLock.unlock()) {
+            case PHONE_LOCK:
+                return SettingsLock.WAITS.length;
+            case PIN:
+                return SettingsLock.WAITS.length + 1;
+            default:
+                for (int i = 0; i < SettingsLock.WAITS.length; i++) {
+                    if (SettingsLock.WAITS[i] == SettingsLock.hours()) return i;
+                }
+                return -1;
+        }
+    }
+
+    private static void lockWith(int hours, SettingsLock.Unlock unlock) {
+        if (SettingsLock.lock(hours, unlock)) Utils.showToastLong(L10n.t("Settings locked"));
+        else if (SettingsLock.locked()) sayLocked();
+        else changeFailed();
+    }
+
+    /**
+     * Asks the phone's lock or the HushGram PIN when the lock opens that way, and opens the settings
+     * on a yes. Answers false, asking nothing, when the lock opens with the wait, or the phone has no
+     * screen lock or no PIN is set, so the wait starts instead.
+     */
+    private boolean askToOpen(@Nullable Activity activity) {
+        SettingsLock.Unlock unlock = SettingsLock.unlock();
+        if (activity == null || unlock == SettingsLock.Unlock.WAIT) return false;
+        Runnable opened = () -> {
+            if (SettingsLock.openNow()) Utils.showToastLong(L10n.t("Settings are open"));
+            else changeFailed();
+            showLock();
+        };
+        if (unlock == SettingsLock.Unlock.PIN) {
+            if (!PinLock.isSet()) return false;
+            PinLock.ask(activity, opened, () -> { });
+            return true;
+        }
+        return MessagesLock.askForSettings(activity, opened, () -> { });
     }
 
     /** Says why a change didn't happen while the settings are locked. */
@@ -2565,6 +3265,37 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (moved.getKey().getOrder() != moved.getValue()) moved.getKey().setOrder(moved.getValue());
         }
         builtOrders.clear();
+    }
+
+    /**
+     * Where the view switches and Export and Import go on the home page (#970). With the categories
+     * showing, the switches sit at the bottom under Report a problem; the long list keeps its switch
+     * under Search. Export and Import go to the bottom of the home page, over If your account gets
+     * suspended (#984); off the home page they keep their category's order.
+     */
+    private void placeHomeRows(boolean home, boolean pages) {
+        if (viewToggle != null) reorder(viewToggle, pages ? BOTTOM_VIEW_TOGGLE_ORDER : VIEW_TOGGLE_ORDER);
+        if (exportConfiguration != null) reorder(exportConfiguration, home ? BOTTOM_EXPORT_ORDER : EXPORT_ORDER);
+        if (importConfiguration != null) reorder(importConfiguration, home ? BOTTOM_IMPORT_ORDER : IMPORT_ORDER);
+    }
+
+    /**
+     * Gives [row] the order [order], keeping a search's ranking of it: a ranked row stays ranked. A
+     * row on the screen goes back in at its new place at once, since a group only sorts its rows
+     * when it adds one or the list redraws.
+     */
+    private void reorder(Preference row, int order) {
+        Integer built = builtOrders.get(row);
+        int now = order;
+        if (built != null) {
+            if (row.getOrder() != built) now = order + RANKED_LATER;
+            builtOrders.put(row, order);
+        }
+        if (row.getOrder() == now) return;
+        PreferenceGroup in = row.getParent();
+        if (in != null) in.removePreference(row);
+        row.setOrder(now);
+        if (in != null) in.addPreference(row);
     }
 
     private void rank(Preference item, boolean later) {
@@ -4228,7 +4959,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
                 @Override public void onTextChanged(CharSequence text, int start, int before, int count) { }
                 @Override public void afterTextChanged(Editable text) {
-                    if (SearchFocus.canAct(SearchRow.this, row, field)) searchSettings(text.toString());
+                    // A bind that only puts the search back into this field starts no new search.
+                    if (!searchQuery.contentEquals(text) && SearchFocus.canAct(SearchRow.this, row, field)) {
+                        searchSettings(text.toString());
+                    }
                     clear.setEnabled(text.length() > 0);
                     clear.setVisibility(text.length() == 0 ? View.INVISIBLE : View.VISIBLE);
                 }
@@ -4268,21 +5002,23 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
 
         /**
-         * The field's card in the colours on show, outlined in the heading blue while it has focus. The
-         * row keeps the card colour in its tag, so a bind while typing keeps its drawable.
+         * The field in the colours on show: filled like the cards, with no edge (#970) but the heading
+         * blue's while it has focus. Instagram's flat look keeps its outline, since its fill is the
+         * page's. The row keeps the fill in its tag, so a bind while typing keeps its drawable.
          */
         private void paint(View row) {
             ScreenColors colors = ScreenColors.current();
-            row.setTag(colors.card);
+            row.setTag(colors.rows);
             float density = row.getResources().getDisplayMetrics().density;
             int inset = Math.round(18 * density);
             int gap = Math.round(4 * density);
             android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
             for (boolean focused : new boolean[]{true, false}) {
                 android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
-                surface.setColor(colors.card);
-                surface.setCornerRadius(Math.round(10 * density));
-                surface.setStroke(Math.round(density), focused ? colors.heading : colors.outline);
+                surface.setColor(colors.rows);
+                surface.setCornerRadius(Math.round(12 * density));
+                if (focused) surface.setStroke(Math.max(1, Math.round(2 * density)), colors.heading);
+                else if (colors.flat) surface.setStroke(Math.round(density), colors.outline);
                 states.addState(focused ? new int[]{android.R.attr.state_focused} : new int[]{},
                         new android.graphics.drawable.InsetDrawable(surface, inset, gap, inset, gap));
             }
@@ -4299,7 +5035,16 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
          */
         @Override protected void onBindView(View view) {
             super.onBindView(view);
-            if (Integer.valueOf(ScreenColors.current().card).equals(view.getTag())) return;
+            // The list keeps more than one view of this row, and a search ended by Back cleared only
+            // the field it found: the one on screen came back still showing the old words (S25,
+            // 2026-12-03). Each bind puts the search as it stands into the field it shows.
+            View found = view.findViewWithTag("hushgram-settings-search");
+            if (found instanceof EditText && !searchQuery.contentEquals(((EditText) found).getText())) {
+                EditText field = (EditText) found;
+                field.setText(searchQuery);
+                field.setSelection(searchQuery.length());
+            }
+            if (Integer.valueOf(ScreenColors.current().rows).equals(view.getTag())) return;
             paint(view);
             paintSearch(view);
         }
@@ -4389,31 +5134,154 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * What's known about the account and a patched Instagram, under the status card until a tap
-     * hides it for good: Google's check fails on a re-signed build whatever the patches do, and
-     * what keeps the sign-in. It ranks no install or account as safer, since nobody outside Meta
-     * knows what gets an account suspended.
+     * Your account could get banned, at the top of the home page for good (Matt, 2026-12-03): Meta
+     * can suspend an account on a modified Instagram, and the switches with a red "!" are ones Meta
+     * can see. Plain text, and Got it at its end takes it off for good (Matt, 2026-12-03). The "!"
+     * is {@link MetaSees}' red one.
      */
-    private static Preference signInNotice(Context context, PreferenceScreen screen) {
-        Row notice = new Row(context);
+    private static Preference riskNotice(Context context, Runnable gotIt) {
+        RiskNotice notice = new RiskNotice(context, gotIt);
         notice.setPersistent(false);
-        notice.setKey(SIGN_IN_NOTICE_KEY);
+        notice.setKey(RISK_NOTICE_KEY);
+        notice.setSelectable(false);
+        // A stand-in that sizes the icon's place. MetaSees paints the red "!" over it as it binds.
         notice.setIcon(SettingsIcons.icon(context, SettingsIcons.ABOUT, ScreenColors.current().heading));
-        notice.setTitle(L10n.t("Before you sign in"));
-        notice.setSummary(L10n.t("Nobody outside Meta knows what gets an account suspended. A patched Instagram "
-                + "can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd "
-                + "rather not risk your account, try a spare one first. Installing updates over the top with the "
-                + "same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install "
-                + "keeps the sign-in you already have.")
-                // Its own line: two translations joined by a space can read as one broken sentence.
-                + "\n\n" + L10n.t("Tap to hide this."));
-        notice.actsAtOnce = true;
-        notice.setOnPreferenceClickListener(row -> {
-            if (Settings.SIGN_IN_NOTICE_HIDDEN.save(true)) screen.removePreference(row);
-            else Utils.showToastLong(L10n.t(context, "Couldn't hide this notice. Try again."));
+        // In words anyone can follow, not only people who know what a modified app is (Matt, 2026-12-03).
+        notice.setTitle(L10n.t("Your account could get banned"));
+        notice.setSummary(riskText());
+        return notice;
+    }
+
+    /** The risk notice's words, on the notice and in the dialog About opens with them. */
+    static String riskText() {
+        return L10n.t("Instagram doesn't allow changed versions of its app like this one, and it can "
+                + "suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the "
+                + "app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if "
+                + "you're worried. If your account really matters to you, try HushGram on a spare account first.");
+    }
+
+    /**
+     * The risk notice again, from its row in About (D#966): the same title and words in a dialog. Reading it
+     * changes nothing, so a notice Got it took off stays off the top.
+     */
+    void showRiskNotice(Context context) {
+        show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Your account could get banned"))
+                .setMessage(riskText())
+                .setPositiveButton(L10n.t("OK"), null), false);
+    }
+
+    /**
+     * Got it on the risk notice: it leaves the page now and stays off on every later open. If your
+     * account gets suspended, near the bottom, still says what to do.
+     */
+    private void dismissRiskNotice() {
+        Settings.RISK_NOTICE_DISMISSED.save(true);
+        Preference notice = riskNotice;
+        riskNotice = null;
+        PreferenceScreen screen = getPreferenceScreen();
+        if (notice != null && screen != null && notice.getParent() == screen) screen.removePreference(notice);
+        if (screen != null) filterSettings();
+    }
+
+    /**
+     * If your account gets suspended, just above Support HushGram: what to do and how to appeal,
+     * opened in place with a tap on its heading. Kept apart from the categories, so it's never a tile,
+     * a chip or a page of its own, and filterSettings shows it as the rows below the categories.
+     */
+    private Heading suspendedSection(Context context, PreferenceScreen screen) {
+        Heading section = new Heading(context);
+        section.setTitle(L10n.t("If your account gets suspended"));
+        section.icon = SettingsIcons.ABOUT;
+        section.intro = L10n.t("What to do and how to appeal");
+        section.setKey(SUSPENDED_KEY);
+        // Right above Support HushGram, below Report a problem.
+        section.setOrder(Integer.MAX_VALUE / 2 - 1);
+        mark(section, SettingsIcons.ABOUT);
+        section.setOnPreferenceClickListener(tapped -> {
+            toggleSuspended();
             return true;
         });
-        return notice;
+        screen.addPreference(section);
+        suspendedRows.clear();
+        // Text with no title, each with an icon like every row in a category, so they line up.
+        String[][] steps = {
+                {SettingsIcons.PHONE, L10n.t("Open Instagram or instagram.com in a browser, sign in and follow the steps "
+                        + "on the suspension screen. The notice says how long you have to appeal, usually 180 days.")},
+                {SettingsIcons.PERSON, L10n.t("It may ask for a video selfie or a photo of your ID. That's Meta's normal check.")},
+                {SettingsIcons.BLOCK, L10n.t("Don't make a new account while you wait, and ignore anyone who offers to get "
+                        + "your account back for money.")},
+                {SettingsIcons.SETTINGS, L10n.t("When you're back in, turn off the switches marked with a red ! if you'd "
+                        + "rather not risk it again.")},
+                {SettingsIcons.UPDATES, L10n.t("To lower the risk from the start, try a spare account first. Installing "
+                        + "updates over the top with the same signing key keeps Instagram's data and your sign-in, and on "
+                        + "a rooted phone a Root Mount install keeps the sign-in you already have.")},
+        };
+        for (String[] step : steps) {
+            Preference row = info(context, null, step[1]);
+            suspendedRows.add(mark(row, step[0]));
+        }
+        Row help = new Row(context);
+        help.setKey(SUSPENDED_HELP_KEY);
+        help.setTitle(L10n.t("Open Instagram's help page"));
+        help.setSummary(SUSPENDED_HELP_ADDRESS);
+        help.setPersistent(false);
+        help.setOnPreferenceClickListener(p -> {
+            openSuspendedHelp(p.getContext());
+            return true;
+        });
+        mark(help, SettingsIcons.OPENING);
+        suspendedRows.add(help);
+        // Orders of their own, so a row a search added first doesn't stay ahead of the others.
+        for (int i = 0; i < suspendedRows.size(); i++) suspendedRows.get(i).setOrder(i);
+        return section;
+    }
+
+    /** Opens or folds If your account gets suspended, keeping the row tapped where it was. */
+    private void toggleSuspended() {
+        if (!categoryPages() || !searchQuery.trim().isEmpty()) return;
+        suspendedOpen = !suspendedOpen;
+        ListView list = listView();
+        Heading section = suspended;
+        int top = 0;
+        if (list != null && section != null) {
+            for (int i = 0; i < list.getChildCount(); i++) {
+                int at = list.getFirstVisiblePosition() + i;
+                if (at < list.getCount() && list.getItemAtPosition(at) == section) {
+                    top = list.getChildAt(i).getTop() - list.getPaddingTop();
+                    break;
+                }
+            }
+        }
+        filterSettings();
+        int kept = top;
+        if (list != null && section != null) list.post(() -> {
+            if (list != listView()) return;
+            for (int i = 0; i < list.getCount(); i++) {
+                if (list.getItemAtPosition(i) == section) {
+                    list.setSelectionFromTop(i, kept);
+                    return;
+                }
+            }
+        });
+    }
+
+    /** Instagram's help page on appeals, for a browser, in a task of its own like the Ko-fi page. */
+    static Intent suspendedHelpIntent() {
+        return new Intent(Intent.ACTION_VIEW, Uri.parse(SUSPENDED_HELP_URL))
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    /** Opens Instagram's help page, or says no app here can, as Support HushGram does. */
+    static void openSuspendedHelp(Context context) {
+        try {
+            context.startActivity(suspendedHelpIntent());
+        } catch (ActivityNotFoundException | SecurityException missing) {
+            Logger.printInfo(() -> "No app opened the suspension help link");
+            Utils.showToastLong(L10n.t("No app can open this link."));
+            Utils.showToastLong(SUSPENDED_HELP_ADDRESS);
+        }
     }
 
     void resumeFromOverview() {
@@ -6874,15 +7742,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * The color the glass tab bar's pill is tinted (#875): Instagram's own, light, dark, AMOLED black, the phone's
-     * Material You accent, or a custom color typed in the row under it. Its values are the tints' own names.
+     * The color the glass tab bar's pill is tinted (#875): Instagram's own, light, dark, AMOLED black (frosted white in
+     * Instagram's light theme, #1001), the phone's Material You accent, or a custom color typed in the row under it.
+     * Its values are the tints' own names.
      */
     static GlassTintRow glassTintRow(Context context) {
         GlassTintRow row = new GlassTintRow(context, new String[] {
                 L10n.t("The glass takes Instagram's own colors, dark or light with its theme."),
                 L10n.t("Frosted white glass whatever Instagram's theme, with the tab icons dark on it."),
                 L10n.t("Dark gray glass whatever Instagram's theme, with the tab icons white on it."),
-                L10n.t("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through."),
+                L10n.t("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. "
+                        + "A lower Tint intensity lets what's behind it show through."),
                 L10n.t("The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. "
                         + "Older phones keep Instagram's colors."),
                 L10n.t("The glass takes the color you type under Custom tint color."),
@@ -6900,7 +7770,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /**
      * The color typed for Custom under Tint color (#875), saved as #RRGGBB. What isn't a color is refused under
-     * the field. Saving one picks Custom in the Tint color list too, so it takes one step.
+     * the field. Saving one picks Custom in the Tint color list too, so it takes one step. Saving the field
+     * blank takes the color back to none typed and leaves Tint color's pick alone.
      */
     static GlassTintCustomRow glassTintCustomRow(Context context) {
         GlassTintCustomRow row = new GlassTintCustomRow(context);
@@ -6908,7 +7779,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setDialogTitle(L10n.t("Custom tint color"));
         row.setDialogMessage(L10n.t("A color as six hex digits, like #4A6B82. Saving it picks Custom under Tint color."));
         row.setOnPreferenceChangeListener((preference, typed) -> {
-            if (CustomAccent.normalize(typed == null ? "" : typed.toString()) == null) return false;
+            String text = typed == null ? "" : typed.toString();
+            if (text.trim().isEmpty()) return true;
+            if (CustomAccent.normalize(text) == null) return false;
             Preference tint = preference.getPreferenceManager() == null ? null
                     : preference.getPreferenceManager().findPreference(Settings.GLASS_TAB_BAR_TINT.key);
             if (tint instanceof GlassTintRow) ((GlassTintRow) tint).setValue(GlassTint.CUSTOM.name());
@@ -6930,6 +7803,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SliderRow row = new SliderRow(context, setting, 5, L10n.t("%1$d%%"));
         row.setTitle(title);
         row.setText(String.valueOf(setting.savedValue()));
+        return row;
+    }
+
+    /** How dark the shadows of a post shared to your story are, from a slider in percent of the iOS look (#968). */
+    static SliderRow sharedPostShadowRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.IOS_SHARED_POST_SHADOW, 10, L10n.t("%1$d%%"));
+        row.setTitle(L10n.t("Shadow strength"));
+        row.setText(String.valueOf(Settings.IOS_SHARED_POST_SHADOW.savedValue()));
         return row;
     }
 
@@ -7067,7 +7948,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     /**
      * The sentence under the emoji row for [choice], told the truth when [hindrance] keeps it off
      * Instagram's text: no font kept (a settings backup leaves it out), or no system app to give
-     * Instagram's EmojiCompat its font (#946).
+     * Instagram's EmojiCompat its font (#946). Without one, Instagram's own text views still draw the
+     * choice ({@link EmojiFonts#viewText}), so that sentence says some text keeps the phone's emoji.
      */
     static String emojiSummary(EmojiChoice choice, EmojiFonts.Hindrance hindrance) {
         if (hindrance == EmojiFonts.Hindrance.NOT_KEPT) {
@@ -7088,8 +7970,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         L10n.isolate(emojiLabel(choice)));
         }
         if (hindrance != EmojiFonts.Hindrance.NO_FONT_PROVIDER) return chosen;
-        return chosen + " " + L10n.t("No system app on this phone gives Instagram its emoji font, so text keeps your "
-                + "phone's emoji. On most phones that app is Google Play services.");
+        return chosen + " " + L10n.t("No system app on this phone gives Instagram its emoji font, so some text keeps "
+                + "your phone's emoji. On most phones that app is Google Play services.");
     }
 
     /**
@@ -7192,7 +8074,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /**
      * The color typed for Custom (#520), saved as #RRGGBB. What isn't a color is refused under the
-     * field. Saving one picks Custom in the Color list too, so it takes one step.
+     * field. Saving one picks Custom in the Color list too, so it takes one step. Saving the field
+     * blank takes the color back to none typed and leaves the Color list's pick alone.
      */
     static AccentCustomRow accentCustomRow(Context context) {
         AccentCustomRow row = new AccentCustomRow(context);
@@ -7211,7 +8094,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         field.setHint("#4A6B82");
         row.setText(Settings.ACCENT_CUSTOM.savedValue());
         row.setOnPreferenceChangeListener((preference, typed) -> {
-            String color = CustomAccent.normalize(typed == null ? "" : typed.toString());
+            String text = typed == null ? "" : typed.toString();
+            if (text.trim().isEmpty()) return true;
+            String color = CustomAccent.normalize(text);
             if (color == null) return false;
             Preference hue = preference.getPreferenceManager() == null ? null
                     : preference.getPreferenceManager().findPreference(Settings.ACCENT_HUE.key);
@@ -8460,7 +9345,22 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      * summary starts with that count, so the row shows which one is picked.
      */
     static ChoiceRow<CaptionLines> captionLinesRow(Context context) {
-        String title = L10n.t("Caption lines before more");
+        return captionLinesFor(context, Settings.CAPTION_LINES, L10n.t("Caption lines before more"),
+                L10n.t("Turn on Expand captions to use this choice."));
+    }
+
+    /**
+     * How much of a reel's caption Expand captions on reels shows (#771): the whole caption to start, or a
+     * number of lines with "more" after them, the same choices as the feed's {@link #captionLinesRow}.
+     */
+    static ChoiceRow<CaptionLines> reelCaptionLinesRow(Context context) {
+        return captionLinesFor(context, Settings.REEL_CAPTION_LINES, L10n.t("Lines before \"more\""),
+                L10n.t("Turn on Expand captions on reels to use this choice."));
+    }
+
+    /** The caption lines row for [setting], titled [title], saying [waits] while its switch is off. */
+    private static ChoiceRow<CaptionLines> captionLinesFor(Context context, EnumSetting<CaptionLines> setting, String title,
+                                                           String waits) {
         String cut = L10n.t("Captions longer than that end with \"more\", which opens the rest.");
         String[] labels = {
                 L10n.t("Whole caption"),
@@ -8476,9 +9376,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         String[] summaries = new String[labels.length];
         summaries[0] = L10n.t("The whole caption shows, with no \"more\" to tap.");
         for (int i = 1; i < labels.length; i++) summaries[i] = labels[i] + "\n" + cut;
-        ChoiceRow<CaptionLines> row = new ChoiceRow<>(context, Settings.CAPTION_LINES, CaptionLines.values(), summaries,
-                L10n.t("Turn on Expand captions to use this choice."));
-        fill(row, Settings.CAPTION_LINES, CaptionLines.values(), labels, title);
+        ChoiceRow<CaptionLines> row = new ChoiceRow<>(context, setting, CaptionLines.values(), summaries, waits);
+        fill(row, setting, CaptionLines.values(), labels, title);
         return row;
     }
 
@@ -8534,14 +9433,45 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
     }
 
-    /** Where the mention pill goes and what it says (#468). Its values are the setting's own names. */
+    /**
+     * Where the Mark as seen and Download buttons sit on a story (#647, #1012): the header, the
+     * bottom row by your thumb, or the story's three-dot menu, offered when Download any story's menu
+     * rows are in the build. Story buttons at the bottom, the switch before it, carries over first.
+     * Its values are the choices' own names.
+     */
+    static ChoiceRow<StoryButtonsPlace> storyButtonsPlaceRow(Context context) {
+        Settings.carryOverStoryButtonsPlace();
+        StoryButtonsPlace[] places = StoryButtonsPlace.menuInBuild() ? StoryButtonsPlace.values()
+                : new StoryButtonsPlace[] {StoryButtonsPlace.HEADER, StoryButtonsPlace.THUMB};
+        String[] labels = {
+                L10n.t("In the header"),
+                L10n.t("By your thumb"),
+                L10n.t("In the story menu"),
+        };
+        ChoiceRow<StoryButtonsPlace> row = new ChoiceRow<>(context, Settings.STORY_BUTTONS_PLACE, places, new String[] {
+                L10n.t("Mark as seen and Download sit at the top of a story, beside the three dots."),
+                L10n.t("Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like "
+                        + "and Share, where your thumb is. Stories without Like and Share keep them at the top."),
+                L10n.t("Mark as seen and Download leave the story and become rows of its three-dot menu, with "
+                        + "Mark as seen at the top."),
+        }, L10n.t("Turn on Mark as seen button or Download button on stories to use this choice."));
+        fill(row, Settings.STORY_BUTTONS_PLACE, places, Arrays.copyOf(labels, places.length),
+                L10n.t("Where story buttons sit"));
+        return row;
+    }
+
+    /**
+     * Where the mention pill goes and what it says (#468), or the story's menu (#1012), offered when
+     * Download any story's menu rows are in the build. Its values are the setting's own names.
+     */
     static StoryMentionsLookRow storyMentionsLookRow(Context context) {
         StoryMentionsLookRow row = new StoryMentionsLookRow(context);
         row.setKey(Settings.STORY_MENTIONS_LOOK.key);
         row.setTitle(L10n.t("Where the mention pill goes"));
         row.setDialogTitle(L10n.t("Where the mention pill goes"));
         row.setNegativeButtonText(L10n.t("Cancel"));
-        StoryMentionsLook[] looks = StoryMentionsLook.values();
+        StoryMentionsLook[] looks = StoryButtonsPlace.menuInBuild() ? StoryMentionsLook.values()
+                : Arrays.copyOf(StoryMentionsLook.values(), StoryMentionsLook.MENU.ordinal());
         CharSequence[] entries = new CharSequence[looks.length];
         CharSequence[] values = new CharSequence[looks.length];
         for (int i = 0; i < looks.length; i++) {
@@ -8561,6 +9491,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Top bar, @1 mention");
             case TOP_BAR_SHORT:
                 return L10n.t("Top bar, @1");
+            case MENU:
+                return L10n.t("Story menu, @1 mention");
             default:
                 return L10n.t("Under the name, 1 mention");
         }
@@ -8573,6 +9505,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("The pill sits in the top bar next to the menu and reads like @1 mention. Its list opens from the bottom of the screen.");
             case TOP_BAR_SHORT:
                 return L10n.t("The pill sits in the top bar next to the menu and shows only the count, like @1. Its list opens from the bottom of the screen.");
+            case MENU:
+                return L10n.t("The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.");
             default:
                 return L10n.t("The pill sits under the story's name and reads like 1 mention. Its list opens over the story.");
         }
@@ -8850,6 +9784,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         } else if (setting == Settings.HIDDEN_MESSAGE_BOX_BUTTONS) {
             // Gallery and microphone in the plus menu changes what the bar shows, so its flip redoes this.
             preference.setSummary(messageBoxSummary(Settings.HIDDEN_MESSAGE_BOX_BUTTONS.savedValue()));
+        } else if (setting == Settings.SPEED_STEP_LIST) {
+            // A restored backup changes the speeds under the row, so it lists the ones now saved (#990).
+            preference.setSummary(speedStepsSummary(Settings.SPEED_STEP_LIST.savedValue()));
+        } else if (setting == Settings.FEED_HEADER_LINE_HIDDEN || setting == Settings.REEL_HEADER_LINE_HIDDEN) {
+            // A restored backup changes the pick under the row, so it shows the one now saved (#771).
+            preference.setSummary(headerLineSummary(((StringSetting) setting).savedValue()));
         } else if (preference instanceof FileNameRow) {
             // Name saves by account and post time leaves the template only the saves it can't name.
             preference.setSummary(fileNameSummary(FileNameTemplate.sanitize(((FileNameRow) preference).getText())));
@@ -9443,6 +10383,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         boolean compact;
         /** Its group on the list of categories (#642), one of {@link CategoryGroups}', or -1 before it has one. */
         int group = -1;
+        /** It heads its own page, where it draws as the page's {@link PageHero} (#970). */
+        boolean hero;
 
         Heading(Context context) {
             super(context);
@@ -9450,6 +10392,25 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             buttonLayout = new Preference(context).getLayoutResource();
             setSelectable(false);
             setPersistent(false);
+        }
+
+        void showHero(boolean hero) {
+            if (this.hero == hero) return;
+            this.hero = hero;
+            notifyChanged();
+        }
+
+        /**
+         * The page's hero while it heads its own page. A row Android hands back from another kind
+         * of row is never reused for the other: a hero isn't a heading's layout, nor the other way.
+         */
+        @Override
+        public View getView(View convertView, android.view.ViewGroup parent) {
+            boolean wasHero = convertView != null && PageHero.TAG.equals(convertView.getTag());
+            if (!hero) return super.getView(wasHero ? null : convertView, parent);
+            if (!wasHero) return PageHero.create(parent.getContext(), this);
+            PageHero.bind(convertView, this);
+            return convertView;
         }
 
         void display(boolean collapsible, boolean expanded, boolean compact) {
@@ -9477,6 +10438,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (collapsible) {
                 ScreenColors.row(view, this);
                 view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+                // The list's rows go by their names alone (#970). The line on what each is for
+                // stays its summary, which search reads and a screen reader hears.
+                View summary = view.findViewById(android.R.id.summary);
+                if (summary != null && !expanded) summary.setVisibility(View.GONE);
             } else {
                 view.setAccessibilityDelegate(null);
                 ScreenColors.heading(view);
@@ -9485,7 +10450,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /** A row of text, which a screen reader calls a button when a tap does something. */
-    static final class Row extends Preference implements ImmediateAction {
+    static class Row extends Preference implements ImmediateAction {
         /** Set on a row whose tap does what it says at once, which then goes without a chevron. */
         boolean actsAtOnce;
 
@@ -9503,10 +10468,56 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // A row with a picture of what it picks gets its "?" for it; any other is put back as Android drew it.
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(isSelectable() ? new RowSemantics(this, Button.class) : null);
             view.setAccessibilityLiveRegion(("hushgram_export_configuration".equals(getKey())
                     || "hushgram_settings_search_empty".equals(getKey()))
                     ? View.ACCESSIBILITY_LIVE_REGION_POLITE : View.ACCESSIBILITY_LIVE_REGION_NONE);
+        }
+    }
+
+    /**
+     * The risk notice's card: the red "!", its title and text, and Got it at its end under the text,
+     * which takes the notice off for good (Matt, 2026-12-03). A class of its own, so the list never
+     * hands its view, Got it and all, to another row.
+     */
+    static final class RiskNotice extends Row {
+        static final String GOT_IT = "hushgram_risk_notice_got_it";
+        private final Runnable gotIt;
+
+        RiskNotice(Context context, Runnable gotIt) {
+            super(context);
+            this.gotIt = gotIt;
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            TextView summary = view.findViewById(android.R.id.summary);
+            if (summary == null || !(summary.getParent() instanceof android.view.ViewGroup)) return;
+            android.view.ViewGroup texts = (android.view.ViewGroup) summary.getParent();
+            TextView button = texts.findViewWithTag(GOT_IT);
+            if (button == null) {
+                button = PageHero.link(view.getContext(), L10n.t("Got it"), GOT_IT);
+                android.view.ViewGroup.LayoutParams place;
+                if (texts instanceof RelativeLayout) {
+                    // Under the text, at its end, where a dialog keeps its button.
+                    RelativeLayout.LayoutParams under = new RelativeLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                    under.addRule(RelativeLayout.BELOW, android.R.id.summary);
+                    under.addRule(RelativeLayout.ALIGN_PARENT_END);
+                    place = under;
+                } else {
+                    LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                    under.gravity = android.view.Gravity.END;
+                    place = under;
+                }
+                texts.addView(button, place);
+            }
+            PageHero.paintLink(button, ScreenColors.current());
+            button.setOnClickListener(tapped -> gotIt.run());
         }
     }
 
@@ -9521,8 +10532,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            // A greyed-out row's line says why, so it stays in sight.
-            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null);
+            // A greyed-out row's line says why, so it stays in sight; one with a picture keeps its "?" for it.
+            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null, getSummary(), getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
         }
     }
@@ -10547,7 +11558,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
+        /** A blank field takes the color back to none typed. */
         @Override String validatedValue(String typed) {
+            if (typed == null || typed.trim().isEmpty()) return "";
             return CustomAccent.normalize(typed);
         }
 
@@ -10767,7 +11780,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             }
             if (use == Use.SHORTCUT_CHAT) {
                 summary = !ShortcutChat.isSet()
-                        ? L10n.t("Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.")
+                        ? L10n.t("Pick a chat first. Long press it in your inbox and tap Shortcut.")
                         : target == NavigationTarget.OFF
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.")
                         : L10n.f("Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal "
@@ -11435,6 +12448,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // A slider with a picture of what it changes gets its "?" for it, greyed out too, with its reason in sight.
+            DescriptionInfo.bind(view, null, getKey());
             SeekBar slider = slider(view);
             if (slider == null) return;
             TextView summary = view.findViewById(android.R.id.summary);
@@ -11543,6 +12558,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -11646,6 +12662,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -11678,6 +12695,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -11722,6 +12740,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12250,6 +13269,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // A choice with a picture of what it changes, like Where story buttons sit (#1012), gets its "?".
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12425,6 +13446,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12475,6 +13497,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12599,7 +13622,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
+        /** A blank field takes the color back to none typed. */
         @Override String validatedValue(String typed) {
+            if (typed == null || typed.trim().isEmpty()) return "";
             return CustomAccent.normalize(typed);
         }
 
@@ -12694,7 +13719,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             }
             info.setClassName(role.getName());
             // A Switch role reads its own label instead of aggregating descendant TextViews.
-            CharSequence title = preference.getTitle(), summary = preference.getSummary();
+            CharSequence title = preference.getTitle(), summary = MetaSees.spoken(preference, preference.getSummary());
             info.setContentDescription(TextUtils.isEmpty(summary) ? title : TextUtils.isEmpty(title)
                     ? summary : TextUtils.concat(title, "\n", summary));
             if (preference instanceof TwoStatePreference) {

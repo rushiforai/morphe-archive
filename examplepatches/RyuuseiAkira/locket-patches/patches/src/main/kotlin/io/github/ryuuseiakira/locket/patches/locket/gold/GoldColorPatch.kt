@@ -56,10 +56,9 @@ val goldColorPatch = patch(
     ) { value -> value == null || value.trim().uppercase() in HermesMutation.ALLOWED_GOLD_HEX_COLORS }
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.GOLD_COLOR)
-
         val resolved = (goldColor ?: HermesMutation.STOCK_GOLD_HEX).trim().uppercase()
         if (resolved != HermesMutation.STOCK_GOLD_HEX) {
+            markFeatureAppliedInMainApplication(PatchFeatureId.GOLD_COLOR)
             queueBundleMutations(
                 "Gold colour",
                 HermesMutation.ReplaceGoldAccentColor(targetHex = resolved),

@@ -53,7 +53,7 @@ class ThreadsExtensionSyncTest {
 
         val familyEntryRe = Regex("""([A-Z0-9_]+)\(\s*FamilyNames\.([A-Z0-9_]+)\s*,\s*"([a-zA-Z0-9_]+)"\s*,""")
         val entries = familyEntryRe.findAll(patchFamilyText).toList()
-        assertTrue(entries.size >= 60, "Expected >= 60 Threads PatchFamily entries, found ${entries.size}")
+        assertTrue(entries.size >= 70, "Expected >= 70 Threads PatchFamily entries, found ${entries.size}")
 
         val missingStatus = mutableListOf<String>()
         val missingNameConst = mutableListOf<String>()

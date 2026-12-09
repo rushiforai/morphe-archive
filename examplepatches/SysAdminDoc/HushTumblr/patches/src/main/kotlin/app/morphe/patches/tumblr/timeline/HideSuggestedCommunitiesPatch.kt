@@ -29,8 +29,9 @@ import app.morphe.patches.tumblr.rootmute.dashboardPagePatch
 val hideSuggestedCommunitiesPatch = bytecodePatch(
     name = "Hide suggested communities",
     description = "Takes the communities Tumblr suggests you join out of your dashboard and other feeds, along with" +
-        " their headings. Two more switches take community posts off your dashboard, all of them or only those" +
-        " from communities you haven't joined. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
+        " their headings. Two more switches take community posts off your dashboard, Explore, tag pages and search" +
+        " results, all of them or only those from communities you haven't joined. A community's own page keeps its" +
+        " posts. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
     default = true,
 ) {
     category("Feed")

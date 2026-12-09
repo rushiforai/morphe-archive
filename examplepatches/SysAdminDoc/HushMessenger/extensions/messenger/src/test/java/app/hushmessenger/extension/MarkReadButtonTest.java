@@ -110,6 +110,50 @@ public class MarkReadButtonTest {
         assertFalse(Settings.hookErrors.containsKey("hide_read_receipts"));
     }
 
+    /**
+     * #287: most reactions leave through the Mailbox SDK, past the mutation sender reactionSent sits in. The chat's
+     * reaction bar sender keeps the chat in a holder of its own, as 588's 6FY keeps 5tN, and that chat's Seen goes out.
+     */
+    @Test public void aReactionFromTheChatsReactionBarSendsThatChatsSeen() {
+        on(true, false);
+        com.facebook.messaging.model.threadkey.ThreadKey chat = new com.facebook.messaging.model.threadkey.ThreadKey(null, 1);
+        com.facebook.messaging.model.threadkey.ThreadKey other = new com.facebook.messaging.model.threadkey.ThreadKey(null, 2);
+        SeenHandler.open(session, new SeenHandler(chat), "message-1");
+        SeenHandler.open(session, new SeenHandler(other), "message-9");
+
+        Settings.reactionSentBy(new ReactionSender(new ThreadHolder(chat)));
+        ShadowLooper.idleMainLooper();
+        assertEquals(Arrays.asList("message-1"), SeenHandler.sent);
+        assertNull("not toasted", ShadowToast.getTextOfLatestToast());
+
+        // Messenger's mutation sender may see the same reaction next; nothing is left to send.
+        Settings.reactionSent(chat);
+        Settings.reactionSentBy(null);
+        ShadowLooper.idleMainLooper();
+        assertEquals(Arrays.asList("message-1"), SeenHandler.sent);
+        assertFalse(Settings.hookErrors.containsKey("hide_read_receipts"));
+
+        // A sender that no longer holds a chat is reported, not guessed at.
+        Settings.reactionSentBy(new ReactionSender(null));
+        ShadowLooper.idleMainLooper();
+        assertEquals(Arrays.asList("message-1"), SeenHandler.sent);
+        assertTrue(Settings.hookErrors.containsKey("hide_read_receipts"));
+    }
+
+    @Test public void aReactionBarReactionWithHideReadReceiptsOffOrPausedSendsNothing() {
+        com.facebook.messaging.model.threadkey.ThreadKey chat = new com.facebook.messaging.model.threadkey.ThreadKey(null, 1);
+        on(true, false);
+        SeenHandler.open(session, new SeenHandler(chat), "message-1");
+        on(false, false);
+        Settings.reactionSentBy(new ReactionSender(new ThreadHolder(chat)));
+        on(true, false);
+        Settings.preferences.edit().putBoolean("paused", true).commit();
+        Settings.reactionSentBy(new ReactionSender(new ThreadHolder(chat)));
+        ShadowLooper.idleMainLooper();
+        assertTrue(SeenHandler.sent.isEmpty());
+        assertFalse(Settings.hookErrors.containsKey("hide_read_receipts"));
+    }
+
     /** With Hide read receipts off or paused, Messenger sent its own Seen, and a reaction sends nothing more. */
     @Test public void aReactionWithHideReadReceiptsOffOrPausedSendsNothing() {
         on(true, false);
@@ -344,6 +388,23 @@ public class MarkReadButtonTest {
 
     static final class Other {
         final String label = "Something new";
+    }
+
+    /** The chat's reaction bar sender as 588's 6FY is: the account, a Context, a lazy and the chat's holder. */
+    static final class ReactionSender {
+        final Object session = new Object();
+        final Context context = RuntimeEnvironment.getApplication();
+        final Object lazy = new Object();
+        final ThreadHolder thread;
+
+        ReactionSender(ThreadHolder thread) { this.thread = thread; }
+    }
+
+    /** 588's 5tN: the chat's key in a field of its own. */
+    static final class ThreadHolder {
+        final com.facebook.messaging.model.threadkey.ThreadKey key;
+
+        ThreadHolder(com.facebook.messaging.model.threadkey.ThreadKey key) { this.key = key; }
     }
 
     private static final class ThreadKey {

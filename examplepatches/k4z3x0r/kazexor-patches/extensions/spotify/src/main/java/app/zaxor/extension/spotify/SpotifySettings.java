@@ -755,11 +755,15 @@ public final class SpotifySettings {
                     }
                 } else if (KEY_LANGUAGE.equals(k)) {
                     if (val instanceof String) {
-                        String s = ((String) val).trim().toLowerCase(java.util.Locale.ROOT);
-                        if ("auto".equals(s) || "vi".equals(s) || "tr".equals(s) || "en".equals(s)) {
+                        String rawLang = ((String) val).trim();
+                        if (app.zaxor.aurora.AuroraI18n.isSupportedMode(rawLang)) {
+                            String s = app.zaxor.aurora.AuroraI18n.normalizeMode(rawLang);
                             MEMORY_PREFS.put(k, s);
                             if (ed != null) ed.putString(k, s);
                             app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(s);
+                            if (appContext != null) {
+                                app.zaxor.aurora.AuroraConfig.setLanguageMode(appContext, s);
+                            }
                             count++;
                         }
                     }

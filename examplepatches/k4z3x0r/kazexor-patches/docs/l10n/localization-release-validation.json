@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "aurora_locales": 96,
+  "aurora_rtl_locales": [
+    "ar",
+    "ckb",
+    "fa",
+    "he",
+    "ps",
+    "sd",
+    "ug",
+    "ur",
+    "yi"
+  ],
+  "aurora_keys_per_locale": 192,
+  "aurora_total_strings": 18432,
+  "threads_tsv_files": 11,
+  "universal_deliverables": 14,
+  "verified_packs_sha256": 96,
+  "errors": [],
+  "warnings": []
+}

@@ -52,26 +52,34 @@ import app.zaxor.patches.messenger.conversations.biggerChatPreviewPatch
 import app.zaxor.patches.messenger.conversations.boldItalicTextPatch
 import app.zaxor.patches.messenger.conversations.chatFocusTimerPatch
 import app.zaxor.patches.messenger.conversations.chatPreviewLongPressPatch
+import app.zaxor.patches.messenger.conversations.compactReplyQuotePreviewPatch
 import app.zaxor.patches.messenger.conversations.customizeMessageActionsPatch
 import app.zaxor.patches.messenger.conversations.disableDisappearingSwipePatch
+import app.zaxor.patches.messenger.conversations.doubleBackExitGuardPatch
 import app.zaxor.patches.messenger.conversations.hideChatMenuItemsPatch
 import app.zaxor.patches.messenger.conversations.hideProfileMenuItemsPatch
 import app.zaxor.patches.messenger.conversations.hideYourStoryOnSharePatch
+import app.zaxor.patches.messenger.conversations.highContrastChatTimestampsPatch
 import app.zaxor.patches.messenger.conversations.holdStoryAtEndPatch
 import app.zaxor.patches.messenger.conversations.jumpToFirstOrDatePatch
 import app.zaxor.patches.messenger.conversations.keepTapsInChatPreviewPatch
 import app.zaxor.patches.messenger.conversations.messageLogExportPatch
+import app.zaxor.patches.messenger.conversations.meteredMediaPreloadGuardPatch
+import app.zaxor.patches.messenger.conversations.miniChatBoundsRotationGuardPatch
 import app.zaxor.patches.messenger.conversations.openLinksExternallyPatch
 import app.zaxor.patches.messenger.conversations.pinMoreChatsPatch
 import app.zaxor.patches.messenger.conversations.playSoundInOpenChatPatch
+import app.zaxor.patches.messenger.conversations.preSendExifScrubberPatch
 import app.zaxor.patches.messenger.conversations.quickReplyTemplatesPatch
 import app.zaxor.patches.messenger.conversations.quicksnapSelectAllPatch
 import app.zaxor.patches.messenger.conversations.scheduledMessagesPatch
 import app.zaxor.patches.messenger.conversations.searchSavedMessagesPatch
 import app.zaxor.patches.messenger.conversations.selectAllChatsPatch
 import app.zaxor.patches.messenger.conversations.showPinnedMessagesPatch
+import app.zaxor.patches.messenger.conversations.thermalScrollGovernorPatch
 import app.zaxor.patches.messenger.conversations.typingInChatListPatch
 import app.zaxor.patches.messenger.conversations.unsendSeveralMessagesPatch
+import app.zaxor.patches.messenger.conversations.voiceSpeedMemoryPatch
 import app.zaxor.patches.messenger.conversations.writeLongerNotesPatch
 import app.zaxor.patches.messenger.declutter.chatBarPlusPatch
 import app.zaxor.patches.messenger.declutter.hideAddFriendPatch
@@ -358,6 +366,15 @@ class MessengerExtensionSyncTest {
         // Wave M Superset (+2)
         disableAudienceNetworkPatch,
         removeQuickSnapPatch,
+        // Wave V Hardening & Original Innovations (+8)
+        miniChatBoundsRotationGuardPatch,
+        preSendExifScrubberPatch,
+        voiceSpeedMemoryPatch,
+        meteredMediaPreloadGuardPatch,
+        compactReplyQuotePreviewPatch,
+        highContrastChatTimestampsPatch,
+        doubleBackExitGuardPatch,
+        thermalScrollGovernorPatch,
     )
 
     private fun resolveRepoRoot(): File {
@@ -370,8 +387,8 @@ class MessengerExtensionSyncTest {
     }
 
     @Test
-    fun `all 167 Messenger patches have unique names and target com_facebook_orca`() {
-        assertEquals(167, allPatches.size)
+    fun `all 175 Messenger patches have unique names and target com_facebook_orca`() {
+        assertEquals(175, allPatches.size)
         val names = allPatches.mapNotNull { it.name }
         assertEquals(allPatches.size, names.size)
         assertEquals(allPatches.size, names.toSet().size)
@@ -565,8 +582,17 @@ class MessengerExtensionSyncTest {
             MessengerFeatureId.SPOOF_PACKAGE_VERSION,
             MessengerFeatureId.DISABLE_AUDIENCE_NETWORK,
             MessengerFeatureId.REMOVE_QUICKSNAP,
+            // Wave V (+8)
+            MessengerFeatureId.MINICHAT_BOUNDS_ROTATION_GUARD,
+            MessengerFeatureId.PRE_SEND_EXIF_SCRUBBER,
+            MessengerFeatureId.VOICE_SPEED_MEMORY,
+            MessengerFeatureId.METERED_MEDIA_PRELOAD_GUARD,
+            MessengerFeatureId.COMPACT_REPLY_QUOTE_PREVIEW,
+            MessengerFeatureId.HIGH_CONTRAST_CHAT_TIMESTAMPS,
+            MessengerFeatureId.DOUBLE_BACK_EXIT_GUARD,
+            MessengerFeatureId.THERMAL_SCROLL_GOVERNOR,
         )
-        assertEquals(166, kotlinIds.size)
+        assertEquals(174, kotlinIds.size)
 
         val root = resolveRepoRoot()
         val featureFile = File(root, "extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerPatchFeature.java")
@@ -611,6 +637,7 @@ class MessengerExtensionSyncTest {
             "MessengerVectorIcons.java",
             "MessengerLinkCleaner.java",
             "MessengerAppLock.java",
+            "MessengerWaveVHelpers.java",
             "MessengerSettingsDialog.java",
             "MessengerSettingsActivity.java",
         )

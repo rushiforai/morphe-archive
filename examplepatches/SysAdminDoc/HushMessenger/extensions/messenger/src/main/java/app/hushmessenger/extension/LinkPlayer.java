@@ -13,9 +13,10 @@ import java.util.regex.Pattern;
 
 /**
  * Reads a tapped link and says whether it is a video page one of the four platforms will play on its own, and if it is,
- * which page to load (#188). Nothing here fetches a stream or reads a page: each platform publishes an embed of its
- * own, meant to be put in a frame by anyone, and that embed is all Hush loads. A link that doesn't match one of the
- * shapes below is never touched, so Messenger opens it the way it always did.
+ * which page to load (#188). Nothing here fetches a stream: each platform publishes an embed of its own, meant to be
+ * put in a frame by anyone, and that embed is all Hush loads. The one page read is a Facebook share link's, once and
+ * without cookies, since Facebook's frame plays a video only from the address that page names (#330, FacebookShare).
+ * A link that doesn't match one of the shapes below is never touched, so Messenger opens it the way it always did.
  *
  * <p>Short links (youtu.be aside, where the code is the whole path) are left alone on purpose. vm.tiktok.com and
  * fb.watch only say which video they mean after the server answers, and a round trip before the tap does anything
@@ -63,17 +64,29 @@ final class LinkPlayer {
         /**
          * The embed plays in a frame on a page of Hush's own rather than being the page itself, the way the sites mean
          * their embeds to be used. YouTube's is, for its buttons, and Facebook's is, since as the page itself its video
-         * played with sound and no picture on some phones while YouTube's framed one showed (#246).
+         * played with sound and no picture on some phones while YouTube's framed one showed (#246). TikTok's is, since
+         * its player says what went wrong only to the page around it (#330).
          */
         final boolean framed;
+        /**
+         * The link is a Facebook share code, which the frame answers with "Video Unavailable" (#330). The window reads
+         * which video the code stands for first, and [page] waits until then.
+         */
+        final boolean lookup;
 
         Embed(String platform, String page, String host, String fallbackPage, boolean ownControls, boolean framed) {
+            this(platform, page, host, fallbackPage, ownControls, framed, false);
+        }
+
+        Embed(String platform, String page, String host, String fallbackPage, boolean ownControls, boolean framed,
+              boolean lookup) {
             this.platform = platform;
             this.page = page;
             this.host = host;
             this.fallbackPage = fallbackPage;
             this.ownControls = ownControls;
             this.framed = framed;
+            this.lookup = lookup;
         }
     }
 
@@ -139,14 +152,18 @@ final class LinkPlayer {
         return new Embed(YOUTUBE, YOUTUBE_HOST + tail, YOUTUBE_HOST, YOUTUBE_FALLBACK_HOST + tail, true, true);
     }
 
-    /** /@someone/video/<number>, and /v/<number>.html as the older shape. */
+    /**
+     * /@someone/video/<number>, and /v/<number>.html as the older shape. The page is TikTok's Embed Player, the one its
+     * developer pages document and its own embed code hands out now. It starts playing by itself, unlike the older
+     * /embed/v2/ page, and tells the page around it when TikTok won't play the video there (#330).
+     */
     private static Embed tiktok(List<String> path) {
         String id = null;
         if (path.size() >= 3 && path.get(0).startsWith("@") && path.get(1).equals("video")) id = tiktokNumber(path.get(2));
         else if (path.size() >= 2 && path.get(0).equals("v")) id = path.get(1).replace(".html", "");
         if (!matches(TIKTOK_ID, id)) return null;
         String host = "https://www.tiktok.com";
-        return new Embed(TIKTOK, host + "/embed/v2/" + id, host, null, false, false);
+        return new Embed(TIKTOK, host + "/player/v1/" + id + "?autoplay=1&rel=0", host, null, false, true);
     }
 
     /** The video's number, from the plain number or from the base 36 one Messenger's cards carry. */
@@ -175,21 +192,36 @@ final class LinkPlayer {
 
     /**
      * Facebook's video frame takes the whole address rather than an id, so the shape check is what keeps an ordinary
-     * Facebook link out of it: /watch with a v, /reel/<number>, /<page>/videos/<number> and the newer /share/v/ and
-     * /share/r/ codes. Stories have no frame of their own and are left to Messenger.
+     * Facebook link out of it: /watch with a v, /reel/<number>, /<page>/videos/<number> (with the title in between or
+     * not) and the newer /share/v/ and /share/r/ codes. The frame doesn't take a share code (#330), so those are marked
+     * for the window to look up first. Stories have no frame of their own and are left to Messenger.
      */
     private static Embed facebook(Uri link, List<String> path) {
         boolean video = false;
+        boolean share = false;
         if (!path.isEmpty() && path.get(0).equals("watch")) video = matches(FACEBOOK_ID, query(link, "v"));
         else if (path.size() >= 2 && path.get(0).equals("reel")) video = matches(FACEBOOK_ID, path.get(1));
         else if (path.size() >= 2 && path.get(0).equals("videos")) video = matches(FACEBOOK_ID, path.get(1));
-        else if (path.size() >= 3 && path.get(1).equals("videos")) video = matches(FACEBOOK_ID, path.get(2));
+        else if (path.size() >= 3 && path.get(1).equals("videos"))
+            video = matches(FACEBOOK_ID, path.get(2)) || (path.size() >= 4 && matches(FACEBOOK_ID, path.get(3)));
         else if (path.size() >= 3 && path.get(0).equals("share") && Arrays.asList("v", "r").contains(path.get(1)))
-            video = matches(FACEBOOK_SHARE, path.get(2));
+            video = share = matches(FACEBOOK_SHARE, path.get(2));
         if (!video) return null;
         String host = "https://www.facebook.com";
         String page = host + "/plugins/video.php?href=" + Uri.encode(link.toString()) + "&show_text=false&autoplay=true";
-        return new Embed(FACEBOOK, page, host, null, false, true);
+        return new Embed(FACEBOOK, page, host, null, false, true, share);
+    }
+
+    /**
+     * The frame for the address a Facebook share link's page named (#330), or null when that address isn't one of
+     * Facebook's video pages: a share code can stand for a post, a photo or a page as well.
+     */
+    static Embed facebookVideo(String address) {
+        if (address == null) return null;
+        Uri found = Uri.parse(address);
+        if (!"https".equalsIgnoreCase(found.getScheme()) || !host(found).equals("facebook.com")) return null;
+        Embed embed = facebook(found, segments(found));
+        return embed == null || embed.lookup ? null : embed;
     }
 
     /**

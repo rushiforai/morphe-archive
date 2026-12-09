@@ -734,7 +734,8 @@ try {
         'feature-amoled-no-glass' = $true
         'feature-amoled-doubled' = $false
     }
-    # A whole family whose mutation rule gives it code of its own (Change package name, Custom font)
+    # A whole family whose mutation rule gives it code of its own (Change package name, Custom font,
+    # Custom splash logo's holiday check)
     # needs that code, so FeatureDexFixture's bare build of it is a missing one.
     $mutatedFlags = @(Get-Content -LiteralPath $featureContracts | Where-Object { $_.StartsWith('mutation|') } |
         ForEach-Object { ($_ -split '\|')[1] -split ',' })

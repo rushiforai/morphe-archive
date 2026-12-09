@@ -463,6 +463,7 @@ internal object ChatGhostRewriter {
             newFrameSize = 11 + CALL3_OUTGOING_SLOTS,
             newHighestReadCacheIndex = asm.highestReadCacheIndex,
             siteLabel = "$label:ghostActionDispatcher",
+            explicitExceptionHandlers = emptyList(),
             newParamCount = 3,
         ).sites
     }
@@ -521,6 +522,9 @@ internal object ChatGhostRewriter {
         asm.ret(0)
 
         asm.bind(lblRunStock)
+        for (r in 0 until minOf(3, dmEffectFn.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
@@ -701,6 +705,7 @@ internal object ChatGhostRewriter {
             newHighestReadCacheIndex = maxOf(groupFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:groupMarkAsRead",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         ).sites
     }
 
@@ -760,25 +765,31 @@ internal object ChatGhostRewriter {
         val stubOff = inserted.insertedAtPc
         val resumePc = inserted.origToNewPc.getValue(call3Pc)
 
-        // Dedicated high registers r5..r8 + Call3 (9 outgoing slots) = 18.
-        val newFrameSize = maxOf(t24Fn.frameSize, 9 + CALL3_OUTGOING_SLOTS)
+        // Dedicated high registers above stock maxReg + outgoing call slots.
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val rObj = base
+        val rTmp0 = base + 1
+        val rTmp1 = base + 2
+        val rEntry = base + 3
+        val outgoingSlots = maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(t24Fn.frameSize, rEntry + 1 + outgoingSlots)
         val baseCache = maxOf(t24Fn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 96)
         asm.emitRaw(body)
 
         val trampPc = asm.pc
         val lblHaveMap = asm.createLabel("grpTrackHaveMap")
-        emitGetOrCreateGlobalBucket(asm, rObj = 5, rTmp0 = 6, rTmp1 = 7, keyId = markAsReadId)
-        asm.loadConstString(6, groupIdKeyId)
-        asm.getByVal(7, 5, 6)
-        asm.jmpTrue(7, lblHaveMap)
-        asm.newObject(7)
-        asm.putByVal(5, 6, 7)
+        emitGetOrCreateGlobalBucket(asm, rObj = rObj, rTmp0 = rTmp0, rTmp1 = rTmp1, keyId = markAsReadId)
+        asm.loadConstString(rTmp0, groupIdKeyId)
+        asm.getByVal(rTmp1, rObj, rTmp0)
+        asm.jmpTrue(rTmp1, lblHaveMap)
+        asm.newObject(rTmp1)
+        asm.putByVal(rObj, rTmp0, rTmp1)
         asm.bind(lblHaveMap)
-        asm.newObject(8)
-        asm.putNewOwnById(8, actionsReg, actionsId)
-        asm.putNewOwnById(8, tsReg, timestampId)
-        asm.putByVal(7, groupIdReg, 8)
+        asm.newObject(rEntry)
+        asm.putNewOwnById(rEntry, actionsReg, actionsId)
+        asm.putNewOwnById(rEntry, tsReg, timestampId)
+        asm.putByVal(rTmp1, groupIdReg, rEntry)
         val jmpBackOff = asm.pc
         asm.emitByte(OP_JMP_LONG)
         asm.emitI32Le(resumePc - jmpBackOff)
@@ -794,6 +805,7 @@ internal object ChatGhostRewriter {
             newHighestReadCacheIndex = maxOf(t24Fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:groupTrackReadAction",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         ).sites
     }
 
@@ -936,6 +948,7 @@ internal object ChatGhostRewriter {
             newFrameSize = 11 + CALL4_OUTGOING_SLOTS,
             newHighestReadCacheIndex = asm.highestReadCacheIndex,
             siteLabel = "$label:chatHeaderRight",
+            explicitExceptionHandlers = emptyList(),
         ).sites
     }
 
@@ -1030,54 +1043,40 @@ internal object ChatGhostRewriter {
         // Insert memo-bypass AFTER `LoadConstUInt8 r2, <slot>` so `r2` stays initialized for end-of-block cache writes.
         val memoBypassPc = memoCheckPc + HbcOpcodes.stepInstruction(origCode, memoCheckPc, origCode.size)
 
-        // Dedicated high registers: r15 = saved props (LoadParam 1), r16 = saved conversations, r17..r19 = scratch.
-        // frameSize = max(24, 20 + CALL3_OUTGOING_SLOTS = 29).
-        val rSavedProps = 15
-        val rSavedConvs = 16
-        val rS0 = 17
-        val rS1 = 18
-        val rS2 = 19
+        // Dynamic high registers above stock maxReg + outgoing call slots.
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val rSavedProps = base
+        val rSavedConvs = base + 1
+        val rS0 = base + 2
+        val rS1 = base + 3
+        val rS2 = base + 4
 
-        // Chain 3 clean insertions on origCode:
-        // (a) Mov rSavedConvs, convsReg right after `GetById convsReg, ..., 'conversations'`
         val movBytes = byteArrayOf(OP_MOV, rSavedConvs.toByte(), convsReg.toByte())
-        val ins1 = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, afterConvsPc, movBytes, "$label:convHeaderSaveConvs")
-        val memoPc1 = ins1.origToNewPc.getValue(memoBypassPc)
-        val blockPc1 = ins1.origToNewPc.getValue(baseHeaderBlockStartPc)
-        val call3Pc1 = ins1.origToNewPc.getValue(call3Pc)
-
-        // (b) JmpLong stub right after `LoadConstUInt8 r2, <slot>` at memoBypassPc
-        val stub1 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val ins2 = HbcRelocator.insertAndAdjustJumpsWithMap(
-            origCode = ins1.code,
-            insertOff = memoPc1,
-            insertedBlock = stub1,
-            label = "$label:convHeaderMemoBypass",
+        val jmpStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val sites = listOf(
+            InsertionSite(afterConvsPc, movBytes),
+            InsertionSite(memoBypassPc, jmpStub),
+            InsertionSite(call3Pc, jmpStub),
+        ).sortedBy { it.origPc }
+        val prologue = byteArrayOf(HbcOpcodes.OP_LOAD_PARAM, rSavedProps.toByte(), 1)
+        val multi = HbcRelocator.insertMultipleAndAdjustJumps(
+            origCode = origCode,
+            insertions = sites,
+            label = "$label:dmConversationHeader",
+            prologue = prologue,
         )
-        val memoStubRelPc = ins2.insertedAtPc
-        val memoResumeRelPc = ins2.origToNewPc.getValue(memoPc1)
-        val blockPc2 = ins2.origToNewPc.getValue(blockPc1)
-        val call3Pc2 = ins2.origToNewPc.getValue(call3Pc1)
-
-        // (c) JmpLong stub right before Call3 jsx(ConversationBaseHeader, propsReg)
-        val stub2 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val ins3 = HbcRelocator.insertAndAdjustJumpsWithMap(ins2.code, call3Pc2, stub2, "$label:convHeaderAttachProps")
-        val body = ins3.code
-        val memoStubFinalRel = ins3.origToNewPc.getValue(memoStubRelPc)
-        val memoResumeFinalRel = ins3.origToNewPc.getValue(memoResumeRelPc)
-        val blockFinalRel = ins3.origToNewPc.getValue(blockPc2)
-        val callStubFinalRel = ins3.insertedAtPc
-        val callResumeFinalRel = ins3.origToNewPc.getValue(call3Pc2)
+        val body = multi.code
+        val absMemoStub = multi.insertedAtPc.getValue(memoBypassPc)
+        val memoResumeAbs = multi.origToNewPc.getValue(memoBypassPc)
+        val blockFinalAbs = multi.origToNewPc.getValue(baseHeaderBlockStartPc)
+        val absCallStub = multi.insertedAtPc.getValue(call3Pc)
+        val callResumeAbs = multi.origToNewPc.getValue(call3Pc)
 
         val baseCache = maxOf(convHeaderFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 180)
-
-        // Prologue: save props in rSavedProps (3 bytes!)
-        asm.loadParam(rSavedProps, 1)
-        val prefixLen = asm.pc
         asm.emitRaw(body)
 
-        // Trampoline 1 (at memoCheckPc): if read_receipts active -> jump to blockFinalRel, else memoResumeFinalRel
+        // Trampoline 1 (at memoCheckPc): if read_receipts active -> jump to blockFinalAbs, else memoResumeAbs
         val tramp1Pc = asm.pc
         val lblSkipMemo = asm.createLabel("chSkipMemo")
         val lblRunMemo = asm.createLabel("chRunMemo")
@@ -1095,11 +1094,11 @@ internal object ChatGhostRewriter {
         asm.bind(lblSkipMemo)
         val jmpBlockOff = asm.pc
         asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le((prefixLen + blockFinalRel) - jmpBlockOff)
+        asm.emitI32Le(blockFinalAbs - jmpBlockOff)
         asm.bind(lblRunMemo)
         val jmpMemoResumeOff = asm.pc
         asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le((prefixLen + memoResumeFinalRel) - jmpMemoResumeOff)
+        asm.emitI32Le(memoResumeAbs - jmpMemoResumeOff)
 
         // Trampoline 2 (before Call3 jsx(ConversationBaseHeader, propsReg)): attach uid & data when active
         val tramp2Pc = asm.pc
@@ -1130,15 +1129,14 @@ internal object ChatGhostRewriter {
         asm.bind(lblResumeCall)
         val jmpCallResumeOff = asm.pc
         asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le((prefixLen + callResumeFinalRel) - jmpCallResumeOff)
+        asm.emitI32Le(callResumeAbs - jmpCallResumeOff)
 
         val finalCode = asm.finish()
-        val absMemoStub = prefixLen + memoStubFinalRel
         HbcOpcodes.writeU32Le(finalCode, absMemoStub + 1, (tramp1Pc - absMemoStub).toLong() and 0xffffffffL)
-        val absCallStub = prefixLen + callStubFinalRel
         HbcOpcodes.writeU32Le(finalCode, absCallStub + 1, (tramp2Pc - absCallStub).toLong() and 0xffffffffL)
 
-        val newFrameSize = maxOf(convHeaderFn.frameSize, 20 + CALL3_OUTGOING_SLOTS)
+        val outgoingSlots = maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(convHeaderFn.frameSize, rS2 + 1 + outgoingSlots)
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = convHeaderFn,
@@ -1146,7 +1144,8 @@ internal object ChatGhostRewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(convHeaderFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:dmConversationHeader",
-            exceptionHandlerDelta = prefixLen,
+            exceptionHandlerMap = multi.origToNewPc,
+            exceptionHandlerEndMap = multi.origEndToNewPc,
         ).sites
     }
 
@@ -1251,43 +1250,37 @@ internal object ChatGhostRewriter {
         }
         val memoBypassPc = memoCheckPc + HbcOpcodes.stepInstruction(origCode, memoCheckPc, origCode.size)
 
-        // Dedicated high registers: r19 = saved props (LoadParam 1), r20..r26 = scratch.
-        // frameSize = max(28, 27 + CALL3_OUTGOING_SLOTS = 36).
-        val rProps = 19
-        val rM = 20 // moduleEnv / scratch
-        val rA = 21
-        val rB = 22
-        val rC = 23
-        val rD = 24
-        val rE = 25
-        val rF = 26
+        // Dynamic high registers above stock maxReg + outgoing call slots.
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val rProps = base
+        val rM = base + 1 // moduleEnv / scratch
+        val rA = base + 2
+        val rB = base + 3
+        val rC = base + 4
+        val rD = base + 5
+        val rE = base + 6
+        val rF = base + 7
 
-        val stub1 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val ins1 = HbcRelocator.insertAndAdjustJumpsWithMap(
+        val jmpStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val prologue = byteArrayOf(HbcOpcodes.OP_LOAD_PARAM, rProps.toByte(), 1)
+        val multi = HbcRelocator.insertMultipleAndAdjustJumps(
             origCode = origCode,
-            insertOff = memoBypassPc,
-            insertedBlock = stub1,
-            label = "$label:dmBaseMemoBypass",
+            insertions = listOf(
+                InsertionSite(memoBypassPc, jmpStub),
+                InsertionSite(putHrPc, jmpStub),
+            ),
+            label = "$label:dmBaseHeader",
+            prologue = prologue,
         )
-        val memoStubRel = ins1.insertedAtPc
-        val memoResumeRel = ins1.origToNewPc.getValue(memoBypassPc)
-        val blockRel1 = ins1.origToNewPc.getValue(headerBlockStartPc)
-        val putHrRel1 = ins1.origToNewPc.getValue(putHrPc)
-
-        val stub2 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val ins2 = HbcRelocator.insertAndAdjustJumpsWithMap(ins1.code, putHrRel1, stub2, "$label:dmBaseHeaderRight")
-        val body = ins2.code
-        val memoStubFinal = ins2.origToNewPc.getValue(memoStubRel)
-        val memoResumeFinal = ins2.origToNewPc.getValue(memoResumeRel)
-        val blockFinal = ins2.origToNewPc.getValue(blockRel1)
-        val hrStubFinal = ins2.insertedAtPc
-        val hrResumeFinal = ins2.origToNewPc.getValue(putHrRel1)
+        val body = multi.code
+        val absMemoStub = multi.insertedAtPc.getValue(memoBypassPc)
+        val memoResumeAbs = multi.origToNewPc.getValue(memoBypassPc)
+        val blockFinalAbs = multi.origToNewPc.getValue(headerBlockStartPc)
+        val absHrStub = multi.insertedAtPc.getValue(putHrPc)
+        val hrResumeAbs = multi.origToNewPc.getValue(putHrPc)
 
         val baseCache = maxOf(baseHeaderFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 420)
-
-        asm.loadParam(rProps, 1)
-        val prefixLen = asm.pc
         asm.emitRaw(body)
 
         // Trampoline 1 (memoCheckPc): if read_receipts && props.uid -> skip memo hit
@@ -1310,11 +1303,11 @@ internal object ChatGhostRewriter {
         asm.jmpFalse(rA, lblRunMemo)
         val jmpBlockOff = asm.pc
         asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le((prefixLen + blockFinal) - jmpBlockOff)
+        asm.emitI32Le(blockFinalAbs - jmpBlockOff)
         asm.bind(lblRunMemo)
         val jmpMemoResumeOff = asm.pc
         asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le((prefixLen + memoResumeFinal) - jmpMemoResumeOff)
+        asm.emitI32Le(memoResumeAbs - jmpMemoResumeOff)
 
         // Trampoline 2 (before PutNewOwnById 'headerRight'): compute unread & bind descriptor onto headerRightFn!
         val tramp2Pc = asm.pc
@@ -1403,15 +1396,14 @@ internal object ChatGhostRewriter {
         asm.bind(lblResumeHr)
         val jmpHrResumeOff = asm.pc
         asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le((prefixLen + hrResumeFinal) - jmpHrResumeOff)
+        asm.emitI32Le(hrResumeAbs - jmpHrResumeOff)
 
         val finalCode = asm.finish()
-        val absMemoStub = prefixLen + memoStubFinal
         HbcOpcodes.writeU32Le(finalCode, absMemoStub + 1, (tramp1Pc - absMemoStub).toLong() and 0xffffffffL)
-        val absHrStub = prefixLen + hrStubFinal
         HbcOpcodes.writeU32Le(finalCode, absHrStub + 1, (tramp2Pc - absHrStub).toLong() and 0xffffffffL)
 
-        val newFrameSize = maxOf(baseHeaderFn.frameSize, 27 + CALL3_OUTGOING_SLOTS)
+        val outgoingSlots = maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(baseHeaderFn.frameSize, rF + 1 + outgoingSlots)
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = baseHeaderFn,
@@ -1419,7 +1411,8 @@ internal object ChatGhostRewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(baseHeaderFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:dmBaseHeader",
-            exceptionHandlerDelta = prefixLen,
+            exceptionHandlerMap = multi.origToNewPc,
+            exceptionHandlerEndMap = multi.origEndToNewPc,
         ).sites
     }
 
@@ -1520,9 +1513,12 @@ internal object ChatGhostRewriter {
                 afterAuthPc = pos + step
             }
             if (sid == isGroupMemberStrId) seenIsMember = true
-            if (seenIsMember && afterMemberPc < 0 && (op == OP_STORE_TO_ENVIRONMENT || op == OP_STORE_TO_ENVIRONMENT_L)) {
-                memberReg = if (op == OP_STORE_TO_ENVIRONMENT) origCode[pos + 3].toInt() and 0xff else origCode[pos + 4].toInt() and 0xff
-                afterMemberPc = pos + step
+            if (seenIsMember && afterMemberPc < 0) {
+                val se = HbcDecoder.decodeStoreEnv(origCode, pos)
+                if (se != null) {
+                    memberReg = se.valReg
+                    afterMemberPc = pos + step
+                }
             }
             if (sid == headerStrId && headerBlockStartPc < 0) {
                 var scan = 0
@@ -1570,54 +1566,43 @@ internal object ChatGhostRewriter {
         }
         val memoBypassPc = memoCheckPc + HbcOpcodes.stepInstruction(origCode, memoCheckPc, origCode.size)
 
-        // Dedicated high registers:
-        // r21 = saved group, r22 = saved authUserId, r23 = saved isGroupMember, r24 = setAckedTs, r25..r32 = scratch.
-        // frameSize = max(30, 33 + CALL3_OUTGOING_SLOTS = 42).
-        val rGroup = 21
-        val rAuth = 22
-        val rMember = 23
-        val rSetAck = 24
-        val rM = 25
-        val rA = 26
-        val rB = 27
-        val rC = 28
-        val rD = 29
-        val rE = 30
-        val rF = 31
-        val rG = 32
+        // Dynamic high registers above stock maxReg + outgoing call slots.
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val rGroup = base
+        val rAuth = base + 1
+        val rMember = base + 2
+        val rSetAck = base + 3
+        val rM = base + 4
+        val rA = base + 5
+        val rB = base + 6
+        val rC = base + 7
+        val rD = base + 8
+        val rE = base + 9
+        val rF = base + 10
+        val rG = base + 11
 
-        // Chain insertions:
-        // (1) Mov rGroup, groupReg after useGroupById
-        val ins1 = HbcRelocator.insertAndAdjustJumpsWithMap(
-            origCode, afterGroupPc, byteArrayOf(OP_MOV, rGroup.toByte(), groupReg.toByte()), "$label:grpHdrSaveGroup",
+        val jmpStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val sites = listOf(
+            InsertionSite(afterGroupPc, byteArrayOf(OP_MOV, rGroup.toByte(), groupReg.toByte())),
+            InsertionSite(afterAuthPc, byteArrayOf(OP_MOV, rAuth.toByte(), authReg.toByte())),
+            InsertionSite(afterMemberPc, jmpStub),
+            InsertionSite(memoBypassPc, jmpStub),
+            InsertionSite(headerCall3Pc, jmpStub),
+        ).sortedBy { it.origPc }
+        val multi = HbcRelocator.insertMultipleAndAdjustJumps(
+            origCode = origCode,
+            insertions = sites,
+            label = "$label:existingGroupHeader",
         )
-        // (2) Mov rAuth, authReg after useAuthState
-        val ins2 = HbcRelocator.insertAndAdjustJumpsWithMap(
-            ins1.code, ins1.origToNewPc.getValue(afterAuthPc), byteArrayOf(OP_MOV, rAuth.toByte(), authReg.toByte()), "$label:grpHdrSaveAuth",
-        )
-        // (3) JmpLong stub right after StoreToEnvironment isGroupMember -> saves rMember AND calls React.useState(0) unconditionally!
-        val hookStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val afterMember2 = ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(afterMemberPc))
-        val ins3 = HbcRelocator.insertAndAdjustJumpsWithMap(ins2.code, afterMember2, hookStub, "$label:grpHdrHook")
-        // (4) JmpLong stub right after `LoadConstUInt8 r2, <slot>` at memoBypassPc
-        val memo3 = ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(memoBypassPc)))
-        val ins4 = HbcRelocator.insertAndAdjustJumpsWithMap(
-            ins3.code, memo3, byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0), "$label:grpHdrMemoBypass",
-        )
-        // (5) JmpLong stub right before Call3 jsx(Header, headerPropsReg)
-        val call3_4 = ins4.origToNewPc.getValue(ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(headerCall3Pc))))
-        val ins5 = HbcRelocator.insertAndAdjustJumpsWithMap(ins4.code, call3_4, byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0), "$label:grpHdrRight")
 
-        val body = ins5.code
-        val hookStubPc = ins5.origToNewPc.getValue(ins4.origToNewPc.getValue(ins3.insertedAtPc))
-        val hookResumePc = ins5.origToNewPc.getValue(ins4.origToNewPc.getValue(ins3.origToNewPc.getValue(afterMember2)))
-        val memoStubPc = ins5.origToNewPc.getValue(ins4.insertedAtPc)
-        val memoResumePc = ins5.origToNewPc.getValue(ins4.origToNewPc.getValue(memo3))
-        val blockFinalPc = ins5.origToNewPc.getValue(
-            ins4.origToNewPc.getValue(ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(headerBlockStartPc)))),
-        )
-        val callStubPc = ins5.insertedAtPc
-        val callResumePc = ins5.origToNewPc.getValue(call3_4)
+        val body = multi.code
+        val hookStubPc = multi.insertedAtPc.getValue(afterMemberPc)
+        val hookResumePc = multi.origToNewPc.getValue(afterMemberPc)
+        val memoStubPc = multi.insertedAtPc.getValue(memoBypassPc)
+        val memoResumePc = multi.origToNewPc.getValue(memoBypassPc)
+        val blockFinalPc = multi.origToNewPc.getValue(headerBlockStartPc)
+        val callStubPc = multi.insertedAtPc.getValue(headerCall3Pc)
+        val callResumePc = multi.origToNewPc.getValue(headerCall3Pc)
 
         val baseCache = maxOf(groupHeaderFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 520)
@@ -1816,7 +1801,8 @@ internal object ChatGhostRewriter {
         HbcOpcodes.writeU32Le(finalCode, memoStubPc + 1, (tramp2Pc - memoStubPc).toLong() and 0xffffffffL)
         HbcOpcodes.writeU32Le(finalCode, callStubPc + 1, (tramp3Pc - callStubPc).toLong() and 0xffffffffL)
 
-        val newFrameSize = maxOf(groupHeaderFn.frameSize, 33 + CALL3_OUTGOING_SLOTS)
+        val outgoingSlots = maxOf(CALL3_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(origCode))
+        val newFrameSize = maxOf(groupHeaderFn.frameSize, rG + 1 + outgoingSlots)
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = groupHeaderFn,
@@ -1824,7 +1810,8 @@ internal object ChatGhostRewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(groupHeaderFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:existingGroupHeader",
-            exceptionHandlerMap = ins5.origToNewPc,
+            exceptionHandlerMap = multi.origToNewPc,
+            exceptionHandlerEndMap = multi.origEndToNewPc,
         ).sites
     }
 
@@ -1889,6 +1876,9 @@ internal object ChatGhostRewriter {
         asm.ret(0)
 
         asm.bind(lblStock)
+        for (r in 0 until minOf(3, fn.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val prefixLen = asm.pc
         asm.emitRaw(origCode)
 
@@ -1992,6 +1982,7 @@ internal object ChatGhostRewriter {
             newHighestReadCacheIndex = maxOf(providerFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:historyProviderViewedSync",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         ).sites
     }
 
@@ -2048,28 +2039,26 @@ internal object ChatGhostRewriter {
             "Expected >= 2 Ret instructions in HistoryCell metadata builder fn#${metaFn.index}, found ${retPositions.size}."
         }
 
-        // Replace each `Ret` with a 5-byte `JmpLong` to our shared epilogue tail.
-        var curCode = origCode
-        val stubPcs = ArrayList<Int>(retPositions.size)
-        val trackedOrigPcs = retPositions.toMutableList()
-        for (i in retPositions.indices) {
-            val targetOff = trackedOrigPcs[i]
-            // Replace the 2-byte `Ret r0` by inserting 5-byte `JmpLong` BEFORE it (Ret becomes dead 2 bytes after JmpLong).
-            val ins = HbcRelocator.insertAndAdjustJumpsWithMap(
-                curCode, targetOff, byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0), "$label:metaPropsRet$i",
-                redirectTargetsAtInsertOff = true,
-            )
-            curCode = ins.code
-            for (j in 0 until stubPcs.size) {
-                stubPcs[j] = ins.origToNewPc.getValue(stubPcs[j])
-            }
-            stubPcs.add(ins.insertedAtPc)
-            for (j in i + 1 until trackedOrigPcs.size) {
-                trackedOrigPcs[j] = ins.origToNewPc.getValue(trackedOrigPcs[j])
-            }
-        }
+        // Replace each `Ret` with a 5-byte `JmpLong` to our shared epilogue tail in one pass.
+        val multi = HbcRelocator.insertMultipleAndAdjustJumps(
+            origCode = origCode,
+            insertions = retPositions.map {
+                InsertionSite(
+                    origPc = it,
+                    block = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0),
+                    redirectTargetsAtInsertOff = true,
+                )
+            },
+            label = "$label:metaPropsRet",
+        )
+        val curCode = multi.code
+        val stubPcs = retPositions.map { multi.insertedAtPc.getValue(it) }
 
-        // Dedicated scratch registers r4..r6 (orig frameSize = 4, stackTop = 0).
+        // Dynamic high scratch registers above stock maxReg.
+        val base = HbcDecoder.maxUsedLocalRegister(origCode) + 1
+        val rEnv = base
+        val rT0 = base + 1
+        val rT1 = base + 2
         val baseCache = maxOf(metaFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(curCode)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = curCode.size + 96)
         asm.emitRaw(curCode)
@@ -2077,22 +2066,22 @@ internal object ChatGhostRewriter {
         val epiloguePc = asm.pc
         val lblSkipUid = asm.createLabel("metaSkipUid")
         val lblHaveItsMe = asm.createLabel("metaHaveItsMe")
-        asm.getEnvironment(4, 0)
-        // r5 = item = env[0][itemEnvSlot]; if (item) r0.momentUid = item.canonical_uid
-        asm.loadFromEnv(5, 4, itemEnvSlot)
-        asm.jmpFalse(5, lblSkipUid)
-        asm.getById(6, 5, canonicalUidId)
-        asm.loadConstString(5, momentUidId)
-        asm.putByVal(retReg, 5, 6)
+        asm.getEnvironment(rEnv, 0)
+        // rT0 = item = env[0][itemEnvSlot]; if (item) retReg.momentUid = item.canonical_uid
+        asm.loadFromEnv(rT0, rEnv, itemEnvSlot)
+        asm.jmpFalse(rT0, lblSkipUid)
+        asm.getById(rT1, rT0, canonicalUidId)
+        asm.loadConstString(rT0, momentUidId)
+        asm.putByVal(retReg, rT0, rT1)
         asm.bind(lblSkipUid)
 
-        // Ensure `itsMe` is populated on Group moment metadata as well: if (r0.itsMe === undefined) r0.itsMe = env[0][itsMeEnvSlot]
-        asm.getById(5, retReg, itsMeStrId)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 6)
-        asm.jStrictNotEqual(5, 6, lblHaveItsMe)
-        asm.loadFromEnv(5, 4, itsMeEnvSlot)
-        asm.loadConstString(6, itsMeStrId)
-        asm.putByVal(retReg, 6, 5)
+        // Ensure `itsMe` is populated on Group moment metadata as well: if (retReg.itsMe === undefined) retReg.itsMe = env[0][itsMeEnvSlot]
+        asm.getById(rT0, retReg, itsMeStrId)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, rT1)
+        asm.jStrictNotEqual(rT0, rT1, lblHaveItsMe)
+        asm.loadFromEnv(rT0, rEnv, itsMeEnvSlot)
+        asm.loadConstString(rT1, itsMeStrId)
+        asm.putByVal(retReg, rT1, rT0)
         asm.bind(lblHaveItsMe)
         asm.ret(retReg)
 
@@ -2101,15 +2090,18 @@ internal object ChatGhostRewriter {
             HbcOpcodes.writeU32Le(finalCode, stubPc + 1, (epiloguePc - stubPc).toLong() and 0xffffffffL)
         }
 
+        val outgoingSlots = HbcOpcodes.maxFixedCallOutgoingSlots(origCode)
         val sites = ArrayList<AppliedSite>(2)
         sites.addAll(
             HbcRelocator.relocateSmallFunction(
                 doc = doc,
                 orig = metaFn,
                 newCode = finalCode,
-                newFrameSize = maxOf(metaFn.frameSize, 7),
+                newFrameSize = maxOf(metaFn.frameSize, rT1 + 1 + outgoingSlots),
                 newHighestReadCacheIndex = maxOf(metaFn.highestReadCacheIndex, asm.highestReadCacheIndex),
                 siteLabel = "$label:historyCellMetadataProps",
+                exceptionHandlerMap = multi.origToNewPc,
+                exceptionHandlerEndMap = multi.origEndToNewPc,
             ).sites,
         )
         sites.addAll(patchHistoryCellMetadataDeps(doc, stringIds, metaFn.index, label))
@@ -2170,27 +2162,13 @@ internal object ChatGhostRewriter {
         for (i in 0 until insnPcs.size - 1) {
             val g = HbcDecoder.decodeGetById(origCode, insnPcs[i], origCode.size) ?: continue
             if (g.stringId != canonicalUidId) continue
-            val nextPc = insnPcs[i + 1]
-            val nextOp = origCode[nextPc]
-            val (envReg, slot, valReg) = when (nextOp) {
-                OP_STORE_TO_ENVIRONMENT -> Triple(
-                    origCode[nextPc + 1].toInt() and 0xff,
-                    origCode[nextPc + 2].toInt() and 0xff,
-                    origCode[nextPc + 3].toInt() and 0xff,
-                )
-                OP_STORE_TO_ENVIRONMENT_L -> Triple(
-                    origCode[nextPc + 1].toInt() and 0xff,
-                    HbcOpcodes.readU16Le(origCode, nextPc + 2),
-                    origCode[nextPc + 4].toInt() and 0xff,
-                )
-                else -> continue
-            }
-            if (valReg == g.dstReg) {
+            val se = HbcDecoder.decodeStoreEnv(origCode, insnPcs[i + 1]) ?: continue
+            if (se.valReg == g.dstReg) {
                 require(canonEnvSlot < 0) {
                     "Ambiguous canonical_uid StoreToEnvironment in HistoryCell fn#${orig.index}."
                 }
-                canonEnvReg = envReg
-                canonEnvSlot = slot
+                canonEnvReg = se.envReg
+                canonEnvSlot = se.slot
             }
         }
         require(canonEnvReg >= 0 && canonEnvSlot >= 0) {
@@ -2288,6 +2266,7 @@ internal object ChatGhostRewriter {
             newHighestReadCacheIndex = orig.highestReadCacheIndex,
             siteLabel = "$label:historyCellMetadataDeps",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         ).sites
     }
 
@@ -2610,6 +2589,7 @@ internal object ChatGhostRewriter {
             newFrameSize = 15 + CALL4_OUTGOING_SLOTS,
             newHighestReadCacheIndex = asm.highestReadCacheIndex,
             siteLabel = "$label:historyCellMetadataView",
+            explicitExceptionHandlers = emptyList(),
         ).sites
     }
 
@@ -2805,6 +2785,7 @@ internal object ChatGhostRewriter {
             newHighestReadCacheIndex = maxOf(reactFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:historyReactMarkViewed",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         ).sites
     }
 
@@ -2911,7 +2892,7 @@ internal object ChatGhostRewriter {
             "Catch-Up t0 fn#${reactFn.index} frameSize=${reactFn.frameSize} too small for in-frame Call3 hook."
         }
         for (r in 0..7) {
-            require(!HbcDecoder.canReadBeforeWrite(origCode, listOf(successRetPc), r)) {
+            require(!HbcDecoder.canReadBeforeWrite(origCode, listOf(successRetPc), r, frameSize = reactFn.frameSize)) {
                 "Register r$r unexpectedly live at Catch-Up t0 fn#${reactFn.index} +$successRetPc."
             }
         }
@@ -2991,6 +2972,7 @@ internal object ChatGhostRewriter {
             newHighestReadCacheIndex = maxOf(reactFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:catchUpReactMarkViewed",
             exceptionHandlerMap = inserted.origToNewPc,
+            exceptionHandlerEndMap = inserted.origEndToNewPc,
         ).sites
     }
 
@@ -3103,19 +3085,10 @@ internal object ChatGhostRewriter {
                 } else {
                     HbcOpcodes.readU32Le(modCode, pos + 3).toInt()
                 }
-            } else if (op == OP_STORE_TO_ENVIRONMENT || op == OP_STORE_TO_ENVIRONMENT_L) {
-                val slot = if (op == OP_STORE_TO_ENVIRONMENT) {
-                    modCode[pos + 2].toInt() and 0xff
-                } else {
-                    HbcOpcodes.readU16Le(modCode, pos + 2)
-                }
-                val valReg = if (op == OP_STORE_TO_ENVIRONMENT) {
-                    modCode[pos + 3].toInt() and 0xff
-                } else {
-                    modCode[pos + 4].toInt() and 0xff
-                }
-                if (valReg == lastClosureReg && lastClosureFnIdx >= 0) {
-                    slotToFnIdx[slot] = lastClosureFnIdx
+            } else {
+                val se = HbcDecoder.decodeStoreEnv(modCode, pos)
+                if (se != null && se.valReg == lastClosureReg && lastClosureFnIdx >= 0) {
+                    slotToFnIdx[se.slot] = lastClosureFnIdx
                 }
             }
             pos += step

@@ -233,6 +233,10 @@ public final class InstagramInteractionGuards {
     public static boolean holdCommentLike(
             final Object handler, final Object comment, final Boolean fromButton, final String s3, final String s4
     ) {
+        if (Boolean.FALSE.equals(fromButton)
+                && InstagramWaveTSupersetHelpers.shouldBlockSecondaryDoubleTap("comment")) {
+            return true;
+        }
         if (isFlagSet(REPLAYING_COMMENT_LIKE) || !InstagramSettings.isActive(InstagramPatchFeature.CONFIRM_BEFORE_LIKE)) {
             return false;
         }

@@ -1,23 +1,36 @@
 package app.zaxor.aurora;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.os.PersistableBundle;
 import android.widget.Toast;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Privacy-preserving diagnostic report builder, safe GitHub issue URL composer, safe email/share
@@ -29,11 +42,42 @@ import java.util.TimeZone;
 public final class AuroraDiagnosticReport {
     private AuroraDiagnosticReport() { }
 
-    private static final Object ERROR_LOCK = new Object();
-    private static String lastRecordedError = "";
+    public static final String DIAG_PREFS_NAME = "zaxor_aurora_diag_prefs";
+    public static final int MAX_ERROR_HISTORY = 20;
+    private static final String KEY_ERROR_HISTORY = "aurora_error_history_v1";
+    private static final String KEY_PREV_CRASH = "aurora_prev_session_crash_v1";
+    private static final String KEY_DISMISSED_EXIT_TS = "aurora_dismissed_exit_ts_v1";
+    private static final String ENTRY_SEP = "\n<<<AURORA_ERR_ENTRY>>>\n";
+    private static final String FIELD_SEP = "\t|\t";
 
-    /** Records an in-process caught error into a bounded memory ring (zero disk/network I/O). */
+    /** Immutable redacted entry in the bounded in-process error history ring. */
+    public static final class ErrorEntry {
+        public final String timestampUtc;
+        public final String tag;
+        public final String excerpt;
+
+        public ErrorEntry(String timestampUtc, String tag, String excerpt) {
+            this.timestampUtc = timestampUtc == null ? currentUtcIso() : timestampUtc;
+            this.tag = tag == null ? "runtime" : tag;
+            this.excerpt = excerpt == null ? "" : excerpt;
+        }
+    }
+
+    private static final Object ERROR_LOCK = new Object();
+    private static final List<ErrorEntry> ERROR_RING = new ArrayList<>();
+    private static final AtomicBoolean CRASH_HANDLER_INSTALLED = new AtomicBoolean(false);
+    private static String lastRecordedError = "";
+    private static String previousSessionCrash = "";
+    private static long lastDismissedExitTimestampMs = 0L;
+    private static boolean diagHydrated = false;
+
+    /** Records an in-process caught error into a bounded redacted ring (zero network I/O). */
     public static void recordError(String tag, Throwable error) {
+        recordError(null, tag, error);
+    }
+
+    /** Records an in-process caught error and optionally persists it locally in redacted form. */
+    public static void recordError(Context ctx, String tag, Throwable error) {
         if (error == null) return;
         try {
             StringWriter sw = new StringWriter();
@@ -44,19 +88,171 @@ public final class AuroraDiagnosticReport {
             error.printStackTrace(pw);
             pw.flush();
             String redacted = AuroraRedactor.redactCrashExcerpt(sw.toString());
-            synchronized (ERROR_LOCK) {
-                lastRecordedError = redacted;
-            }
+            appendErrorEntry(ctx, tag == null ? "exception" : tag.trim(), redacted);
         } catch (Throwable ignored) { }
     }
 
     /** Records a pre-formatted non-root error excerpt (automatically redacted). */
     public static void recordErrorMessage(String tag, String message) {
+        recordErrorMessage(null, tag, message);
+    }
+
+    /** Records and optionally persists a pre-formatted non-root redacted error excerpt. */
+    public static void recordErrorMessage(Context ctx, String tag, String message) {
         if (message == null || message.trim().isEmpty()) return;
-        String combined = (tag != null && !tag.trim().isEmpty()) ? ("[" + tag.trim() + "] " + message) : message;
+        String cleanTag = (tag != null && !tag.trim().isEmpty()) ? tag.trim() : "error";
+        String combined = "[" + cleanTag + "] " + message;
         String redacted = AuroraRedactor.redactCrashExcerpt(combined);
+        appendErrorEntry(ctx, cleanTag, redacted);
+    }
+
+    private static String sanitizeTag(String raw) {
+        String base = (raw != null && !raw.trim().isEmpty()) ? raw.trim() : "error";
+        String redacted = AuroraRedactor.redactSecrets(base)
+            .replace(ENTRY_SEP, " ")
+            .replace(FIELD_SEP, " ")
+            .replace('\r', ' ')
+            .replace('\n', ' ')
+            .replace('\t', ' ')
+            .trim();
+        if (redacted.isEmpty()) redacted = "error";
+        return redacted.length() > 64 ? redacted.substring(0, 64) : redacted;
+    }
+
+    private static void appendErrorEntry(Context ctx, String tag, String redacted) {
+        if (redacted == null || redacted.isEmpty()) return;
+        ErrorEntry entry = new ErrorEntry(currentUtcIso(), sanitizeTag(tag), redacted);
         synchronized (ERROR_LOCK) {
+            ensureDiagHydratedLocked(ctx);
             lastRecordedError = redacted;
+            ERROR_RING.add(0, entry);
+            while (ERROR_RING.size() > MAX_ERROR_HISTORY) {
+                ERROR_RING.remove(ERROR_RING.size() - 1);
+            }
+            persistErrorRingLocked(ctx);
+        }
+    }
+
+    /** Returns up to {@link #MAX_ERROR_HISTORY} newest-first redacted local error entries. */
+    public static List<ErrorEntry> getErrorHistory(Context ctx) {
+        synchronized (ERROR_LOCK) {
+            ensureDiagHydratedLocked(ctx);
+            return Collections.unmodifiableList(new ArrayList<>(ERROR_RING));
+        }
+    }
+
+    /**
+     * Installs an idempotent non-root previous-session crash recorder chaining the host's existing
+     * {@link Thread.UncaughtExceptionHandler}. Persists only a strictly redacted crash summary.
+     */
+    public static void installCrashRecorder(Context ctx) {
+        if (ctx == null) return;
+        if (!CRASH_HANDLER_INSTALLED.compareAndSet(false, true)) return;
+        final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        final Thread.UncaughtExceptionHandler prior = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            try {
+                if (throwable != null) {
+                    StringWriter sw = new StringWriter();
+                    PrintWriter pw = new PrintWriter(sw);
+                    pw.println("[Uncaught:" + (thread != null ? thread.getName() : "unknown") + "]");
+                    throwable.printStackTrace(pw);
+                    pw.flush();
+                    String redacted = AuroraRedactor.redactCrashExcerpt(sw.toString());
+                    SharedPreferences sp = diagPrefs(appCtx);
+                    if (sp != null) {
+                        sp.edit().putString(KEY_PREV_CRASH, currentUtcIso() + "\n" + redacted).commit();
+                    }
+                }
+            } catch (Throwable ignored) { }
+            if (prior != null) {
+                prior.uncaughtException(thread, throwable);
+            }
+        });
+    }
+
+    /**
+     * Returns redacted previous-session crash evidence if recorded via {@link #installCrashRecorder}
+     * or reported by Android 11+ (API 30+) {@code ApplicationExitInfo}.
+     */
+    public static String getPreviousSessionCrash(Context ctx) {
+        long dismissedTs;
+        synchronized (ERROR_LOCK) {
+            ensureDiagHydratedLocked(ctx);
+            if (previousSessionCrash != null && !previousSessionCrash.isEmpty()) {
+                return previousSessionCrash;
+            }
+            dismissedTs = lastDismissedExitTimestampMs;
+        }
+        if (ctx != null && Build.VERSION.SDK_INT >= 30) {
+            String exitInfo = Api30ExitReasons.latestCrashSummary(ctx, dismissedTs);
+            if (exitInfo != null && !exitInfo.isEmpty()) {
+                return AuroraRedactor.redactCrashExcerpt(exitInfo);
+            }
+        }
+        return "";
+    }
+
+    public static boolean hasPreviousSessionCrash(Context ctx) {
+        return !getPreviousSessionCrash(ctx).isEmpty();
+    }
+
+    /** Returns the watermark timestamp used to suppress already-dismissed API 30+ exit reasons. */
+    public static long getDismissedExitTimestampMs(Context ctx) {
+        synchronized (ERROR_LOCK) {
+            ensureDiagHydratedLocked(ctx);
+            return lastDismissedExitTimestampMs;
+        }
+    }
+
+    /** Outlined API 30+ ApplicationExitInfo reader so API 24-29 class verification stays spotless. */
+    private static final class Api30ExitReasons {
+        private Api30ExitReasons() { }
+
+        static long latestCrashTimestampMs(Context ctx) {
+            try {
+                ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+                if (am == null) return 0L;
+                List<android.app.ApplicationExitInfo> reasons =
+                    am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 5);
+                if (reasons == null) return 0L;
+                long maxTs = 0L;
+                for (android.app.ApplicationExitInfo info : reasons) {
+                    if (info == null) continue;
+                    int r = info.getReason();
+                    if (r == android.app.ApplicationExitInfo.REASON_CRASH
+                            || r == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
+                            || r == android.app.ApplicationExitInfo.REASON_ANR) {
+                        maxTs = Math.max(maxTs, info.getTimestamp());
+                    }
+                }
+                return maxTs;
+            } catch (Throwable ignored) {
+                return 0L;
+            }
+        }
+
+        static String latestCrashSummary(Context ctx, long dismissedBeforeMs) {
+            try {
+                ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+                if (am == null) return "";
+                List<android.app.ApplicationExitInfo> reasons =
+                    am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 5);
+                if (reasons == null) return "";
+                for (android.app.ApplicationExitInfo info : reasons) {
+                    if (info == null) continue;
+                    if (dismissedBeforeMs > 0L && info.getTimestamp() <= dismissedBeforeMs) continue;
+                    int r = info.getReason();
+                    if (r == android.app.ApplicationExitInfo.REASON_CRASH
+                            || r == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
+                            || r == android.app.ApplicationExitInfo.REASON_ANR) {
+                        String desc = info.getDescription();
+                        return "[PreviousExit reason=" + r + " status=" + info.getStatus() + "] "
+                            + (desc == null ? "" : desc);
+                    }
+                }
+            } catch (Throwable ignored) { }
+            return "";
         }
     }
 
@@ -66,10 +262,115 @@ public final class AuroraDiagnosticReport {
         }
     }
 
+    /** Deletes all locally stored error history, previous-crash banners, and exported report files. */
+    public static void clearAllSavedDiagnostics(Context ctx) {
+        long latestExitTs = (ctx != null && Build.VERSION.SDK_INT >= 30)
+            ? Api30ExitReasons.latestCrashTimestampMs(ctx) : 0L;
+        long watermark = Math.max(System.currentTimeMillis(), latestExitTs);
+        synchronized (ERROR_LOCK) {
+            lastRecordedError = "";
+            previousSessionCrash = "";
+            ERROR_RING.clear();
+            lastDismissedExitTimestampMs = Math.max(lastDismissedExitTimestampMs, watermark);
+            diagHydrated = (ctx != null);
+            SharedPreferences sp = diagPrefs(ctx);
+            if (sp != null) {
+                sp.edit()
+                    .clear()
+                    .putLong(KEY_DISMISSED_EXIT_TS, lastDismissedExitTimestampMs)
+                    .apply();
+            }
+        }
+        if (ctx != null) {
+            deleteDirectoryContents(new File(ctx.getCacheDir(), "zaxor_diagnostics"));
+            try {
+                File docs = ctx.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+                if (docs != null) {
+                    deleteDirectoryContents(new File(docs, "KazeXorDiagnostics"));
+                }
+            } catch (Throwable ignored) { }
+        }
+    }
+
     public static void clearRecordedErrorForTests() {
         synchronized (ERROR_LOCK) {
             lastRecordedError = "";
+            previousSessionCrash = "";
+            lastDismissedExitTimestampMs = 0L;
+            ERROR_RING.clear();
+            diagHydrated = false;
         }
+    }
+
+    private static SharedPreferences diagPrefs(Context ctx) {
+        if (ctx == null) return null;
+        try {
+            Context app = ctx.getApplicationContext();
+            return (app != null ? app : ctx).getSharedPreferences(DIAG_PREFS_NAME, Context.MODE_PRIVATE);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void ensureDiagHydratedLocked(Context ctx) {
+        if (diagHydrated || ctx == null) return;
+        SharedPreferences sp = diagPrefs(ctx);
+        if (sp == null) return;
+        diagHydrated = true;
+        try {
+            lastDismissedExitTimestampMs = Math.max(
+                lastDismissedExitTimestampMs, sp.getLong(KEY_DISMISSED_EXIT_TS, 0L));
+            String prev = sp.getString(KEY_PREV_CRASH, "");
+            if (prev != null && !prev.trim().isEmpty()) {
+                previousSessionCrash = AuroraRedactor.redactCrashExcerpt(prev);
+            }
+            String raw = sp.getString(KEY_ERROR_HISTORY, "");
+            if (raw != null && !raw.isEmpty() && ERROR_RING.isEmpty()) {
+                String[] parts = raw.split(java.util.regex.Pattern.quote(ENTRY_SEP));
+                for (String part : parts) {
+                    if (ERROR_RING.size() >= MAX_ERROR_HISTORY) break;
+                    if (part == null || part.trim().isEmpty()) continue;
+                    String[] cols = part.split(java.util.regex.Pattern.quote(FIELD_SEP), 3);
+                    if (cols.length == 3) {
+                        ERROR_RING.add(new ErrorEntry(cols[0], sanitizeTag(cols[1]), AuroraRedactor.redactCrashExcerpt(cols[2])));
+                    }
+                }
+                if (!ERROR_RING.isEmpty() && lastRecordedError.isEmpty()) {
+                    lastRecordedError = ERROR_RING.get(0).excerpt;
+                }
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private static void persistErrorRingLocked(Context ctx) {
+        SharedPreferences sp = diagPrefs(ctx);
+        if (sp == null) return;
+        try {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < ERROR_RING.size(); i++) {
+                ErrorEntry e = ERROR_RING.get(i);
+                if (i > 0) sb.append(ENTRY_SEP);
+                sb.append(e.timestampUtc).append(FIELD_SEP)
+                    .append(e.tag).append(FIELD_SEP)
+                    .append(AuroraRedactor.safeTruncate(e.excerpt, 800));
+            }
+            sp.edit().putString(KEY_ERROR_HISTORY, sb.toString()).apply();
+        } catch (Throwable ignored) { }
+    }
+
+    private static void deleteDirectoryContents(File dir) {
+        if (dir == null || !dir.isDirectory()) return;
+        try {
+            File[] files = dir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    if (f != null && f.isFile()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                }
+            }
+        } catch (Throwable ignored) { }
     }
 
     /** Structured diagnostic context supplied by any patched host app. */
@@ -150,6 +451,9 @@ public final class AuroraDiagnosticReport {
                 ctx != null ? AuroraConfig.getLanguageMode(ctx) : AuroraI18n.getActiveLanguageMode());
             String crash = (appCrashExcerpt != null && !appCrashExcerpt.trim().isEmpty())
                 ? appCrashExcerpt : getLastRecordedError();
+            if (crash == null || crash.trim().isEmpty()) {
+                crash = getPreviousSessionCrash(ctx);
+            }
 
             return new SupportContext(
                 brand != null ? brand.appName : "Aurora X0R",
@@ -271,6 +575,16 @@ public final class AuroraDiagnosticReport {
             sb.append("- **Device:** ").append(ctx.deviceModel).append(" • ABI: `").append(ctx.primaryAbi).append("`\n");
             sb.append("- **UI Locale:** `").append(ctx.uiLocale)
                 .append(AuroraI18n.isRtl(ctx.uiLocale) ? "` (RTL)\n" : "` (LTR)\n");
+            sb.append("- **Governor:** `")
+                .append(AuroraPerformanceGovernor.tierLabel(AuroraPerformanceGovernor.getLastResolvedTier()))
+                .append("` (Thermal: `")
+                .append(AuroraPerformanceGovernor.thermalLabel(AuroraPerformanceGovernor.getLastThermalStatus()))
+                .append("`");
+            if (AuroraMotion.getLastMeasuredFps() > 0f) {
+                sb.append(String.format(Locale.US, ", FPS: %.1f, P95: %.1f ms",
+                    AuroraMotion.getLastMeasuredFps(), AuroraMotion.getLastP95FrameMs()));
+            }
+            sb.append(")\n");
             sb.append("- **Timestamp (UTC):** `").append(ctx.utcTimestamp).append("`\n");
         }
 
@@ -302,6 +616,193 @@ public final class AuroraDiagnosticReport {
             result = AuroraRedactor.safeTruncate(result, AuroraSupportConfig.MAX_DIAGNOSTIC_CHARS) + "\n... [truncated]";
         }
         return result;
+    }
+
+    /** Builds a strictly redacted machine-readable JSON diagnostic snapshot (zero external JSON deps). */
+    public static String buildJsonReport(SupportContext ctx, ReportDraft draft, List<ErrorEntry> history) {
+        StringBuilder sb = new StringBuilder(1024);
+        sb.append("{\n");
+        sb.append("  \"format\": \"kazexor-diagnostic-v3.5\",\n");
+        sb.append("  \"timestampUtc\": \"").append(escapeJson(ctx.utcTimestamp)).append("\",\n");
+        sb.append("  \"type\": \"").append(draft.isFeatureRequest ? "feature_request" : "bug_report").append("\",\n");
+        sb.append("  \"category\": \"").append(escapeJson(draft.categoryLabel)).append("\",\n");
+        sb.append("  \"summary\": \"").append(escapeJson(flattenSingleLine(AuroraRedactor.redactSecrets(draft.summary)))).append("\",\n");
+        sb.append("  \"affectedFeature\": \"").append(escapeJson(flattenSingleLine(AuroraRedactor.redactSecrets(draft.affectedFeature)))).append("\",\n");
+        sb.append("  \"details\": \"").append(escapeJson(AuroraRedactor.redactSecrets(draft.stepsOrDetails == null ? "" : draft.stepsOrDetails.trim()))).append("\",\n");
+        if (draft.includeDeviceMeta) {
+            sb.append("  \"device\": {\n");
+            sb.append("    \"appName\": \"").append(escapeJson(ctx.appName)).append("\",\n");
+            sb.append("    \"packageName\": \"").append(escapeJson(ctx.packageName)).append("\",\n");
+            sb.append("    \"hostVersion\": \"").append(escapeJson(ctx.hostVersion)).append("\",\n");
+            sb.append("    \"bundleVersion\": \"v").append(escapeJson(stripLeadingV(ctx.bundleVersion))).append("\",\n");
+            sb.append("    \"android\": \"").append(escapeJson(ctx.androidVersionLabel)).append("\",\n");
+            sb.append("    \"apiLevel\": ").append(ctx.apiLevel).append(",\n");
+            sb.append("    \"deviceModel\": \"").append(escapeJson(ctx.deviceModel)).append("\",\n");
+            sb.append("    \"primaryAbi\": \"").append(escapeJson(ctx.primaryAbi)).append("\",\n");
+            sb.append("    \"uiLocale\": \"").append(escapeJson(ctx.uiLocale)).append("\",\n");
+            sb.append("    \"rtl\": ").append(AuroraI18n.isRtl(ctx.uiLocale)).append(",\n");
+            sb.append("    \"governorTier\": \"")
+                .append(AuroraPerformanceGovernor.tierLabel(AuroraPerformanceGovernor.getLastResolvedTier()))
+                .append("\",\n");
+            sb.append("    \"thermalStatus\": \"")
+                .append(AuroraPerformanceGovernor.thermalLabel(AuroraPerformanceGovernor.getLastThermalStatus()))
+                .append("\",\n");
+            sb.append("    \"lastMeasuredFps\": ")
+                .append(String.format(Locale.US, "%.1f", AuroraMotion.getLastMeasuredFps()))
+                .append(",\n");
+            sb.append("    \"lastP95FrameMs\": ")
+                .append(String.format(Locale.US, "%.1f", AuroraMotion.getLastP95FrameMs()))
+                .append("\n");
+            sb.append("  },\n");
+        }
+        if (draft.includePatchMeta) {
+            sb.append("  \"patches\": {\n");
+            sb.append("    \"activeCount\": ").append(ctx.activePatchCount).append(",\n");
+            sb.append("    \"appliedCount\": ").append(ctx.appliedPatchCount).append(",\n");
+            sb.append("    \"nonSensitiveFlags\": \"").append(escapeJson(AuroraRedactor.redactSecrets(ctx.nonSensitiveFlagsSummary))).append("\"\n");
+            sb.append("  },\n");
+        }
+        sb.append("  \"errorHistory\": [");
+        if (draft.includeCrashExcerpt && history != null && !history.isEmpty()) {
+            sb.append('\n');
+            for (int i = 0; i < history.size(); i++) {
+                ErrorEntry e = history.get(i);
+                sb.append("    {\"utc\":\"").append(escapeJson(e.timestampUtc))
+                    .append("\",\"tag\":\"").append(escapeJson(sanitizeTag(e.tag)))
+                    .append("\",\"excerpt\":\"").append(escapeJson(AuroraRedactor.redactCrashExcerpt(e.excerpt)))
+                    .append("\"}").append(i + 1 < history.size() ? ",\n" : "\n");
+            }
+            sb.append("  ");
+        }
+        sb.append("]\n}\n");
+        return sb.toString();
+    }
+
+    private static String escapeJson(String s) {
+        if (s == null || s.isEmpty()) return "";
+        StringBuilder out = new StringBuilder(s.length() + 16);
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            switch (ch) {
+                case '"': out.append("\\\""); break;
+                case '\\': out.append("\\\\"); break;
+                case '\n': out.append("\\n"); break;
+                case '\r': out.append("\\r"); break;
+                case '\t': out.append("\\t"); break;
+                default:
+                    if (ch < 0x20) {
+                        out.append(String.format(Locale.US, "\\u%04x", (int) ch));
+                    } else {
+                        out.append(ch);
+                    }
+            }
+        }
+        return out.toString();
+    }
+
+    private static File resolveExportDir(Context ctx) {
+        if (ctx == null) return null;
+        try {
+            File extDocs = ctx.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (extDocs != null) {
+                File dir = new File(extDocs, "KazeXorDiagnostics");
+                if (dir.isDirectory() || dir.mkdirs()) return dir;
+            }
+        } catch (Throwable ignored) { }
+        try {
+            File dir = new File(ctx.getCacheDir(), "zaxor_diagnostics");
+            if (dir.isDirectory() || dir.mkdirs()) return dir;
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    private static String buildExportStem(SupportContext sCtx) {
+        String raw = (sCtx != null && sCtx.appName != null ? sCtx.appName : "kazexor")
+            .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+        if (raw.isEmpty()) raw = "kazexor";
+        String ts = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+        return raw + "_diag_" + ts;
+    }
+
+    /** Exports the strictly redacted Markdown/text diagnostic report to an app-private `.txt` file. */
+    public static File exportReportTxt(Context ctx, SupportContext sCtx, ReportDraft draft, String overrideText) {
+        File dir = resolveExportDir(ctx);
+        if (dir == null) return null;
+        String payload = AuroraRedactor.redactSecrets(
+            overrideText != null && !overrideText.trim().isEmpty() ? overrideText : buildMarkdownBody(sCtx, draft));
+        return writeUtf8File(new File(dir, buildExportStem(sCtx) + ".txt"), payload);
+    }
+
+    /** Exports the strictly redacted JSON diagnostic report to an app-private `.json` file. */
+    public static File exportReportJson(Context ctx, SupportContext sCtx, ReportDraft draft) {
+        File dir = resolveExportDir(ctx);
+        if (dir == null) return null;
+        String payload = buildJsonReport(sCtx, draft, getErrorHistory(ctx));
+        return writeUtf8File(new File(dir, buildExportStem(sCtx) + ".json"), payload);
+    }
+
+    /** Exports a strictly redacted `.zip` bundle (`report.txt`, `report.json`, `error_history.txt`). */
+    public static File exportReportZip(Context ctx, SupportContext sCtx, ReportDraft draft, String overrideText) {
+        File dir = resolveExportDir(ctx);
+        if (dir == null) return null;
+        File out = new File(dir, buildExportStem(sCtx) + ".zip");
+        String txt = AuroraRedactor.redactSecrets(
+            overrideText != null && !overrideText.trim().isEmpty() ? overrideText : buildMarkdownBody(sCtx, draft));
+        List<ErrorEntry> history = getErrorHistory(ctx);
+        String json = buildJsonReport(sCtx, draft, history);
+        StringBuilder histSb = new StringBuilder();
+        if (draft != null && draft.includeCrashExcerpt) {
+            for (ErrorEntry e : history) {
+                histSb.append(e.timestampUtc).append(" [").append(sanitizeTag(e.tag)).append("]\n")
+                    .append(AuroraRedactor.redactCrashExcerpt(e.excerpt)).append("\n---\n");
+            }
+        }
+        if (histSb.length() == 0) {
+            histSb.append(draft != null && !draft.includeCrashExcerpt
+                ? "Error history omitted by user preference.\n"
+                : "No recorded in-app errors.\n");
+        }
+        return writeDiagnosticZipFile(out, txt, json, histSb.toString());
+    }
+
+    /** Pure file-writing ZIP bundler (unit-testable on JVM without Android Context). */
+    public static File writeDiagnosticZipFile(File targetZip, String txtBody, String jsonBody, String historyBody) {
+        if (targetZip == null) return null;
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(targetZip))) {
+            putZipEntry(zos, "report.txt", txtBody == null ? "" : txtBody);
+            putZipEntry(zos, "report.json", jsonBody == null ? "{}" : jsonBody);
+            putZipEntry(zos, "error_history.txt", historyBody == null ? "" : historyBody);
+            zos.finish();
+            return targetZip;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void putZipEntry(ZipOutputStream zos, String name, String content) throws java.io.IOException {
+        ZipEntry ze = new ZipEntry(name);
+        zos.putNextEntry(ze);
+        zos.write(content.getBytes(StandardCharsets.UTF_8));
+        zos.closeEntry();
+    }
+
+    private static File writeUtf8File(File file, String content) {
+        try (OutputStreamWriter w = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+            w.write(content == null ? "" : content);
+            w.flush();
+            return file;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** Built-in non-root troubleshooting checklist displayed inside Support Center. */
+    public static String buildTroubleshootingChecklist() {
+        return "1. Startup or crash loop: enable Safe Recovery Mode in Support Center, restart the app, then re-enable features one by one.\n\n"
+            + "2. Side-by-side install conflict: enable the app's 'Change package name' patch before patching so it coexists cleanly with stock Play Store builds.\n\n"
+            + "3. Theme or contrast glitch: open Aurora Theme Studio -> select Follow System + BALANCED, or tap Reset Appearance.\n\n"
+            + "4. Non-root guarantee: KazeXor never uses root, Magisk, Xposed, or hidden system APIs. Standard Android user-space permissions only.\n\n"
+            + "5. Reporting a bug: attach an exported TXT/JSON/ZIP report or open a pre-filled GitHub Issue after reviewing the redacted preview.";
     }
 
     /**

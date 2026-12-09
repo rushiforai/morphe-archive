@@ -2,32 +2,46 @@ package app.morphe.patches.music.layout.miniplayer.m3navigation
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchFirst
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
-import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.util.cloneMutable
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Field
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PLAYLIST_LIKE_CLASS =
     "Lapp/morphe/extension/music/patches/miniplayer/PlaylistLikeButtonFilter;"
 private const val COMMAND_EXECUTOR_INTERFACE =
     "Lapp/morphe/extension/music/patches/miniplayer/PlaylistLikeButtonFilter\$CommandExecutor;"
+private const val TWO_COLUMN_BRIDGE_INTERFACE =
+    "Lapp/morphe/extension/music/patches/miniplayer/PlaylistLikeButtonFilter\$TwoColumnPresenterBridge;"
 private const val COMPONENT_HOST_CLASS = "Lcom/facebook/litho/ComponentHost;"
 private const val TEXT_CONTENT_CLASS = "Lcom/facebook/litho/TextContent;"
 private const val EXTENSION_REGISTRY_CLASS = "Lcom/google/protobuf/ExtensionRegistryLite;"
+private const val SWIPE_LAYOUT_CLASS =
+    "Lcom/google/android/libraries/youtube/common/ui/swipelayout/SwipeLayout;"
+private const val ACCOUNT_SCOPE_ROUTER_FRAGMENT_TAG =
+    "com.google.android.apps.youtube.app.endpoint.routers.AccountScopeCommandRouterFragment"
 
 /**
  * Reflection helper in ProtoStuff used by Litho's element proto parser.
@@ -149,7 +163,7 @@ private object PlaylistWatchEndpointCommandBuilderFingerprint : Fingerprint(
 )
 
 /**
- * Central CommandResolver dispatching every tap/navigation/service Command in YouTube Music.
+ * Scoped CommandMappingFactory dispatching commands in Activity and Account scopes.
  */
 private object PlaylistCommandResolverFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -158,6 +172,52 @@ private object PlaylistCommandResolverFingerprint : Fingerprint(
     filters = listOf(
         methodCall(definingClass = "Ljava/util/concurrent/Executor;", name = "execute"),
         string("Unknown command not resolved", StringComparisonType.CONTAINS)
+    )
+)
+
+/**
+ * Composite AccountScopeCommandRouter delegating authenticated commands (including LikeEndpoint)
+ * to AccountScopeCommandRouterFragment.
+ */
+private object PlaylistAccountScopeCommandRouterFingerprint : Fingerprint(
+    filters = listOf(
+        string(ACCOUNT_SCOPE_ROUTER_FRAGMENT_TAG)
+    )
+)
+
+/**
+ * Classic XML presenter binding two_column_item_content_parent song rows in regular playlists.
+ */
+private object PlaylistTwoColumnItemParentIdFingerprint : Fingerprint(
+    filters = listOf(
+        resourceLiteral(ResourceType.ID, "two_column_item_content_parent")
+    )
+)
+
+/**
+ * Secondary resource ID unique to classic music_two_column_item playlist rows.
+ */
+private object PlaylistContributorAvatarsIdFingerprint : Fingerprint(
+    filters = listOf(
+        resourceLiteral(ResourceType.ID, "contributor_avatars_container")
+    )
+)
+
+/**
+ * Now Playing "Up Next" queue song row layout (PlaylistPanelVideoPresenter).
+ */
+private object PlaylistPanelVideoItemLayoutFingerprint : Fingerprint(
+    filters = listOf(
+        resourceLiteral(ResourceType.LAYOUT, "playlist_panel_video_item")
+    )
+)
+
+/**
+ * Now Playing "Up Next" queue drag handle indicator.
+ */
+private object PlaylistPanelDragHandleIdFingerprint : Fingerprint(
+    filters = listOf(
+        resourceLiteral(ResourceType.ID, "drag_handle_indicator")
     )
 )
 
@@ -172,6 +232,16 @@ private object PlaylistComponentHostLayoutFingerprint : Fingerprint(
 )
 
 /**
+ * Litho ComponentHost.dispatchDraw override (not obfuscated).
+ */
+private object PlaylistComponentHostDispatchDrawFingerprint : Fingerprint(
+    definingClass = COMPONENT_HOST_CLASS,
+    name = "dispatchDraw",
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;")
+)
+
+/**
  * Litho ComponentHost.dispatchTouchEvent override (not obfuscated).
  */
 private object PlaylistComponentHostTouchFingerprint : Fingerprint(
@@ -180,6 +250,219 @@ private object PlaylistComponentHostTouchFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf("Landroid/view/MotionEvent;")
 )
+
+private fun lookupAppClassDef(type: String): ClassDef? {
+    if (!type.startsWith("L") || isFrameworkType(type)) return null
+    return runCatching { classDefBy(type) }.getOrNull()
+}
+
+private fun isSubclassOf(type: String, targetSuperType: String): Boolean {
+    if (type == targetSuperType) return true
+    var current: String? = type
+    var depth = 0
+    while (current != null && depth < 10) {
+        if (current == targetSuperType) return true
+        val def = lookupAppClassDef(current) ?: return false
+        current = def.superclass
+        depth++
+    }
+    return false
+}
+
+private fun implementsInterface(classDef: ClassDef, targetInterface: String): Boolean {
+    var current: ClassDef? = classDef
+    var depth = 0
+    while (current != null && depth < 6) {
+        if (targetInterface in current.interfaces) return true
+        val sup = current.superclass ?: break
+        current = lookupAppClassDef(sup)
+        depth++
+    }
+    return false
+}
+
+private fun findCommandResolverInterface(
+    startClassDef: ClassDef,
+    resolveMethodName: String,
+    commandClass: String
+): String? {
+    var current: ClassDef? = startClassDef
+    var depth = 0
+    while (current != null && depth < 4) {
+        for (iface in current.interfaces) {
+            val ifaceDef = lookupAppClassDef(iface) ?: continue
+            val declaresResolve = ifaceDef.methods.any { m ->
+                m.name == resolveMethodName &&
+                    m.returnType == "V" &&
+                    m.parameterTypes.size == 2 &&
+                    m.parameterTypes[0].toString() == commandClass &&
+                    m.parameterTypes[1].toString() == "Ljava/util/Map;"
+            }
+            if (declaresResolve) return iface
+        }
+        val sup = current.superclass ?: break
+        current = lookupAppClassDef(sup)
+        depth++
+    }
+    return null
+}
+
+private fun findProtoFieldInWrapper(wrapperType: String, messageClass: String): Field? {
+    val wrapperDef = lookupAppClassDef(wrapperType) ?: return null
+    return wrapperDef.instanceFields.firstOrNull { field ->
+        !AccessFlags.PRIVATE.isSet(field.accessFlags) &&
+            field.type.startsWith("L") &&
+            isSubclassOf(field.type, messageClass)
+    }
+}
+
+private fun findViewAccessor(classDef: ClassDef): Pair<Method?, Field?> {
+    val viewReturnTypes = setOf(
+        "Landroid/view/View;",
+        "Landroid/view/ViewGroup;",
+        "Landroid/widget/RelativeLayout;",
+        "Landroid/widget/FrameLayout;",
+        SWIPE_LAYOUT_CLASS
+    )
+
+    var current: ClassDef? = classDef
+    var depth = 0
+    while (current != null && depth < 4) {
+        val sameClass = current.type == classDef.type
+        val getter = current.methods.firstOrNull { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                !AccessFlags.ABSTRACT.isSet(m.accessFlags) &&
+                !AccessFlags.SYNTHETIC.isSet(m.accessFlags) &&
+                (sameClass || !AccessFlags.PRIVATE.isSet(m.accessFlags)) &&
+                m.name != "<init>" &&
+                m.parameterTypes.isEmpty() &&
+                m.returnType in viewReturnTypes
+        }
+        if (getter != null) return getter to null
+        val sup = current.superclass ?: break
+        current = lookupAppClassDef(sup)
+        depth++
+    }
+
+    current = classDef
+    depth = 0
+    while (current != null && depth < 4) {
+        val sameClass = current.type == classDef.type
+        val accessibleFields = current.instanceFields.filter {
+            sameClass || !AccessFlags.PRIVATE.isSet(it.accessFlags)
+        }
+        val preferredField = accessibleFields.firstOrNull { it.type == SWIPE_LAYOUT_CLASS }
+            ?: accessibleFields.firstOrNull { it.type == "Landroid/widget/FrameLayout;" }
+            ?: accessibleFields.firstOrNull { it.type == "Landroid/view/ViewGroup;" }
+            ?: accessibleFields.firstOrNull { it.type == "Landroid/widget/RelativeLayout;" }
+            ?: accessibleFields.firstOrNull { it.type == "Landroid/view/View;" }
+        if (preferredField != null) return null to preferredField
+        val sup = current.superclass ?: break
+        current = lookupAppClassDef(sup)
+        depth++
+    }
+    return null to null
+}
+
+private fun findFieldOfType(classDef: ClassDef, targetType: String): Field? {
+    var current: ClassDef? = classDef
+    var depth = 0
+    while (current != null && depth < 4) {
+        val sameClass = current.type == classDef.type
+        val field = current.instanceFields.firstOrNull {
+            (sameClass || !AccessFlags.PRIVATE.isSet(it.accessFlags)) && it.type == targetType
+        }
+        if (field != null) return field
+        val sup = current.superclass ?: break
+        current = lookupAppClassDef(sup)
+        depth++
+    }
+    return null
+}
+
+private data class TwoColumnBindTarget(
+    val method: Method,
+    val itemParamIndex: Int,
+    val protoWrapperField: Field?
+)
+
+private fun areLeadingParamsRefTypes(method: Method, upToIndex: Int): Boolean {
+    if (upToIndex < 0 || upToIndex > 2 || upToIndex >= method.parameterTypes.size) return false
+    for (i in 0..upToIndex) {
+        if (!method.parameterTypes[i].toString().startsWith("L")) return false
+    }
+    return true
+}
+
+private fun findTwoColumnBindTarget(classDef: ClassDef, messageClass: String): TwoColumnBindTarget? {
+    val candidates = classDef.methods
+        .filter { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                !AccessFlags.ABSTRACT.isSet(m.accessFlags) &&
+                !AccessFlags.NATIVE.isSet(m.accessFlags) &&
+                m.name != "<init>" &&
+                m.returnType == "V" &&
+                m.implementation != null &&
+                m.parameterTypes.size in 1..4
+        }
+        .sortedWith(
+            compareBy<Method> { AccessFlags.PRIVATE.isSet(it.accessFlags) }
+                .thenByDescending { it.implementation?.instructions?.count() ?: 0 }
+        )
+
+    // Priority 1: Non-synthetic 2-arg Presenter.bind(PresentContext, ItemRendererProto)
+    for (m in candidates) {
+        if (m.parameterTypes.size != 2 || !areLeadingParamsRefTypes(m, 1)) continue
+        if (AccessFlags.SYNTHETIC.isSet(m.accessFlags) || AccessFlags.BRIDGE.isSet(m.accessFlags)) continue
+        val p1 = m.parameterTypes[1].toString()
+        if (isSubclassOf(p1, messageClass)) {
+            return TwoColumnBindTarget(m, 1, null)
+        }
+        val wrapperField = findProtoFieldInWrapper(p1, messageClass)
+        if (wrapperField != null) {
+            return TwoColumnBindTarget(m, 1, wrapperField)
+        }
+    }
+
+    // Priority 2: R8-inlined Presenter.present(PresentContext, Object) containing check-cast to proto
+    for (m in candidates) {
+        if (m.parameterTypes.size != 2 || !areLeadingParamsRefTypes(m, 1)) continue
+        val p1 = m.parameterTypes[1].toString()
+        if (p1 != "Ljava/lang/Object;") continue
+        val castTypes = m.implementation?.instructions
+            ?.filter { it.opcode == Opcode.CHECK_CAST }
+            ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }
+            ?: emptyList()
+        for (castType in castTypes) {
+            if (isSubclassOf(castType, messageClass)) {
+                return TwoColumnBindTarget(m, 1, null)
+            }
+            val wrapperField = findProtoFieldInWrapper(castType, messageClass)
+            if (wrapperField != null) {
+                return TwoColumnBindTarget(m, 1, wrapperField)
+            }
+        }
+    }
+
+    // Priority 3: 1..4-arg non-synthetic bind method receiving the item proto at param index 0..2
+    // (all params up to itemParamIndex must be reference types for DEX-safe invoke-static/range).
+    for (m in candidates) {
+        if (AccessFlags.SYNTHETIC.isSet(m.accessFlags) || AccessFlags.BRIDGE.isSet(m.accessFlags)) continue
+        for (idx in m.parameterTypes.indices) {
+            if (!areLeadingParamsRefTypes(m, idx)) break
+            val pt = m.parameterTypes[idx].toString()
+            if (isSubclassOf(pt, messageClass)) {
+                return TwoColumnBindTarget(m, idx, null)
+            }
+            val wrapperField = findProtoFieldInWrapper(pt, messageClass)
+            if (wrapperField != null) {
+                return TwoColumnBindTarget(m, idx, wrapperField)
+            }
+        }
+    }
+
+    return null
+}
 
 @Suppress("unused")
 val playlistLikeButtonPatch = patch(
@@ -191,11 +474,17 @@ val playlistLikeButtonPatch = patch(
     extendWith("extensions/m3navigation.mpe")
 
     execute {
+        registerMusicAddonPreference(
+            targetScreenKey = "morphe_general_screen",
+            preferenceKey = "morphe_music_playlist_like_entry",
+            title = "Playlist song like button"
+        )
+
         // Verify compile-time Litho stubs are not obfuscated in the target APK.
         classDefBy(COMPONENT_HOST_CLASS)
         classDefBy(TEXT_CONTENT_CLASS)
 
-        // 1. Inspect Litho Element protobufs to catalog playlist song rows (videoId, title, subtitle)
+        // 1. Inspect Litho Element protobufs to catalog Litho playlist song rows (e.g. Recap)
         //    and detect playlist page headers without touching Cronet or network sockets.
         PlaylistNewElementProtoParserFingerprint.clearMatch()
         PlaylistNewElementProtoParserFingerprint.let { match ->
@@ -251,8 +540,9 @@ val playlistLikeButtonPatch = patch(
             }
         }
 
-        // 4. Bridge YouTube Music's own CommandResolver via a patch interface so toggling a song
-        //    dispatches a native LikeEndpoint Command through the app's own auth & EntityStore.
+        // 4. Bridge YouTube Music's CommandResolver (both scoped CommandMappingFactory instances
+        //    and the composite AccountScopeCommandRouter) so LikeEndpoint (63158558) always routes
+        //    through the authenticated Account-scoped handler with a mutable Map.
         PlaylistWatchEndpointCommandBuilderFingerprint.clearMatch()
         PlaylistCommandResolverFingerprint.clearMatch()
 
@@ -263,6 +553,39 @@ val playlistLikeButtonPatch = patch(
 
         val resolverMatch = PlaylistCommandResolverFingerprint
         val resolveMethod = resolverMatch.originalMethod
+        val commandResolverInterface = findCommandResolverInterface(
+            resolverMatch.originalClassDef,
+            resolveMethod.name,
+            commandClass
+        )
+
+        val executeOnResolverBody = if (commandResolverInterface != null) {
+            """
+                if-eqz p1, :skip
+                instance-of v0, p1, $commandResolverInterface
+                if-eqz v0, :skip
+                sget-object v0, $commandDefaultInstanceField
+                invoke-static { }, $EXTENSION_REGISTRY_CLASS->getGeneratedRegistry()$EXTENSION_REGISTRY_CLASS
+                move-result-object v1
+                invoke-static { v0, p2, v1 }, $messageClass->parseFrom($messageClass[B$EXTENSION_REGISTRY_CLASS)$messageClass
+                move-result-object v0
+                check-cast v0, $commandClass
+                new-instance v1, Ljava/util/HashMap;
+                invoke-direct { v1 }, Ljava/util/HashMap;-><init>()V
+                check-cast p1, $commandResolverInterface
+                invoke-interface { p1, v0, v1 }, $commandResolverInterface->${resolveMethod.name}($commandClass;Ljava/util/Map;)V
+                const/4 v0, 0x1
+                return v0
+                :skip
+                const/4 v0, 0x0
+                return v0
+            """
+        } else {
+            """
+                const/4 v0, 0x0
+                return v0
+            """
+        }
 
         resolverMatch.classDef.apply {
             addPatchInterface(
@@ -275,33 +598,251 @@ val playlistLikeButtonPatch = patch(
                     invoke-static { v0, p1, v1 }, $messageClass->parseFrom($messageClass[B$EXTENSION_REGISTRY_CLASS)$messageClass
                     move-result-object v0
                     check-cast v0, $commandClass
-                    invoke-static { }, Ljava/util/Collections;->emptyMap()Ljava/util/Map;
-                    move-result-object v1
+                    new-instance v1, Ljava/util/HashMap;
+                    invoke-direct { v1 }, Ljava/util/HashMap;-><init>()V
                     invoke-virtual { p0, v0, v1 }, $resolveMethod
                     return-void
                 """
             )
             addPatchInterface(
                 COMMAND_EXECUTOR_INTERFACE,
+                "patch_playlistLikeExecuteOnResolver",
+                executeOnResolverBody
+            )
+            addPatchInterface(
+                COMMAND_EXECUTOR_INTERFACE,
                 "patch_playlistLikeSerializeCommand",
                 """
+                    if-eqz p1, :null_ret
+                    instance-of v0, p1, $messageClass
+                    if-eqz v0, :null_ret
                     check-cast p1, $messageClass
                     invoke-virtual { p1 }, $messageClass->toByteArray()[B
                     move-result-object v0
                     return-object v0
+                    :null_ret
+                    const/4 v0, 0x0
+                    return-object v0
                 """
+            )
+
+            // Capture EVERY CommandMappingFactory instance (Activity-scoped AND Account-scoped)
+            // immediately upon construction.
+            methods
+                .filter { it.name == "<init>" && it.implementation != null }
+                .forEach { ctor ->
+                    ctor.findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
+                        ctor.addInstructionsAtControlFlowLabel(
+                            index,
+                            "invoke-static/range { p0 .. p0 }, " +
+                                "$PLAYLIST_LIKE_CLASS->onCommandExecutorCreated($COMMAND_EXECUTOR_INTERFACE)V"
+                        )
+                    }
+                }
+        }
+
+        // Insert higher index ("Unknown command not resolved") BEFORE index 0 so indices stay valid.
+        val unknownCommandIndex = resolverMatch.instructionMatches.last().index
+        resolverMatch.method.apply {
+            addInstructionsAtControlFlowLabel(
+                unknownCommandIndex,
+                "invoke-static { }, $PLAYLIST_LIKE_CLASS->onCommandNotResolved()V"
+            )
+            addInstruction(
+                0,
+                "invoke-static/range { p0 .. p1 }, " +
+                    "$PLAYLIST_LIKE_CLASS->onCommandResolved(${COMMAND_EXECUTOR_INTERFACE}Ljava/lang/Object;)V"
             )
         }
 
-        resolverMatch.method.addInstruction(
-            0,
-            "invoke-static/range { p0 .. p1 }, " +
-                "$PLAYLIST_LIKE_CLASS->onCommandResolved(${COMMAND_EXECUTOR_INTERFACE}Ljava/lang/Object;)V"
+        // Capture composite AccountScopeCommandRouter instances (which implement the same
+        // CommandResolver interface and delegate LikeEndpoint to AccountScopeCommandRouterFragment).
+        if (commandResolverInterface != null) {
+            PlaylistAccountScopeCommandRouterFingerprint.clearMatch()
+            val hookedRouterClasses = HashSet<String>()
+            PlaylistAccountScopeCommandRouterFingerprint.matchAll().forEach { routerMatch ->
+                val routerClass = routerMatch.classDef
+                if (routerClass.type == resolverMatch.originalClassDef.type) return@forEach
+                if (!implementsInterface(routerClass, commandResolverInterface)) return@forEach
+                if (!hookedRouterClasses.add(routerClass.type)) return@forEach
+
+                routerClass.methods
+                    .filter { it.name == "<init>" && it.implementation != null }
+                    .forEach { ctor ->
+                        ctor.findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
+                            ctor.addInstructionsAtControlFlowLabel(
+                                index,
+                                "invoke-static/range { p0 .. p0 }, " +
+                                    "$PLAYLIST_LIKE_CLASS->onCompositeResolverCreated(Ljava/lang/Object;)V"
+                            )
+                        }
+                    }
+            }
+        }
+
+        // 5. Hook classic XML playlist song rows (MusicTwoColumnItemPresenter binding
+        //    two_column_item_content_parent) AND Now Playing "Up Next" queue rows
+        //    (PlaylistPanelVideoPresenter binding playlist_panel_video_item) so both regular
+        //    playlists and Up Next display a native clickable ImageView like button with clean
+        //    title ellipsizing and native scrolling/swiping/reordering.
+        val requiredPresenterFingerprints = listOf(
+            PlaylistTwoColumnItemParentIdFingerprint,
+            PlaylistPanelVideoItemLayoutFingerprint
+        )
+        val supplementaryPresenterFingerprints = listOf(
+            PlaylistContributorAvatarsIdFingerprint,
+            PlaylistPanelDragHandleIdFingerprint
         )
 
-        // 5. Attach the like button drawable directly to each playlist row's ComponentHost overlay
-        //    and handle taps in ComponentHost.dispatchTouchEvent so scrolling, clipping, and
-        //    animations stay 100% native.
+        val hookedPresenterClasses = HashSet<String>()
+        var classicPresenterHooksInstalled = 0
+
+        val presenterMatches = buildList {
+            requiredPresenterFingerprints.forEach { fp ->
+                fp.clearMatch()
+                addAll(fp.matchAll())
+            }
+            supplementaryPresenterFingerprints.forEach { fp ->
+                fp.clearMatch()
+                try {
+                    addAll(fp.matchAll())
+                } catch (_: PatchException) {
+                    // Supplementary resource ID may not be referenced in bytecode on every version.
+                }
+            }
+        }
+
+        presenterMatches.forEach { presenterMatch ->
+            val presenterClass = presenterMatch.classDef
+            if (!hookedPresenterClasses.add(presenterClass.type)) return@forEach
+
+            val (getViewMethod, viewField) = findViewAccessor(presenterClass)
+            if (getViewMethod == null && viewField == null) return@forEach
+
+            val bindTarget = findTwoColumnBindTarget(presenterClass, messageClass) ?: return@forEach
+            val resolverField = commandResolverInterface?.let { findFieldOfType(presenterClass, it) }
+
+            val getViewBody = when {
+                getViewMethod != null -> {
+                    val invokeOp = if (AccessFlags.PRIVATE.isSet(getViewMethod.accessFlags)) {
+                        "invoke-direct"
+                    } else {
+                        "invoke-virtual"
+                    }
+                    """
+                        $invokeOp { p0 }, $getViewMethod
+                        move-result-object v0
+                        return-object v0
+                    """
+                }
+                viewField != null -> """
+                    iget-object v0, p0, $viewField
+                    return-object v0
+                """
+                else -> """
+                    const/4 v0, 0x0
+                    return-object v0
+                """
+            }
+
+            val getResolverBody = if (resolverField != null) {
+                """
+                    iget-object v0, p0, $resolverField
+                    return-object v0
+                """
+            } else {
+                """
+                    const/4 v0, 0x0
+                    return-object v0
+                """
+            }
+
+            val wrapperField = bindTarget.protoWrapperField
+            val serializeItemBody = if (wrapperField != null) {
+                """
+                    if-eqz p1, :null_ret
+                    instance-of v0, p1, ${wrapperField.definingClass}
+                    if-eqz v0, :check_direct
+                    check-cast p1, ${wrapperField.definingClass}
+                    iget-object p1, p1, $wrapperField
+                    :check_direct
+                    if-eqz p1, :null_ret
+                    instance-of v0, p1, $messageClass
+                    if-eqz v0, :null_ret
+                    check-cast p1, $messageClass
+                    invoke-virtual { p1 }, $messageClass->toByteArray()[B
+                    move-result-object v0
+                    return-object v0
+                    :null_ret
+                    const/4 v0, 0x0
+                    return-object v0
+                """
+            } else {
+                """
+                    if-eqz p1, :null_ret
+                    instance-of v0, p1, $messageClass
+                    if-eqz v0, :null_ret
+                    check-cast p1, $messageClass
+                    invoke-virtual { p1 }, $messageClass->toByteArray()[B
+                    move-result-object v0
+                    return-object v0
+                    :null_ret
+                    const/4 v0, 0x0
+                    return-object v0
+                """
+            }
+
+            presenterClass.apply {
+                addPatchInterface(
+                    TWO_COLUMN_BRIDGE_INTERFACE,
+                    "patch_playlistLikeGetView",
+                    getViewBody
+                )
+                addPatchInterface(
+                    TWO_COLUMN_BRIDGE_INTERFACE,
+                    "patch_playlistLikeGetCommandResolver",
+                    getResolverBody
+                )
+                addPatchInterface(
+                    TWO_COLUMN_BRIDGE_INTERFACE,
+                    "patch_playlistLikeSerializeItem",
+                    serializeItemBody
+                )
+            }
+
+            val mutableBindMethod = presenterClass.methods.first {
+                it.name == bindTarget.method.name &&
+                    it.returnType == bindTarget.method.returnType &&
+                    it.parameterTypes == bindTarget.method.parameterTypes
+            }
+
+            // Capture p0 .. pN at index 0 (guaranteed valid parameter types) and trigger zero-arg
+            // End() before every return-void so R8 parameter register reuse can never fail ART verify.
+            val bindStartInsn = when (bindTarget.itemParamIndex) {
+                0 -> "invoke-static/range { p0 .. p1 }, " +
+                    "$PLAYLIST_LIKE_CLASS->onTwoColumnItemBindStart1(${TWO_COLUMN_BRIDGE_INTERFACE}Ljava/lang/Object;)V"
+                1 -> "invoke-static/range { p0 .. p2 }, " +
+                    "$PLAYLIST_LIKE_CLASS->onTwoColumnItemBindStart2(${TWO_COLUMN_BRIDGE_INTERFACE}Ljava/lang/Object;Ljava/lang/Object;)V"
+                else -> "invoke-static/range { p0 .. p3 }, " +
+                    "$PLAYLIST_LIKE_CLASS->onTwoColumnItemBindStart3(${TWO_COLUMN_BRIDGE_INTERFACE}Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+            }
+            val bindEndInsn = "invoke-static { }, $PLAYLIST_LIKE_CLASS->onTwoColumnItemBindEnd()V"
+
+            // Insert higher return-void indices BEFORE index 0 so instruction indices stay valid.
+            mutableBindMethod.findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
+                mutableBindMethod.addInstructionsAtControlFlowLabel(index, bindEndInsn)
+            }
+            mutableBindMethod.addInstruction(0, bindStartInsn)
+            classicPresenterHooksInstalled++
+        }
+
+        if (classicPresenterHooksInstalled == 0) {
+            throw PatchException("Playlist song like button: failed to hook classic playlist/queue presenters")
+        }
+
+        // 6. Attach the like button drawable directly to Litho playlist row ComponentHosts
+        //    (e.g. Recap playlists), apply a smooth trailing fade mask in dispatchDraw so long
+        //    titles never extend behind the like button, and handle taps in dispatchTouchEvent.
         PlaylistComponentHostLayoutFingerprint.clearMatch()
         PlaylistComponentHostLayoutFingerprint.method.apply {
             findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
@@ -310,6 +851,21 @@ val playlistLikeButtonPatch = patch(
                     "invoke-static/range { p0 .. p0 }, $PLAYLIST_LIKE_CLASS->onComponentHostLayout($COMPONENT_HOST_CLASS)V"
                 )
             }
+        }
+
+        PlaylistComponentHostDispatchDrawFingerprint.clearMatch()
+        PlaylistComponentHostDispatchDrawFingerprint.method.apply {
+            findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
+                addInstructionsAtControlFlowLabel(
+                    index,
+                    "invoke-static { }, $PLAYLIST_LIKE_CLASS->onComponentHostDispatchDrawEnd()V"
+                )
+            }
+            addInstruction(
+                0,
+                "invoke-static/range { p0 .. p1 }, " +
+                    "$PLAYLIST_LIKE_CLASS->onComponentHostDispatchDrawStart(${COMPONENT_HOST_CLASS}Landroid/graphics/Canvas;)V"
+            )
         }
 
         PlaylistComponentHostTouchFingerprint.clearMatch()
@@ -323,6 +879,15 @@ val playlistLikeButtonPatch = patch(
                 :original
                 nop
             """
+        )
+    }
+
+    finalize {
+        injectMusicAddonPreferenceIntoPrefs(
+            targetScreenKeys = listOf("morphe_general_screen", "morphe_player_screen"),
+            fallbackToken = "general",
+            preferenceKey = "morphe_music_playlist_like_entry",
+            title = "Playlist song like button"
         )
     }
 }

@@ -52,6 +52,11 @@ internal const val FOLLOW_UP_LIMIT = "Too many follow-up requests: "
 internal const val LOCATION_HEADER = "Location"
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
+/** What Pinterest's API field builder logs for a field list type it has no fields for. */
+internal const val UNSUPPORTED_FIELDS = "Provided ApiFieldType is not supported"
+private const val BUILDER_TEXT = "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;"
+private val ENDS = setOf(Opcode.RETURN_OBJECT, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_VOID, Opcode.THROW)
+
 /**
  * Pinterest's collage image model holds four renditions and answers the large one first, then the
  * original, medium and small. While the switch is on, its chooser answers the original first
@@ -70,9 +75,15 @@ private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
  * client runs. Where each decides a response has no next request, it now asks the hook, which names
  * the next address to try after a refused original. The path's own redirect code then fetches it.
  *
+ * The size set also feeds the fields a new pin, idea pin, scheduled pin or pin edit asks back for, and
+ * a new pin that asked for the original failed (#61). Pinterest builds every request's field list in
+ * one method, by the list's type. Right after it makes the text, and before it keeps a copy, the hook
+ * takes the original back out of a pin write's list.
+ *
  * Found by reading 14.38.0 (2026-10-05), the page lookups and follow-up paths by reading 14.45.0
- * (2026-11-18). The model keeps its description text, the follow-up code keeps its error texts, and
- * the closeup builder, size set and lookups are matched by shape.
+ * (2026-11-18), the field builder by reading 14.46.0 (2026-12-08). The model keeps its description
+ * text, the follow-up code and field builder keep their error texts, and the closeup builder, size
+ * set and lookups are matched by shape.
  */
 @Suppress("unused")
 val originalImagesPatch = bytecodePatch(
@@ -94,6 +105,7 @@ val originalImagesPatch = bytecodePatch(
         val closeup = closeupImage()
         val pageReads = pageImageReads()
         val retries = originalRetries()
+        val fields = requestFields()
         val method = mutable(chooser)
         val answer = method.freeLocalsAt(PATCH, 0, 1).single()
         method.addInstructionsWithLabels(0, """
@@ -106,6 +118,10 @@ val originalImagesPatch = bytecodePatch(
         """, ExternalLabel("hush_image_order", method.getInstruction(0)))
         enableCapability("imageChooser")
         closeup.sizes.addInstructions(closeup.sizesReturn, "invoke-static { v${closeup.set} }, $UI_HOOKS->imageSizes(Ljava/util/Set;)V")
+        fields.method.addInstructions(fields.made + 1, """
+            invoke-static { v${fields.type}, v${fields.text} }, $UI_HOOKS->requestFields(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v${fields.text}
+        """)
         closeup.builder.addInstructions(closeup.helper + 2, """
             invoke-static { p0, v${closeup.image} }, $UI_HOOKS->closeupImage(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object v${closeup.image}
@@ -332,6 +348,52 @@ internal fun BytecodePatchContext.closeupImage(): CloseupImage {
         sizes.implementation!!.instructions.drop(1).none { it.writes(set) }
     if (!fresh) throw PatchException("$PATCH: the pin image size set no longer answers a new set each call")
     return CloseupImage(builder, helper, image, large.returnType, sizes, exit.index, set)
+}
+
+/**
+ * Where Pinterest's API field builder has made a request's field list: the result of its last
+ * StringBuilder toString, which its last return answers. The builder is static and takes the list's
+ * type, so the hook reads the type from that one parameter. A write of that register has to run
+ * straight on to a return of its own, as the builder's unsupported type path does, so the made text
+ * only ever sees the type the builder was handed. Null for any other method.
+ */
+internal fun Method.requestFieldsMade(): Int? {
+    val code = implementation ?: return null
+    if (!AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.size != 1 || !parameterTypes[0].toString().startsWith("L") ||
+        returnType != STRING || UNSUPPORTED_FIELDS !in strings()) return null
+    // A throw caught inside the builder could reach the made text past a write of the type.
+    if (code.tryBlocks.isNotEmpty()) return null
+    val body = instructions()
+    val type = code.registerCount - 1
+    val exit = body.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+    if (exit < 1) return null
+    val text = (body[exit] as OneRegisterInstruction).registerA
+    val made = (exit - 1 downTo 1).firstOrNull { at ->
+        body[at].opcode == Opcode.MOVE_RESULT_OBJECT && body[at - 1].opcode == Opcode.INVOKE_VIRTUAL &&
+            (body[at - 1] as ReferenceInstruction).reference.toString() == BUILDER_TEXT
+    } ?: return null
+    if (text == type || (body[made] as OneRegisterInstruction).registerA != text || body.subList(made + 1, exit).any { it.writes(text) }) return null
+    val typeKept = body.indices.filter { body[it].writes(type) }.all { write ->
+        val end = (write until body.size).firstOrNull { body[it].opcode in ENDS } ?: return@all false
+        made !in write..end && (write until end).none { body[it] is OffsetInstruction }
+    }
+    return made.takeIf { typeKept }
+}
+
+internal class RequestFields(val method: MutableMethod, val made: Int, val type: Int, val text: Int)
+
+/** The field builder's edit, found in full before any edit is made. */
+internal fun BytecodePatchContext.requestFields(): RequestFields {
+    val found = methodsWithString(UNSUPPORTED_FIELDS).filter { !it.definingClass.startsWith(EXTENSION_ROOT) && it.requestFieldsMade() != null }
+        .toList().one("$PATCH: Pinterest's API field builder")
+    val made = found.requestFieldsMade()!!
+    val method = mutable(found)
+    val type = method.implementation!!.registerCount - 1
+    val text = (method.getInstruction(made) as OneRegisterInstruction).registerA
+    if (type > 15 || text > 15 || (method.getInstruction(made + 1) as BuilderInstruction).location.labels.isNotEmpty()) {
+        throw PatchException("$PATCH: the API field builder's type and field list no longer fit the hook")
+    }
+    return RequestFields(method, made, type, text)
 }
 
 /**

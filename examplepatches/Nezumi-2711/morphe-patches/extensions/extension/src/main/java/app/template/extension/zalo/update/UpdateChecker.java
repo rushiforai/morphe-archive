@@ -22,6 +22,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
+import app.template.extension.zalo.appearance.CustomIcon;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.settings.NezumiBuildInfo;
@@ -107,6 +108,9 @@ public final class UpdateChecker {
                 @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
                 @Override public void onActivityDestroyed(Activity activity) { }
             });
+            // Custom app icon and name has no startup hook of its own; this one is in every build with a settings row.
+            // Background thread, never throws, no-op unless the build declares alternate-name aliases.
+            CustomIcon.reconcileLaunchers(context);
         } catch (Throwable failure) {
             NezumiLog.swallowed(Patch.CORE, TAG, "install failed", failure);
         }

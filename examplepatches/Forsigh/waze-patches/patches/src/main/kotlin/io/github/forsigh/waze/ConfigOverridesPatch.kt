@@ -1,6 +1,7 @@
 package io.github.forsigh.waze
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -36,6 +37,27 @@ private val SYNC_HOOK_CANDIDATES = listOf(
     "Lcom/waze/config/PreferencesConfigNativeManagerBase;" to "onPreferencesConfigSyncedJNI",
 )
 
+/**
+ * Prepends [call] (a static call taking nothing) to every config-sync callback this build carries,
+ * so whatever it writes is written again each time a server config lands. Hooking none would leave
+ * forced values alive only until the first sync, which is worse than failing the patch.
+ */
+internal fun BytecodePatchContext.hookConfigSync(call: String, label: String) {
+    val targets = SYNC_HOOK_CANDIDATES.mapNotNull { (cls, method) ->
+        runCatching { mutableClassDefBy(cls) }.getOrNull()
+            ?.methods?.firstOrNull { it.name == method }
+    }
+    if (targets.isEmpty()) {
+        throw PatchException(
+            "configOverridesPatch: none of the config-sync callbacks exist " +
+                "(${SYNC_HOOK_CANDIDATES.joinToString { (c, m) -> "$c.$m" }}), so the native " +
+                "config values could not be re-applied after a server sync"
+        )
+    }
+    targets.forEach { hook -> hook.addInstructions(0, call) }
+    println("configOverridesPatch: $label hooked on ${targets.size} sync callback(s)")
+}
+
 @Suppress("unused")
 val configOverridesPatch = bytecodePatch(
     name = null,
@@ -52,25 +74,8 @@ val configOverridesPatch = bytecodePatch(
             println("configOverridesPatch: WARNING - ConfigValues not found, keys are not gated")
         }
 
-        // Hook whatever sync callbacks this build carries. Hooking none would leave the forced values
-        // alive only until the first server sync, which is worse than failing here.
-        fun hookSync(helperName: String) {
-            val targets = SYNC_HOOK_CANDIDATES.mapNotNull { (cls, method) ->
-                runCatching { mutableClassDefBy(cls) }.getOrNull()
-                    ?.methods?.firstOrNull { it.name == method }
-            }
-            if (targets.isEmpty()) {
-                throw PatchException(
-                    "configOverridesPatch: none of the config-sync callbacks exist " +
-                        "(${SYNC_HOOK_CANDIDATES.joinToString { (c, m) -> "$c.$m" }}), so the native " +
-                        "config values could not be re-applied after a server sync"
-                )
-            }
-            targets.forEach { hook ->
-                hook.addInstructions(0, "invoke-static {}, $CONFIG_MANAGER->$helperName()V")
-            }
-            println("configOverridesPatch: $helperName hooked on ${targets.size} sync callback(s)")
-        }
+        fun hookSync(helperName: String) =
+            hookConfigSync("invoke-static {}, $CONFIG_MANAGER->$helperName()V", helperName)
 
         val skipped = mutableSetOf<String>()
         fun <V> Map<String, V>.onlyDeclared(type: String): Map<String, V> {
@@ -92,10 +97,10 @@ val configOverridesPatch = bytecodePatch(
                 forceBoolean("ovb", booleans),
             )
         }
-        if (longs.isNotEmpty()) {
+        if (longs.isNotEmpty() || Overrides.longDelegates.isNotEmpty()) {
             LongConfigGetterFingerprint.method.addInstructions(
                 0,
-                forceLong("ovl", longs),
+                forceLong("ovl", longs, Overrides.longDelegates),
             )
         }
         if (strings.isNotEmpty()) {
@@ -115,7 +120,7 @@ val configOverridesPatch = bytecodePatch(
                     CONFIG_MANAGER, NATIVE_HELPER, emptyList(), "V",
                     AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
                     emptySet(), emptySet(),
-                    ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList()),
+                    ImmutableMethodImplementation(4, emptyList(), emptyList(), emptyList()),
                 ),
             )
             helper.addInstructions(0, nativeSyncBlock(natives, configSymbols()))
@@ -162,6 +167,30 @@ val configOverridesPatch = bytecodePatch(
             manager.methods.add(helper)
             hookSync(helperName)
             println("configOverridesPatch: ${absoluteStrings.size} string key(s) written to the native config store on every sync")
+        }
+        // The row list the panel and the runtime gate both read. One method on ConfigManager, so a
+        // build without this patch simply has no rows and every gate falls through to stock.
+        if (Overrides.owners.isNotEmpty()) {
+            val manager = mutableClassDefBy(CONFIG_MANAGER)
+            if (manager.methods.none { it.name == "uaRows" }) {
+                val escaped = rowsJson()
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                val rowsMethod = MutableMethod(
+                    ImmutableMethod(
+                        CONFIG_MANAGER, "uaRows", emptyList(), "Ljava/lang/String;",
+                        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                        emptySet(), emptySet(),
+                        ImmutableMethodImplementation(1, emptyList(), emptyList(), emptyList()),
+                    ),
+                )
+                rowsMethod.addInstructions(
+                    0,
+                    "const-string v0, \"$escaped\"\nreturn-object v0",
+                )
+                manager.methods.add(rowsMethod)
+                println("configOverridesPatch: uaRows carries ${Overrides.owners.size} switchable row(s)")
+            }
         }
         // Per row: what actually reached the build. The individual rows print what they asked for,
         // and this is the line that says whether the build got it - a row whose key this Waze

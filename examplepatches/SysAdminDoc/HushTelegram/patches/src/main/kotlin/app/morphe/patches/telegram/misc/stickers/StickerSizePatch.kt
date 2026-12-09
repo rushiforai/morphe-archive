@@ -101,6 +101,14 @@ val stickerSizePatch = bytecodePatch(
         } catch (failed: Exception) {
             "the sticker panel's hooks don't build (${failed.javaClass.simpleName}: ${failed.message})"
         }
+        // And Recent stickers to keep, which leaves only its row out when the recent stickers changed shape.
+        val recent = resolveRecentStickers()
+        val unrecent = recent.missing ?: try {
+            recent.rehearse()
+            null
+        } catch (failed: Exception) {
+            "the recent stickers' hooks don't build (${failed.javaClass.simpleName}: ${failed.message})"
+        }
         insertStickerSize(plan.method, plan)
         enableStatus("stickerSize")
         if (uncached == null) {
@@ -114,6 +122,12 @@ val stickerSizePatch = bytecodePatch(
             enableCapability("stickerPanelSize")
         } else {
             patchLog.warning("Change sticker size: $unpanelled. The patch goes on without Sticker panel size.")
+        }
+        if (unrecent == null) {
+            recent.apply()
+            enableCapability("recentStickers")
+        } else {
+            patchLog.warning("Change sticker size: $unrecent. The patch goes on without Recent stickers to keep.")
         }
     }
 }

@@ -381,7 +381,10 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_feed_card_layout_entry_2">Cards</string>
     <string name="morphe_feed_card_layout_entry_3">Cards with like, comment and save buttons</string>
     <string name="morphe_feed_card_layout_title">Feed card layout</string>
-    <string name="morphe_feed_view_count_summary">The view count of feed videos is shown at the bottom left of their thumbnails instead of below the title. Some videos, such as in shelves, may not show a view count</string>
+    <string name="morphe_feed_view_count_summary">
+        Show view counts at the bottom left of feed thumbnails. Some cards also keep the count below the title.
+        Thumbnails in shelves may not show a count.
+    </string>
     <string name="morphe_feed_view_count_title">Show view count on thumbnails</string>
     <string name="morphe_hide_feed_subtitle_views_title">Hide view counts below feed videos</string>
     <string name="morphe_hide_feed_subtitle_views_summary">Hides recognized view counts below video titles without filtering out videos or hiding the thumbnail badge.</string>
@@ -2473,6 +2476,9 @@ Known issue: When this setting is enabled, YouTube Doodles are not clickable"</s
     <string name="revanced_keep_landscape_mode_timeout_summary">The amount of milliseconds the landscape mode is forced after the screen in turned on</string>
     <string name="revanced_keep_landscape_mode_timeout_title">Keep landscape mode timeout</string>
     <string name="revanced_keep_landscape_mode_title">Keep landscape mode</string>
+    <string name="revanced_keep_playback_speed_on_live_streams_summary_off">Live streams are reset to 1x</string>
+    <string name="revanced_keep_playback_speed_on_live_streams_summary_on">Live streams use the default speed and keep speed changes, if the player and stream support it. Applies to live streams opened after the change</string>
+    <string name="revanced_keep_playback_speed_on_live_streams_title">Keep playback speed on live streams</string>
     <string name="revanced_language_AM">Amharic\n<small>አማርኛ</small></string>
     <string name="revanced_language_AR">Arabic\n<small>العربية</small></string>
     <string name="revanced_language_AZ">Azerbaijani\n<small>Azərbaycan</small></string>
@@ -2594,6 +2600,7 @@ Keeps the height where it was dropped, and a fling carries it to the side it poi
     <string name="revanced_miniplayer_type_entry_5">Modern 2</string>
     <string name="revanced_miniplayer_type_entry_6">Modern 3</string>
     <string name="revanced_miniplayer_type_entry_7">Modern 4</string>
+    <string name="revanced_miniplayer_type_summary">Automotive miniplayer is not available on YouTube 21.29 or newer.</string>
     <string name="revanced_miniplayer_type_title">Miniplayer type</string>
     <string name="revanced_miniplayer_width_dip_invalid_toast">Pixel size must be between %1$s and %2$s</string>
     <string name="revanced_miniplayer_width_dip_summary">Initial on screen size, in pixels</string>

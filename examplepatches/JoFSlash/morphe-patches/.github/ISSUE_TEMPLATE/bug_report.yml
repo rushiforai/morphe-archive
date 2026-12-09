@@ -13,12 +13,14 @@ body:
       options:
         # APPS_START (written by .github/scripts/sync_apps.py from .github/apps)
         - Booking.com
+        - Google Drive
         - Google Health (Fitbit)
         - IMDb
         - Kalorické Tabulky
         - Listonic
         - Quora
         - Speedtest (Ookla)
+        - Steam
         - The Crypto App (TrustSwap)
         - Wikipedia (Wikimedia Foundation)
         - Yalla Shoot (Yalla Group)

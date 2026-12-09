@@ -1,0 +1,28 @@
+# Merges Dependabot pull requests once every check on them passes, then starts
+# the base branch's CI (bot merges raise no push event). Logic and options:
+# https://github.com/aioue/.github
+name: Bot PR merge
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch != github.event.repository.default_branch
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+    uses: aioue/.github/.github/workflows/bot-pr-merge.yml@main
+    with:
+      # Release on dev verifies the build and publishes a pre-release only when
+      # dev holds a releasable (fix, feat, ...) commit, as a push would.
+      dispatch: release.yml

@@ -25,6 +25,10 @@ public final class ImageVpnFetchManager implements Closeable {
         return instance;
     }
 
+    static synchronized void closeIfCreated() {
+        if (instance != null) instance.close();
+    }
+
     private ImageVpnFetchManager(Context context) {
         Context application = context.getApplicationContext();
         this.context = application != null ? application : context;

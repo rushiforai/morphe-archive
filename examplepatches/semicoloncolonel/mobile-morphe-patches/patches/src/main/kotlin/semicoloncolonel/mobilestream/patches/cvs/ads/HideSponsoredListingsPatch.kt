@@ -2,7 +2,9 @@ package semicoloncolonel.mobilestream.patches.cvs.ads
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import semicoloncolonel.mobilestream.patches.cvs.shared.Constants
 import semicoloncolonel.mobilestream.patches.shared.misc.prependGate
 import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
@@ -11,6 +13,9 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 // Hide sponsored listings.
 //
 // CVS 26.11.30 shows sponsored products in four ways, each with its own hook.
+// From 26.11.50 most of the classes involved are obfuscated, so each hook is
+// found through something that kept its name: a Dagger factory, a data class's
+// toString text, or the shape of the method.
 //
 // Inside search and category results: the search request lists the systems
 // the server should leave out (excludeSystemType). The app's own Buy It Again
@@ -36,24 +41,38 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 // ─────────────────────────────────────────────────────────────────────────────
 
 private const val ADS_FILTER = "Lsemicoloncolonel/mobilestream/extension/shared/misc/ShoppingAdsFilter;"
-private const val SHELF_INPUT = "Lcom/cvs/shop/network/productShelf/usecase/ProductShelfInput"
 
 // The search request's main constructor. excludeSystemType is its seventh
-// parameter. The serializer's constructor starts with an int.
+// parameter. It has 25 parameters through 26.11.31 and 26 from 26.11.50. The
+// serializer's constructor starts with an int, and the defaults constructor
+// ends with a DefaultConstructorMarker.
 internal object SearchInputConstructorFingerprint : Fingerprint(
     definingClass = "Lcom/cvs/shop/network/productSearch/api/models/SearchSponsoredProductFilterInput;",
     name = "<init>",
     returnType = "V",
     custom = { method, _ ->
         val types = method.parameterTypes.map { it.toString() }
-        types.size == 25 && types[0] == "Ljava/lang/String;" && types[6] == "Ljava/util/List;"
+        types.size in 25..26 &&
+            types[0] == "Ljava/lang/String;" &&
+            types[6] == "Ljava/util/List;"
     },
 )
 
-internal object PlpAdVisibilityFingerprint : Fingerprint(
-    definingClass = "Lcom/cvs/frontstore/plp/usecase/RealPlpAdVisibilityUseCase;",
-    name = "areAdsVisibleFor",
-    returnType = "Z",
+// RealPlpAdVisibilityUseCase is obfuscated from 26.11.50, but its Dagger
+// factory keeps its name, and newInstance returns the use case.
+internal object PlpAdVisibilityFactoryFingerprint : Fingerprint(
+    definingClass = "Lcom/cvs/frontstore/plp/usecase/RealPlpAdVisibilityUseCase_Factory;",
+    name = "newInstance",
+    custom = { method, _ -> method.parameterTypes.isEmpty() },
+)
+
+// The Frequently Bought Together shelf request. Its parent class is the
+// sponsored shelf request (SponsoredProductShelfInfo), whichever names R8
+// gave them.
+internal object FrequentlyBoughtTogetherFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    strings = listOf("FetchFrequentlyBoughtTogether(sku="),
 )
 
 // (page, input, continuation). Two private overloads take two parameters.
@@ -64,11 +83,16 @@ internal object ProductShelfFetchFingerprint : Fingerprint(
     custom = { method, _ -> method.parameterTypes.size == 3 },
 )
 
+// getFlagValue(flag), named a(flag) from 26.11.50. It is the manager's only
+// method that takes one argument and returns Object.
 internal object FeatureFlagValueFingerprint : Fingerprint(
     definingClass = "Lcom/cvs/featureflag/impl/android/RealFeatureFlagManager;",
-    name = "getFlagValue",
     returnType = "Ljava/lang/Object;",
-    custom = { method, _ -> method.parameterTypes.size == 1 },
+    custom = { method, _ ->
+        (method.name == "getFlagValue" || method.name.length <= 2) &&
+            method.parameterTypes.size == 1 &&
+            (method.accessFlags and AccessFlags.STATIC.value) == 0
+    },
 )
 
 @Suppress("unused")
@@ -91,18 +115,28 @@ val hideSponsoredListingsPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        PlpAdVisibilityFingerprint.method.returnEarly(
+        val visibility = mutableClassDefBy(PlpAdVisibilityFactoryFingerprint.method.returnType)
+        val areAdsVisibleFor = visibility.methods.singleOrNull { it.name == "areAdsVisibleFor" }
+            ?: visibility.methods.singleOrNull {
+                it.returnType == "Z" && it.parameterTypes.size == 1 &&
+                    (it.accessFlags and AccessFlags.STATIC.value) == 0
+            }
+            ?: throw PatchException("The PLP ad visibility check was not found.")
+        areAdsVisibleFor.returnEarly(
             """
                 const/4 v0, 0x0
                 return v0
             """.trimIndent(),
         )
 
+        val frequentlyBoughtTogether = FrequentlyBoughtTogetherFingerprint.classDef
+        val sponsoredShelf = frequentlyBoughtTogether.superclass
+            ?: throw PatchException("The sponsored shelf request type was not found.")
         ProductShelfFetchFingerprint.method.prependGate(
             """
-                instance-of v0, p2, $SHELF_INPUT${'$'}SponsoredProductShelfInfo;
+                instance-of v0, p2, $sponsoredShelf
                 if-eqz v0, :msp_orig
-                instance-of v0, p2, $SHELF_INPUT${'$'}SponsoredProductShelfInfo${'$'}FetchFrequentlyBoughtTogether;
+                instance-of v0, p2, ${frequentlyBoughtTogether.type}
                 if-nez v0, :msp_orig
                 const/4 v0, 0x0
                 return-object v0

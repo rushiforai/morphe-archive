@@ -12,8 +12,8 @@ import android.widget.Toast;
 import java.io.File;
 
 /**
- * The rows under Your own chat sounds (#224): one line per sound, with Choose and Remove for a file of your own. A sound
- * without one plays Messenger's. A copy outlives the page that started it, so its state is process-wide and it comes
+ * The rows under Your own chat sounds (#224): one line per sound, with Choose and Remove for a file of your own and No
+ * sound to keep it quiet. A sound without either plays Messenger's. A copy outlives the page that started it, so its state is process-wide and it comes
  * back to whichever page shows the rows then. One per settings page. A picked sound plays from the next message on, with
  * no restart, since Messenger opens the sound each time it plays it.
  */
@@ -54,34 +54,77 @@ final class OwnChatSoundsRow {
             used.post(() -> used.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
     }
 
+    /** The sound's name and what plays for it, then its buttons on a line of their own, since three don't fit beside it. */
     private void addRow(String sound) {
         SettingsUi ui = page.ui;
         SettingsText text = page.text;
         String label = text.get("own_chat_sounds_sound_" + sound);
         boolean own = OwnChatSounds.file(page, sound).isFile();
+        boolean quiet = own && OwnChatSounds.silent(page, sound);
         boolean busy = job != null;
-        LinearLayout row = ui.row();
+        LinearLayout row = ui.column();
         row.setTag("own_chat_sounds_row_" + sound);
-        if (ui.largeText) row.setOrientation(LinearLayout.VERTICAL);
         String state = busy && sound.equals(job.sound) ? text.get("own_chat_sounds_copying")
-            : text.get(own ? "own_chat_sounds_yours" : "own_chat_sounds_stock");
+            : text.get(quiet ? "own_chat_sounds_silent" : own ? "own_chat_sounds_yours" : "own_chat_sounds_stock");
         TextView title = ui.text(label + " · " + state, 15, ui.text, false);
-        row.addView(title, new LinearLayout.LayoutParams(ui.largeText ? -1 : 0, -2, ui.largeText ? 0 : 1));
+        row.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout buttons = ui.row();
+        if (ui.largeText) buttons.setOrientation(LinearLayout.VERTICAL);
         Button choose = ui.button(text.get("own_chat_sounds_choose"));
         choose.setTag("own_chat_sounds_choose_" + sound);
         choose.setContentDescription(text.get("own_chat_sounds_choose") + ", " + label);
         choose.setEnabled(!busy);
         choose.setOnClickListener(view -> pick(sound));
-        row.addView(choose, new LinearLayout.LayoutParams(-2, -2));
+        addButton(buttons, choose);
+        if (!quiet) {
+            Button silence = ui.button(text.get("own_chat_sounds_silent"));
+            silence.setTag("own_chat_sounds_silent_" + sound);
+            silence.setContentDescription(text.get("own_chat_sounds_silent") + ", " + label);
+            silence.setEnabled(!busy);
+            silence.setOnClickListener(view -> silence(sound));
+            addButton(buttons, silence);
+        }
         if (own) {
             Button remove = ui.destructiveButton(text.get("own_chat_sounds_remove"));
             remove.setTag("own_chat_sounds_remove_" + sound);
             remove.setContentDescription(text.get("own_chat_sounds_remove") + ", " + label);
             remove.setEnabled(!busy);
             remove.setOnClickListener(view -> removeSound(sound));
-            row.addView(remove, new LinearLayout.LayoutParams(-2, -2));
+            addButton(buttons, remove);
         }
+        ui.add(row, buttons, 4);
         ui.add(list, row, 8);
+    }
+
+    private void addButton(LinearLayout buttons, Button button) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        if (buttons.getChildCount() > 0) {
+            if (page.ui.largeText) params.topMargin = page.ui.dp(8);
+            else params.setMarginStart(page.ui.dp(8));
+        }
+        buttons.addView(button, params);
+    }
+
+    /** No sound for [sound], in place of Messenger's or a picked one, which Undo puts back. */
+    private void silence(String sound) {
+        if (job != null) return;
+        File file = OwnChatSounds.file(page, sound);
+        boolean had = file.isFile();
+        // A megabyte at most, held only while Undo shows.
+        byte[] kept = had ? HomeHeaderPicture.keep(file) : null;
+        boolean quiet = OwnChatSounds.silence(page, sound);
+        fill("own_chat_sounds_choose_" + sound);
+        page.feedback(page.text.get(quiet ? "own_chat_sounds_silenced" : "own_chat_sounds_silence_failed"), Toast.LENGTH_SHORT);
+        if (quiet && (!had || kept != null)) page.offerUndo(page.text.format("own_chat_sounds_silent"), () -> unsilence(sound, kept));
+    }
+
+    /** Undo for No sound: the copy there was, or Messenger's own. A sound picked since then stays. */
+    private void unsilence(String sound, byte[] kept) {
+        File file = OwnChatSounds.file(page, sound);
+        if (job != null || !OwnChatSounds.silent(page, sound)) return;
+        boolean back = kept != null ? HomeHeaderPicture.restore(kept, file, () -> { }) : HomeHeaderPicture.remove(file, () -> { });
+        fill(null);
+        if (!back) page.feedback(page.text.get("own_chat_sounds_not_saved"), Toast.LENGTH_LONG);
     }
 
     private void pick(String sound) {

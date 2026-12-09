@@ -1,3 +1,7 @@
+---
+status: accepted; reading and syncing SABP's `position.sabp.dat` is superseded by ADR 0005
+---
+
 # Devices sync through the book folder (Syncthing on home Wi-Fi); eppy only offers the other device's position
 
 The user listens on a phone and a tablet and wants each to pick up where the other left off. SABP already keeps a book's playback position (`position.sabp.dat`), bookmarks and character notes as files in the book folder. So a folder-sync app that keeps the library folder the same on both devices (Syncthing-Fork, home Wi-Fi only, global discovery and relays off) carries all of it, along with the audio and the PC transcript files. eppy has no network code for this, and nothing about the user leaves the house.

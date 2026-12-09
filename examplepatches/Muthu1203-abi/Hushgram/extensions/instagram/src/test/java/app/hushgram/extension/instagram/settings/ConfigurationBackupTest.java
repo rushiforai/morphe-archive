@@ -35,6 +35,7 @@ import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import app.hushgram.extension.instagram.download.DownloadQuality;
 import app.hushgram.extension.instagram.media.PlaybackQuality;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryRingColor;
 import app.hushgram.extension.instagram.stories.StoryRingSize;
 import app.hushgram.extension.instagram.stories.StoryRingThickness;
@@ -58,7 +59,7 @@ public class ConfigurationBackupTest {
         original = Setting.preferences.preferences;
         ConfigurationBackup.forgetUndo();
         for (Setting<?> setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     @After public void restore() throws Exception {
@@ -67,7 +68,7 @@ public class ConfigurationBackupTest {
         PauseForTests.resume();
         ConfigurationBackup.forgetUndo();
         for (Setting<?> setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         PatchFamily.inBuildForTests = null;
     }
 
@@ -139,7 +140,7 @@ public class ConfigurationBackupTest {
 
     @Test public void exportUsesSavedChoicesAndOnlyInstalledControls() throws Exception {
         Settings.HIDE_ADS.save(true);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         original.edit().putString("private-session", "secret-token").commit();
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
@@ -168,7 +169,6 @@ public class ConfigurationBackupTest {
         assertFalse(values.has(BaseSettings.PAUSED.key));
         assertFalse(values.has(BaseSettings.SAFE_MODE.key));
         assertFalse(values.has(BaseSettings.FIRST_TIME_APP_LAUNCHED.key));
-        assertFalse(values.has(Settings.SIGN_IN_NOTICE_HIDDEN.key));
         assertFalse(new String(ConfigurationBackup.export(), StandardCharsets.UTF_8).contains("secret-token"));
         assertFalse(values.has(Settings.DOWNLOAD_QUALITY.key));
     }
@@ -251,6 +251,33 @@ public class ConfigurationBackupTest {
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
         assertFalse("its row isn't in a build without Save comment photo",
                 ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
+    }
+
+    /** #990: the speeds a tap on the speed icon steps through go out and come back, and a list it never saves stays out. */
+    @Test public void theSpeedIconsStepListExportsAndImports() throws Exception {
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SPEED_ON_BUTTON.key));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SPEED_BUTTON_STEPS.key));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SPEED_STEP_LIST.key));
+        Settings.SPEED_BUTTON_STEPS.save(true);
+        Settings.SPEED_STEP_LIST.save("0.5,1,2.5");
+        byte[] exported = ConfigurationBackup.export();
+        Settings.SPEED_BUTTON_STEPS.resetToDefault();
+        Settings.SPEED_STEP_LIST.resetToDefault();
+        assertEquals(0, ConfigurationBackup.restore(exported).skipped);
+        assertTrue(Settings.SPEED_BUTTON_STEPS.savedValue());
+        assertEquals("0.5,1,2.5", Settings.SPEED_STEP_LIST.savedValue());
+
+        for (String unclean : new String[]{"2,1", "1,abc", "1", "", "1,1.5,9"}) {
+            ConfigurationBackup.Result refused = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false)
+                    + "," + entry(Settings.SPEED_STEP_LIST.key, "string", unclean)));
+            assertEquals(unclean, 1, refused.applied);
+            assertEquals(unclean, 1, refused.skipped);
+            assertEquals(unclean, "0.5,1,2.5", Settings.SPEED_STEP_LIST.savedValue());
+        }
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        assertFalse("no speed icon without Keep the reel speed",
+                ConfigurationBackup.eligible().containsKey(Settings.SPEED_STEP_LIST.key));
     }
 
     @Test public void unknownAndAbsentFamilyKeysSkipWithoutChangingThemOrPause() throws Exception {
@@ -658,6 +685,94 @@ public class ConfigurationBackupTest {
         assertFalse("standard saves nothing", original.contains(Settings.GLASS_TAB_BAR_OPACITY.key));
     }
 
+    // A file an older build exported carries Keep the place. On, the place is left out of the pick under
+    // Hide the line under names; off, every group is picked. A file with the pick too keeps the pick, and
+    // every export writes both picks and the reels' line count, never the old key (#771).
+    @Test public void keepThePlaceFromAnOlderFileBecomesThePick() throws Exception {
+        try {
+            JSONObject values = new JSONObject(new String(ConfigurationBackup.export(), StandardCharsets.UTF_8)).getJSONObject("settings");
+            assertTrue(values.has(Settings.FEED_HEADER_LINE_HIDDEN.key));
+            assertTrue(values.has(Settings.REEL_HEADER_LINE_HIDDEN.key));
+            assertTrue(values.has(Settings.REEL_CAPTION_LINES.key));
+            assertTrue(values.has(Settings.HIDE_FEED_HASHTAGS.key));
+            assertTrue(values.has(Settings.HIDE_REEL_HASHTAGS.key));
+            assertFalse(values.has(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+
+            ConfigurationBackup.Result kept = ConfigurationBackup.restore(file(entry(Settings.KEEP_FEED_HEADER_PLACE_KEY, "boolean", true)));
+            assertEquals(1, kept.applied);
+            assertEquals(0, kept.skipped);
+            assertEquals("SONG,SUGGESTED,OTHER", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            assertFalse("nothing is saved under the old key", original.contains(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+            ConfigurationBackup.forgetUndo();
+
+            ConfigurationBackup.restore(file(entry(Settings.KEEP_FEED_HEADER_PLACE_KEY, "boolean", false)));
+            assertEquals(app.hushgram.extension.instagram.feed.HeaderLine.ALL, Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            ConfigurationBackup.forgetUndo();
+
+            ConfigurationBackup.Result both = ConfigurationBackup.restore(file(entry(Settings.KEEP_FEED_HEADER_PLACE_KEY, "boolean", true)
+                    + "," + entry(Settings.FEED_HEADER_LINE_HIDDEN.key, "string", "PLACE")));
+            assertEquals(1, both.applied);
+            assertEquals(1, both.skipped);
+            assertEquals("PLACE", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            ConfigurationBackup.forgetUndo();
+
+            ConfigurationBackup.Result picks = ConfigurationBackup.restore(file(
+                    entry(Settings.REEL_HEADER_LINE_HIDDEN.key, "string", "SONG,OTHER")
+                            + "," + entry(Settings.REEL_CAPTION_LINES.key, "enum", "THREE")
+                            + "," + entry(Settings.HIDE_REEL_HASHTAGS.key, "boolean", true)
+                            + "," + entry(Settings.FEED_HEADER_LINE_HIDDEN.key, "string", "OTHER,SONG")));
+            assertEquals(3, picks.applied);
+            assertEquals("a pick in an order the list never saves is left out", 1, picks.skipped);
+            assertEquals("SONG,OTHER", Settings.REEL_HEADER_LINE_HIDDEN.savedValue());
+            assertEquals(app.hushgram.extension.instagram.feed.CaptionLines.THREE, Settings.REEL_CAPTION_LINES.savedValue());
+            assertTrue(Settings.HIDE_REEL_HASHTAGS.savedValue());
+            assertEquals("PLACE", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            ConfigurationBackup.forgetUndo();
+
+            PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
+            assertNull("no line under names in the build, no pick to carry the place to", ConfigurationBackup.oldKeptPlace(
+                    Settings.KEEP_FEED_HEADER_PLACE_KEY, "boolean", true, ConfigurationBackup.eligible()));
+        } finally {
+            Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+            Settings.REEL_HEADER_LINE_HIDDEN.resetToDefault();
+            Settings.REEL_CAPTION_LINES.resetToDefault();
+            Settings.HIDE_REEL_HASHTAGS.resetToDefault();
+        }
+    }
+
+    // Keep the place saved on the phone by an older build leaves the place out of the pick the first time
+    // this build's settings load, and its key goes. A pick already changed is left alone (#771).
+    @Test public void keepThePlaceSavedByAnOlderBuildCarriesOverOnceToThePick() {
+        try {
+            original.edit().putBoolean(Settings.KEEP_FEED_HEADER_PLACE_KEY, true).commit();
+            Settings.carryOverKeptPlace();
+            assertEquals("SONG,SUGGESTED,OTHER", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            assertFalse(original.contains(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+            Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+            Settings.carryOverKeptPlace();
+            assertEquals("once: with the key gone, nothing carries again", app.hushgram.extension.instagram.feed.HeaderLine.ALL,
+                    Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+
+            Settings.FEED_HEADER_LINE_HIDDEN.save("SONG");
+            original.edit().putBoolean(Settings.KEEP_FEED_HEADER_PLACE_KEY, true).commit();
+            Settings.carryOverKeptPlace();
+            assertEquals("a pick already changed stays", "SONG", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            assertFalse(original.contains(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+
+            Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+            original.edit().putBoolean(Settings.KEEP_FEED_HEADER_PLACE_KEY, false).commit();
+            Settings.carryOverKeptPlace();
+            assertEquals(app.hushgram.extension.instagram.feed.HeaderLine.ALL, Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            assertFalse("off goes too", original.contains(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+            assertEquals("the reels' pick is their own", app.hushgram.extension.instagram.feed.HeaderLine.ALL,
+                    Settings.REEL_HEADER_LINE_HIDDEN.savedValue());
+        } finally {
+            Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+            original.edit().remove(Settings.KEEP_FEED_HEADER_PLACE_KEY).commit();
+        }
+    }
+
     // Hide 'Are you interested?' covered reels too before the Reels page got its own switch, so the
     // first load of this build turns the Reels one on for anyone who had it on, once (#769).
     @Test public void interestSwitchSavedByAnOlderBuildCarriesOverOnceToReels() {
@@ -682,6 +797,79 @@ public class ConfigurationBackupTest {
             Settings.HIDE_REEL_INTEREST.resetToDefault();
             original.edit().putBoolean(Settings.REEL_INTEREST_CARRIED_KEY, true).commit();
         }
+    }
+
+    // Story buttons at the bottom was a switch before Where story buttons sit was a choice (#1012): left
+    // on, the first load of this build picks By your thumb, once, and a place picked already stays.
+    @Test public void theBottomRowSwitchCarriesOverOnceToWhereStoryButtonsSit() {
+        try {
+            Settings.STORY_BUTTONS_BY_THUMB.save(true);
+            Settings.carryOverStoryButtonsPlace();
+            assertEquals(StoryButtonsPlace.THUMB, Settings.STORY_BUTTONS_PLACE.savedValue());
+            assertFalse("the old switch goes off, so it can't carry over again", Settings.STORY_BUTTONS_BY_THUMB.savedValue());
+
+            Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.HEADER);
+            Settings.carryOverStoryButtonsPlace();
+            assertEquals("picked back to the header, it stays", StoryButtonsPlace.HEADER, Settings.STORY_BUTTONS_PLACE.savedValue());
+
+            Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+            Settings.STORY_BUTTONS_BY_THUMB.save(true);
+            Settings.carryOverStoryButtonsPlace();
+            assertEquals("a place picked already wins", StoryButtonsPlace.MENU, Settings.STORY_BUTTONS_PLACE.savedValue());
+            assertFalse(Settings.STORY_BUTTONS_BY_THUMB.savedValue());
+        } finally {
+            Settings.STORY_BUTTONS_BY_THUMB.resetToDefault();
+            Settings.STORY_BUTTONS_PLACE.resetToDefault();
+        }
+    }
+
+    // Menu order travels with Three-dot menu items as its names, the stories' marked story:, and a value its
+    // row would never save (an unknown name, a repeat, stories first, a space) is skipped (#1016).
+    @Test public void menuOrderRoundTripsAsItsNames() throws Exception {
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MENU_ORDER.key));
+        Settings.MENU_ORDER.save("SAVE,DOWNLOAD,story:COPY_USERNAME");
+        byte[] exported = ConfigurationBackup.export();
+        Settings.MENU_ORDER.resetToDefault();
+        assertEquals(0, ConfigurationBackup.restore(exported).skipped);
+        assertEquals("SAVE,DOWNLOAD,story:COPY_USERNAME", Settings.MENU_ORDER.savedValue());
+        ConfigurationBackup.forgetUndo();
+
+        for (String odd : new String[]{"SAVE,NOPE", "story:COPY_USERNAME,SAVE", "SAVE,SAVE", " SAVE", "story:REMIX"}) {
+            ConfigurationBackup.Result refused = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false)
+                    + "," + entry(Settings.MENU_ORDER.key, "string", odd)));
+            assertEquals(odd, 1, refused.applied);
+            assertEquals(odd, 1, refused.skipped);
+            assertEquals(odd, "SAVE,DOWNLOAD,story:COPY_USERNAME", Settings.MENU_ORDER.savedValue());
+            ConfigurationBackup.forgetUndo();
+        }
+
+        ConfigurationBackup.Result blank = ConfigurationBackup.restore(file(entry(Settings.MENU_ORDER.key, "string", "")));
+        assertEquals(1, blank.applied);
+        assertEquals("", Settings.MENU_ORDER.savedValue());
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.FEED_SAVE);
+        assertFalse("its row isn't in a build without Three-dot menu items",
+                ConfigurationBackup.eligible().containsKey(Settings.MENU_ORDER.key));
+    }
+
+    // Where story buttons sit travels by name with either button's patch, and stays out without both (#1012).
+    @Test public void whereStoryButtonsSitIsCarriedWithEitherButton() throws Exception {
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_BUTTONS_PLACE.key));
+        assertFalse("the old switch never travels", ConfigurationBackup.eligible().containsKey(Settings.STORY_BUTTONS_BY_THUMB.key));
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+        JSONObject values = new JSONObject(new String(ConfigurationBackup.export(), StandardCharsets.UTF_8)).getJSONObject("settings");
+        assertEquals("MENU", values.getJSONObject(Settings.STORY_BUTTONS_PLACE.key).getString("value"));
+        Settings.STORY_BUTTONS_PLACE.resetToDefault();
+
+        ConfigurationBackup.Result restored = ConfigurationBackup.restore(file(entry(Settings.STORY_BUTTONS_PLACE.key, "enum", "THUMB")));
+        assertEquals(1, restored.applied);
+        assertEquals(StoryButtonsPlace.THUMB, Settings.STORY_BUTTONS_PLACE.savedValue());
+        ConfigurationBackup.forgetUndo();
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STORY_DOWNLOAD);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_BUTTONS_PLACE.key));
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.STORY_BUTTONS_PLACE.key));
     }
 
     // A file exported before the Reels switch has only the Feed one, so Reels takes its answer. Every

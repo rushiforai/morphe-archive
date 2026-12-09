@@ -2579,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Почивка след
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Продължителност на почивката
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	И след 20 клипа
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Почивка започва и след като изгледаш 20 клипа, ако това стане по-рано. Клипът се брои, след като е вървял 3 секунди, а рекламите и видеата на живо не се броят.
 # context: a choice in those lists
 10 minutes	10 минути
 # context: a choice in those lists
@@ -3592,3 +3588,48 @@ Fewest likes	Най-малко харесвания
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Клиповете с по-малко харесвания от това число изчезват от раздела Reels, докато „Скриване на Reels с малко харесвания“ е включено, от %1$s до %2$s. Оставете празно за %3$s.
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	Клиповете с по-малко от %1$s харесвания изчезват от раздела Reels.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	Разреши още 5 минути
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	Още 5 минути
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	Почивката ти се връща след 5 минути.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Добавя бутон „Още 5 минути“ на екрана за почивка. Работи веднъж на почивка, а после почивката се връща с пълната си дължина.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Заглавие на паузата
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Твои думи най-горе на паузата при отваряне, до %1$d знака. Остави празно за обичайния въпрос.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	Паузата пита дали още искаш да отвориш Facebook. Напиши свои думи, за да се показват вместо това.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	Най-горе на паузата пише %1$s.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Днес си отворил Facebook %1$d път.
+You've opened Facebook %1$d times today.	Днес си отворил Facebook %1$d пъти.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Почивка и след клипове
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Почивка започва и след като изгледаш избрания брой клипове, ако това стане по-рано. Клипът се брои, след като е вървял 3 секунди, а рекламите и видеата на живо не се броят.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Клипове преди почивка
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	Почивка започва, след като изгледаш %1$d различни клипа.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Всяка почивка от клипове по-дълга
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Всяка почивка, започната от клиповете, трае с една продължителност на почивката повече от предишната, до един час. Пълното затваряне на Facebook я връща в началото.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	При включено „Почивка и след клипове“ почивката ще започне след %1$d клипа.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	Скриване на обяви само с доставка
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Скрива обявите, които може да получите само с доставка (тези с цена за доставка под цената), от емисията и резултатите от търсенето в Marketplace. Обява, която можете и да вземете лично, остава.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	Скриване на обявите от eBay в Marketplace
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Скрива обявите, които Facebook взема от eBay, от емисията и резултатите от търсенето в Marketplace. Обявите, публикувани от хора във Facebook, остават.
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	Скриване на бутона „Откриване“ в „Групи“
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Премахва „Откриване“ от бутоните в горната част на раздела „Групи“. Ако разделът се отваряше на „Откриване“, ще се отваря на първия останал бутон.

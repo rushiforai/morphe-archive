@@ -1,5 +1,20 @@
 # Release notes
 
+## v0.21.0: each device's own position file
+
+- **Each phone and tablet saves its own position file.** Whenever SABP saves a book's position, eppy also writes
+  `position.<phone or tablet>-<device name>.json` in the book's folder (`position.phone-pixel-8.json`), the way the PC
+  writes `position.pc.json`. Nothing writes another device's file, so playing on the phone and the tablet within a
+  minute no longer leaves Syncthing conflict copies, and every device can see where each of the others is. The name is
+  the device name Android shows (else its model), decided once. Why: [docs/adr/0005](docs/adr/0005-each-device-writes-its-own-position-file.md).
+- **Offers name the device:** *The tablet is at 3:12:40, 2 hours ago*, *The PC is at …*. eppy offers the most recently
+  played other device's place and never its own. A device still on an older eppy shows as *Another device*.
+- **Check other devices** (was *Check the other device*), in the player's More menu and on the Sync page. The Sync page
+  names this device and lists every device's position in the playing book's folder, newest first.
+- **Setup step 4 adds the ignore pattern `position.sabp.dat`**, on every device that shares the folder (the PC too),
+  once the phone and tablet both run 0.21.0. SABP's own file then stays each device's private backup; a book new to a
+  device starts at the beginning, with the offer of the other device's place.
+
 ## v0.20.2: a Filled passage plays once
 
 - **Fixed: a Filled passage's clip could start again after it ended.** SABP picks up in the narration's pause before

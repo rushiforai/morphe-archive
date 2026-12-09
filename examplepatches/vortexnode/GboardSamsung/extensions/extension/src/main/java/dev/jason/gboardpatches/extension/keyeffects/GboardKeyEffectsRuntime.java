@@ -114,7 +114,7 @@ public final class GboardKeyEffectsRuntime {
                         if (hitKey != null) {
                             int[] kLoc = new int[2];
                             hitKey.getLocationOnScreen(kLoc);
-                            lx = (kLoc[0] - bgLoc[0]) + hitKey.getWidth() * 0.5f;
+                            lx = (kLoc[0] - bgLoc[0]) + GboardKeyCapEffectDrawable.resolveVisualCenterX(hitKey);
                             ly = (kLoc[1] - bgLoc[1]) + hitKey.getHeight() * 0.5f;
                         }
                         bgDrawable.spawn(lx, ly, bgMode, palette, intensity);
@@ -350,6 +350,16 @@ public final class GboardKeyEffectsRuntime {
         public boolean dispatchTouchEvent(MotionEvent event) {
             boolean isDown = event != null && (event.getActionMasked() == MotionEvent.ACTION_DOWN
                     || event.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN);
+            if (event != null && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                InputMethodService ims = imsRef.get();
+                if (ims != null) {
+                    try {
+                        dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime
+                                .refreshLocalizedLabelsIfNeeded(ims);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
             boolean handled = delegate.dispatchTouchEvent(event);
             if (isDown) {
                 InputMethodService ims = imsRef.get();

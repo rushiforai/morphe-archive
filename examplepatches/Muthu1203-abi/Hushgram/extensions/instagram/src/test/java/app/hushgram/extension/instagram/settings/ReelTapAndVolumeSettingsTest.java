@@ -43,7 +43,7 @@ public class ReelTapAndVolumeSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -52,9 +52,10 @@ public class ReelTapAndVolumeSettingsTest {
         Settings.REEL_TAP_CHOICE.resetToDefault();
         Settings.KEEP_REELS_MUTED.resetToDefault();
         Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
+        Settings.REEL_NO_LONG_PRESS_MENU.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -135,6 +136,7 @@ public class ReelTapAndVolumeSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.KEEP_REELS_MUTED.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_TAP_BUTTON_FIRST.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_BUTTONS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_NO_LONG_PRESS_MENU.key));
     }
     /** #706: Show the pause button first sits under Reels right before the long press row, starts off, is kept in a backup and answers off while paused. */
     @Test public void theButtonFirstSwitchSitsUnderReels() throws Exception {
@@ -146,8 +148,9 @@ public class ReelTapAndVolumeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 2]);
-        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 3]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 3]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_DONT_SUGGEST.key, keys[keys.length - 4]);
+        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 5]);
         controller.close();
         controller = null;
         open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME));
@@ -172,12 +175,12 @@ public class ReelTapAndVolumeSettingsTest {
         android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_BUTTONS.key);
         assertNotNull(row);
         assertEquals("Floating buttons on a long press", row.getTitle().toString());
-        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("A long press on a reel shows round buttons"));
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("A long press on a reel pauses it and shows round buttons"));
         PreferenceGroup reels = row.getParent();
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_BUTTONS.key, keys[keys.length - 1]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_BUTTONS.key, keys[keys.length - 2]);
         assertFalse(Settings.REEL_LONG_PRESS_BUTTONS.get());
         assertFalse("it takes effect on the next long press, so no restart prompt", Settings.REEL_LONG_PRESS_BUTTONS.rebootApp);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_LONG_PRESS_BUTTONS.key));
@@ -189,6 +192,32 @@ public class ReelTapAndVolumeSettingsTest {
             assertTrue(Settings.REEL_LONG_PRESS_BUTTONS.savedValue());
         } finally {
             Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
+        }
+    }
+    /** #187: No menu on a long press is the last row under Reels, right after Floating buttons, starts off, is kept in a backup and answers off while paused. */
+    @Test public void theNoMenuSwitchIsTheLastRowUnderReels() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME, PatchFamily.REEL_DOWNLOAD));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_NO_LONG_PRESS_MENU.key);
+        assertNotNull(row);
+        assertEquals("No menu on a long press", row.getTitle().toString());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Holding a reel no longer opens Instagram's menu."));
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        assertEquals(Arrays.toString(keys), Settings.REEL_NO_LONG_PRESS_MENU.key, keys[keys.length - 1]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_BUTTONS.key, keys[keys.length - 2]);
+        assertFalse(Settings.REEL_NO_LONG_PRESS_MENU.get());
+        assertFalse("it takes effect on the next long press, so no restart prompt", Settings.REEL_NO_LONG_PRESS_MENU.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_NO_LONG_PRESS_MENU.key));
+        try {
+            Settings.REEL_NO_LONG_PRESS_MENU.save(true);
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            assertFalse(Settings.REEL_NO_LONG_PRESS_MENU.get());
+            assertTrue(Settings.REEL_NO_LONG_PRESS_MENU.savedValue());
+        } finally {
+            Settings.REEL_NO_LONG_PRESS_MENU.resetToDefault();
         }
     }
 }

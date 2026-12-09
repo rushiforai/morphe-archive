@@ -87,17 +87,14 @@ val zenModePatch = patch(
                     )
             }
             hookTargets.forEach { method ->
-                method.instructions.withIndex()
-                    .filter { it.value.opcode == Opcode.RETURN_VOID }
-                    .map { it.index }
-                    .reversed()
-                    .forEach { idx ->
-                        method.addInstructions(
-                            idx,
-                            "invoke-static/range { p0 .. p0 }, $ZEN_MODE->applyToPlayerStatus(Landroid/view/View;)V",
-                        )
-                        hooked++
-                    }
+                if (!app.zaxor.patches.shared.isParamRegisterClobbered(method, 0)) {
+                    hooked += app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                        method,
+                        "invoke-static/range { p0 .. p0 }, $ZEN_MODE->applyToPlayerStatus(Landroid/view/View;)V",
+                        "ZenMode/PlayerStatusView",
+                        0,
+                    )
+                }
             }
         }
         if (hooked == 0) throw PatchException("ZenMode: failed to hook PlayerStatusView")

@@ -57,7 +57,8 @@ import app.hushtumblr.extension.shared.settings.preference.ReopenSettingsAfterRe
  * How the HushTumblr screen is reached.
  *
  * <p>Inside Tumblr, a long press on the Tumblr logo at the top of the dashboard opens it over that
- * screen (see {@link #onDashboardLogo}), and so does the HushTumblr row in Tumblr's own Settings.
+ * screen (see {@link #onDashboardLogo}), so does a long press on the Home tab in the bottom bar (see
+ * {@link #onTabLongPress}), and so does the HushTumblr row in Tumblr's own Settings.
  *
  * <p>From the home screen, a long-press shortcut on Tumblr's launcher icon opens Tumblr's launcher
  * activity with {@link #EXTRA_OPEN_SETTINGS}. From Android's App info page for Tumblr, "Additional
@@ -382,24 +383,63 @@ public final class SettingsEntry {
 
     /**
      * The logo's long press: the screen over the logo's own activity, on its first page even when a
-     * restart left another page waiting. Once it shows, a request still waiting is spent, so it
-     * can't open the screen again over the next screen to resume. False leaves the press as it was.
+     * restart left another page waiting. False leaves the press as it was.
      */
     static boolean openFromLogo(View logo) {
+        return openFromPress(logo, "the Tumblr logo");
+    }
+
+    /**
+     * Injected first thing in the long press Tumblr gives every tab of its bottom bar, with the tab.
+     * A long press on Home opens the screen over the tab's activity, the way the dashboard logo does,
+     * and true tells Tumblr the press was taken. Every other tab answers false and keeps Tumblr's own
+     * press (Explore's opens search). Home is known by its view's id, not its place, so a bar that
+     * Reorder the bottom bar or Tumblr rearranged still finds it. It works while HushTumblr is paused,
+     * since it's a way back in. A tap on Home stays Tumblr's: only the long press comes here.
+     */
+    public static boolean onTabLongPress(View tab) {
         try {
-            Activity activity = activityOf(logo.getContext());
+            if (tab == null || !isHomeTab(tab)) return false;
+            return openFromPress(tab, "the Home tab");
+        } catch (Throwable t) {
+            Logger.printException(() -> "Settings entry: the long press on a bottom bar tab failed", t);
+            return false;
+        }
+    }
+
+    /** Tumblr's id for the Home tab's view in its bottom bar. */
+    static final String HOME_TAB_ID = "dashboard_button_wrapper";
+
+    /** The test app has no {@link #HOME_TAB_ID}, so tests hand in the id to use. */
+    static volatile Integer homeTabIdForTests;
+
+    private static boolean isHomeTab(View tab) {
+        Integer forced = homeTabIdForTests;
+        int home = forced != null ? forced
+                : tab.getResources().getIdentifier(HOME_TAB_ID, "id", tab.getContext().getPackageName());
+        return home != 0 && home != View.NO_ID && tab.getId() == home;
+    }
+
+    /**
+     * The screen over {@code pressed}'s own activity, on its first page even when a restart left another
+     * page waiting. Once it shows, a request still waiting is spent, so it can't open the screen
+     * again over the next screen to resume. False leaves the press as it was.
+     */
+    private static boolean openFromPress(View pressed, String what) {
+        try {
+            Activity activity = activityOf(pressed.getContext());
             if (activity == null) {
-                Logger.printInfo(() -> "Settings entry: the Tumblr logo isn't in an activity");
+                Logger.printInfo(() -> "Settings entry: " + what + " isn't in an activity");
                 return false;
             }
             requestedAt = SystemClock.elapsedRealtime();
             requestedPage = null;
-            Logger.printInfo(() -> "Settings requested by a long press on the Tumblr logo");
+            Logger.printInfo(() -> "Settings requested by a long press on " + what);
             boolean shown = open(activity);
             if (shown) openPending = false;
             return shown;
         } catch (Throwable t) {
-            Logger.printException(() -> "Settings entry: the long press on the Tumblr logo failed", t);
+            Logger.printException(() -> "Settings entry: the long press on " + what + " failed", t);
             return false;
         }
     }

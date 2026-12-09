@@ -2,6 +2,8 @@ package semicoloncolonel.mobilestream.patches.netflix.bypass
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.InstallerType
+import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.bytecodePatch
 import semicoloncolonel.mobilestream.patches.netflix.shared.Constants
 
@@ -25,13 +27,21 @@ import semicoloncolonel.mobilestream.patches.netflix.shared.Constants
 @Suppress("unused")
 val bypassTamperProtectionPatch = bytecodePatch(
     name = "Bypass tamper protection",
-    description = "Keeps a patched (re-signed) Netflix build from killing its own process a " +
-        "few seconds after launch. Loads a bundled in-process native hook that blocks the " +
-        "fatal signal Netflix's native integrity guard raises against itself, so the app runs " +
-        "and plays normally, with no root. Required for any other Netflix patch to take effect.",
+    description = "Keeps a re-signed Netflix build from killing its own process shortly after " +
+        "launch, with no root. Required for any other Netflix patch to take effect.",
 ) {
     category("Setup")
     compatibleWith(Constants.COMPATIBILITY)
+
+    // Every re-signed Netflix build kills itself without this, and no other
+    // Netflix patch works until it does, so it is required on re-signed
+    // installs and unavailable on a root mount (which keeps Netflix's key).
+    availability { installer, _ ->
+        when (installer) {
+            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
+            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.REQUIRED
+        }
+    }
 
     dependsOn(bundleTamperBypassPatch)
 

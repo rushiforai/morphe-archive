@@ -41,7 +41,7 @@ val hideAdvertisingIdPatch = bytecodePatch(
     name = PATCH,
     description = "Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as" +
         " if you'd deleted your ad ID in Android. On by default. Turn it off in Tumblr settings > HushTumblr >" +
-        " Privacy.",
+        " Privacy. Tumblr can see this one.",
     default = true,
 ) {
     category("Privacy")

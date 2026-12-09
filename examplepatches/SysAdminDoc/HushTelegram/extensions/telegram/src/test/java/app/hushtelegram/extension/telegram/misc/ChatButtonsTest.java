@@ -1,0 +1,254 @@
+/*
+ * Copyright 2026 HushTelegram contributors
+ * https://github.com/SysAdminDoc/HushTelegram
+ */
+package app.hushtelegram.extension.telegram.misc;
+
+import static org.junit.Assert.*;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import app.hushtelegram.extension.shared.SettingsContextRule;
+import app.hushtelegram.extension.shared.diagnostics.HookStatus;
+import app.hushtelegram.extension.shared.settings.HushTelegramPause;
+import app.hushtelegram.extension.shared.settings.PauseForTests;
+import app.hushtelegram.extension.shared.settings.SettingReadsForTests;
+import app.hushtelegram.extension.shared.ui.Dim;
+import app.hushtelegram.extension.telegram.settings.FamilyNames;
+import app.hushtelegram.extension.telegram.settings.PatchFamily;
+import app.hushtelegram.extension.telegram.settings.PatchFamilyForTests;
+import app.hushtelegram.extension.telegram.settings.Settings;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+/** The floating Search and Media buttons in a chat (#161). */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30)
+public class ChatButtonsTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    private static final int WIDTH = 1080;
+    private static final int HEIGHT = 1920;
+    private static final int FIELD = 150;
+
+    /** Telegram's side, as a chat with dialog [dialog] that records what the buttons ask for. */
+    private static final class FakeHost implements ChatButtons.Host {
+        Object chat = new Object();
+        boolean selecting;
+        boolean searching;
+        long dialog = -1001234567890L;
+        int searches;
+        Bundle media;
+
+        @Override public Object chatOf(View enterView) { return chat; }
+        @Override public boolean selectingIn(Object open) { return selecting; }
+        @Override public boolean searchingIn(Object open) { return searching; }
+        @Override public void searchIn(Object open) { assertSame(chat, open); searches++; }
+        @Override public long dialogOf(Object open) { return dialog; }
+        @Override public void mediaOf(Object open, Bundle args) { assertSame(chat, open); media = args; }
+    }
+
+    private FakeHost fake;
+    private FrameLayout screen;
+    private View field;
+    private View round;
+
+    @Before public void setUp() {
+        restore();
+        PatchFamilyForTests.installed(PatchFamily.Capability.CHAT_BUTTONS);
+        fake = new FakeHost();
+        ChatButtons.host = fake;
+        Context context = RuntimeEnvironment.getApplication();
+        screen = new FrameLayout(context);
+        field = new View(context);
+        screen.addView(field, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FIELD, Gravity.BOTTOM));
+        // Telegram's scroll-down button, a round view on the right just above the message field.
+        round = new View(context);
+        FrameLayout.LayoutParams roundParams = new FrameLayout.LayoutParams(Dim.dp(52), Dim.dp(52), Gravity.BOTTOM | Gravity.RIGHT);
+        roundParams.bottomMargin = FIELD + Dim.dp(8);
+        roundParams.rightMargin = Dim.dp(7);
+        screen.addView(round, roundParams);
+        lay();
+    }
+
+    @After public void restore() {
+        ChatButtons.host = ChatButtons.TELEGRAM;
+        ChatButtons.forget();
+        PauseForTests.resume();
+        SettingReadsForTests.mend(Settings.CHAT_SEARCH_BUTTON);
+        SettingReadsForTests.mend(Settings.CHAT_MEDIA_BUTTON);
+        Settings.CHAT_SEARCH_BUTTON.resetToDefault();
+        Settings.CHAT_MEDIA_BUTTON.resetToDefault();
+        PatchFamilyForTests.resetCapabilities();
+        HookStatus.clear();
+    }
+
+    private void lay() {
+        screen.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(HEIGHT, View.MeasureSpec.EXACTLY));
+        screen.layout(0, 0, WIDTH, HEIGHT);
+    }
+
+    private ViewGroup column() {
+        return (ViewGroup) ChatButtons.columnIn(screen);
+    }
+
+    private float bottomOf(View view) {
+        return view.getY() + view.getHeight();
+    }
+
+    private String report() {
+        return String.join("\n", HookStatus.report());
+    }
+
+    private ViewGroup shown(boolean search, boolean media) {
+        Settings.CHAT_SEARCH_BUTTON.save(search);
+        Settings.CHAT_MEDIA_BUTTON.save(media);
+        ChatButtons.attached(field);
+        lay();
+        ChatButtons.placeNow(screen);
+        ViewGroup column = column();
+        assertNotNull(column);
+        return column;
+    }
+
+    @Test public void bothSwitchesStartOffAndAddNothing() {
+        assertFalse(Settings.CHAT_SEARCH_BUTTON.get());
+        assertFalse(Settings.CHAT_MEDIA_BUTTON.get());
+        ChatButtons.attached(field);
+        assertNull(column());
+        assertEquals(2, screen.getChildCount());
+    }
+
+    @Test public void searchAloneSitsAboveTelegramsRoundButtonAndOpensTheChatsSearch() {
+        ViewGroup column = shown(true, false);
+        assertEquals(View.VISIBLE, column.getVisibility());
+        assertEquals(View.VISIBLE, column.getChildAt(0).getVisibility());
+        assertEquals(View.GONE, column.getChildAt(1).getVisibility());
+        assertEquals(round.getY() - Dim.dp(8), bottomOf(column), 1f);
+        assertEquals("centered on Telegram's button", round.getX() + round.getWidth() / 2f,
+                column.getX() + column.getWidth() / 2f, 1f);
+        assertTrue(report(), report().contains("chat buttons shown"));
+
+        column.getChildAt(0).performClick();
+        assertEquals(1, fake.searches);
+        assertTrue(report(), report().contains("chat search opened"));
+    }
+
+    @Test public void theColumnMovesWithTelegramsRoundButtons() {
+        ViewGroup column = shown(true, true);
+        assertEquals("Search this chat", String.valueOf(column.getChildAt(0).getContentDescription()));
+        assertEquals("This chat's media", String.valueOf(column.getChildAt(1).getContentDescription()));
+        assertEquals(round.getY() - Dim.dp(8), bottomOf(column), 1f);
+
+        round.setVisibility(View.INVISIBLE);
+        ChatButtons.placeNow(screen);
+        assertEquals("down to the message field once the button goes", field.getY() - Dim.dp(8), bottomOf(column), 1f);
+
+        round.setVisibility(View.VISIBLE);
+        round.setTranslationY(-Dim.dp(60));
+        ChatButtons.placeNow(screen);
+        assertEquals("and up again as it rises", round.getY() - Dim.dp(8), bottomOf(column), 1f);
+
+        round.setTranslationY(Dim.dp(300));
+        ChatButtons.placeNow(screen);
+        assertEquals("a button slid away under the field doesn't count", field.getY() - Dim.dp(8), bottomOf(column), 1f);
+    }
+
+    @Test public void selectingOrSearchingPutsTheButtonsAway() {
+        ViewGroup column = shown(true, true);
+        fake.selecting = true;
+        ChatButtons.placeNow(screen);
+        assertEquals(View.GONE, column.getVisibility());
+        fake.selecting = false;
+        ChatButtons.placeNow(screen);
+        assertEquals(View.VISIBLE, column.getVisibility());
+        fake.searching = true;
+        ChatButtons.placeNow(screen);
+        assertEquals(View.GONE, column.getVisibility());
+    }
+
+    @Test public void aPanelThatRaisesTheFieldPutsTheButtonsAway() {
+        ViewGroup column = shown(true, true);
+        field.getLayoutParams().height = HEIGHT / 2;
+        field.requestLayout();
+        lay();
+        ChatButtons.placeNow(screen);
+        assertEquals(View.GONE, column.getVisibility());
+    }
+
+    @Test public void aChannelsBarTakesTheFieldsPlace() {
+        round.setVisibility(View.GONE);
+        field.setVisibility(View.INVISIBLE);
+        View mute = new View(screen.getContext());
+        screen.addView(mute, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 100, Gravity.BOTTOM));
+        ViewGroup column = shown(false, true);
+        assertEquals(View.VISIBLE, column.getVisibility());
+        assertEquals(mute.getY() - Dim.dp(8), bottomOf(column), 1f);
+    }
+
+    @Test public void mediaOpensTheSharedMediaOfTheChatsDialog() {
+        ViewGroup column = shown(false, true);
+        assertEquals(View.GONE, column.getChildAt(0).getVisibility());
+        column.getChildAt(1).performClick();
+        assertNotNull(fake.media);
+        assertEquals(fake.dialog, fake.media.getLong("dialog_id"));
+        assertTrue(report(), report().contains("chat media opened"));
+
+        fake.media = null;
+        fake.dialog = 0;
+        column.getChildAt(1).performClick();
+        assertNull("no dialog, nothing opens", fake.media);
+    }
+
+    @Test public void aFieldOutsideAChatGetsNoButtons() {
+        fake.chat = null;
+        Settings.CHAT_SEARCH_BUTTON.save(true);
+        ChatButtons.attached(field);
+        assertNull(column());
+    }
+
+    @Test public void aBuildWithoutThePatchsPartAddsNothing() {
+        PatchFamilyForTests.installed();
+        Settings.CHAT_SEARCH_BUTTON.save(true);
+        ChatButtons.attached(field);
+        assertNull(column());
+    }
+
+    @Test public void turningBothOffPutsTheColumnAwayTheNextTimeTheChatComesUp() {
+        ViewGroup column = shown(true, true);
+        Settings.CHAT_SEARCH_BUTTON.save(false);
+        Settings.CHAT_MEDIA_BUTTON.save(false);
+        ChatButtons.attached(field);
+        ChatButtons.placeNow(screen);
+        assertEquals(View.GONE, column.getVisibility());
+        assertSame("the same column, never a second one", column, column());
+        assertEquals(3, screen.getChildCount());
+    }
+
+    @Test public void pausingOrAnUnreadableSwitchAddsNothing() {
+        Settings.CHAT_SEARCH_BUTTON.save(true);
+        for (HushTelegramPause.Reason reason : HushTelegramPause.Reason.values()) {
+            if (reason == HushTelegramPause.Reason.NONE) continue;
+            PauseForTests.pause(reason);
+            ChatButtons.attached(field);
+            assertNull(reason.name(), column());
+            PauseForTests.resume();
+        }
+        SettingReadsForTests.breakReads(Settings.CHAT_SEARCH_BUTTON);
+        ChatButtons.attached(field);
+        assertNull(column());
+        assertFalse(HookStatus.missing(FamilyNames.MESSAGE_MENU_REPEAT).isEmpty());
+    }
+}

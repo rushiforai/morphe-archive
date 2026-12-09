@@ -89,6 +89,9 @@ public class GridDownloadsTest {
         var running = GridDownloads.class.getDeclaredField("RUNNING");
         running.setAccessible(true);
         ((AtomicBoolean) running.get(null)).set(false);
+        var latest = GridDownloads.class.getDeclaredField("LATEST");
+        latest.setAccessible(true);
+        ((java.util.concurrent.atomic.AtomicReference<?>) latest.get(null)).set(null);
         settle();
         RuntimeEnvironment.setFontScale(1f);
         Settings.DOWNLOAD_PINS.save(false);
@@ -194,7 +197,7 @@ public class GridDownloadsTest {
                 }));
             }
             assertTrue("workers didn't pause before showing progress", parked.await(10, TimeUnit.SECONDS));
-            assertTrue(GridDownloads.queue(activity, pins, "Download visible pins", null, 0, true));
+            assertTrue(GridDownloads.queue(activity, pins, "Download visible pins", null, List.of(), true));
             progress = ShadowAlertDialog.getLatestAlertDialog();
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS);
             assertTrue("the progress window wasn't attached", progress.getWindow().getDecorView().isAttachedToWindow());
@@ -665,7 +668,7 @@ public class GridDownloadsTest {
             choose(origin, 0, 1).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             settle();
             // Download board hands its pins to the same batch.
-            assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(pin("3"), pin("4"))), "Download board", null, 0, false));
+            assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(pin("3"), pin("4"))), "Download board", null, List.of(), false));
             settle();
             var downloads = Shadows.shadowOf((DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE));
             assertEquals(4, downloads.getRequestCount());
@@ -715,6 +718,7 @@ public class GridDownloadsTest {
         assertEquals(DownloadLedger.State.FAILED, local.get(0).state);
         assertTrue(downloads.queries.isEmpty());
         assertTrue(result().contains("Queued: 0\nSkipped: 0\nUnsupported: 0\nFailed: 1"));
+        assertEquals(List.of(PinManifest.Results.Outcome.FAILED), GridDownloads.latestResults().outcomes);
         downloads.rejectEnqueue = false;
         assertTrue(PinDownloads.start(pin("2"), activity));
         settle();
@@ -760,7 +764,10 @@ public class GridDownloadsTest {
         assertEquals("Couldn't start the download. Check Downloads and try again.", ShadowToast.getTextOfLatestToast());
     }
 
-    /** Stop lands while the first pin's original lookup is still out, so that pin is queued and the rest skipped. */
+    /**
+     * Stop lands while the first pin's original lookup is still out, so that pin is queued and the
+     * rest skipped. The dialog stays to say so and offer the results, and then closes on Close.
+     */
     @Test public void stoppingSelectionKeepsTheStartedDownloadAndSkipsRemainingPins() throws Exception {
         CountDownLatch asked = new CountDownLatch(1), answer = new CountDownLatch(1);
         PinTransfer.Connection previous = OriginalLookup.connection;
@@ -773,14 +780,21 @@ public class GridDownloadsTest {
             }
             throw new IOException("media host held for the test");
         };
+        AlertDialog progress;
         try {
             View origin = cell(Map.of("id", "1", "images", Map.of("736x", Map.of("url", MediaHostForTests.STAND_IN))), 0);
             cell(pin("2"), 100);
             choose(origin, 0, 1).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertTrue("the first pin never asked the media host", asked.await(5, TimeUnit.SECONDS));
-            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+            progress = ShadowAlertDialog.getLatestAlertDialog();
+            assertEquals("Save results showed before the batch was over",
+                    View.GONE, progress.getButton(AlertDialog.BUTTON_NEUTRAL).getVisibility());
+            progress.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
             Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("Stop closed the dialog before the batch was over", progress.isShowing());
+            assertFalse("a second Stop", progress.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled());
+            assertTrue(GridDownloads.running());
         } finally {
             answer.countDown();
         }
@@ -794,29 +808,77 @@ public class GridDownloadsTest {
         assertEquals(2, history.size());
         assertEquals("2", history.get(0).pinId);
         assertEquals(DownloadLedger.State.SKIPPED, history.get(0).state);
-        // Stop closed the dialog, so one toast says how it ended, short enough for Android's two lines.
-        String said = ShadowToast.getTextOfLatestToast();
-        assertEquals("Download visible pins: queued 1, skipped 1, unsupported 0, failed 0.", said);
-        assertEquals(android.widget.Toast.LENGTH_LONG, ShadowToast.getLatestToast().getDuration());
+        assertTrue(result().contains("Queued: 1\nSkipped: 1\nUnsupported: 0\nFailed: 0"));
+        assertNull("the open dialog already says it", ShadowToast.getTextOfLatestToast());
+        assertTrue(progress.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled());
+        assertEquals(View.VISIBLE, progress.getButton(AlertDialog.BUTTON_NEUTRAL).getVisibility());
+        assertEquals("Save results", progress.getButton(AlertDialog.BUTTON_NEUTRAL).getText().toString());
+        PinManifest.Results results = GridDownloads.latestResults();
+        assertTrue(results.stopped);
+        assertEquals(List.of("1", "2"), ids(results));
+        assertEquals(List.of(PinManifest.Results.Outcome.QUEUED, PinManifest.Results.Outcome.STOPPED_UNSTARTED),
+                results.outcomes);
+
+        progress.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(progress.isShowing());
+        assertNull("Close let the results go", GridDownloads.latestResults());
+    }
+
+    private static List<String> ids(PinManifest.Results results) {
+        List<String> ids = new ArrayList<>();
+        for (PinManifest.Entry entry : results.pins) ids.add(entry.id);
+        return ids;
     }
 
     @Test public void withTheDialogGoneTheToastsStillNameWhatWasSkippedFirst() throws Exception {
         ShadowToast.reset();
         activity.finish();
         assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(pin("5"))), "Download board",
-                "Only the pins loaded so far.", 2, false));
+                "Only the pins loaded so far.", List.of(pin("7"), pin("8")), false));
         settle();
         String counts = "Download board: queued 0, skipped 3, unsupported 0, failed 0.";
         String known = "Skipped because they're already in Download history: 2";
         assertEquals(2, ShadowToast.shownToastCount());
         assertTrue(ShadowToast.showedToast(counts));
         assertEquals("the reason follows the counts", known, ShadowToast.getTextOfLatestToast());
+        assertNull("results nothing can offer aren't kept", GridDownloads.latestResults());
+    }
+
+    /**
+     * Only the latest batch's results are kept. A new batch replaces them, and Save results on an
+     * older batch's dialog says so instead of saving the newer one's.
+     */
+    @Test public void aNewBatchReplacesTheLastResults() throws Exception {
+        assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(pin("1"))), "Download visible pins", null, List.of(), true));
+        settle();
+        AlertDialog first = ShadowAlertDialog.getLatestAlertDialog();
+        PinManifest.Results kept = GridDownloads.latestResults();
+        assertEquals(List.of("1"), ids(kept));
+        assertFalse(kept.stopped);
+
+        assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(pin("2"))), "Download visible pins", null, List.of(), true));
+        assertNull("a new batch let the last results go as it started", GridDownloads.latestResults());
+        settle();
+        AlertDialog second = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotSame(first, second);
+        assertEquals(List.of("2"), ids(GridDownloads.latestResults()));
+
+        ShadowToast.reset();
+        first.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("A newer batch replaced these results.", ShadowToast.getTextOfLatestToast());
+        assertEquals(View.GONE, first.getButton(AlertDialog.BUTTON_NEUTRAL).getVisibility());
+        assertNull("nothing was offered a picker", Shadows.shadowOf(activity).getNextStartedActivityForResult());
+        first.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("closing the older dialog keeps the newer results", List.of("2"), ids(GridDownloads.latestResults()));
     }
 
     /** The dialog closed some other way than Stop, such as the screen dropping its window, so the pin still goes. */
     @Test public void withTheDialogGoneACleanRunIsOneShortToast() throws Exception {
         ShadowToast.reset();
-        assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(pin("6"))), "Download visible pins", null, 0, true));
+        assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(pin("6"))), "Download visible pins", null, List.of(), true));
         ShadowAlertDialog.getLatestAlertDialog().dismiss();
         settle();
         assertEquals(1, ShadowToast.shownToastCount());
@@ -834,12 +896,12 @@ public class GridDownloadsTest {
                 return 1;
             }
         };
-        assertTrue(GridDownloads.queue(activity, broken, "Download visible pins", null, 0, true));
+        assertTrue(GridDownloads.queue(activity, broken, "Download visible pins", null, List.of(), true));
         AlertDialog progress = ShadowAlertDialog.getLatestAlertDialog();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertFalse(GridDownloads.running());
         assertFalse(progress.isShowing());
-        assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(pin("4"))), "Download visible pins", null, 0, true));
+        assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(pin("4"))), "Download visible pins", null, List.of(), true));
         settle();
         assertFalse(GridDownloads.running());
         assertEquals(1, Shadows.shadowOf((DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE)).getRequestCount());

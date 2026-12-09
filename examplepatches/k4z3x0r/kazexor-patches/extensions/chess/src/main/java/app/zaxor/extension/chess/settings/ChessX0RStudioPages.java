@@ -39,6 +39,7 @@ import app.zaxor.extension.chess.x0r.AudioHapticsControl;
 import app.zaxor.extension.chess.x0r.BackupManager;
 import app.zaxor.extension.chess.x0r.BiometricAppLock;
 import app.zaxor.extension.chess.x0r.CacheManager;
+import app.zaxor.extension.chess.x0r.ChessWaveVStudio;
 import app.zaxor.extension.chess.x0r.CuratedPalettes;
 import app.zaxor.extension.chess.x0r.DisplayControls;
 import app.zaxor.extension.chess.x0r.FenStudyVault;
@@ -1073,6 +1074,15 @@ final class ChessX0RStudioPages {
             ChessI18n.t("Sao chép toàn bộ thế cờ & ghi chú vào bộ nhớ tạm", "Copies all saved FENs and notes as a multi-game PGN study pack"),
             StudioIcons.IC_BACKUP, 0xFF38BDF8, 0xFF6366F1,
             v -> FenStudyVault.copyVaultStudyPack(act));
+        if (Features.localPgnNotesVaultPatched()) {
+            addDivider(h, ctrlCard);
+            addButtonRow(h, ctrlCard,
+                ChessI18n.t("Kho ghi chú PGN hậu-ván (Wave V)", "Post-Game PGN Study Notes Vault"),
+                ChessI18n.t("Xem, quản lý và xuất ghi chú PGN ngoại tuyến (bị khóa tuyệt đối khi đang thi đấu)",
+                    "Inspect, manage, and export offline post-game PGN study notes (fail-closed during live matches)"),
+                StudioIcons.IC_BOARD, 0xFF10B981, 0xFF06B6D4,
+                v -> ChessWaveVStudio.openPgnStudyVaultDialog(act));
+        }
         if (!entries.isEmpty()) {
             addDivider(h, ctrlCard);
             addButtonRow(h, ctrlCard,

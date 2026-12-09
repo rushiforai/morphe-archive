@@ -65,7 +65,7 @@ public class SettingsSearchTest {
 
     @Before public void host() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.START_ON_FOLLOWING.resetToDefault();
         Settings.ONLY_FOLLOWING.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
@@ -79,7 +79,7 @@ public class SettingsSearchTest {
         Utils.awaitBackgroundTasksForTests();
         RuntimeEnvironment.setFontScale(1f);
         PatchFamily.inBuildForTests = null;
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.LONG_PRESS_TO_ZOOM.resetToDefault();
         Settings.LONG_PRESS_ZOOM_STAYS_OPEN.resetToDefault();
         Settings.START_ON_FOLLOWING.resetToDefault();
@@ -247,6 +247,25 @@ public class SettingsSearchTest {
         for (String query : new String[]{"gap", "horizontal", "landscape"}) {
             page.searchSettings(query);
             assertNotNull(query, visible(Settings.COMMENTS_UNDER_REEL.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
+    /** #771: the line under names and its picks are found by what's on that line, the hashtag switches by tags. */
+    @Test public void whatsUnderANameAndTagsFindTheirRows() throws Exception {
+        open(PatchFamily.FEED_HEADER_LINE, PatchFamily.EXPAND_CAPTIONS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"music", "suggested"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.HIDE_FEED_HEADER_LINE.key));
+            assertNotNull(query, visible(Settings.FEED_HEADER_LINE_HIDDEN.key));
+            assertNotNull(query, visible(Settings.REEL_HEADER_LINE_HIDDEN.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+            assertNull(query, visible(Settings.HIDE_FEED_HASHTAGS.key));
+        }
+        for (String query : new String[]{"hashtag", "tags"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.HIDE_FEED_HASHTAGS.key));
+            assertNotNull(query, visible(Settings.HIDE_REEL_HASHTAGS.key));
             assertNull(query, visible(Settings.SPOOF_LOCATION.key));
         }
     }

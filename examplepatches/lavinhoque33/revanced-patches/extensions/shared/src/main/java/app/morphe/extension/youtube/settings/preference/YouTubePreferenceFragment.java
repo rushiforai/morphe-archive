@@ -34,6 +34,7 @@ import android.widget.Toolbar;
 import androidx.annotation.NonNull;
 
 import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 import app.morphe.extension.shared.settings.preference.NewSettingsIndicator;
 import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
@@ -118,6 +119,7 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
 
             setPreferenceScreenToolbar(preferenceScreen);
             bindSeekbarThumbPreferences();
+            setMiniplayerTypeSummary();
 
             // Import / Export
             setBackupRestorePreference();
@@ -145,6 +147,20 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
             thumb.resetThumb();
             return true;
         });
+    }
+
+    /**
+     * YouTube 21.29+ offers fewer miniplayer types. A list summary is replaced by the selected entry
+     * when the settings are synced, unless it is static.
+     */
+    private void setMiniplayerTypeSummary() {
+        if (!ExtendedUtils.IS_21_29_OR_GREATER) {
+            return;
+        }
+
+        if (findPreference(Settings.MINIPLAYER_TYPE.key) instanceof CustomDialogListPreference typePreference) {
+            typePreference.setStaticSummary(str("revanced_miniplayer_type_summary"));
+        }
     }
 
     @Override

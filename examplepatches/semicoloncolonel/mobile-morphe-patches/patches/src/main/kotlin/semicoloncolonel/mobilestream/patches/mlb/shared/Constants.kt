@@ -3,7 +3,6 @@ package semicoloncolonel.mobilestream.patches.mlb.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 
 object Constants {
     val COMPATIBILITY = Compatibility(
@@ -13,8 +12,9 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x002D72,
         targets = listOf(
-            AppTarget("26.21.0.49", description = "Phone build"),
-            devTarget("26.22.0.41", versionCode = 100004811, description = "Phone build"),
+            AppTarget("26.23.0.24", versionCode = 100004835),
+            AppTarget("26.21.0.49"),
+            AppTarget("26.22.0.41", versionCode = 100004811),
         ),
     )
 }

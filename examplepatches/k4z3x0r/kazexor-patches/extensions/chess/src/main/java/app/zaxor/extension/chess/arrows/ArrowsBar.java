@@ -13,6 +13,7 @@ import java.util.Deque;
 
 import app.zaxor.extension.chess.Utils;
 import app.zaxor.extension.chess.theme.Accent;
+import app.zaxor.extension.chess.x0r.ChessWaveVStudio;
 import kotlin.jvm.functions.Function0;
 
 /**
@@ -130,7 +131,8 @@ public final class ArrowsBar {
         read();
         View screen = screen();
         if (screen == null || !Arrows.drawing(screen)) return 0;
-        return ((long) Accent.current() & 0xFFFFFFFFL) << 32;
+        int color = ChessWaveVStudio.resolveColorblindColor("arrow_primary", Accent.current());
+        return ((long) color & 0xFFFFFFFFL) << 32;
     }
 
     public static boolean clearEnabled() {

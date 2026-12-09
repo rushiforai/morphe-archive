@@ -70,6 +70,12 @@ public final class ChatFilters {
         } catch (Throwable error) {
             SentClock.failed(error);
         }
+        try {
+            Layers.message(message);
+        } catch (Throwable error) {
+            // Layers guards itself; this catches what fails before its code runs (its class failing to load).
+            Guard.failed(Features.CHAT_LAYERS, error);
+        }
         return false;
     }
 
@@ -196,20 +202,34 @@ public final class ChatFilters {
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
-        return !leave && list.add(item);
+        return !leave && !counted(item, false) && list.add(item);
     }
 
     /**
      * Hook (ReplaceCalls of listOf where the chat hands over a single new row, a live message): an empty list for a
-     * hidden message.
+     * hidden message or one chat.layers counts (a hidden one it doesn't see).
      */
     public static List<Object> single(Object item) {
+        boolean leave = false;
         try {
-            if (on() && HIDE.equals(decision(item))) return new ArrayList<>();
+            leave = on() && HIDE.equals(decision(item));
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
-        return listOf(item);
+        return leave || counted(item, true) ? new ArrayList<>() : listOf(item);
+    }
+
+    /**
+     * Whether chat.layers counts the row [item] ([live], or of the history) instead of adding it; a failure of it (its
+     * class failing to load) stops it alone.
+     */
+    private static boolean counted(Object item, boolean live) {
+        try {
+            return Layers.folds(item, live);
+        } catch (Throwable error) {
+            Guard.failed(Features.CHAT_LAYERS, error);
+            return false;
+        }
     }
 
     /** Hook (SkipIf at the entry of a chat row's bind, which never skips): tints a highlighted message. */

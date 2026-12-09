@@ -5,20 +5,24 @@ package app.zaxor.extension.tinder;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PersistableBundle;
+import android.view.KeyEvent;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -49,13 +53,16 @@ public final class TinderRuntime {
         TinderAppLock.init(app);
         TinderSwipeStats.init(app);
         TinderVaultStore.init(app);
+        TinderWaveVController.init(app);
         TinderLogger.init(app);
+        TinderProxyRouter.applyIfConfigured();
 
         if (TinderSettings.isFeatureActive(TinderPatchFeature.CRASH_HANDLER_LOGS)) {
             TinderLogger.installCrashHandler(app);
         }
 
         registerActivityLifecycleCallbacks(app);
+        registerNoisyAudioReceiver(app);
         registerDynamicShortcut(app);
 
         TinderLogger.info("Tinder X0R initialized (version=" + BuildConfig.BUNDLE_VERSION
@@ -185,6 +192,7 @@ public final class TinderRuntime {
                 }
                 TinderWindowController.applyToActivity(activity);
                 if (!(activity instanceof TinderSettingsActivity)) {
+                    TinderWindowController.onMainActivityResumed(activity);
                     TinderAppLock.checkAndPromptIfLocked(activity);
                     if (!activity.getClass().getName().endsWith("LaunchActivity")
                             && PENDING_HUB_OPEN.compareAndSet(true, false)) {
@@ -220,6 +228,7 @@ public final class TinderRuntime {
             @Override
             public void onActivityDestroyed(Activity activity) {
                 TinderAppLock.onActivityDestroyed(activity);
+                TinderWaveVController.onActivityDestroyed(activity);
                 if (topActivity.get() == activity) {
                     topActivity = new WeakReference<>(null);
                 }
@@ -228,6 +237,38 @@ public final class TinderRuntime {
                 }
             }
         });
+    }
+
+    private static void registerNoisyAudioReceiver(Application app) {
+        try {
+            BroadcastReceiver receiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (intent == null || !AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
+                        return;
+                    }
+                    if (STARTED_ACTIVITIES.get() <= 0) return;
+                    if (!TinderSettings.isFeatureActive(TinderPatchFeature.HEADPHONE_AUTOPAUSE)) return;
+                    try {
+                        AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                        if (am != null && am.isMusicActive()) {
+                            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE));
+                            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE));
+                            TinderHooks.recordHit(TinderPatchFeature.HEADPHONE_AUTOPAUSE.featureId);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            if (Build.VERSION.SDK_INT >= 33) {
+                app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                app.registerReceiver(receiver, filter);
+            }
+        } catch (Throwable e) {
+            TinderLogger.warn("Headphone noisy receiver registration skipped", e);
+        }
     }
 
     private static void registerDynamicShortcut(Application app) {

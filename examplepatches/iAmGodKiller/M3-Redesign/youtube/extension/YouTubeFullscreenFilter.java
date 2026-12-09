@@ -3,6 +3,7 @@ package app.morphe.extension.youtube.patches.fullscreen;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -21,6 +22,8 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+
+import app.morphe.extension.shared.Logger;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -92,7 +95,8 @@ public final class YouTubeFullscreenFilter {
         Field fSentinel = null;
         try {
             fSentinel = YouTubeFullscreenFilter.class.getDeclaredField("PREFS_NAME");
-        } catch (Throwable ignored) {
+        } catch (NoSuchFieldException e) {
+            Logger.printDebug(() -> "NO_FIELD sentinel lookup failed: " + e.getMessage());
         }
         NO_FIELD = fSentinel;
     }
@@ -121,6 +125,7 @@ public final class YouTubeFullscreenFilter {
         boolean decorListenersInstalled = false;
         boolean sysStatusBgSearched = false;
         boolean activityResumed = false;
+        boolean tsbLayoutDirty = true;
         int coldStartRetries = 0;
 
         WeakReference<View> cachedSysStatusBgRef = new WeakReference<>(null);
@@ -139,12 +144,12 @@ public final class YouTubeFullscreenFilter {
 
         View.OnLayoutChangeListener decorResizeListener;
         ViewTreeObserver.OnWindowFocusChangeListener focusChangeListener;
+        ViewTreeObserver.OnPreDrawListener tsbPreDrawListener;
         View.OnLayoutChangeListener paneLayoutChangeListener;
         View.OnLayoutChangeListener statusBarBgLayoutListener;
         Runnable panePrimarySync;
         Runnable paneSecondarySync;
         Runnable coldStartRetryRunnable;
-        Runnable statusBarMonitorRunnable;
         Runnable[] tabSyncRunnables;
     }
 
@@ -205,7 +210,9 @@ public final class YouTubeFullscreenFilter {
      * paint a semi-transparent gray/dark tint behind the status bar while scrolling.
      */
     public static boolean disableStatusBarScrollColor(boolean original) {
-        return transparentStatusBarEnabled ? false : original;
+        return (transparentStatusBarEnabled && YouTubeAddonSettings.TSB_ENABLED.get())
+                ? false
+                : original;
     }
 
     /**
@@ -213,6 +220,93 @@ public final class YouTubeFullscreenFilter {
      */
     public static void makeStatusBarBackgroundTransparent(View view) {
         YouTubeTransparentStatusBarHelper.makeStatusBarBackgroundTransparent(view);
+    }
+
+    private static boolean isFullscreenBlackBarActive(Activity activity) {
+        if (!removeTopBlackBarEnabled || !YouTubeAddonSettings.FULLSCREEN_BLACK_BAR_ENABLED.get()) {
+            return false;
+        }
+        if (activity != null) {
+            if (isFloatingOrSplitMode(activity)) {
+                return false;
+            }
+            if (YouTubeAddonSettings.FULLSCREEN_PORTRAIT_ONLY.get()) {
+                Resources res = activity.getResources();
+                if (res != null
+                        && res.getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Applies or restores "Remove top black bar" immediately when changed in Morphe settings.
+     */
+    static void refreshFromSettings() {
+        MAIN_HANDLER.post(() -> {
+            Activity act = currentActivityRef.get();
+            if (act == null || act.isFinishing() || act.isDestroyed()) {
+                return;
+            }
+            ActivityState state = getState(act);
+            if (isFullscreenBlackBarActive(act)) {
+                configureWindow(act);
+                installInsetStrippers(act, state);
+                cleanRootTopInsets(act, state);
+            } else {
+                restoreFullscreenWindowState(act, state);
+            }
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void restoreFullscreenWindowState(Activity activity, ActivityState state) {
+        Window window = activity.getWindow();
+        if (window == null) {
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController controller = window.getInsetsController();
+                if (controller != null) {
+                    controller.show(WindowInsets.Type.statusBars());
+                }
+            } else {
+                View decor = window.getDecorView();
+                if (decor != null) {
+                    int flags = decor.getSystemUiVisibility();
+                    int cleared = flags
+                            & ~View.SYSTEM_UI_FLAG_FULLSCREEN
+                            & ~View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+                    if (cleared != flags) {
+                        decor.setSystemUiVisibility(cleared);
+                    }
+                }
+            }
+            View decor = window.getDecorView();
+            View content = window.findViewById(android.R.id.content);
+            if (decor != null) {
+                decor.setOnApplyWindowInsetsListener(null);
+            }
+            if (content != null) {
+                content.setOnApplyWindowInsetsListener(null);
+            }
+            View sysStatusBg = state.cachedSysStatusBgRef.get();
+            if (sysStatusBg != null && !(transparentStatusBarEnabled && YouTubeAddonSettings.TSB_ENABLED.get())) {
+                sysStatusBg.setVisibility(View.VISIBLE);
+                sysStatusBg.setAlpha(1f);
+            }
+            if (decor != null) {
+                decor.requestApplyInsets();
+            }
+            if (transparentStatusBarEnabled && YouTubeAddonSettings.TSB_ENABLED.get()) {
+                YouTubeTransparentStatusBarHelper.refreshFromSettings();
+            }
+        } catch (RuntimeException e) {
+            Logger.printException(() -> "Failed restoring native fullscreen status bar state", e);
+        }
     }
 
     private static void initActivityHook(Activity activity) {
@@ -226,7 +320,8 @@ public final class YouTubeFullscreenFilter {
                 appDensity = res.getDisplayMetrics().density;
                 resolveResourceIdsOnce(res, activity.getPackageName());
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed initializing activity resources: " + e.getMessage());
         }
         registerLifecycleOnce(activity);
     }
@@ -295,6 +390,7 @@ public final class YouTubeFullscreenFilter {
         final long[] delaysMs = {0L, 120L, 340L, 700L, 1200L};
         Runnable[] tasks = new Runnable[delaysMs.length];
         for (int i = 0; i < delaysMs.length; i++) {
+            final boolean isFirst = (i == 0);
             Runnable r = new Runnable() {
                 @Override
                 public void run() {
@@ -302,15 +398,20 @@ public final class YouTubeFullscreenFilter {
                     if (a == null || a.isFinishing() || a.isDestroyed()) {
                         return;
                     }
-                    if (transparentStatusBarEnabled) {
+                    if (transparentStatusBarEnabled && YouTubeAddonSettings.TSB_ENABLED.get()) {
                         Window w = a.getWindow();
                         View decor = w != null ? w.getDecorView() : null;
                         if (decor != null) {
+                            state.tsbLayoutDirty = true;
                             YouTubeTransparentStatusBarHelper.applyTransparentStatusBar(a, decor, state);
                         }
                     }
-                    if (homeScrollToolbarEnabled) {
-                        YouTubeScrollToolbarHelper.attachAndSyncAllAppBars(a, state);
+                    if (homeScrollToolbarEnabled && YouTubeAddonSettings.SCROLL_TOOLBAR_ENABLED.get()) {
+                        if (isFirst) {
+                            YouTubeScrollToolbarHelper.onTabSwitched(a, state);
+                        } else {
+                            YouTubeScrollToolbarHelper.attachAndSyncAllAppBars(a, state);
+                        }
                     }
                 }
             };
@@ -346,11 +447,7 @@ public final class YouTubeFullscreenFilter {
      * HideStatusBarPatch.getPlayerStableInsets if installed).
      */
     public static Rect stripPlayerTopInset(Rect insets) {
-        if (!removeTopBlackBarEnabled || insets == null || insets.top == 0) {
-            return insets;
-        }
-        Activity activity = currentActivityRef.get();
-        if (activity != null && isFloatingOrSplitMode(activity)) {
+        if (insets == null || insets.top == 0 || !isFullscreenBlackBarActive(currentActivityRef.get())) {
             return insets;
         }
         return new Rect(insets.left, 0, insets.right, insets.bottom);
@@ -361,11 +458,7 @@ public final class YouTubeFullscreenFilter {
      * official Morphe's HideStatusBarPatch.setSystemWindowInsetTop if installed).
      */
     public static void stripSystemWindowInsetTop(Rect insets, View view) {
-        if (!removeTopBlackBarEnabled || insets == null || insets.top == 0) {
-            return;
-        }
-        Activity activity = currentActivityRef.get();
-        if (activity != null && isFloatingOrSplitMode(activity)) {
+        if (insets == null || insets.top == 0 || !isFullscreenBlackBarActive(currentActivityRef.get())) {
             return;
         }
         insets.top = 0;
@@ -376,11 +469,9 @@ public final class YouTubeFullscreenFilter {
      * Collapses the view completely so it can never draw a solid black strip at the top.
      */
     public static void collapseStatusBarBackground(View view) {
-        if (!removeTopBlackBarEnabled || view == null) {
-            return;
-        }
-        Activity activity = currentActivityRef.get();
-        if (activity != null && isFloatingOrSplitMode(activity)) {
+        if (view == null
+                || !isFullscreenBlackBarActive(currentActivityRef.get())
+                || !YouTubeAddonSettings.FULLSCREEN_COLLAPSE_SCRIM.get()) {
             return;
         }
         try {
@@ -399,7 +490,8 @@ public final class YouTubeFullscreenFilter {
                     view.setLayoutParams(lp);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed collapsing status bar background: " + e.getMessage());
         }
     }
 
@@ -459,7 +551,6 @@ public final class YouTubeFullscreenFilter {
                         }
                         if (st != null) {
                             st.activityResumed = false;
-                            YouTubeTransparentStatusBarHelper.stopTransparentStatusBarMonitor(st);
                         }
                     }
                 }
@@ -473,7 +564,6 @@ public final class YouTubeFullscreenFilter {
                         }
                         if (st != null) {
                             st.activityResumed = false;
-                            YouTubeTransparentStatusBarHelper.stopTransparentStatusBarMonitor(st);
                         }
                     }
                 }
@@ -490,7 +580,7 @@ public final class YouTubeFullscreenFilter {
         }
     }
 
-    private static boolean isTargetActivity(Activity activity) {
+    static boolean isTargetActivity(Activity activity) {
         if (activity == null) {
             return false;
         }
@@ -500,7 +590,7 @@ public final class YouTubeFullscreenFilter {
                 || name.contains("watchwhile");
     }
 
-    private static boolean isFloatingOrSplitMode(Activity activity) {
+    static boolean isFloatingOrSplitMode(Activity activity) {
         if (activity == null) {
             return false;
         }
@@ -511,7 +601,8 @@ public final class YouTubeFullscreenFilter {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity.isInPictureInPictureMode()) {
                 return true;
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed checking multi-window/PiP mode: " + e.getMessage());
         }
         return false;
     }
@@ -576,7 +667,6 @@ public final class YouTubeFullscreenFilter {
             return;
         }
         state.activityResumed = false;
-        YouTubeTransparentStatusBarHelper.stopTransparentStatusBarMonitor(state);
         YouTubeTransparentStatusBarHelper.detachWatchedPaneChildren(state);
         YouTubeTransparentStatusBarHelper.detachSysStatusBgListener(state);
         cancelPendingTabSyncs(state);
@@ -588,6 +678,7 @@ public final class YouTubeFullscreenFilter {
                 return;
             }
             View decor = window.peekDecorView();
+            YouTubeTransparentStatusBarHelper.detachPreDrawGuard(decor, state);
             if (decor == null) {
                 return;
             }
@@ -601,7 +692,8 @@ public final class YouTubeFullscreenFilter {
             if (vto != null && vto.isAlive() && state.focusChangeListener != null) {
                 vto.removeOnWindowFocusChangeListener(state.focusChangeListener);
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed detaching activity listeners: " + e.getMessage());
         }
     }
 
@@ -615,7 +707,7 @@ public final class YouTubeFullscreenFilter {
         }
 
         final ActivityState state = getState(activity);
-        if (removeTopBlackBarEnabled && !isFloatingOrSplitMode(activity)) {
+        if (isFullscreenBlackBarActive(activity)) {
             configureWindow(activity);
         }
 
@@ -667,17 +759,18 @@ public final class YouTubeFullscreenFilter {
                 if (act == null || act.isFinishing() || act.isDestroyed()) {
                     return;
                 }
-                if (removeTopBlackBarEnabled && !isFloatingOrSplitMode(act)) {
+                if (isFullscreenBlackBarActive(act)) {
                     configureWindow(act);
                     cleanRootTopInsets(act, state);
                 }
-                if (transparentStatusBarEnabled) {
+                if (transparentStatusBarEnabled && YouTubeAddonSettings.TSB_ENABLED.get()) {
+                    state.tsbLayoutDirty = true;
                     YouTubeTransparentStatusBarHelper.applyTransparentStatusBar(act, decor, state);
                 }
-                if (homeScrollToolbarEnabled) {
+                if (homeScrollToolbarEnabled && YouTubeAddonSettings.SCROLL_TOOLBAR_ENABLED.get()) {
                     YouTubeScrollToolbarHelper.attachAndSyncAllAppBars(act, state);
                 }
-                if (swapProfileWithLibraryEnabled) {
+                if (swapProfileWithLibraryEnabled && YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get()) {
                     YouTubeLibraryIconHelper.scanNavBarForYouTab(decor, state);
                 }
             }
@@ -696,6 +789,7 @@ public final class YouTubeFullscreenFilter {
                     if (act == null || act.isFinishing() || act.isDestroyed()) {
                         return;
                     }
+                    state.tsbLayoutDirty = true;
                     applyEventDrivenFixes(act, state);
                 }
             };
@@ -709,32 +803,35 @@ public final class YouTubeFullscreenFilter {
         Window window = activity.getWindow();
         final View decor = window != null ? window.getDecorView() : null;
 
-        if (removeTopBlackBarEnabled && !isFloatingOrSplitMode(activity)) {
+        if (isFullscreenBlackBarActive(activity)) {
             configureWindow(activity);
             installInsetStrippers(activity, state);
             cleanRootTopInsets(activity, state);
         }
 
-        if (transparentStatusBarEnabled && decor != null) {
+        boolean tsbActive = transparentStatusBarEnabled && YouTubeAddonSettings.TSB_ENABLED.get();
+        if (tsbActive && decor != null) {
+            state.tsbLayoutDirty = true;
             YouTubeTransparentStatusBarHelper.applyTransparentStatusBar(activity, decor, state);
         }
 
-        if (swapProfileWithLibraryEnabled && decor != null) {
+        if (swapProfileWithLibraryEnabled && YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get() && decor != null) {
             YouTubeLibraryIconHelper.scanNavBarForYouTab(decor, state);
         }
 
-        if (glassBlurEnabled && decor != null) {
+        if (glassBlurEnabled && YouTubeAddonSettings.GLASS_BLUR_ENABLED.get() && decor != null) {
             YouTubeGlassBlurHelper.syncGlassCapsuleFromDecor(decor, state);
         }
 
+        boolean scrollActive = homeScrollToolbarEnabled && YouTubeAddonSettings.SCROLL_TOOLBAR_ENABLED.get();
         boolean needsColdStartRetry = false;
-        if (homeScrollToolbarEnabled) {
+        if (scrollActive) {
             boolean attached = YouTubeScrollToolbarHelper.attachAndSyncAllAppBars(activity, state);
             if (!attached) {
                 needsColdStartRetry = true;
             }
         }
-        if (transparentStatusBarEnabled && state.cachedPaneContainerRef.get() == null) {
+        if (tsbActive && state.cachedPaneContainerRef.get() == null) {
             needsColdStartRetry = true;
         }
 
@@ -751,15 +848,18 @@ public final class YouTubeFullscreenFilter {
                     if (act == null || act.isFinishing() || act.isDestroyed()) {
                         return;
                     }
-                    if (swapProfileWithLibraryEnabled) {
+                    if (swapProfileWithLibraryEnabled && YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get()) {
                         YouTubeLibraryIconHelper.scanNavBarForYouTab(decor, state);
                     }
-                    if (transparentStatusBarEnabled) {
+                    boolean curTsbActive = transparentStatusBarEnabled && YouTubeAddonSettings.TSB_ENABLED.get();
+                    if (curTsbActive) {
+                        state.tsbLayoutDirty = true;
                         YouTubeTransparentStatusBarHelper.applyTransparentStatusBar(act, decor, state);
                     }
-                    boolean barsReady = !homeScrollToolbarEnabled
+                    boolean curScrollActive = homeScrollToolbarEnabled && YouTubeAddonSettings.SCROLL_TOOLBAR_ENABLED.get();
+                    boolean barsReady = !curScrollActive
                             || YouTubeScrollToolbarHelper.attachAndSyncAllAppBars(act, state);
-                    boolean paneReady = !transparentStatusBarEnabled
+                    boolean paneReady = !curTsbActive
                             || state.cachedPaneContainerRef.get() != null;
                     if ((!barsReady || !paneReady) && state.coldStartRetries < MAX_COLD_START_RETRIES) {
                         state.coldStartRetries++;
@@ -773,7 +873,7 @@ public final class YouTubeFullscreenFilter {
 
     @SuppressWarnings("deprecation")
     private static void configureWindow(Activity activity) {
-        if (!removeTopBlackBarEnabled || activity == null || isFloatingOrSplitMode(activity)) {
+        if (!isFullscreenBlackBarActive(activity)) {
             return;
         }
         Window window = activity.getWindow();
@@ -784,7 +884,9 @@ public final class YouTubeFullscreenFilter {
             WindowManager.LayoutParams lp = window.getAttributes();
             if (lp != null) {
                 boolean attrsChanged = false;
-                if (Build.VERSION.SDK_INT >= 30) {
+                boolean preferShortEdges = "SHORT_EDGES".equals(
+                        YouTubeAddonSettings.FULLSCREEN_CUTOUT_MODE.get());
+                if (Build.VERSION.SDK_INT >= 30 && !preferShortEdges) {
                     if (lp.layoutInDisplayCutoutMode != WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS) {
                         lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
                         attrsChanged = true;
@@ -799,14 +901,16 @@ public final class YouTubeFullscreenFilter {
                     window.setAttributes(lp);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed setting display cutout mode: " + e.getMessage());
         }
 
         try {
             if (window.getStatusBarColor() != Color.TRANSPARENT) {
                 window.setStatusBarColor(Color.TRANSPARENT);
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed clearing status bar color: " + e.getMessage());
         }
 
         if (Build.VERSION.SDK_INT >= 29) {
@@ -814,14 +918,16 @@ public final class YouTubeFullscreenFilter {
                 if (window.isStatusBarContrastEnforced()) {
                     window.setStatusBarContrastEnforced(false);
                 }
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed disabling status bar contrast enforcement: " + e.getMessage());
             }
         }
 
         if (Build.VERSION.SDK_INT >= 30) {
             try {
                 window.setDecorFitsSystemWindows(false);
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed setting decorFitsSystemWindows: " + e.getMessage());
             }
             try {
                 WindowInsetsController controller = window.getInsetsController();
@@ -831,7 +937,8 @@ public final class YouTubeFullscreenFilter {
                     );
                     controller.hide(WindowInsets.Type.statusBars());
                 }
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed hiding status bar via WindowInsetsController: " + e.getMessage());
             }
         } else {
             try {
@@ -847,13 +954,14 @@ public final class YouTubeFullscreenFilter {
                         decor.setSystemUiVisibility(desired);
                     }
                 }
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed setting legacy fullscreen flags: " + e.getMessage());
             }
         }
     }
 
     private static void installInsetStrippers(Activity activity, final ActivityState state) {
-        if (!removeTopBlackBarEnabled) {
+        if (!isFullscreenBlackBarActive(activity)) {
             return;
         }
         Window window = activity.getWindow();
@@ -869,7 +977,7 @@ public final class YouTubeFullscreenFilter {
                 @Override
                 public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                     Activity act = actRef.get();
-                    if (act == null || isFloatingOrSplitMode(act)) {
+                    if (act == null || !isFullscreenBlackBarActive(act)) {
                         return v.onApplyWindowInsets(insets);
                     }
                     WindowInsets stripped = stripTopWindowInsets(insets);
@@ -887,7 +995,7 @@ public final class YouTubeFullscreenFilter {
                 @Override
                 public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                     Activity act = actRef.get();
-                    if (act == null || isFloatingOrSplitMode(act)) {
+                    if (act == null || !isFullscreenBlackBarActive(act)) {
                         return v.onApplyWindowInsets(insets);
                     }
                     WindowInsets stripped = stripTopWindowInsets(insets);
@@ -910,7 +1018,8 @@ public final class YouTubeFullscreenFilter {
         if (decor != null) {
             try {
                 decor.requestApplyInsets();
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed requesting applyInsets: " + e.getMessage());
             }
         }
     }
@@ -939,12 +1048,14 @@ public final class YouTubeFullscreenFilter {
                         && cutout.getSafeInsetBottom() == 0) {
                     try {
                         builder.setDisplayCutout(null);
-                    } catch (Throwable ignored) {
+                    } catch (RuntimeException e) {
+                        Logger.printDebug(() -> "Failed clearing display cutout: " + e.getMessage());
                     }
                 }
 
                 return builder.build();
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed stripping API 30+ top insets: " + e.getMessage());
             }
         } else if (Build.VERSION.SDK_INT == 29) {
             try {
@@ -974,7 +1085,8 @@ public final class YouTubeFullscreenFilter {
                     builder.setDisplayCutout(null);
                 }
                 return builder.build();
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed stripping API 29 top insets: " + e.getMessage());
             }
         }
 
@@ -987,7 +1099,8 @@ public final class YouTubeFullscreenFilter {
                         insets.getSystemWindowInsetBottom()
                 );
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed stripping legacy top insets: " + e.getMessage());
         }
         return insets;
     }
@@ -1006,7 +1119,8 @@ public final class YouTubeFullscreenFilter {
             if (cur.top != 0) {
                 builder.setInsets(type, Insets.of(cur.left, 0, cur.right, cur.bottom));
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed zeroing inset type " + type + ": " + e.getMessage());
         }
         if (alsoIgnoringVisibility) {
             try {
@@ -1017,7 +1131,8 @@ public final class YouTubeFullscreenFilter {
                             Insets.of(curIgn.left, 0, curIgn.right, curIgn.bottom)
                     );
                 }
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed zeroing ignoring-visibility inset type " + type + ": " + e.getMessage());
             }
         }
     }
@@ -1074,15 +1189,20 @@ public final class YouTubeFullscreenFilter {
             clearSmallTopInsetOnView(watchContainer, topBandPx);
         }
 
-        for (int i = 0; i < statusBarSpacerIds.length; i++) {
-            View spacer = decor.findViewById(statusBarSpacerIds[i]);
-            if (spacer != null) {
-                collapseSpacerView(spacer, topBandPx);
+        if (YouTubeAddonSettings.FULLSCREEN_COLLAPSE_SCRIM.get()) {
+            for (int i = 0; i < statusBarSpacerIds.length; i++) {
+                View spacer = decor.findViewById(statusBarSpacerIds[i]);
+                if (spacer != null) {
+                    collapseSpacerView(spacer, topBandPx);
+                }
             }
         }
     }
 
     private static View hideSysStatusBgIfPresent(View decor, ActivityState state) {
+        if (!YouTubeAddonSettings.FULLSCREEN_COLLAPSE_SCRIM.get()) {
+            return state.cachedSysStatusBgRef.get();
+        }
         View sysStatusBg = state.cachedSysStatusBgRef.get();
         if (sysStatusBg == null && !state.sysStatusBgSearched) {
             state.sysStatusBgSearched = true;
@@ -1121,7 +1241,8 @@ public final class YouTubeFullscreenFilter {
                     v.setLayoutParams(mlp);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed clearing small top inset on view: " + e.getMessage());
         }
     }
 
@@ -1145,7 +1266,8 @@ public final class YouTubeFullscreenFilter {
                     spacer.setLayoutParams(lp);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed collapsing spacer view: " + e.getMessage());
         }
     }
 
@@ -1158,7 +1280,8 @@ public final class YouTubeFullscreenFilter {
             if (resId > 0) {
                 return res.getDimensionPixelSize(resId);
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed reading status_bar_height dimen: " + e.getMessage());
         }
         return 0;
     }

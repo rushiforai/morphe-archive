@@ -474,7 +474,12 @@ class HermesHbc96Test {
         assertEquals(shiftedStart + 2, shiftedEnd)
 
         // Stack-top Construct preserves exact frameSize when orig.frameSize >= 11.
+        // Initialize both stack-top arg slots r3 (frameSize - 8) and r4 (frameSize - 7 = implicit `this`)
+        // before OP_CONSTRUCT (as real Hermes bytecode does) so the prologue's Call2 outgoing window [3, 11)
+        // does not clobber a live register.
         val constructBody = byteArrayOf(
+            HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0x03,
+            HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0x04,
             HbcOpcodes.OP_CONSTRUCT, 0x00, 0x00, 0x02,
             HbcOpcodes.OP_RET, 0x00,
         )
@@ -702,9 +707,8 @@ class HermesHbc96Test {
 
     @Test
     fun `applies all real Locket mutations sequentially when bundle path is supplied`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
+        val rawBundle = HbcTestFixtures.requireRealBundle()
         val expectedSha256 = System.getenv("LOCKET_EXPECTED_SHA256")
-        val rawBundle = bundlePath.readBytes()
 
         val gold = HermesPatcher.patch(
             rawBundle,
@@ -875,11 +879,11 @@ class HermesHbc96Test {
         // EnableCameraRollVideoUpload (+3), UpgradeCameraQualityAndVideoConfig (+1), UnlockMomentSavingAndSharing (+2),
         // GuardChatReadReceipts (+6, sharing ghostActionDispatcher with GhostMomentManualView),
         // UnlockUnsendAndDelete (+6), UnlockUnlimitedCaptions (+3), UnmirrorFrontCameraSelfie (+3),
-        // UnlockCatchUpPreview (+1), ZoomTapStops (+1: useZoom maxZoom mirror M7), ExactTimestamps (+3), AntiUnsend (+6), CopyText (+1),
+        // UnlockCatchUpPreview (+1), ZoomTapStops (+1: useZoom maxZoom mirror M7), ExactTimestamps (+3), AntiUnsend (+6), CopyText (+3),
         // VolumeZoomAndTimer (+5), StreakNudgeSilencer (+1), CommandChannel (+1), AppChatLock (+1),
         // DefaultStartTab (+1), SelfieScreenFlash (+3), AlwaysOnTorch (+9), FriendDirectorySync (+1),
-        // LocalFriendMute (+1), VideoPlaybackControl (+9: HistoryCell + onPressMute + onLoad + 7) = +74 extra sites.
-        assertEquals(productionMutations.size + 74, fullResult.appliedSites.size)
+        // LocalFriendMute (+1), VideoPlaybackControl (+9: HistoryCell + onPressMute + onLoad + 7) = +76 extra sites.
+        assertEquals(productionMutations.size + 76, fullResult.appliedSites.size)
 
         // Verify all Hermes-wired runtime option value keys + Wave-5/torch keys + quick-reaction split strings resolve in the real bundle.
         val stockDoc = HbcDocument.parse(rawBundle)
@@ -1193,8 +1197,7 @@ class HermesHbc96Test {
 
     @Test
     fun `Wave-4 Phase 1 alternate modes (custom 0_5-1-3 zoom, 24h + always chat timestamps) pass HbcValidator on real bundle`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
 
         val result = HermesPatcher.patch(
             rawBundle,
@@ -1210,8 +1213,7 @@ class HermesHbc96Test {
 
     @Test
     fun `AlwaysOnTorch applies solo and composes bidirectionally with all camera and Home patches on real bundle`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
 
         val torchMutation = HermesMutation.AlwaysOnTorch(
             configKey = "torchMode",
@@ -1685,8 +1687,7 @@ class HermesHbc96Test {
 
     @Test
     fun `Wave-5 Stage 2 mutations apply solo, deduplicate singletons, and compose bidirectionally on real bundle`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
 
         fun assertAllSitesValid(bytes: ByteArray, siteFunctionIndices: List<Int>) {
             assertValidSha1Footer(bytes)
@@ -1962,8 +1963,7 @@ class HermesHbc96Test {
 
     @Test
     fun `Wave B Tier 1 Hermes mutations (UnlockMonthlyRewind247, ShowUsernamesInFriendLists, 6 reCAPTCHA guards) pass HbcValidator on real bundle`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
 
         fun assertAllSitesValid(bytes: ByteArray, siteFunctionIndices: List<Int>) {
             assertValidSha1Footer(bytes)
@@ -2103,8 +2103,7 @@ class HermesHbc96Test {
 
     @Test
     fun `Wave C Tier 2 Hermes mutations (CapCameraPhotoResolution, FasterPhotoFallback, 11 GuardWithRNFBConfig) pass HbcValidator on real bundle`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
 
         fun assertAllSitesValid(bytes: ByteArray, siteFunctionIndices: List<Int>) {
             assertValidSha1Footer(bytes)
@@ -2232,8 +2231,7 @@ class HermesHbc96Test {
         )
 
         // Identical duplicate GhostReactWithoutViewing singleton configs deduplicate cleanly on real bundle.
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
         val dedup = HermesPatcher.patchTagged(
             rawBundle,
             listOf(
@@ -2286,7 +2284,7 @@ class HermesHbc96Test {
             HbcOpcodes.OP_RET, 5,            // +2 (2B): unreachable read of r5
         )
         assertFalse(
-            HbcDecoder.canReadBeforeWrite(afterThrowCode, roots = listOf(0), targetReg = 5),
+            HbcDecoder.canReadBeforeWrite(afterThrowCode, roots = listOf(0), targetReg = 5, frameSize = 8),
             "OP_THROW (0x5f) must not fall through to post-throw read of r5.",
         )
 
@@ -2295,7 +2293,7 @@ class HermesHbc96Test {
             HbcOpcodes.OP_RET, 5,            // +4 (2B): reachable read of r5
         )
         assertTrue(
-            HbcDecoder.canReadBeforeWrite(afterDirectEvalCode, roots = listOf(0), targetReg = 5),
+            HbcDecoder.canReadBeforeWrite(afterDirectEvalCode, roots = listOf(0), targetReg = 5, frameSize = 8),
             "DirectEval (0x5e) must fall through to subsequent read of r5.",
         )
 
@@ -2585,6 +2583,7 @@ class HermesHbc96Test {
             HbcOpcodes.OP_GET_BY_ID_SHORT, 3, 1, 2, sid("thumbnail_url").toByte(),
             HbcOpcodes.OP_CALL2, 4, 2, 0, 3,
             HbcOpcodes.OP_LOAD_CONST_STRING, 5, sid("jpg").toByte(), 0,
+            HbcOpcodes.OP_MOV, 6, 5, // separates jpgSwapInsertOff from markBlockStartOff (matching real downloadFile call)
             // markImage block preceded by LoadFromEnvironment
             HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT, 6, 0, 1,
             HbcOpcodes.OP_GET_BY_ID_SHORT, 7, 6, 3, sid("markImage").toByte(),
@@ -2865,6 +2864,8 @@ class HermesHbc96Test {
             "JSON", "parse", "stringify", "globalThis",
             "friends", "moments", "conversations", "chat", "commands", "locket", ":", "[]",
             "Object", "values", "slice", "authUserId", "hiddenFriendUids", "total", "uid", "items",
+            "draft", "drafts", "POSTCAPTURE", "caption", "draftId", "id",
+            "setTextCaption", "setMediaToUpload", "goToCaptureStage",
         )
         fun sid(s: String): Int = strings.indexOf(s).also { require(it >= 0) { "Missing $s" } }
 
@@ -3334,7 +3335,7 @@ class HermesHbc96Test {
             "deletedMoments", "unsortedMoments", "filteredAndSorted", "momentsByFriend", "splice",
             "deleted_moment", "deletedMomentUids", "deleteMoment", "canonical_uid", "moments",
             "locket", ":", "VolumeKeyModule", "NativeModules", "__turboModuleProxy", "nativeModuleProxy", "addListener",
-            "RNFBConfigModule", "getConstants", "JSON", "parse", "Object", "keys", "length",
+            "RNFBConfigModule", "getConstants", "JSON", "parse", "Object", "keys", "length", "string", "object",
             "default", "View", "Text", "jsx", "jsxs", "children", "style", "pointerEvents", "none",
             "position", "absolute", "top", "left", "flexDirection", "row", "alignItems", "center",
             "backgroundColor", "#d32f2f", "opacity", "borderRadius", "paddingHorizontal", "paddingVertical",
@@ -3738,5 +3739,97 @@ class HermesHbc96Test {
             "Patched AccountManagementSheet must wire Akira Patches title and Linking.openURL deep link.",
         )
         HbcValidator.validateFunction(postDoc, patchedCode, meta.frameSize, meta.highestReadCacheIndex)
+    }
+
+    @Test
+    fun `C1 matchLoadConstString returns null on non-match and C2 HbcValidator rejects live register in Call3 outgoing window`() {
+        // 1. C1: HbcDecoder.matchLoadConstString returns null on non-match, 4 on short match, 6 on long match.
+        val probeStrings = listOf("hostname", "open.spotify.com", "youtube.com")
+        val getByIdCode = byteArrayOf(
+            HbcOpcodes.OP_GET_BY_ID_SHORT, 2, 1, 0, 0, // GetByIdShort r2, r1, "hostname"
+            HbcOpcodes.OP_LOAD_CONST_STRING, 3, 1, 0,  // LoadConstString r3, "open.spotify.com" (id=1)
+            HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX, 4, 2, 0, 0, 0, // LoadConstStringLongIndex r4, "youtube.com" (id=2)
+            HbcOpcodes.OP_RET, 2,
+        )
+        assertEquals(null, HbcDecoder.matchLoadConstString(getByIdCode, 0, 1), "Non-LoadConstString opcode must return null.")
+        assertEquals(null, HbcDecoder.matchLoadConstString(getByIdCode, 5, 2), "Mismatched string ID must return null.")
+        assertEquals(4, HbcDecoder.matchLoadConstString(getByIdCode, 5, 1), "Matching OP_LOAD_CONST_STRING must return 4.")
+        assertEquals(6, HbcDecoder.matchLoadConstString(getByIdCode, 9, 2), "Matching OP_LOAD_CONST_STRING_LONG_INDEX must return 6.")
+
+        // 2. C2: HbcValidator must reject a non-dst register inside Call3's outgoing window [frameSize-9, frameSize) read before write.
+        val badCall3Code = byteArrayOf(
+            HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0,
+            HbcOpcodes.OP_LOAD_CONST_UINT8, 7, 42,      // r7 is inside [16 - 9, 16) = [7, 16)
+            HbcOpcodes.OP_CALL3, 1, 0, 0, 0, 0,         // Call3 clobbers [7, 16)
+            HbcOpcodes.OP_RET, 7,                        // Reads clobbered r7 -> must fail validation!
+        )
+        val goodCall3Code = byteArrayOf(
+            HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0,
+            HbcOpcodes.OP_LOAD_CONST_UINT8, 7, 42,
+            HbcOpcodes.OP_CALL3, 1, 0, 0, 0, 0,
+            HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 7,       // Overwrites r7 before reading -> valid
+            HbcOpcodes.OP_RET, 7,
+        )
+        val syntheticDoc = HbcDocument.parse(
+            buildBundle(
+                strings = probeStrings,
+                functions = listOf(
+                    SyntheticFunction(nameId = 0, code = goodCall3Code, paramCount = 1, frameSize = 16),
+                ),
+            ),
+        )
+        assertFailsWith<IllegalArgumentException>("HbcValidator must reject live register inside Call3 outgoing window (C2).") {
+            HbcValidator.validateFunction(syntheticDoc, badCall3Code, frameSize = 16, highestReadCacheIndex = 0)
+        }
+        HbcValidator.validateFunction(syntheticDoc, goodCall3Code, frameSize = 16, highestReadCacheIndex = 0)
+    }
+
+    @Test
+    fun `C1 SpoofMusicCaption splices isValidMusicUrl trampoline strictly after GetById hostname on real bundle`() {
+        val rawBundle = HbcTestFixtures.requireRealBundle()
+        val result = HermesPatcher.patch(rawBundle, HermesMutation.SpoofMusicCaption())
+        assertValidSha1Footer(result.bytes)
+
+        val doc = HbcDocument.parse(result.bytes)
+        val urlSite = result.appliedSites.single { it.label.endsWith(":isValidMusicUrl") }
+        val meta = doc.readFunctionMeta(urlSite.functionIndex)
+        val code = doc.copySlice(meta.codeOffset, meta.codeSize)
+        val exc = HbcRelocator.readExceptionHandlers(doc, meta)
+        HbcValidator.validateFunction(doc, code, meta.frameSize, meta.highestReadCacheIndex, exc)
+
+        val ids = doc.resolveStringIds(setOf("hostname", "youtube", "soundcloud", "spotify.com"))
+        val hostnameId = ids.getValue("hostname")
+        val youtubeId = ids.getValue("youtube")
+        val soundcloudId = ids.getValue("soundcloud")
+
+        var hostnameGetPc = -1
+        var trampolineJmpPc = -1
+        var youtubeLoadPc = -1
+        var soundcloudLoadPc = -1
+        var pc = 0
+        while (pc < code.size) {
+            val op = code[pc]
+            val len = HbcOpcodes.stepInstruction(code, pc, code.size)
+            val g = HbcDecoder.decodeGetById(code, pc)
+            if (g != null && g.stringId == hostnameId && hostnameGetPc < 0) {
+                hostnameGetPc = pc
+            }
+            if (op == HbcOpcodes.OP_JMP_LONG && trampolineJmpPc < 0) {
+                val target = HbcDecoder.decodeJump(code, pc, code.size)?.targetRelPc ?: -1
+                if (target > pc) {
+                    trampolineJmpPc = pc
+                }
+            }
+            if (HbcDecoder.matchLoadConstString(code, pc, youtubeId) != null && youtubeLoadPc < 0) {
+                youtubeLoadPc = pc
+            }
+            if (HbcDecoder.matchLoadConstString(code, pc, soundcloudId) != null && soundcloudLoadPc < 0) {
+                soundcloudLoadPc = pc
+            }
+            pc += len
+        }
+        assertTrue(hostnameGetPc >= 0, "Expected GetById(..., 'hostname') in relocated isValidMusicUrl.")
+        assertTrue(trampolineJmpPc > hostnameGetPc, "C1: isValidMusicUrl trampoline jump ($trampolineJmpPc) must be spliced AFTER GetById('hostname') ($hostnameGetPc).")
+        assertTrue(youtubeLoadPc > hostnameGetPc && soundcloudLoadPc > hostnameGetPc, "C1: youtube ($youtubeLoadPc) and soundcloud ($soundcloudLoadPc) checks must appear after GetById('hostname') ($hostnameGetPc).")
     }
 }

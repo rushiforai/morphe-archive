@@ -76,7 +76,7 @@ public final class DiscordSettingsDialog extends Dialog {
                 "https://github.com/K4Z3X0R/kazexor-patches",
                 new String[]{
                         "Aurora X0R v2 UI Engine (14 Themes, 0.25x AGSL, Bento Ring Gauge & 120Hz)",
-                        "74 non-root patches for Discord 356.11 - Stable with dynamic HBC98 Prelude + Native Privacy Shield",
+                        (DiscordPatchFeature.values().length + 1) + " non-root patches for Discord 356.11 - Stable with dynamic HBC98 Prelude + Native Privacy Shield",
                         "Honest Policy Boundary: zero paid Nitro paywall bypasses or account-risk ToS exploits",
                         "GPL-3.0 credits: fyfixCOM/fifix, Bettercord, jrddupont, Axandel, JAPofc & MorpheApp"
                 }
@@ -327,7 +327,8 @@ public final class DiscordSettingsDialog extends Dialog {
         col.setPadding(0, dp(8), 0, dp(8));
 
         EditText search = new EditText(host);
-        search.setHint(DiscordI18n.t("Tìm trong 73 tính năng Discord X0R...", "Search 73 Discord X0R features..."));
+        int featCount = DiscordPatchFeature.values().length;
+        search.setHint(DiscordI18n.t("Tìm trong " + featCount + " tính năng Discord X0R...", "Search " + featCount + " Discord X0R features..."));
         search.setText(searchQuery);
         search.setTextColor(aurora.textPrimary);
         search.setHintTextColor(aurora.textSecondary);

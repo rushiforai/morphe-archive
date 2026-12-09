@@ -14,7 +14,8 @@ object Constants {
         appIconColor = 0x1800FF,
         targets = listOf(
             AppTarget("3.0.6", versionCode = 300060),
-            devTarget("3.0.7", versionCode = 300071),
+            AppTarget("3.0.7", versionCode = 300072),
+            devTarget("3.0.8", versionCode = 300081),
             AppTarget("3.0.5"),
         )
     )

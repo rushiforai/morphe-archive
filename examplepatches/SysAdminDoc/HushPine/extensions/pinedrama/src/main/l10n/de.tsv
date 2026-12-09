@@ -147,6 +147,8 @@ Refreshing PineDrama's current values…	PineDramas aktuelle Werte werden aktual
 Restart PineDrama to apply this	PineDrama neu starten, damit das gilt
 Save report	Bericht speichern
 Stay on the video in full screen	Im Vollbild beim Video bleiben
+Stop video looping	Videoschleife beenden
+Stop videos at the end instead of replaying them.	Videos am Ende anhalten, statt sie zu wiederholen.
 Stickers can't be saved to the folder in that file, so your sticker folder was kept	Im Ordner aus dieser Datei lassen sich keine Sticker speichern, deshalb wurde dein Stickerordner beibehalten
 Stop PineDrama's speed tests	PineDramas Geschwindigkeitstests stoppen
 Skipped a creator pattern that could stall: %1$s	Creator-Muster übersprungen, könnte hängen: %1$s
@@ -364,6 +366,12 @@ Keep For You on a Home tap	„Für dich“ beim Tippen auf Startseite behalten
 Keep For You on a pull down	„Für dich“ beim Herunterziehen behalten
 Keep long press from quick sharing	Langes Drücken nicht schnell teilen lassen
 Keep long press from reposting	Langes Drücken nicht reposten lassen
+Confirm before following	Vor dem Folgen bestätigen
+Confirm before liking	Vor dem Liken bestätigen
+Confirm before liking a comment	Vor dem Liken eines Kommentars bestätigen
+Tap the feed Follow button twice within %1$d seconds.	Tippe die Folgen-Schaltfläche im Feed innerhalb von %1$d Sekunden zweimal an.
+Tap the like heart twice within %1$d seconds. Removing a like stays immediate.	Tippe das Like-Herz innerhalb von %1$d Sekunden zweimal an. Das Entfernen eines Likes bleibt sofort.
+Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.	Tippe das Herz eines Kommentars innerhalb von %1$d Sekunden zweimal an. Auch ein Doppeltippen auf den Kommentar braucht ein zweites. Das Entfernen eines Likes bleibt sofort.
 Disabled	Ausgeschaltet
 Discard edits	Änderungen verwerfen
 Dismissed %1$s suggested accounts	%1$s Kontovorschläge entfernt
@@ -452,6 +460,26 @@ Gate data unavailable	Schalterdaten nicht verfügbar
 Gate details	Schalterdetails
 Generated defaults	Erzeugte Standardwerte
 Gestures	Gesten
+Double tap	Doppeltippen
+Like or unlike the video	Video liken oder Like entfernen
+Open comments	Kommentare öffnen
+Do nothing	Nichts tun
+Save the original sound	Originalsound speichern
+Copy the video link	Videolink kopieren
+Copy the sound link	Soundlink kopieren
+Find the sound on YouTube Music	Den Sound auf YouTube Music suchen
+Set a sleep timer that closes PineDrama	Einschlaf-Timer stellen, der PineDrama schließt
+Save the frame on screen as a photo	Aktuelles Standbild als Foto speichern
+Save the video's cover	Titelbild des Videos speichern
+Open the search page	Suchseite öffnen
+Speed up this video, double tap again to undo	Dieses Video beschleunigen, erneut doppeltippen zum Zurücksetzen
+Turn Clear display on or off	Freie Ansicht ein- oder ausschalten
+Double tap by corner	Doppeltippen nach Ecke
+Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.	Gibt jedem Viertel des Videos eine eigene Aktion für Doppeltippen. Solange das aus ist, gilt die Zeile Doppeltippen darüber.
+Top left double tap	Doppeltippen oben links
+Top right double tap	Doppeltippen oben rechts
+Bottom left double tap	Doppeltippen unten links
+Bottom right double tap	Doppeltippen unten rechts
 Ghost mode	Geistermodus
 Hand-off	Weitergabe
 Handle or id	Handle oder ID
@@ -598,6 +626,14 @@ Loading gates…	Schalter werden geladen …
 Creators hidden on this phone	Auf diesem Gerät ausgeblendete Creator
 Lock today's budget	Heutiges Budget sperren
 Long press	Langes Drücken
+Like the video	Video liken
+Only on the sides of the video	Nur an den Seiten des Videos
+Your Long press choice runs only on the left and right thirds of the video. A press in the middle still does what PineDrama does. It needs a Long press choice other than PineDrama default.	Deine Auswahl bei Langes Drücken gilt nur im linken und rechten Drittel des Videos. Ein Druck in der Mitte macht weiterhin das, was PineDrama tut. Dafür muss Langes Drücken auf etwas anderes als PineDrama-Standard gestellt sein.
+Seek from the edges	Von den Rändern springen
+Press and hold the left or right third of the screen to jump back or forward. The middle third keeps the Long press action.	Halte das linke oder rechte Drittel des Bildschirms gedrückt, um zurück oder vorwärts zu springen. Im mittleren Drittel gilt weiterhin die Aktion für langes Drücken.
+Seek by	Sprungweite
+How far each edge press moves the video.	Wie weit ein Druck am Rand das Video bewegt.
+%1$s s	%1$s s
 Lowest	Niedrigste
 Manager	Manager
 Marked as not interested	Als „Kein Interesse“ markiert
@@ -1022,6 +1058,8 @@ No link to send, so PineDrama saves it instead	Kein Link zum Senden, also speich
 This video has no original sound to save	Dieses Video hat keinen Originalsound zum Speichern
 This video has no sound of its own	Dieses Video hat keinen eigenen Sound
 PineDrama default	PineDrama-Standard
+Swipe left	Nach links wischen
+PineDrama default (open the creator's profile)	PineDrama-Standard (Profil des Creators öffnen)
 Didn't block %1$s. Try again in a moment.	PineDrama hat %1$s nicht blockiert. Gleich nochmal.
 Didn't unblock %1$s. Try again in a moment.	Blockierung von %1$s nicht aufgehoben. Gleich nochmal.
 PineDrama didn't accept the feedback. Try again later.	Rückmeldung abgelehnt. Versuch es später.
@@ -1892,9 +1930,45 @@ TikTok's help page for banned accounts	TikToks Hilfeseite für gesperrte Konten
 # context: the help sheet behind a switch's ?. On names a switch's on state under its picture; the Picture line is read aloud by screen readers: the setting's name, then its two ends (Off, then On)
 On	An
 Picture: %1$s, %2$s, then %3$s	Bild: %1$s, %2$s, dann %3$s
-# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far
-TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.	TikTok, das Unternehmen hinter PineDrama, erlaubt keine veränderten Versionen seiner Apps wie diese. Bisher haben wir keine Berichte über PineDrama-Konten gesehen, die wegen HushPine gesperrt wurden. Schalter mit einem roten ! ändern, was die App TikTok mitteilt, sodass TikTok sieht, wenn sie an sind. Lass sie aus, wenn du auf Nummer sicher gehen willst.
+# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far. The switches that say so are the ones whose red line says they might get the account banned
+TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on, and the ones that say so might get your account banned. Leave those off if you'd rather play it safe.	TikTok, das Unternehmen hinter PineDrama, erlaubt keine veränderten Versionen seiner Apps wie diese. Bisher haben wir keine Berichte über PineDrama-Konten gesehen, die wegen HushPine gesperrt wurden. Schalter mit einem roten ! ändern, was die App TikTok mitteilt, sodass TikTok sieht, wenn sie an sind, und bei denen, die es dazuschreiben, könnte dein Konto gesperrt werden. Lass sie aus, wenn du auf Nummer sicher gehen willst.
 # context: the steps under If your account gets suspended. Appeal is the button on PineDrama's ban notice, written as TikTok labels it in this language; the help page below is TikTok's, since PineDrama has none
 Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.	Öffne den Sperrhinweis in PineDrama und tippe auf Einspruch einlegen, falls er das anbietet. PineDrama ist von TikTok, und die Hilfeseite von TikTok unten erklärt, wie eine Überprüfung abläuft. Pausiere HushPine, solange du wartest.
 # context: what screen readers say for a setting an update added, next to its dot; %1$s is the setting's title
 %1$s, new	%1$s, neu
+# context: Privacy, the switch that stops PineDrama's analytics and crash reports
+Stop analytics and tracking	Analyse und Tracking stoppen
+Stops PineDrama from sending usage and crash reports to TikTok and the ad trackers it uses. Its own diagnostic tools go quiet too. The settings it downloads to check its own requests still come through.	Verhindert, dass PineDrama Nutzungs- und Absturzberichte an TikTok und die Werbe-Tracker sendet, die es nutzt. Seine eigenen Diagnosewerkzeuge werden dadurch ebenfalls still. Die Einstellungen, mit denen es seine eigenen Anfragen prüft, werden weiterhin geladen.
+# context: Feed screen, the switch that skips the CAPTCHA puzzle PineDrama shows while browsing
+Hide CAPTCHA popups	CAPTCHA-Popups ausblenden
+Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.	Überspringt das Rätsel, das PineDrama zeigt, während du nur stöberst. Ein Rätsel direkt nach einem Like, Folgen oder Kommentar erscheint weiter, ebenso Anmelde-, SMS- und Zwei-Schritt-Prüfungen. Wenn etwas nicht mehr funktioniert, schalte das aus.
+# context: a one-time toast over a PineDrama puzzle while Hide CAPTCHA popups is off; names that switch, which would have skipped the puzzle
+Hide CAPTCHA popups in HushPine skips these	„CAPTCHA-Popups ausblenden“ überspringt so etwas
+# context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
+Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	CAPTCHA weg. Probleme? Aus: „CAPTCHA-Popups ausblenden“.
+# context: Inbox, the heading over the rows for messages someone unsent
+Unsent messages	Zurückgezogene Nachrichten
+Keep unsent messages	Zurückgezogene Nachrichten behalten
+When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Wenn jemand eine Nachricht zurückzieht, bleibt sie in deinem Chat, statt zu verschwinden. Nachrichten, die du selbst zurückziehst, werden weiterhin entfernt.
+# context: the status line under Keep unsent messages; %1$d is how many messages are kept
+Kept so far: %1$d	Bisher behalten: %1$d
+Mark kept messages	Behaltene Nachrichten markieren
+Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Fügt hinter dem Text einer behaltenen Nachricht (zurückgezogen) an, damit du sie von den übrigen unterscheiden kannst.
+# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
+(unsent)	(zurückgezogen)
+# context: Inbox, the row that removes every kept message, and its toasts
+Clear kept messages	Behaltene Nachrichten entfernen
+Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Entfernt alle behaltenen Nachrichten. In jedem Chat erscheint PineDramas übliche Meldung, dass eine Nachricht zurückgezogen wurde.
+Nothing has been kept	Es wurde nichts behalten
+Removing the kept messages	Behaltene Nachrichten werden entfernt
+# context: toast after Clear kept messages removed them all; %1$d is how many
+Removed: %1$d	Entfernt: %1$d
+# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
+Some are still there. Open your Inbox, then try again.	Einige sind noch da. Öffne erst den Posteingang.
+# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
+PineDrama isn't ready. Open your Inbox first.	PineDrama ist nicht bereit. Öffne erst den Posteingang.
+# context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
+TikTok can see this. Using it might get your account banned.	TikTok kann das sehen. Damit könnte dein Konto gesperrt werden.
+# context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
+Hide the share prompt after a like	Die Teilen-Aufforderung nach einem Like ausblenden
+Stop the bubble that asks you to share a video with friends after you like it.	Stoppt die Blase, die dich auffordert, ein Video nach dem Liken mit Freunden zu teilen.

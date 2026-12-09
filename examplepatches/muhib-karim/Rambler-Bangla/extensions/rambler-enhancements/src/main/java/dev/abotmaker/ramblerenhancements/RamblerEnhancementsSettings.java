@@ -51,6 +51,18 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_cursor_editing_enabled";
     public static final String PREF_KEY_RESELECT_AFTER_EDIT =
             "pref_rambler_reselect_after_edit";
+    public static final String PREF_KEY_SMART_CURSOR_AFTER_EDIT =
+            "pref_rambler_smart_cursor_after_edit";
+    public static final String PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO =
+            "pref_rambler_preserve_transcript_on_undo";
+    public static final String PREF_KEY_PER_APP_AUTOCORRECT_ENABLED =
+            "pref_rambler_per_app_autocorrect_enabled";
+    public static final String PREF_KEY_PER_APP_AUTOCORRECT_MODE =
+            "pref_rambler_per_app_autocorrect_mode";
+    public static final String PREF_KEY_PER_APP_AUTOCORRECT_PACKAGES =
+            "pref_rambler_per_app_autocorrect_packages";
+    public static final String PREF_KEY_PER_APP_AUTOCORRECT_INTENTS_ENABLED =
+            "pref_rambler_per_app_autocorrect_intents_enabled";
     public static final String PREF_KEY_STRICT_BIASING_GUARD =
             "pref_rambler_strict_biasing_guard";
     public static final String PREF_KEY_DUAL_STREAM_ARBITRATION =
@@ -127,6 +139,24 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_row_swipe_undo_mode";
     public static final String PREF_KEY_ROW_SWIPE_UNDO_ROWS =
             "pref_rambler_row_swipe_undo_rows";
+    // v40.3.0 — Ridmik-style Spacebar swipe language switch, Bluetooth low-latency audio,
+    // rate-limit-proof updater cache & custom instruction credential-storage mirror
+    public static final String PREF_KEY_SPACEBAR_SWIPE_LANGUAGE =
+            "pref_rambler_spacebar_swipe_language";
+    public static final String PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION =
+            "pref_rambler_spacebar_swipe_language_direction";
+    public static final String PREF_KEY_BLUETOOTH_AUDIO_MODE =
+            "pref_rambler_bluetooth_audio_mode";
+    public static final String PREF_KEY_BLUETOOTH_SCO_KEEP_WARM_SEC =
+            "pref_rambler_bluetooth_sco_keep_warm_sec";
+    public static final String PREF_KEY_CUSTOM_INSTRUCTION_FALLBACK =
+            "pref_rambler_custom_instruction_fallback_ce";
+    public static final String PREF_KEY_UPDATE_API_ETAG =
+            "pref_rambler_update_api_etag";
+    public static final String PREF_KEY_UPDATE_CACHED_JSON =
+            "pref_rambler_update_cached_json";
+    public static final String PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS =
+            "pref_rambler_update_rate_limit_reset_ms";
     public static final String PREF_KEY_HIDE_LAUNCHER_ICON =
             "pref_rambler_hide_launcher_icon";
     public static final String PREF_KEY_AUTO_CHECK_UPDATES =
@@ -180,6 +210,31 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_floating_orb_y_frac";
     public static final String PREF_KEY_FLOATING_ORB_HINT_SHOWN =
             "pref_rambler_floating_orb_hint_shown";
+    // v40.2.0 — Orb backspace chip, radial wheel quick actions & live voice commands
+    public static final String PREF_KEY_ORB_BACKSPACE_CHIP_MODE =
+            "pref_rambler_orb_backspace_chip_mode";
+    public static final String PREF_KEY_RADIAL_WHEEL_QUICK_ACTIONS =
+            "pref_rambler_radial_wheel_quick_actions";
+    public static final String PREF_KEY_VOICE_CONTROL_COMMANDS =
+            "pref_rambler_voice_control_commands";
+    // v40.5.0 — Orb Mode 2.0 quick-send satellite chip, idle auto-dim & magnetic edge-snap
+    public static final String PREF_KEY_ORB_SEND_CHIP_ENABLED =
+            "pref_rambler_orb_send_chip_enabled";
+    public static final String PREF_KEY_ORB_IDLE_DIM_ENABLED =
+            "pref_rambler_orb_idle_dim_enabled";
+    public static final String PREF_KEY_ORB_EDGE_SNAP_ENABLED =
+            "pref_rambler_orb_edge_snap_enabled";
+    // v40.6.0 — Orb Mode 2.5 swipe-to-edge side-dock handle (for Orb & Floating Toolbar)
+    public static final String PREF_KEY_ORB_SIDE_DOCK_ENABLED =
+            "pref_rambler_orb_side_dock_enabled";
+    // v40.8.0 — Orb Mode 3.0 custom idle dim opacity slider & drag-reorderable toolbar buttons
+    public static final String PREF_KEY_ORB_IDLE_DIM_ALPHA =
+            "pref_rambler_orb_idle_dim_alpha";
+    public static final String PREF_KEY_FLOATING_TOOLBAR_BUTTON_ORDER =
+            "pref_rambler_floating_toolbar_button_order";
+    // v40.10.0 — Customizable Settings (⚙) button destination on Orb & Floating Toolbar
+    public static final String PREF_KEY_ORB_SETTINGS_TARGET =
+            "pref_rambler_orb_settings_target";
     // Tier 3B — Optional Neural GER / BYOK AI post-commit cleanup (OFF by default; API key CE-only)
     public static final String PREF_KEY_BYOK_CLEANUP_ENABLED =
             "pref_rambler_byok_cleanup_enabled";
@@ -220,6 +275,8 @@ public final class RamblerEnhancementsSettings {
             PREF_KEY_APPEND_ONLY,
             PREF_KEY_CURSOR_EDITING_ENABLED,
             PREF_KEY_RESELECT_AFTER_EDIT,
+            PREF_KEY_SMART_CURSOR_AFTER_EDIT,
+            PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO,
             PREF_KEY_APP_CONTEXT_ENABLED,
             PREF_KEY_AUTO_PARALLEL_RETRY,
             PREF_KEY_NATIVE_VOICE_TOOLBAR,
@@ -231,6 +288,15 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_APPEND_ONLY = false;
     public static final boolean DEFAULT_CURSOR_EDITING_ENABLED = true;
     public static final boolean DEFAULT_RESELECT_AFTER_EDIT = false;
+    public static final boolean DEFAULT_SMART_CURSOR_AFTER_EDIT = true;
+    public static final boolean DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO = true;
+    public static final boolean DEFAULT_PER_APP_AUTOCORRECT_ENABLED = false;
+    public static final String AUTOCORRECT_MODE_DISABLE_SELECTED = "disable_selected";
+    public static final String AUTOCORRECT_MODE_ALLOW_ONLY = "allow_only";
+    public static final String AUTOCORRECT_MODE_FORCE_OFF = "force_off";
+    public static final String DEFAULT_PER_APP_AUTOCORRECT_MODE =
+            AUTOCORRECT_MODE_DISABLE_SELECTED;
+    public static final boolean DEFAULT_PER_APP_AUTOCORRECT_INTENTS_ENABLED = false;
     public static final boolean DEFAULT_APP_CONTEXT_ENABLED = true;
     public static final boolean DEFAULT_AUTO_PARALLEL_RETRY = false;
     public static final int DEFAULT_MAX_SESSION_SECONDS = 0; // 0 = Gboard stock default
@@ -286,6 +352,18 @@ public final class RamblerEnhancementsSettings {
     public static final String ROW_SWIPE_ROWS_SECOND_ONLY = "row2";
     public static final String ROW_SWIPE_ROWS_THIRD_ONLY = "row3";
     public static final String DEFAULT_ROW_SWIPE_UNDO_ROWS = ROW_SWIPE_ROWS_BOTH;
+    public static final boolean DEFAULT_SPACEBAR_SWIPE_LANGUAGE = false;
+    public static final String SPACEBAR_SWIPE_DIR_RIGHT_NEXT = "right_next";
+    public static final String SPACEBAR_SWIPE_DIR_LEFT_NEXT = "left_next";
+    public static final String DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION =
+            SPACEBAR_SWIPE_DIR_RIGHT_NEXT;
+    public static final String BLUETOOTH_AUDIO_MODE_PHONE_MIC = "phone_mic";
+    public static final String BLUETOOTH_AUDIO_MODE_EARBUDS_FAST = "earbuds_fast";
+    public static final String BLUETOOTH_AUDIO_MODE_STOCK = "stock";
+    public static final String DEFAULT_BLUETOOTH_AUDIO_MODE = BLUETOOTH_AUDIO_MODE_PHONE_MIC;
+    public static final int DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC = 30;
+    public static final int MIN_BLUETOOTH_SCO_KEEP_WARM_SEC = 10;
+    public static final int MAX_BLUETOOTH_SCO_KEEP_WARM_SEC = 120;
     public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
     public static final boolean DEFAULT_AUTO_CHECK_UPDATES = true;
     /**
@@ -316,6 +394,26 @@ public final class RamblerEnhancementsSettings {
     public static final float DEFAULT_FLOATING_ORB_X_FRAC = -1f;
     public static final float DEFAULT_FLOATING_ORB_Y_FRAC = -1f;
     public static final boolean DEFAULT_FLOATING_ORB_HINT_SHOWN = false;
+    public static final String ORB_BACKSPACE_CHIP_SMART = "smart";
+    public static final String ORB_BACKSPACE_CHIP_AUTO = "auto";
+    public static final String ORB_BACKSPACE_CHIP_ALWAYS = "always";
+    public static final String ORB_BACKSPACE_CHIP_OFF = "off";
+    public static final String DEFAULT_ORB_BACKSPACE_CHIP_MODE = ORB_BACKSPACE_CHIP_AUTO;
+    public static final boolean DEFAULT_ORB_SEND_CHIP_ENABLED = true;
+    public static final boolean DEFAULT_ORB_IDLE_DIM_ENABLED = true;
+    public static final float MIN_ORB_IDLE_DIM_ALPHA = 0.20f;
+    public static final float MAX_ORB_IDLE_DIM_ALPHA = 0.95f;
+    public static final float DEFAULT_ORB_IDLE_DIM_ALPHA = 0.72f;
+    public static final boolean DEFAULT_ORB_EDGE_SNAP_ENABLED = false;
+    public static final boolean DEFAULT_ORB_SIDE_DOCK_ENABLED = true;
+    public static final String DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER =
+            "mic,backspace,enter,language,settings,flip,shrink,keyboard";
+    public static final String ORB_SETTINGS_TARGET_GBOARD = "gboard";
+    public static final String ORB_SETTINGS_TARGET_ENHANCEMENTS = "enhancements";
+    public static final String ORB_SETTINGS_TARGET_ORB = "orb";
+    public static final String DEFAULT_ORB_SETTINGS_TARGET = ORB_SETTINGS_TARGET_GBOARD;
+    public static final boolean DEFAULT_RADIAL_WHEEL_QUICK_ACTIONS = false;
+    public static final boolean DEFAULT_VOICE_CONTROL_COMMANDS = true;
     public static final boolean DEFAULT_BYOK_CLEANUP_ENABLED = false;
     public static final boolean DEFAULT_DIRECT_ASR_ENABLED = false;
     public static final String DEFAULT_DIRECT_ASR_PACK_ID = "sherpa-whisper-small-bn-bd-int8";
@@ -529,6 +627,8 @@ public final class RamblerEnhancementsSettings {
                 || PREF_KEY_APPEND_ONLY.equals(key)
                 || PREF_KEY_CURSOR_EDITING_ENABLED.equals(key)
                 || PREF_KEY_RESELECT_AFTER_EDIT.equals(key)
+                || PREF_KEY_SMART_CURSOR_AFTER_EDIT.equals(key)
+                || PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO.equals(key)
                 || PREF_KEY_APP_CONTEXT_ENABLED.equals(key)
                 || PREF_KEY_AUTO_PARALLEL_RETRY.equals(key)
                 || PREF_KEY_NATIVE_VOICE_TOOLBAR.equals(key)
@@ -553,6 +653,20 @@ public final class RamblerEnhancementsSettings {
     public static boolean readReselectAfterEditEnabled(Context context) {
         return readLiveBoolean(
                 context, PREF_KEY_RESELECT_AFTER_EDIT, DEFAULT_RESELECT_AFTER_EDIT);
+    }
+
+    public static boolean readSmartCursorAfterEditEnabled(Context context) {
+        return readLiveBoolean(
+                context, PREF_KEY_SMART_CURSOR_AFTER_EDIT, DEFAULT_SMART_CURSOR_AFTER_EDIT);
+    }
+
+    public static boolean readPreserveTranscriptOnUndoEnabled(Context context) {
+        boolean fallback = RamblerHiddenFlagOverrideRuntime.isEnabled(
+                context,
+                RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG,
+                DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO);
+        return readLiveBoolean(
+                context, PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO, fallback);
     }
 
     public static boolean readAppContextEnabled(Context context) {
@@ -1068,6 +1182,25 @@ public final class RamblerEnhancementsSettings {
         return ok;
     }
 
+    public static boolean writeSmartCursorAfterEditEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeLiveBoolean(context, PREF_KEY_SMART_CURSOR_AFTER_EDIT, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writePreserveTranscriptOnUndoEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        final boolean[] ok = new boolean[1];
+        RamblerFlagRuntime.runWithoutPrefListenerRefresh(
+                () -> ok[0] = writeLiveBoolean(
+                        context, PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO, enabled));
+        RamblerHiddenFlagOverrideRuntime.setEnabled(
+                context, RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok[0];
+    }
+
     public static boolean writeAppContextEnabled(Context context, boolean enabled) {
         RamblerFlagRuntime.seedApplicationContext(context);
         boolean ok = writeLiveBoolean(context, PREF_KEY_APP_CONTEXT_ENABLED, enabled);
@@ -1376,6 +1509,277 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writeFloatingOrbHintShown(Context context, boolean shown) {
         return writeDedicatedBoolean(context, PREF_KEY_FLOATING_ORB_HINT_SHOWN, shown);
+    }
+
+    public static String normalizeOrbBackspaceChipMode(String mode) {
+        if (mode == null) {
+            return DEFAULT_ORB_BACKSPACE_CHIP_MODE;
+        }
+        String trimmed = mode.trim();
+        if (ORB_BACKSPACE_CHIP_SMART.equalsIgnoreCase(trimmed)) {
+            return ORB_BACKSPACE_CHIP_SMART;
+        }
+        if (ORB_BACKSPACE_CHIP_AUTO.equalsIgnoreCase(trimmed)) {
+            return ORB_BACKSPACE_CHIP_AUTO;
+        }
+        if (ORB_BACKSPACE_CHIP_ALWAYS.equalsIgnoreCase(trimmed)) {
+            return ORB_BACKSPACE_CHIP_ALWAYS;
+        }
+        if (ORB_BACKSPACE_CHIP_OFF.equalsIgnoreCase(trimmed)) {
+            return ORB_BACKSPACE_CHIP_OFF;
+        }
+        return DEFAULT_ORB_BACKSPACE_CHIP_MODE;
+    }
+
+    public static String readOrbBackspaceChipMode(Context context) {
+        return normalizeOrbBackspaceChipMode(readDedicatedString(
+                context, PREF_KEY_ORB_BACKSPACE_CHIP_MODE, DEFAULT_ORB_BACKSPACE_CHIP_MODE));
+    }
+
+    public static boolean writeOrbBackspaceChipMode(Context context, String mode) {
+        return writeDedicatedString(
+                context, PREF_KEY_ORB_BACKSPACE_CHIP_MODE, normalizeOrbBackspaceChipMode(mode));
+    }
+
+    public static boolean readOrbSendChipEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_ORB_SEND_CHIP_ENABLED, DEFAULT_ORB_SEND_CHIP_ENABLED);
+    }
+
+    public static boolean writeOrbSendChipEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_ORB_SEND_CHIP_ENABLED, enabled);
+    }
+
+    public static boolean readOrbIdleDimEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_ORB_IDLE_DIM_ENABLED, DEFAULT_ORB_IDLE_DIM_ENABLED);
+    }
+
+    public static boolean writeOrbIdleDimEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_ORB_IDLE_DIM_ENABLED, enabled);
+    }
+
+    public static float clampOrbIdleDimAlpha(float alpha) {
+        if (Float.isNaN(alpha) || Float.isInfinite(alpha)) {
+            return DEFAULT_ORB_IDLE_DIM_ALPHA;
+        }
+        return Math.max(MIN_ORB_IDLE_DIM_ALPHA, Math.min(MAX_ORB_IDLE_DIM_ALPHA, alpha));
+    }
+
+    public static float readOrbIdleDimAlpha(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return DEFAULT_ORB_IDLE_DIM_ALPHA;
+        }
+        try {
+            return clampOrbIdleDimAlpha(prefs.getFloat(
+                    PREF_KEY_ORB_IDLE_DIM_ALPHA, DEFAULT_ORB_IDLE_DIM_ALPHA));
+        } catch (Throwable ignored) {
+            return DEFAULT_ORB_IDLE_DIM_ALPHA;
+        }
+    }
+
+    public static boolean writeOrbIdleDimAlpha(Context context, float alpha) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return false;
+        }
+        try {
+            return prefs.edit()
+                    .putFloat(PREF_KEY_ORB_IDLE_DIM_ALPHA, clampOrbIdleDimAlpha(alpha))
+                    .commit();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static final String[] VALID_TOOLBAR_BUTTON_TOKENS = {
+            "mic", "backspace", "enter", "language", "settings", "flip", "shrink", "keyboard"
+    };
+
+    public static String normalizeFloatingToolbarButtonOrder(String raw) {
+        java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<String>(8);
+        if (raw != null && !raw.trim().isEmpty()) {
+            String[] parts = raw.split(",");
+            for (String part : parts) {
+                if (part == null) {
+                    continue;
+                }
+                String token = part.trim().toLowerCase(java.util.Locale.US);
+                for (String valid : VALID_TOOLBAR_BUTTON_TOKENS) {
+                    if (valid.equals(token)) {
+                        seen.add(valid);
+                        break;
+                    }
+                }
+            }
+        }
+        for (String valid : VALID_TOOLBAR_BUTTON_TOKENS) {
+            seen.add(valid);
+        }
+        StringBuilder sb = new StringBuilder(64);
+        for (String tok : seen) {
+            if (sb.length() > 0) {
+                sb.append(',');
+            }
+            sb.append(tok);
+        }
+        return sb.toString();
+    }
+
+    public static String readFloatingToolbarButtonOrder(Context context) {
+        return normalizeFloatingToolbarButtonOrder(readDedicatedString(
+                context, PREF_KEY_FLOATING_TOOLBAR_BUTTON_ORDER, DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER));
+    }
+
+    public static boolean writeFloatingToolbarButtonOrder(Context context, String orderCsv) {
+        return writeDedicatedString(
+                context,
+                PREF_KEY_FLOATING_TOOLBAR_BUTTON_ORDER,
+                normalizeFloatingToolbarButtonOrder(orderCsv));
+    }
+
+    public static boolean resetFloatingToolbarButtonOrder(Context context) {
+        return writeFloatingToolbarButtonOrder(context, DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER);
+    }
+
+    public static int[] parseToolbarButtonOrderIds(String orderCsv) {
+        String normalized = normalizeFloatingToolbarButtonOrder(orderCsv);
+        String[] parts = normalized.split(",");
+        int[] ids = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            ids[i] = toolbarTokenToButtonId(parts[i]);
+        }
+        return ids;
+    }
+
+    public static String formatToolbarButtonOrderIds(int[] ids) {
+        if (ids == null || ids.length == 0) {
+            return DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER;
+        }
+        StringBuilder sb = new StringBuilder(64);
+        for (int id : ids) {
+            String tok = toolbarButtonIdToToken(id);
+            if (tok != null) {
+                if (sb.length() > 0) {
+                    sb.append(',');
+                }
+                sb.append(tok);
+            }
+        }
+        return normalizeFloatingToolbarButtonOrder(sb.toString());
+    }
+
+    private static int toolbarTokenToButtonId(String token) {
+        if ("mic".equals(token)) {
+            return RamblerFloatingVoiceToolbarView.BTN_MIC;
+        }
+        if ("backspace".equals(token)) {
+            return RamblerFloatingVoiceToolbarView.BTN_BACKSPACE;
+        }
+        if ("enter".equals(token)) {
+            return RamblerFloatingVoiceToolbarView.BTN_ENTER;
+        }
+        if ("language".equals(token)) {
+            return RamblerFloatingVoiceToolbarView.BTN_LANGUAGE;
+        }
+        if ("settings".equals(token)) {
+            return RamblerFloatingVoiceToolbarView.BTN_SETTINGS;
+        }
+        if ("flip".equals(token)) {
+            return RamblerFloatingVoiceToolbarView.BTN_FLIP_ORIENTATION;
+        }
+        if ("shrink".equals(token)) {
+            return RamblerFloatingVoiceToolbarView.BTN_SHRINK;
+        }
+        return RamblerFloatingVoiceToolbarView.BTN_KEYBOARD;
+    }
+
+    private static String toolbarButtonIdToToken(int id) {
+        switch (id) {
+            case RamblerFloatingVoiceToolbarView.BTN_MIC:
+                return "mic";
+            case RamblerFloatingVoiceToolbarView.BTN_BACKSPACE:
+                return "backspace";
+            case RamblerFloatingVoiceToolbarView.BTN_ENTER:
+                return "enter";
+            case RamblerFloatingVoiceToolbarView.BTN_LANGUAGE:
+                return "language";
+            case RamblerFloatingVoiceToolbarView.BTN_SETTINGS:
+                return "settings";
+            case RamblerFloatingVoiceToolbarView.BTN_FLIP_ORIENTATION:
+                return "flip";
+            case RamblerFloatingVoiceToolbarView.BTN_SHRINK:
+                return "shrink";
+            case RamblerFloatingVoiceToolbarView.BTN_KEYBOARD:
+                return "keyboard";
+            default:
+                return null;
+        }
+    }
+
+    public static boolean readOrbEdgeSnapEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_ORB_EDGE_SNAP_ENABLED, DEFAULT_ORB_EDGE_SNAP_ENABLED);
+    }
+
+    public static boolean writeOrbEdgeSnapEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_ORB_EDGE_SNAP_ENABLED, enabled);
+    }
+
+    public static boolean readOrbSideDockEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_ORB_SIDE_DOCK_ENABLED, DEFAULT_ORB_SIDE_DOCK_ENABLED);
+    }
+
+    public static boolean writeOrbSideDockEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_ORB_SIDE_DOCK_ENABLED, enabled);
+    }
+
+    public static String normalizeOrbSettingsTarget(String raw) {
+        if (raw == null) {
+            return DEFAULT_ORB_SETTINGS_TARGET;
+        }
+        String trimmed = raw.trim().toLowerCase(Locale.ROOT);
+        if (ORB_SETTINGS_TARGET_ENHANCEMENTS.equals(trimmed)) {
+            return ORB_SETTINGS_TARGET_ENHANCEMENTS;
+        }
+        if (ORB_SETTINGS_TARGET_ORB.equals(trimmed)) {
+            return ORB_SETTINGS_TARGET_ORB;
+        }
+        return ORB_SETTINGS_TARGET_GBOARD;
+    }
+
+    public static String readOrbSettingsTarget(Context context) {
+        return normalizeOrbSettingsTarget(
+                readDedicatedString(context, PREF_KEY_ORB_SETTINGS_TARGET, DEFAULT_ORB_SETTINGS_TARGET));
+    }
+
+    public static boolean writeOrbSettingsTarget(Context context, String target) {
+        return writeDedicatedString(
+                context, PREF_KEY_ORB_SETTINGS_TARGET, normalizeOrbSettingsTarget(target));
+    }
+
+    public static boolean readRadialWheelQuickActionsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_RADIAL_WHEEL_QUICK_ACTIONS,
+                DEFAULT_RADIAL_WHEEL_QUICK_ACTIONS);
+    }
+
+    public static boolean writeRadialWheelQuickActionsEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_RADIAL_WHEEL_QUICK_ACTIONS, enabled);
+    }
+
+    public static boolean readVoiceControlCommandsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_VOICE_CONTROL_COMMANDS,
+                DEFAULT_VOICE_CONTROL_COMMANDS);
+    }
+
+    public static boolean writeVoiceControlCommandsEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_VOICE_CONTROL_COMMANDS, enabled);
     }
 
     public static boolean resetFloatingToolbarPositions(Context context) {
@@ -1800,6 +2204,242 @@ public final class RamblerEnhancementsSettings {
                 context, PREF_KEY_ROW_SWIPE_UNDO_ROWS, normalizeRowSwipeUndoRows(rows));
         RamblerRowSwipeRuntime.invalidateSettingsCache();
         return saved;
+    }
+
+    public static boolean readSpacebarSwipeLanguageEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE, DEFAULT_SPACEBAR_SWIPE_LANGUAGE);
+    }
+
+    public static boolean writeSpacebarSwipeLanguageEnabled(Context context, boolean enabled) {
+        boolean saved = writeDedicatedBoolean(context, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE, enabled);
+        RamblerRowSwipeRuntime.invalidateSettingsCache();
+        return saved;
+    }
+
+    public static String normalizeSpacebarSwipeDirection(String raw) {
+        if (SPACEBAR_SWIPE_DIR_LEFT_NEXT.equals(raw)) {
+            return SPACEBAR_SWIPE_DIR_LEFT_NEXT;
+        }
+        return SPACEBAR_SWIPE_DIR_RIGHT_NEXT;
+    }
+
+    public static String readSpacebarSwipeLanguageDirection(Context context) {
+        return normalizeSpacebarSwipeDirection(readDedicatedString(
+                context,
+                PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION,
+                DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION));
+    }
+
+    public static boolean writeSpacebarSwipeLanguageDirection(Context context, String direction) {
+        boolean saved = writeDedicatedString(
+                context,
+                PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION,
+                normalizeSpacebarSwipeDirection(direction));
+        RamblerRowSwipeRuntime.invalidateSettingsCache();
+        return saved;
+    }
+
+    public static String normalizeBluetoothAudioMode(String raw) {
+        if (BLUETOOTH_AUDIO_MODE_EARBUDS_FAST.equals(raw)) {
+            return BLUETOOTH_AUDIO_MODE_EARBUDS_FAST;
+        }
+        if (BLUETOOTH_AUDIO_MODE_STOCK.equals(raw)) {
+            return BLUETOOTH_AUDIO_MODE_STOCK;
+        }
+        return BLUETOOTH_AUDIO_MODE_PHONE_MIC;
+    }
+
+    public static String readBluetoothAudioMode(Context context) {
+        return normalizeBluetoothAudioMode(readDedicatedString(
+                context, PREF_KEY_BLUETOOTH_AUDIO_MODE, DEFAULT_BLUETOOTH_AUDIO_MODE));
+    }
+
+    public static boolean writeBluetoothAudioMode(Context context, String mode) {
+        String normalized = normalizeBluetoothAudioMode(mode);
+        boolean saved = writeDedicatedString(context, PREF_KEY_BLUETOOTH_AUDIO_MODE, normalized);
+        if (!BLUETOOTH_AUDIO_MODE_EARBUDS_FAST.equals(normalized)) {
+            RamblerBluetoothAudioRuntime.flushPendingClearIfAny();
+        }
+        RamblerFlagRuntime.invalidateToggleCache();
+        RamblerFlagRuntime.refreshLiveFlags();
+        return saved;
+    }
+
+    public static int clampBluetoothScoKeepWarmSec(int seconds) {
+        if (seconds <= 0) {
+            return DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC;
+        }
+        return Math.max(
+                MIN_BLUETOOTH_SCO_KEEP_WARM_SEC,
+                Math.min(MAX_BLUETOOTH_SCO_KEEP_WARM_SEC, seconds));
+    }
+
+    public static int readBluetoothScoKeepWarmSec(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null || !prefs.contains(PREF_KEY_BLUETOOTH_SCO_KEEP_WARM_SEC)) {
+            return DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC;
+        }
+        try {
+            return clampBluetoothScoKeepWarmSec(
+                    prefs.getInt(PREF_KEY_BLUETOOTH_SCO_KEEP_WARM_SEC,
+                            DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC));
+        } catch (Throwable ignored) {
+            return DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC;
+        }
+    }
+
+    public static boolean writeBluetoothScoKeepWarmSec(Context context, int seconds) {
+        try {
+            SharedPreferences prefs = preferencesOrNull(context);
+            return prefs != null && prefs.edit()
+                    .putInt(PREF_KEY_BLUETOOTH_SCO_KEEP_WARM_SEC,
+                            clampBluetoothScoKeepWarmSec(seconds))
+                    .commit();
+        } catch (Throwable err) {
+            logWarningSafely("Failed to save Bluetooth SCO keep-warm seconds", err);
+            return false;
+        }
+    }
+
+    public static String readCustomInstructionFallback(Context context) {
+        SharedPreferences prefs = preferencesCredentialOnlyOrNull(context);
+        if (prefs == null) {
+            return "";
+        }
+        try {
+            String value = prefs.getString(PREF_KEY_CUSTOM_INSTRUCTION_FALLBACK, "");
+            return value == null ? "" : value.trim();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    public static boolean writeCustomInstructionFallback(Context context, String value) {
+        SharedPreferences prefs = preferencesCredentialOnlyOrNull(context);
+        if (prefs == null) {
+            return false;
+        }
+        try {
+            String normalized = value == null ? "" : value.trim();
+            return prefs.edit()
+                    .putString(PREF_KEY_CUSTOM_INSTRUCTION_FALLBACK, normalized)
+                    .commit();
+        } catch (Throwable err) {
+            logWarningSafely("Failed to persist custom instruction fallback", err);
+            return false;
+        }
+    }
+
+    public static boolean readPerAppAutocorrectEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_PER_APP_AUTOCORRECT_ENABLED, DEFAULT_PER_APP_AUTOCORRECT_ENABLED);
+    }
+
+    public static boolean writePerAppAutocorrectEnabled(Context context, boolean enabled) {
+        boolean saved = writeDedicatedBoolean(
+                context, PREF_KEY_PER_APP_AUTOCORRECT_ENABLED, enabled);
+        RamblerPerAppAutocorrectRuntime.invalidateCache();
+        return saved;
+    }
+
+    public static String normalizePerAppAutocorrectMode(String raw) {
+        if (AUTOCORRECT_MODE_ALLOW_ONLY.equals(raw)) {
+            return AUTOCORRECT_MODE_ALLOW_ONLY;
+        }
+        if (AUTOCORRECT_MODE_FORCE_OFF.equals(raw)) {
+            return AUTOCORRECT_MODE_FORCE_OFF;
+        }
+        return AUTOCORRECT_MODE_DISABLE_SELECTED;
+    }
+
+    public static String readPerAppAutocorrectMode(Context context) {
+        return normalizePerAppAutocorrectMode(readDedicatedString(
+                context, PREF_KEY_PER_APP_AUTOCORRECT_MODE, DEFAULT_PER_APP_AUTOCORRECT_MODE));
+    }
+
+    public static boolean writePerAppAutocorrectMode(Context context, String mode) {
+        boolean saved = writeDedicatedString(
+                context, PREF_KEY_PER_APP_AUTOCORRECT_MODE, normalizePerAppAutocorrectMode(mode));
+        RamblerPerAppAutocorrectRuntime.invalidateCache();
+        return saved;
+    }
+
+    public static String readPerAppAutocorrectPackages(Context context) {
+        return readDedicatedString(context, PREF_KEY_PER_APP_AUTOCORRECT_PACKAGES, "");
+    }
+
+    public static boolean writePerAppAutocorrectPackages(Context context, String serialized) {
+        String normalized = RamblerPerAppAutocorrectRuntime.serializePackageSet(
+                RamblerPerAppAutocorrectRuntime.parsePackageSet(serialized));
+        boolean saved = writeDedicatedString(
+                context, PREF_KEY_PER_APP_AUTOCORRECT_PACKAGES, normalized);
+        RamblerPerAppAutocorrectRuntime.invalidateCache();
+        return saved;
+    }
+
+    public static boolean readPerAppAutocorrectIntentsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_PER_APP_AUTOCORRECT_INTENTS_ENABLED,
+                DEFAULT_PER_APP_AUTOCORRECT_INTENTS_ENABLED);
+    }
+
+    public static boolean writePerAppAutocorrectIntentsEnabled(Context context, boolean enabled) {
+        boolean saved = writeDedicatedBoolean(
+                context, PREF_KEY_PER_APP_AUTOCORRECT_INTENTS_ENABLED, enabled);
+        RamblerPerAppAutocorrectRuntime.invalidateCache();
+        RamblerPerAppAutocorrectRuntime.syncAutomationReceiver(context);
+        return saved;
+    }
+
+    public static String readUpdateApiEtag(Context context) {
+        return readDedicatedString(context, PREF_KEY_UPDATE_API_ETAG, "");
+    }
+
+    public static String readUpdateCachedJson(Context context) {
+        return readDedicatedString(context, PREF_KEY_UPDATE_CACHED_JSON, "");
+    }
+
+    public static boolean writeUpdateApiCache(Context context, String etag, String json) {
+        try {
+            SharedPreferences prefs = preferencesOrNull(context);
+            if (prefs == null) {
+                return false;
+            }
+            return prefs.edit()
+                    .putString(PREF_KEY_UPDATE_API_ETAG, etag == null ? "" : etag.trim())
+                    .putString(PREF_KEY_UPDATE_CACHED_JSON, json == null ? "" : json)
+                    .putLong(PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS, 0L)
+                    .commit();
+        } catch (Throwable err) {
+            logWarningSafely("Failed to persist update ETag cache", err);
+            return false;
+        }
+    }
+
+    public static long readUpdateRateLimitResetMs(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return 0L;
+        }
+        try {
+            return prefs.getLong(PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS, 0L);
+        } catch (Throwable ignored) {
+            return 0L;
+        }
+    }
+
+    public static boolean writeUpdateRateLimitResetMs(Context context, long resetEpochMs) {
+        try {
+            SharedPreferences prefs = preferencesOrNull(context);
+            return prefs != null && prefs.edit()
+                    .putLong(PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS, Math.max(0L, resetEpochMs))
+                    .commit();
+        } catch (Throwable err) {
+            logWarningSafely("Failed to persist update rate-limit reset time", err);
+            return false;
+        }
     }
 
     public static boolean readHideLauncherIcon(Context context) {

@@ -361,7 +361,8 @@ public final class FreeProxies {
         Set<String> before = added();
         Set<String> after;
         try {
-            after = apply(store, links, before, Settings.FREE_PROXIES.get());
+            // While a VPN holds the proxy off (#163), the fastest go in the list without connecting.
+            after = apply(store, links, before, Settings.FREE_PROXIES.get() && !VpnProxy.holding());
         } catch (Throwable failure) {
             // A build whose proxy calls changed shape lands here; the list is as Telegram left it.
             Logger.printException(() -> "Free proxies: Telegram's proxy list didn't take them", failure);

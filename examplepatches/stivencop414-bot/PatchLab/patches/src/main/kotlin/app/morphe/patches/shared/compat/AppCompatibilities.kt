@@ -47,6 +47,9 @@ internal object AppCompatibilities {
     // APKMirror bundle (versionCode 1561314026), not derived from 21.46.523.
     const val YOUTUBE_21_46_524_VERSION_CODE = 1561314026
     const val YOUTUBE_21_46_524_MIN_SDK = 32
+    // 21.49.124 is the Android 12L+ (API 32) build (versionCode 1561319576).
+    const val YOUTUBE_21_49_124_VERSION_CODE = 1561319576
+    const val YOUTUBE_21_49_124_MIN_SDK = 32
 
     fun youtube(): Array<Compatibility> = arrayOf(
         Compatibility(
@@ -57,13 +60,18 @@ internal object AppCompatibilities {
             signatures = setOf(YOUTUBE_SIGNER_SHA256, YOUTUBE_SIGNER_SHA256_V31),
             targets = listOf(
                 AppTarget(
-                    version = "21.46.523",
-                    versionCode = YOUTUBE_21_46_VERSION_CODE,
+                    version = "21.49.124",
+                    versionCode = YOUTUBE_21_49_124_VERSION_CODE,
+                    minSdk = YOUTUBE_21_49_124_MIN_SDK,
                 ),
                 AppTarget(
                     version = "21.46.524",
                     versionCode = YOUTUBE_21_46_524_VERSION_CODE,
                     minSdk = YOUTUBE_21_46_524_MIN_SDK,
+                ),
+                AppTarget(
+                    version = "21.46.523",
+                    versionCode = YOUTUBE_21_46_VERSION_CODE,
                 ),
             ),
         ),

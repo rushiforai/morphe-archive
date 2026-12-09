@@ -36,6 +36,16 @@ public class SettingsStatus {
     public static void enableH264Playback() { h264PlaybackEnabled = true; }
     public static boolean advancedDownloadsEnabled;
     public static void enableAdvancedDownloads() { advancedDownloadsEnabled = true; }
+    public static boolean doubleTapEnabled;
+    public static void enableDoubleTap() { doubleTapEnabled = true; }
+    public static boolean longPressEnabled;
+    public static void enableLongPress() { longPressEnabled = true; }
+    public static boolean swipeLeftEnabled;
+    public static void enableSwipeLeft() { swipeLeftEnabled = true; }
+    public static boolean confirmInteractionsEnabled;
+    public static void enableConfirmInteractions() { confirmInteractionsEnabled = true; }
+    public static boolean stopVideoLoopingEnabled;
+    public static void enableStopVideoLooping() { stopVideoLoopingEnabled = true; }
     public static boolean feedFilterEnabled = false;
     /** The LIVE feed's page handler was found, so its rows have something to act on. */
     public static boolean liveFeedFilterEnabled = false;
@@ -560,6 +570,36 @@ public class SettingsStatus {
 
     public static void enableAiProfiling() {
         aiProfilingEnabled = true;
+    }
+
+    /** Disable telemetry put its switch in front of PineDrama's analytics and log sends. */
+    public static boolean disableTelemetryEnabled = false;
+
+    public static void enableDisableTelemetry() {
+        disableTelemetryEnabled = true;
+    }
+
+    /** Hide CAPTCHA popups put its switch in front of the browsing puzzle's entry points. */
+    public static boolean captchaPopupSuppressionEnabled = false;
+
+    public static void enableCaptchaPopupSuppression() {
+        captchaPopupSuppressionEnabled = true;
+        // Injected where the settings load, so this is where the gate says it is in the build.
+        app.morphe.extension.pinedrama.featurecontrols.CaptchaGate.installed();
+    }
+
+    /** Hide the risk control CAPTCHA put the same switch in front of the risk control service. */
+    public static boolean riskControlCaptchaEnabled = false;
+
+    public static void enableRiskControlCaptcha() {
+        riskControlCaptchaEnabled = true;
+    }
+
+    /** Keep unsent messages put its switch in front of the recall handling in PineDrama's DM code. */
+    public static boolean keepUnsentEnabled = false;
+
+    public static void enableKeepUnsent() {
+        keepUnsentEnabled = true;
     }
 
     /** Enable voice comments put its switch in front of PineDrama's voice comment gate. */

@@ -174,6 +174,74 @@ public class ShimmerTitleTest {
         }
     }
 
+    /** A title that counts the frames and checks its loop asks for, in a window the test can send out of sight. */
+    static final class CountedTitle extends TextView {
+        int posts;
+        int window = View.VISIBLE;
+
+        CountedTitle(android.content.Context context) {
+            super(context);
+        }
+
+        @Override public boolean postDelayed(Runnable action, long delayMillis) {
+            posts++;
+            return super.postDelayed(action, delayMillis);
+        }
+
+        @Override public void postOnAnimationDelayed(Runnable action, long delayMillis) {
+            posts++;
+            super.postOnAnimationDelayed(action, delayMillis);
+        }
+
+        @Override public int getWindowVisibility() {
+            return window == View.VISIBLE ? super.getWindowVisibility() : window;
+        }
+    }
+
+    /** A screen left open behind other apps, or a sheet over it, costs nothing until it's back (#320). */
+    @Test public void aTitleNobodyCanSeeAsksForNoFrames() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            CountedTitle title = new CountedTitle(controller.get());
+            title.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+            title.setText("HushMessenger");
+            FrameLayout root = new FrameLayout(controller.get());
+            root.addView(title);
+            controller.get().setContentView(root);
+            ShimmerTitle.wear(title, false);
+            shift(title, 500);
+            assertTrue("the loop runs on screen: " + title.posts, title.posts > 5);
+
+            // Android hides a stopped screen's views.
+            View decor = controller.get().getWindow().getDecorView();
+            decor.setVisibility(View.INVISIBLE);
+            shift(title, 100);
+            title.posts = 0;
+            shift(title, 5000);
+            assertEquals("no frames or checks behind other apps", 0, title.posts);
+            decor.setVisibility(View.VISIBLE);
+            shift(title, 300);
+            assertTrue("it moves again once the screen is back", title.posts > 0);
+
+            // A sheet's window goes out of sight with its screen while its views still say they show.
+            title.window = View.GONE;
+            shift(title, 100);
+            title.posts = 0;
+            shift(title, 5000);
+            assertEquals("a window out of sight draws nothing, so the loop asks for nothing", 0, title.posts);
+            title.window = View.VISIBLE;
+            // Android lays the window out again as it comes back, and that pass draws.
+            title.requestLayout();
+            shift(title, 300);
+            assertTrue("it moves again once the window is back", title.posts > 0);
+
+            root.removeView(title);
+            title.posts = 0;
+            shift(title, 1000);
+            assertEquals(0, title.posts);
+        }
+    }
+
     @Test public void everyHushMessengerTitleWearsTheGradient() {
         for (boolean light : new boolean[] {false, true}) {
             Settings.preferences.edit().putBoolean("light", light).commit();

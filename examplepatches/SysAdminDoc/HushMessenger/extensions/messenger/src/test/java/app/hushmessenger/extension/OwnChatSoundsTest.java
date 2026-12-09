@@ -51,9 +51,13 @@ import static org.junit.Assert.*;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class OwnChatSoundsTest {
     private static final int SEND = 0x7f130101, SENT = 0x7f130102, IN_APP = 0x7f130103, OTHER = 0x7f130104,
-        NOT_RAW = 0x7f080105, RENAMED = 0x7f130106, UNKNOWN = 0x7f130107, HUGE = 0x7f130108;
+        NOT_RAW = 0x7f080105, RENAMED = 0x7f130106, UNKNOWN = 0x7f130107, HUGE = 0x7f130108,
+        SEEN = 0x7f130109, GROUP_SEEN = 0x7f13010a, TYPING = 0x7f13010b, RENAMED_GROUP_SEEN = 0x7f13010c,
+        RENAMED_TYPING = 0x7f13010d;
     private static final byte[] STOCK = "stock!!".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] RENAMED_SENT = "the stock sent sound".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] STOCK_GROUP_SEEN = "the stock group seen sound".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] STOCK_TYPING = "the stock typing sound".getBytes(StandardCharsets.US_ASCII);
 
     @Rule public final TemporaryFolder folder = new TemporaryFolder();
     private Context app;
@@ -105,6 +109,11 @@ public class OwnChatSoundsTest {
             files.put(RENAMED, RENAMED_SENT);
             files.put(UNKNOWN, "some other sound".getBytes(StandardCharsets.US_ASCII));
             files.put(HUGE, new byte[(int) OwnChatSounds.MAX_BYTES + 1]);
+            names.put(SEEN, "raw/sound_seen");
+            names.put(GROUP_SEEN, "raw/group_read");
+            names.put(TYPING, "raw/sound_typing");
+            files.put(RENAMED_GROUP_SEEN, STOCK_GROUP_SEEN);
+            files.put(RENAMED_TYPING, STOCK_TYPING);
         }
 
         private String part(int id, int index) {
@@ -218,6 +227,103 @@ public class OwnChatSoundsTest {
         assertEquals(0, resources.stockOpens);
     }
 
+    /** Messenger plays its seen sound (a group chat has a file of its own) and its typing sound through the same open. */
+    @Test public void seenAndTypingAreKnownByNameOrByStockFileAndPlayYours() throws Exception {
+        SoundResources resources = new SoundResources();
+        String[] hashes = new String[6];
+        Arrays.fill(hashes, "none");
+        hashes[4] = sha256(STOCK_GROUP_SEEN);
+        hashes[5] = sha256(STOCK_TYPING);
+        OwnChatSounds.stockHashes = hashes;
+        assertEquals("seen", sound(resources, SEEN));
+        assertEquals("a group chat's seen sound is Seen too", "seen", sound(resources, GROUP_SEEN));
+        assertEquals("typing", sound(resources, TYPING));
+        assertEquals("a renamed group seen sound by its file", "seen", sound(resources, RENAMED_GROUP_SEEN));
+        assertEquals("a renamed typing sound by its file", "typing", sound(resources, RENAMED_TYPING));
+        assertEquals("the first three keep their places", "in_app", sound(resources, IN_APP));
+
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).commit();
+        byte[] seen = ogg(" my seen sound"), typing = ogg(" my typing sound");
+        pick("seen", seen);
+        pick("typing", typing);
+        assertArrayEquals(seen, played(OwnChatSounds.rawSound(resources, SEEN)));
+        assertArrayEquals(seen, played(OwnChatSounds.rawSound(resources, GROUP_SEEN)));
+        assertArrayEquals(typing, played(OwnChatSounds.rawSound(resources, TYPING)));
+        assertEquals(0, resources.stockOpens);
+        assertArrayEquals("nothing picked for it", STOCK, played(OwnChatSounds.rawSound(resources, SEND)));
+    }
+
+    @Test public void noSoundKeepsOneQuietAndUndoPutsBackWhatItHad() throws Exception {
+        SoundResources resources = new SoundResources();
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).commit();
+        byte[] mine = ogg(" my send sound");
+        pick("send", mine);
+        OpenSections.all();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            SettingsActivity activity = screen.get();
+            View root = activity.getWindow().getDecorView();
+            for (String sound : new String[] {"send", "sent", "in_app", "seen", "typing"})
+                assertNotNull("No sound for " + sound, root.findViewWithTag("own_chat_sounds_silent_" + sound));
+
+            root.findViewWithTag("own_chat_sounds_silent_send").performClick();
+            assertEquals("That sound is off now.", ShadowToast.getTextOfLatestToast());
+            assertTrue(label(root, "send"), label(root, "send").endsWith("No sound"));
+            assertNull("quiet already", root.findViewWithTag("own_chat_sounds_silent_send"));
+            assertNotNull("Remove gives Messenger's back", root.findViewWithTag("own_chat_sounds_remove_send"));
+            assertQuiet(played(OwnChatSounds.rawSound(resources, SEND)));
+            assertArrayEquals("Sent keeps its sound", STOCK, played(OwnChatSounds.rawSound(resources, SENT)));
+            assertEquals("the quiet copy plays in place of Messenger's", 1, resources.stockOpens);
+
+            View undo = root.findViewWithTag("undo");
+            assertEquals(View.VISIBLE, undo.getVisibility());
+            undo.performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertArrayEquals("Undo puts the picked sound back", mine, Files.readAllBytes(OwnChatSounds.file(activity, "send").toPath()));
+            assertTrue(label(root, "send").endsWith("Your sound"));
+
+            root.findViewWithTag("own_chat_sounds_silent_typing").performClick();
+            assertTrue(label(root, "typing").endsWith("No sound"));
+            assertQuiet(played(OwnChatSounds.rawSound(resources, TYPING)));
+            root.findViewWithTag("undo").performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("Undo with nothing picked before gives Messenger's back", OwnChatSounds.file(activity, "typing").exists());
+            assertTrue(label(root, "typing").endsWith("Messenger's sound"));
+
+            root.findViewWithTag("own_chat_sounds_silent_sent").performClick();
+            root.findViewWithTag("own_chat_sounds_remove_sent").performClick();
+            assertEquals("Back to Messenger's sound.", ShadowToast.getTextOfLatestToast());
+            assertArrayEquals(STOCK, played(OwnChatSounds.rawSound(resources, SENT)));
+        }
+    }
+
+    @Test public void aSavedChoicesFileCarriesSeenTypingAndNoSound() throws Exception {
+        byte[] seen = ogg(" seen"), typing = ogg(" typing");
+        pick("seen", seen);
+        pick("typing", typing);
+        Set<String> installed = Settings.installed;
+        String text = ChoiceCodec.encode(Settings.preferences, installed);
+        ChoiceFiles.Backup backup = ChoiceFiles.unzip(new ByteArrayInputStream(
+            ChoiceFiles.zip(app, text, Settings.preferences, installed)));
+        assertEquals(new HashSet<>(Arrays.asList(ChoiceFiles.CHAT_SOUND + "seen", ChoiceFiles.CHAT_SOUND + "typing")),
+            backup.files.keySet());
+
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).commit();
+        OpenSections.all();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            screen.get().getWindow().getDecorView().findViewWithTag("own_chat_sounds_silent_send").performClick();
+        }
+        text = ChoiceCodec.encode(Settings.preferences, installed);
+        backup = ChoiceFiles.unzip(new ByteArrayInputStream(ChoiceFiles.zip(app, text, Settings.preferences, installed)));
+        ChoiceFilesTest.clearFiles(app);
+        ChoiceFiles.Result result = ChoiceFiles.restore(app, Settings.preferences, backup.files, installed);
+        assertEquals(3, result.total);
+        assertEquals(3, result.changed);
+        assertEquals("the quiet copy passes the checks a picked sound does", 0, result.damaged);
+        assertArrayEquals(seen, Files.readAllBytes(OwnChatSounds.file(app, "seen").toPath()));
+        assertArrayEquals(typing, Files.readAllBytes(OwnChatSounds.file(app, "typing").toPath()));
+        assertQuiet(Files.readAllBytes(OwnChatSounds.file(app, "send").toPath()));
+    }
+
     @Test public void aCopyThatCantPlayOrAFailureFallsBackToMessengersOwn() throws Exception {
         SoundResources resources = new SoundResources();
         Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).commit();
@@ -315,6 +421,8 @@ public class OwnChatSoundsTest {
                 assertNull(sound, root.findViewWithTag("own_chat_sounds_remove_" + sound));
             }
             assertTrue(label(root, "in_app").startsWith("In-app message"));
+            assertTrue(label(root, "seen").startsWith("Seen"));
+            assertTrue(label(root, "typing").startsWith("Typing"));
 
             choose(activity, root, "send");
             activity.onActivityResult(SettingsActivity.PICK_CHAT_SOUND, Activity.RESULT_CANCELED, null);
@@ -397,6 +505,33 @@ public class OwnChatSoundsTest {
         ChoiceFiles.Result damaged = ChoiceFiles.restore(app, Settings.preferences, odd.files, installed);
         assertEquals("the sound's own copy turns down what isn't a sound", 1, damaged.damaged);
         assertFalse(OwnChatSounds.file(app, "sent").exists());
+    }
+
+    /** The name of the sound the raw resource [id] is, or null. */
+    private static String sound(Resources resources, int id) {
+        int sound = OwnChatSounds.soundOf(resources, id);
+        return sound < 0 ? null : OwnChatSounds.SOUNDS[sound];
+    }
+
+    /** A PCM .wav, its header read the way the format lays it out, whose samples are all zero. */
+    private static void assertQuiet(byte[] wave) {
+        java.nio.ByteBuffer read = java.nio.ByteBuffer.wrap(wave).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        assertEquals("RIFF", new String(wave, 0, 4, StandardCharsets.US_ASCII));
+        assertEquals(wave.length - 8, read.getInt(4));
+        assertEquals("WAVE", new String(wave, 8, 4, StandardCharsets.US_ASCII));
+        assertEquals("fmt ", new String(wave, 12, 4, StandardCharsets.US_ASCII));
+        assertEquals(16, read.getInt(16));
+        assertEquals("PCM", 1, read.getShort(20));
+        int channels = read.getShort(22), rate = read.getInt(24), bits = read.getShort(34);
+        assertTrue(channels > 0 && rate > 0 && bits % 8 == 0);
+        assertEquals(rate * channels * bits / 8, read.getInt(28));
+        assertEquals(channels * bits / 8, read.getShort(32));
+        assertEquals("data", new String(wave, 36, 4, StandardCharsets.US_ASCII));
+        int data = read.getInt(40);
+        assertTrue("some quiet to play", data > 0);
+        assertEquals(44 + data, wave.length);
+        for (int i = 44; i < wave.length; i++) assertEquals("quiet at " + i, 0, wave[i]);
+        assertTrue(OwnChatSounds.looksLikeSound(wave));
     }
 
     private static String label(View root, String sound) {

@@ -1,0 +1,1625 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T16:54:51Z",
+  "verifiedCatalogMissingKeys": 0,
+  "pendingGlobalLocalesCount": 231,
+  "pendingGlobalLocales": [
+    {
+      "bcp47": "ady-JO",
+      "englishName": "Adyghe (Jordan)",
+      "script": "Cyrl",
+      "parentLocale": "ady",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ady-TR",
+      "englishName": "Adyghe (Türkiye)",
+      "script": "Cyrl",
+      "parentLocale": "ady",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "az-Cyrl",
+      "englishName": "Azerbaijani",
+      "script": "Cyrl",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "bal-Latn",
+      "englishName": "Baluchi",
+      "script": "Latn",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "bo-IN",
+      "englishName": "Tibetan (India)",
+      "script": "Tibt",
+      "parentLocale": "bo",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "bs-Cyrl",
+      "englishName": "Bosnian",
+      "script": "Cyrl",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ca-ES-valencia",
+      "englishName": "Catalan (Spain)",
+      "script": "Latn",
+      "parentLocale": "ca-ES",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ccp-IN",
+      "englishName": "Chakma (India)",
+      "script": "Cakm",
+      "parentLocale": "ccp",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ee-TG",
+      "englishName": "Ewe (Togo)",
+      "script": "Latn",
+      "parentLocale": "ee",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-150",
+      "englishName": "English (Europe)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-AG",
+      "englishName": "English (Antigua & Barbuda)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-AI",
+      "englishName": "English (Anguilla)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-AT",
+      "englishName": "English (Austria)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-AU",
+      "englishName": "English (Australia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-BB",
+      "englishName": "English (Barbados)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-BE",
+      "englishName": "English (Belgium)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-BM",
+      "englishName": "English (Bermuda)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-BS",
+      "englishName": "English (Bahamas)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-BW",
+      "englishName": "English (Botswana)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-BZ",
+      "englishName": "English (Belize)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-CC",
+      "englishName": "English (Cocos (Keeling) Islands)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-CH",
+      "englishName": "English (Switzerland)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-CK",
+      "englishName": "English (Cook Islands)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-CM",
+      "englishName": "English (Cameroon)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-CX",
+      "englishName": "English (Christmas Island)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-CY",
+      "englishName": "English (Cyprus)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-CZ",
+      "englishName": "English (Czechia)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-DE",
+      "englishName": "English (Germany)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-DG",
+      "englishName": "English (Diego Garcia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-DK",
+      "englishName": "English (Denmark)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-DM",
+      "englishName": "English (Dominica)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-EE",
+      "englishName": "English (Estonia)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-ER",
+      "englishName": "English (Eritrea)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-ES",
+      "englishName": "English (Spain)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-FI",
+      "englishName": "English (Finland)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-FJ",
+      "englishName": "English (Fiji)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-FK",
+      "englishName": "English (Falkland Islands)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-FM",
+      "englishName": "English (Micronesia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-FR",
+      "englishName": "English (France)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-GD",
+      "englishName": "English (Grenada)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-GE",
+      "englishName": "English (Georgia)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-GG",
+      "englishName": "English (Guernsey)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-GH",
+      "englishName": "English (Ghana)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-GI",
+      "englishName": "English (Gibraltar)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-GM",
+      "englishName": "English (Gambia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-GS",
+      "englishName": "English (South Georgia & South Sandwich Islands)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-GY",
+      "englishName": "English (Guyana)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-HK",
+      "englishName": "English (Hong Kong SAR China)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-HU",
+      "englishName": "English (Hungary)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-ID",
+      "englishName": "English (Indonesia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-IE",
+      "englishName": "English (Ireland)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-IL",
+      "englishName": "English (Israel)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-IM",
+      "englishName": "English (Isle of Man)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-IN",
+      "englishName": "English (India)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-IO",
+      "englishName": "English (British Indian Ocean Territory)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-IT",
+      "englishName": "English (Italy)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-JE",
+      "englishName": "English (Jersey)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-JM",
+      "englishName": "English (Jamaica)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-KE",
+      "englishName": "English (Kenya)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-KI",
+      "englishName": "English (Kiribati)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-KN",
+      "englishName": "English (St. Kitts & Nevis)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-KY",
+      "englishName": "English (Cayman Islands)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-LC",
+      "englishName": "English (St. Lucia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-LR",
+      "englishName": "English (Liberia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-LS",
+      "englishName": "English (Lesotho)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-LT",
+      "englishName": "English (Lithuania)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-LV",
+      "englishName": "English (Latvia)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-MG",
+      "englishName": "English (Madagascar)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-MO",
+      "englishName": "English (Macao SAR China)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-MS",
+      "englishName": "English (Montserrat)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-MT",
+      "englishName": "English (Malta)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-MU",
+      "englishName": "English (Mauritius)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-MV",
+      "englishName": "English (Maldives)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-MW",
+      "englishName": "English (Malawi)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-MY",
+      "englishName": "English (Malaysia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-NA",
+      "englishName": "English (Namibia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-NF",
+      "englishName": "English (Norfolk Island)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-NG",
+      "englishName": "English (Nigeria)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-NL",
+      "englishName": "English (Netherlands)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-NO",
+      "englishName": "English (Norway)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-NR",
+      "englishName": "English (Nauru)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-NU",
+      "englishName": "English (Niue)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-NZ",
+      "englishName": "English (New Zealand)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-PG",
+      "englishName": "English (Papua New Guinea)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-PK",
+      "englishName": "English (Pakistan)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-PL",
+      "englishName": "English (Poland)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-PN",
+      "englishName": "English (Pitcairn Islands)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-PT",
+      "englishName": "English (Portugal)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-PW",
+      "englishName": "English (Palau)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-RO",
+      "englishName": "English (Romania)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-RW",
+      "englishName": "English (Rwanda)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SB",
+      "englishName": "English (Solomon Islands)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SC",
+      "englishName": "English (Seychelles)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SD",
+      "englishName": "English (Sudan)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SE",
+      "englishName": "English (Sweden)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SG",
+      "englishName": "English (Singapore)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SH",
+      "englishName": "English (St. Helena, Ascension & Tristan da Cunha)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SI",
+      "englishName": "English (Slovenia)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SK",
+      "englishName": "English (Slovakia)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SL",
+      "englishName": "English (Sierra Leone)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SS",
+      "englishName": "English (South Sudan)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SX",
+      "englishName": "English (Sint Maarten)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-SZ",
+      "englishName": "English (Eswatini)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-TC",
+      "englishName": "English (Turks & Caicos Islands)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-TK",
+      "englishName": "English (Tokelau)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-TO",
+      "englishName": "English (Tonga)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-TT",
+      "englishName": "English (Trinidad & Tobago)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-TV",
+      "englishName": "English (Tuvalu)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-TZ",
+      "englishName": "English (Tanzania)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-UA",
+      "englishName": "English (Ukraine)",
+      "script": "Latn",
+      "parentLocale": "en-150",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-UG",
+      "englishName": "English (Uganda)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-VC",
+      "englishName": "English (St. Vincent & Grenadines)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-VG",
+      "englishName": "English (British Virgin Islands)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-VU",
+      "englishName": "English (Vanuatu)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-WS",
+      "englishName": "English (Samoa)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-ZA",
+      "englishName": "English (South Africa)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-ZM",
+      "englishName": "English (Zambia)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "en-ZW",
+      "englishName": "English (Zimbabwe)",
+      "script": "Latn",
+      "parentLocale": "en-001",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-AR",
+      "englishName": "Spanish (Argentina)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-BO",
+      "englishName": "Spanish (Bolivia)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-BR",
+      "englishName": "Spanish (Brazil)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-BZ",
+      "englishName": "Spanish (Belize)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-CL",
+      "englishName": "Spanish (Chile)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-CO",
+      "englishName": "Spanish (Colombia)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-CR",
+      "englishName": "Spanish (Costa Rica)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-CU",
+      "englishName": "Spanish (Cuba)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-DO",
+      "englishName": "Spanish (Dominican Republic)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-EC",
+      "englishName": "Spanish (Ecuador)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-GT",
+      "englishName": "Spanish (Guatemala)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-HN",
+      "englishName": "Spanish (Honduras)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-NI",
+      "englishName": "Spanish (Nicaragua)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-PA",
+      "englishName": "Spanish (Panama)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-PE",
+      "englishName": "Spanish (Peru)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-PR",
+      "englishName": "Spanish (Puerto Rico)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-PY",
+      "englishName": "Spanish (Paraguay)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-SV",
+      "englishName": "Spanish (El Salvador)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-US",
+      "englishName": "Spanish (United States)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-UY",
+      "englishName": "Spanish (Uruguay)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "es-VE",
+      "englishName": "Spanish (Venezuela)",
+      "script": "Latn",
+      "parentLocale": "es-419",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm",
+      "englishName": "Fula",
+      "script": "Adlm",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-BF",
+      "englishName": "Fula (Burkina Faso)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-CM",
+      "englishName": "Fula (Cameroon)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-GH",
+      "englishName": "Fula (Ghana)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-GM",
+      "englishName": "Fula (Gambia)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-GW",
+      "englishName": "Fula (Guinea-Bissau)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-LR",
+      "englishName": "Fula (Liberia)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-MR",
+      "englishName": "Fula (Mauritania)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-NE",
+      "englishName": "Fula (Niger)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-NG",
+      "englishName": "Fula (Nigeria)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-SL",
+      "englishName": "Fula (Sierra Leone)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Adlm-SN",
+      "englishName": "Fula (Senegal)",
+      "script": "Adlm",
+      "parentLocale": "ff-Adlm",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn",
+      "englishName": "Fula",
+      "script": "Latn",
+      "parentLocale": "ff",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-BF",
+      "englishName": "Fula (Burkina Faso)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-CM",
+      "englishName": "Fula (Cameroon)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-GH",
+      "englishName": "Fula (Ghana)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-GM",
+      "englishName": "Fula (Gambia)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-GN",
+      "englishName": "Fula (Guinea)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-GW",
+      "englishName": "Fula (Guinea-Bissau)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-LR",
+      "englishName": "Fula (Liberia)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-MR",
+      "englishName": "Fula (Mauritania)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-NE",
+      "englishName": "Fula (Niger)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-NG",
+      "englishName": "Fula (Nigeria)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ff-Latn-SL",
+      "englishName": "Fula (Sierra Leone)",
+      "script": "Latn",
+      "parentLocale": "ff-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "fo-DK",
+      "englishName": "Faroese (Denmark)",
+      "script": "Latn",
+      "parentLocale": "fo",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "gsw-FR",
+      "englishName": "Swiss German (France)",
+      "script": "Latn",
+      "parentLocale": "gsw",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "gsw-LI",
+      "englishName": "Swiss German (Liechtenstein)",
+      "script": "Latn",
+      "parentLocale": "gsw",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "hi-Latn",
+      "englishName": "Hindi",
+      "script": "Latn",
+      "parentLocale": "en-IN",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "kbd-TR",
+      "englishName": "Kabardian (Türkiye)",
+      "script": "Cyrl",
+      "parentLocale": "kbd",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "kk-Arab",
+      "englishName": "Kazakh",
+      "script": "Arab",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "kok-Deva",
+      "englishName": "Konkani",
+      "script": "Deva",
+      "parentLocale": "kok",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "kok-Latn",
+      "englishName": "Konkani",
+      "script": "Latn",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ks-Arab",
+      "englishName": "Kashmiri",
+      "script": "Arab",
+      "parentLocale": "ks",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ks-Deva",
+      "englishName": "Kashmiri",
+      "script": "Deva",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ku-Latn",
+      "englishName": "Kurdish",
+      "script": "Latn",
+      "parentLocale": "ku",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ku-Latn-IQ",
+      "englishName": "Kurdish (Iraq)",
+      "script": "Latn",
+      "parentLocale": "ku-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ku-Latn-SY",
+      "englishName": "Kurdish (Syria)",
+      "script": "Latn",
+      "parentLocale": "ku-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ku-TR",
+      "englishName": "Kurdish (Türkiye)",
+      "script": "Latn",
+      "parentLocale": "ku",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "kxv-Deva",
+      "englishName": "Kuvi",
+      "script": "Deva",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "kxv-Latn",
+      "englishName": "Kuvi",
+      "script": "Latn",
+      "parentLocale": "kxv",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "kxv-Orya",
+      "englishName": "Kuvi",
+      "script": "Orya",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "kxv-Telu",
+      "englishName": "Kuvi",
+      "script": "Telu",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ln-AO",
+      "englishName": "Lingala (Angola)",
+      "script": "Latn",
+      "parentLocale": "ln",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ln-CF",
+      "englishName": "Lingala (Central African Republic)",
+      "script": "Latn",
+      "parentLocale": "ln",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ln-CG",
+      "englishName": "Lingala (Congo - Brazzaville)",
+      "script": "Latn",
+      "parentLocale": "ln",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "lrc-IQ",
+      "englishName": "Northern Luri (Iraq)",
+      "script": "Arab",
+      "parentLocale": "lrc",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "mas-TZ",
+      "englishName": "Masai (Tanzania)",
+      "script": "Latn",
+      "parentLocale": "mas",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "mni-Beng",
+      "englishName": "Manipuri",
+      "script": "Beng",
+      "parentLocale": "mni",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "nds-NL",
+      "englishName": "Low German (Netherlands)",
+      "script": "Latn",
+      "parentLocale": "nds",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "nn",
+      "englishName": "Norwegian Nynorsk",
+      "script": "Latn",
+      "parentLocale": "no",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "oc-ES",
+      "englishName": "Occitan (Spain)",
+      "script": "Latn",
+      "parentLocale": "oc",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "om-KE",
+      "englishName": "Oromo (Kenya)",
+      "script": "Latn",
+      "parentLocale": "om",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "os-RU",
+      "englishName": "Ossetic (Russia)",
+      "script": "Cyrl",
+      "parentLocale": "os",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "pa-Arab",
+      "englishName": "Punjabi",
+      "script": "Arab",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "qu-BO",
+      "englishName": "Quechua (Bolivia)",
+      "script": "Latn",
+      "parentLocale": "qu",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "qu-EC",
+      "englishName": "Quechua (Ecuador)",
+      "script": "Latn",
+      "parentLocale": "qu",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "sat-Olck",
+      "englishName": "Santali",
+      "script": "Olck",
+      "parentLocale": "sat",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "sd-Deva",
+      "englishName": "Sindhi",
+      "script": "Deva",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "se-FI",
+      "englishName": "Northern Sami (Finland)",
+      "script": "Latn",
+      "parentLocale": "se",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "se-SE",
+      "englishName": "Northern Sami (Sweden)",
+      "script": "Latn",
+      "parentLocale": "se",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "shi-Latn",
+      "englishName": "Tachelhit",
+      "script": "Latn",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "shi-Tfng",
+      "englishName": "Tachelhit",
+      "script": "Tfng",
+      "parentLocale": "shi",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "shn-TH",
+      "englishName": "Shan (Thailand)",
+      "script": "Mymr",
+      "parentLocale": "shn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "sr-Cyrl-BA",
+      "englishName": "Serbian (Bosnia & Herzegovina)",
+      "script": "Cyrl",
+      "parentLocale": "sr-Cyrl",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "sr-Cyrl-ME",
+      "englishName": "Serbian (Montenegro)",
+      "script": "Cyrl",
+      "parentLocale": "sr-Cyrl",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "sr-Cyrl-XK",
+      "englishName": "Serbian (Kosovo)",
+      "script": "Cyrl",
+      "parentLocale": "sr-Cyrl",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "sr-Latn-BA",
+      "englishName": "Serbian (Bosnia & Herzegovina)",
+      "script": "Latn",
+      "parentLocale": "sr-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "sr-Latn-ME",
+      "englishName": "Serbian (Montenegro)",
+      "script": "Latn",
+      "parentLocale": "sr-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "sr-Latn-XK",
+      "englishName": "Serbian (Kosovo)",
+      "script": "Latn",
+      "parentLocale": "sr-Latn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "st-LS",
+      "englishName": "Southern Sotho (Lesotho)",
+      "script": "Latn",
+      "parentLocale": "st",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "suz-Sunu",
+      "englishName": "suz",
+      "script": "Sunu",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "syr-SY",
+      "englishName": "Syriac (Syria)",
+      "script": "Syrc",
+      "parentLocale": "syr",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "teo-KE",
+      "englishName": "Teso (Kenya)",
+      "script": "Latn",
+      "parentLocale": "teo",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "ti-ER",
+      "englishName": "Tigrinya (Eritrea)",
+      "script": "Ethi",
+      "parentLocale": "ti",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "tn-BW",
+      "englishName": "Tswana (Botswana)",
+      "script": "Latn",
+      "parentLocale": "tn",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "uz-Arab",
+      "englishName": "Uzbek",
+      "script": "Arab",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "uz-Cyrl",
+      "englishName": "Uzbek",
+      "script": "Cyrl",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "vai-Latn",
+      "englishName": "Vai",
+      "script": "Latn",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "vai-Vaii",
+      "englishName": "Vai",
+      "script": "Vaii",
+      "parentLocale": "vai",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "yrl-CO",
+      "englishName": "Nheengatu (Colombia)",
+      "script": "Latn",
+      "parentLocale": "yrl",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "yrl-VE",
+      "englishName": "Nheengatu (Venezuela)",
+      "script": "Latn",
+      "parentLocale": "yrl",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "yue-Hans",
+      "englishName": "Cantonese",
+      "script": "Hans",
+      "parentLocale": "und",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "yue-Hant",
+      "englishName": "Cantonese",
+      "script": "Hant",
+      "parentLocale": "yue",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "yue-Hant-CN",
+      "englishName": "Cantonese (China)",
+      "script": "Hant",
+      "parentLocale": "yue-Hant",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "yue-Hant-MO",
+      "englishName": "Cantonese (Macao SAR China)",
+      "script": "Hant",
+      "parentLocale": "yue-Hant",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "zh-Hans-HK",
+      "englishName": "Chinese (Hong Kong SAR China)",
+      "script": "Hans",
+      "parentLocale": "zh-Hans",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "zh-Hans-MO",
+      "englishName": "Chinese (Macao SAR China)",
+      "script": "Hans",
+      "parentLocale": "zh-Hans",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "zh-Hans-MY",
+      "englishName": "Chinese (Malaysia)",
+      "script": "Hans",
+      "parentLocale": "zh-Hans",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "zh-Hans-SG",
+      "englishName": "Chinese (Singapore)",
+      "script": "Hans",
+      "parentLocale": "zh-Hans",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "zh-Hant-HK",
+      "englishName": "Chinese (Hong Kong SAR China)",
+      "script": "Hant",
+      "parentLocale": "zh-Hant",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "zh-Hant-MO",
+      "englishName": "Chinese (Macao SAR China)",
+      "script": "Hant",
+      "parentLocale": "zh-Hant-HK",
+      "status": "DISCOVERED"
+    },
+    {
+      "bcp47": "zh-Hant-MY",
+      "englishName": "Chinese (Malaysia)",
+      "script": "Hant",
+      "parentLocale": "zh-Hant",
+      "status": "DISCOVERED"
+    }
+  ]
+}

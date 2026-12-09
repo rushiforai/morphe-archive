@@ -36,3 +36,18 @@ tasks {
         dependsOn("generatePatchesList")
     }
 }
+
+// One number, two places: gradle.properties is what the release is cut from, Version.kt is what the
+// patched app shows. Drift between them is a lie in a settings screen, so the build refuses it.
+tasks.register("verifyVersion") {
+    group = "verification"
+    doLast {
+        val declared = project.version.toString()
+        val source = project.file("src/main/kotlin/io/github/forsigh/waze/Version.kt").readText()
+        val carried = Regex("""VALUE\s*=\s*"([^"]+)"""").find(source)?.groupValues?.get(1)
+        if (carried != declared) {
+            throw GradleException("Version.kt carries $carried but gradle.properties says $declared")
+        }
+        println("version: $declared (carried into the app)")
+    }
+}

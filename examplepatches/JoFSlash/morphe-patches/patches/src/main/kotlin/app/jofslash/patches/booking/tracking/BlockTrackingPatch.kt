@@ -27,6 +27,12 @@ private val TAG_MANAGER_COMPONENTS = setOf(
     "com.google.android.gms.tagmanager.TagManagerPreviewActivity",
 )
 
+/** Where AppsFlyerProviderImpl lives: 71.3 and later, then 71.1 and 71.2. */
+private val APPS_FLYER_PROVIDERS = listOf(
+    "Lcom/booking/appsflyerservices/tracker/AppsFlyerProviderImpl;",
+    "Lcom/booking/di/marketing/AppsFlyerProviderImpl;",
+)
+
 private const val CRASHLYTICS_DATA_COLLECTION =
     "Lcom/google/firebase/crashlytics/internal/common/DataCollectionArbiter;"
 private const val FIS_CLIENT = "Lcom/google/firebase/installations/remote/FirebaseInstallationServiceClient;"
@@ -109,8 +115,10 @@ val blockTrackingPatch = bytecodePatch(
     execute {
         // AppsFlyer (install attribution and marketing events) is only started here, once you
         // allow marketing cookies. Without it the app uses its built-in "no AppsFlyer" tracker,
-        // the same as when you decline.
-        methodOf("Lcom/booking/di/marketing/AppsFlyerProviderImpl;", "enableAppsFlyer").returnEarly()
+        // the same as when you decline. The class moved to appsflyerservices in 71.3.
+        val appsFlyerProvider = APPS_FLYER_PROVIDERS.firstOrNull { mutableClassDefByOrNull(it) != null }
+            ?: throw PatchException("Couldn't find AppsFlyerProviderImpl in ${APPS_FLYER_PROVIDERS.joinToString()}")
+        methodOf(appsFlyerProvider, "enableAppsFlyer").returnEarly()
 
         // Embrace (sessions, network calls, logs and traces sent to embrace.io). The app falls back
         // to its no-op tracker when creating the Embrace tracker fails, so make it fail.

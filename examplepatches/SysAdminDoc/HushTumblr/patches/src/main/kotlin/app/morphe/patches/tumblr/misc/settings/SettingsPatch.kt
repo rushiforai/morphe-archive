@@ -137,8 +137,9 @@ internal val settingsManifestPatch = resourcePatch {
 val settingsPatch = bytecodePatch(
     name = "HushTumblr settings",
     description = "Adds a HushTumblr page where you turn features on or off, pause HushTumblr, back up your " +
-        "settings and read the licenses. Open it by long-pressing the Tumblr logo at the top of your dashboard, " +
-        "from Tumblr's Settings or by long-pressing the Tumblr icon. Works as soon as you patch it in, with no switch.",
+        "settings and read the licenses. Open it by long-pressing the Tumblr logo at the top of your dashboard " +
+        "or the Home tab in the bottom bar, from Tumblr's Settings or by long-pressing the Tumblr icon. Works as " +
+        "soon as you patch it in, with no switch.",
     default = true,
 ) {
     category("Settings")
@@ -195,5 +196,10 @@ val settingsPatch = bytecodePatch(
         // adds a long press that opens the screen. A build that taps the logo differently keeps
         // its logo as it was.
         hookLogoLongPress()
+
+        // Accounts on Tumblr's newer dashboard header may not show the logo, so a long press on the
+        // Home tab opens the screen too. A tap on Home stays Tumblr's, and a build whose bar's long
+        // press changed shape keeps Home as it was.
+        hookHomeTabLongPress()
     }
 }

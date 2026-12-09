@@ -22,6 +22,7 @@ import app.zaxor.patches.discord.shared.DiscordConstants.FILE_MODULE_DESC
 import app.zaxor.patches.discord.shared.DiscordConstants.HOOKS_CLASS
 import app.zaxor.patches.discord.shared.DiscordConstants.MAIN_ACTIVITY_DESC
 import app.zaxor.patches.discord.shared.DiscordConstants.MAIN_APPLICATION_DESC
+import app.zaxor.patches.discord.shared.DiscordConstants.NATIVE_WAVE_O_CLASS
 import app.zaxor.patches.discord.shared.DiscordConstants.PACKAGE_NAME
 import app.zaxor.patches.discord.shared.DiscordConstants.PROMISE_DESC
 import app.zaxor.patches.discord.shared.DiscordConstants.RUNTIME_CLASS
@@ -30,6 +31,7 @@ import app.zaxor.patches.discord.shared.DiscordConstants.WRITABLE_MAP_DESC
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -42,6 +44,7 @@ import java.util.WeakHashMap
 internal class DiscordRunState {
     var lifecycleHooked = false
     var fileBridgeHooked = false
+    var nativeColorRemapHooked = false
     var cloneTargetPkg = PACKAGE_NAME
     val appliedFeatures = linkedSetOf<String>()
     val jsFeatureFlags = linkedMapOf<String, Boolean>()
@@ -242,6 +245,7 @@ internal enum class NativeStubKind {
     VOID,
     RETURN_TRUE,
     RETURN_FALSE,
+    RETURN_ZERO_INT,
     RETURN_NULL,
     RETURN_EMPTY_STRING,
     RETURN_SELF,
@@ -253,6 +257,8 @@ internal enum class NativeStubKind {
     PROMISE_FALSE,
     PROMISE_TRUE,
     PROMISE_EMPTY_ARRAY,
+    EMPTY_MAP,
+    PROFILE_START,
     AD_ID_MAP,
     AF_SUCCESS,
 }
@@ -274,10 +280,12 @@ internal fun injectGuardedStub(
         NativeStubKind.VOID,
         NativeStubKind.RETURN_TRUE,
         NativeStubKind.RETURN_FALSE,
+        NativeStubKind.RETURN_ZERO_INT,
         NativeStubKind.RETURN_NULL,
         NativeStubKind.RETURN_EMPTY_STRING,
         NativeStubKind.RETURN_SELF,
         NativeStubKind.THROWABLE_STRING,
+        NativeStubKind.EMPTY_MAP,
         NativeStubKind.AF_SUCCESS,
         -> 1
         NativeStubKind.CALLBACK_FALSE,
@@ -288,6 +296,7 @@ internal fun injectGuardedStub(
         NativeStubKind.PROMISE_TRUE,
         NativeStubKind.PROMISE_EMPTY_ARRAY,
         -> 2
+        NativeStubKind.PROFILE_START -> 3
         NativeStubKind.AD_ID_MAP -> 4
     }
     if (locals < 1 || impl.registerCount < neededTotalRegs) return false
@@ -304,6 +313,10 @@ internal fun injectGuardedStub(
         }
         NativeStubKind.RETURN_FALSE -> {
             if (ret != "Z") return false
+            "const/4 v0, 0x0\nreturn v0"
+        }
+        NativeStubKind.RETURN_ZERO_INT -> {
+            if (ret != "I") return false
             "const/4 v0, 0x0\nreturn v0"
         }
         NativeStubKind.RETURN_NULL -> {
@@ -378,6 +391,25 @@ internal fun injectGuardedStub(
                 return-void
             """.trimIndent()
         }
+        NativeStubKind.EMPTY_MAP -> {
+            if (ret != WRITABLE_MAP_DESC) return false
+            """
+                invoke-static {}, Lcom/facebook/react/bridge/Arguments;->createMap()$WRITABLE_MAP_DESC
+                move-result-object v0
+                return-object v0
+            """.trimIndent()
+        }
+        NativeStubKind.PROFILE_START -> {
+            if (ret != WRITABLE_MAP_DESC) return false
+            """
+                invoke-static {}, Lcom/facebook/react/bridge/Arguments;->createMap()$WRITABLE_MAP_DESC
+                move-result-object v0
+                const-string v1, "started"
+                const/4 v2, 0x0
+                invoke-interface {v0, v1, v2}, $WRITABLE_MAP_DESC->putBoolean(Ljava/lang/String;Z)V
+                return-object v0
+            """.trimIndent()
+        }
         NativeStubKind.AD_ID_MAP -> {
             if (ret != "V" || params != listOf(PROMISE_DESC) || AccessFlags.STATIC.isSet(method.accessFlags)) return false
             """
@@ -437,4 +469,67 @@ internal fun findDiscordClassBySuperclass(superDesc: String): List<ClassDef> {
         }
     }
     return hits
+}
+
+internal fun ensureNativeColorRemapHooked(): Int {
+    val state = currentDiscordState()
+    if (state.nativeColorRemapHooked) return 1
+    var hooked = 0
+    val targets = mutableListOf<Pair<String, String>>()
+    classDefForEach { cls ->
+        if (cls.type.startsWith(EXTENSION_PREFIX) ||
+            cls.type.startsWith("Landroid/") ||
+            cls.type.startsWith("Landroidx/") ||
+            cls.type.startsWith("Lcom/google/android/")
+        ) {
+            return@classDefForEach
+        }
+        for (m in cls.methods) {
+            if (!AccessFlags.STATIC.isSet(m.accessFlags)) continue
+            if (m.returnType != "I") continue
+            if (m.parameterTypes.size != 1 || m.parameterTypes[0].toString() != "I") continue
+            val insns = m.implementation?.instructions ?: continue
+            var callsToHsv = false
+            var callsHsvToColor = false
+            for (ins in insns) {
+                val r = ins.discordMethodRef() ?: continue
+                if (r.definingClass == "Landroid/graphics/Color;") {
+                    if (r.name == "colorToHSV") callsToHsv = true
+                    if (r.name == "HSVToColor") callsHsvToColor = true
+                }
+            }
+            if (callsToHsv && callsHsvToColor) {
+                targets += cls.type to m.name
+            }
+        }
+    }
+    for ((clsType, methodName) in targets) {
+        val mutM = mutableClassDefBy(clsType).methods.firstOrNull { m ->
+            AccessFlags.STATIC.isSet(m.accessFlags) &&
+                m.name == methodName &&
+                m.returnType == "I" &&
+                m.parameterTypes.size == 1 &&
+                m.parameterTypes[0].toString() == "I" &&
+                m.implementation != null
+        } ?: continue
+        val regCount = mutM.implementation?.registerCount ?: continue
+        if (mutM.discordLocalRegisterCount() < 1 || regCount > 255) continue
+        val origFirst = mutM.getInstruction(0)
+        mutM.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $NATIVE_WAVE_O_CLASS->isNativeColorRemapActive()Z
+                move-result v0
+                if-eqz v0, :zaxor_color_remap_orig
+                invoke-static/range { p0 .. p0 }, $NATIVE_WAVE_O_CLASS->remapNativeThemeColor(I)I
+                move-result p0
+            """.trimIndent(),
+            ExternalLabel("zaxor_color_remap_orig", origFirst),
+        )
+        hooked++
+    }
+    if (hooked > 0) {
+        state.nativeColorRemapHooked = true
+    }
+    return hooked
 }

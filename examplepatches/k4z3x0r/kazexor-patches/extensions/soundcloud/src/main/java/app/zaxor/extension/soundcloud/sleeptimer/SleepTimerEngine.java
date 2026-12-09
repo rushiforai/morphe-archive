@@ -14,10 +14,12 @@ import android.widget.Toast;
 
 import app.zaxor.extension.soundcloud.SoundCloudI18n;
 import app.zaxor.extension.soundcloud.SoundCloudSettings;
+import app.zaxor.extension.soundcloud.SoundCloudWaveVController;
 import app.zaxor.extension.soundcloud.audio.SoundCloudPlaybackSpeed;
 
 public final class SleepTimerEngine {
     private static final long FADE_DURATION_MS = 30_000L;
+    public static final long COSINE_FADE_DURATION_MS = 15_000L;
     private static final long FADE_STEP_MS = 500L;
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
     private static Runnable pendingFinish;
@@ -131,6 +133,25 @@ public final class SleepTimerEngine {
         scheduleFinishAndFade(app, delay);
     }
 
+    /**
+     * Pure-JVM fade gain resolver used by the sleep timer tick.
+     * When Wave V cosine fade-out is active, applies a smooth raised-cosine curve across the final 15s.
+     */
+    public static float resolveFadeVolume(long remainingMs) {
+        if (remainingMs <= 0L) return 0.0f;
+        if (SoundCloudSettings.isActive("sc_sleep_timer_fadeout")) {
+            if (remainingMs <= COSINE_FADE_DURATION_MS) {
+                float gain = SoundCloudWaveVController.computeCosineFadeGain(remainingMs, COSINE_FADE_DURATION_MS);
+                return Math.max(0.02f, Math.min(1.0f, gain));
+            }
+            return 1.0f;
+        }
+        if (SoundCloudSettings.isSleepFadeOutEnabled() && remainingMs <= FADE_DURATION_MS) {
+            return Math.max(0.02f, Math.min(1.0f, remainingMs / (float) FADE_DURATION_MS));
+        }
+        return 1.0f;
+    }
+
     private static void scheduleFinishAndFade(Context app, long delayMs) {
         pendingFinish = () -> {
             cancelCallbacks();
@@ -146,14 +167,17 @@ public final class SleepTimerEngine {
                 if (pendingFinish == null) return;
                 long left = endAtUptime - SystemClock.uptimeMillis();
                 if (left <= 0) return;
-                if (SoundCloudSettings.isSleepFadeOutEnabled() && left <= FADE_DURATION_MS) {
+                boolean cosineActive = SoundCloudSettings.isActive("sc_sleep_timer_fadeout");
+                long fadeWindowMs = cosineActive ? COSINE_FADE_DURATION_MS : FADE_DURATION_MS;
+                boolean shouldFade = cosineActive || SoundCloudSettings.isSleepFadeOutEnabled();
+                if (shouldFade && left <= fadeWindowMs) {
                     fadingActive = true;
-                    float frac = Math.max(0.02f, Math.min(1f, left / (float) FADE_DURATION_MS));
-                    SoundCloudPlaybackSpeed.setPlayerVolume(frac);
+                    float gain = resolveFadeVolume(left);
+                    SoundCloudPlaybackSpeed.setPlayerVolume(gain);
                     HANDLER.postDelayed(this, FADE_STEP_MS);
                 } else {
                     fadingActive = false;
-                    long wait = Math.max(FADE_STEP_MS, left - FADE_DURATION_MS);
+                    long wait = Math.max(FADE_STEP_MS, left - fadeWindowMs);
                     HANDLER.postDelayed(this, Math.min(wait, 5_000L));
                 }
             }

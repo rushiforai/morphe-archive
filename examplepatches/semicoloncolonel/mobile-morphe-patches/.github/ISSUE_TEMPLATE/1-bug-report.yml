@@ -1,5 +1,5 @@
 name: 🐞 Bug report
-description: Morphe Manager does not accept your app version or build, a patch fails to apply, the patched app crashes or will not play, or a patch does not do what its description says, misses something it should remove, or causes a new problem, such as out-of-sync subtitles.
+description: A patch fails to apply, the patched app crashes or will not play, or a patch misses something, does not do what it says, or causes a new problem. Also for a version or build that is refused.
 title: "bug: "
 labels: ["type: bug"]
 body:
@@ -8,7 +8,7 @@ body:
       value: |
         Thank you for reporting a problem. Please work through [Before you report a problem](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/faq.md#before-you-report-a-problem) first. It solves many problems, and this form asks you to confirm each step.
 
-        I maintain these patches as a volunteer, so clear and complete reports are what make a fix possible. Please give as much detail as you can, even if you cannot answer every question. Before you submit, remove or cover any private information, such as your email address, account name, phone number, or location, in text, logs, and screenshots.
+        I maintain these patches as a volunteer, so clear and complete reports are what make a fix possible. Please give as much detail as you can, even if you cannot answer every question. Before you submit, remove or cover any private information, such as your email address, account name, phone number, or location, in text, logs, and screenshots. If the patches are useful to you and you would like to support the work, you can [buy me a coffee](https://buymeacoffee.com/steven). It is optional.
 
         Required fields are marked with an asterisk. A report that is incomplete, or that does not show what is wrong and how to reproduce it, may be closed without a fix.
 
@@ -26,6 +26,8 @@ body:
         - label: "I searched the [open and closed issues](https://github.com/semicoloncolonel/mobile-morphe-patches/issues?q=is%3Aissue) and did not find this problem."
           required: true
         - label: "Unless otherwise stated, I understand that none of the patches bypass paywalls or unlock paid content."
+          required: true
+        - label: "I understand that cosmetic changes and small tweaks are low priority, and that usability, stability, security, and other critical features come first."
           required: true
   - type: checkboxes
     id: troubleshooting
@@ -59,6 +61,10 @@ body:
         - "Apple TV"
         - "BBC: World News & Stories"
         - "Best Buy"
+        - "Beta Maniac"
+        - "BJ's Wholesale Club"
+        - "Bumble"
+        - "Bumble For Friends"
         - "C-SPAN Now"
         - "CBS News"
         - "Checkout 51"
@@ -71,6 +77,7 @@ body:
         - "DealNews"
         - "DealSeek"
         - "Disney+"
+        - "DrawNames"
         - "eBay"
         - "ESPN"
         - "Fandango at Home"
@@ -80,13 +87,17 @@ body:
         - "Fox Local"
         - "Fox News"
         - "Fox One"
+        - "FreeDrama"
+        - "GoWish"
         - "HBO Max"
+        - "Hinge"
         - "Hulu"
         - "JustWatch"
         - "Kanopy"
         - "Koupon"
         - "Libby"
         - "Lowe's"
+        - "Medscape"
         - "MGM+"
         - "Mint Mobile"
         - "MLB"
@@ -107,6 +118,8 @@ body:
         - "Nikkei Asia"
         - "NPR"
         - "NPS"
+        - "NYT Cooking"
+        - "NYT Games"
         - "Paramount+"
         - "PBS"
         - "Peacock"
@@ -116,6 +129,7 @@ body:
         - "Recreation.gov"
         - "RetailMeNot"
         - "Reuters"
+        - "Sam's Club"
         - "Settings Home"
         - "Shudder"
         - "SiriusXM"
@@ -127,12 +141,16 @@ body:
         - "T-Life"
         - "T-Mobile Play"
         - "Target"
+        - "The Athletic"
+        - "The Business Times"
         - "The Daily Wire"
+        - "The Economist"
         - "The Home Depot"
         - "The New York Times"
         - "The Straits Times"
         - "The Wall Street Journal"
         - "The Washington Post"
+        - "The Weather Channel"
         - "theScore"
         - "Truth Social"
         - "Tubi"
@@ -141,6 +159,8 @@ body:
         - "Visible"
         - "Walgreens"
         - "Walmart"
+        - "Watch Duty"
+        - "WebMD"
         - "White House"
         - "Xfinity"
         - "Xinhua News"
@@ -149,6 +169,7 @@ body:
         - "Yahoo News"
         - "Yonhap News English"
         - "YouTube TV"
+        - "Zedge Wallpapers & Ringtones"
         - "Other (name it in the description)"
     validations:
       required: true
@@ -291,6 +312,20 @@ body:
         - Pi-hole
         - Private DNS (set in Android settings)
         - Other (name it in the description)
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      description: Pick the one that fits best. Problems that stop the app from working come first, and cosmetic problems are handled when time allows.
+      options:
+        - "A patch fails to apply, or Morphe Manager does not accept the app"
+        - "The patched app will not install, open, play, or sign in, or it crashes"
+        - "A privacy or security problem"
+        - "A feature of the app or a patch does not work"
+        - "An ad, prompt, or tracker still shows"
+        - "An empty space or another cosmetic problem"
     validations:
       required: true
   - type: textarea

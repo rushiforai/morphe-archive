@@ -1,3 +1,28 @@
+## [1.11.0](https://github.com/ShindouAris/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-09)
+
+### ✨ New Features
+
+* **maps:** show Android Auto search suggestions ([2b50abf](https://github.com/ShindouAris/morphe-patches/commit/2b50abf7f9faf1ce6568eb3150fbd857297c26b6))
+
+### 🐛 Bug Fixes
+
+* **maps:** preserve location and microphone permissions ([8bae67a](https://github.com/ShindouAris/morphe-patches/commit/8bae67a9a83456995d6d45d7de37e45a73383048))
+* **maps:** resolve ambiguous Android Auto voice destinations ([c1ffdf9](https://github.com/ShindouAris/morphe-patches/commit/c1ffdf9b8c2233e6a3533026f8a9b51fafb0be9b))
+
+## [1.10.0](https://github.com/ShindouAris/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-08)
+
+### ✨ New Features
+
+* **maps:** add Android Auto overspeed vignette ([9672029](https://github.com/ShindouAris/morphe-patches/commit/9672029952be0c5cda5981594447897a03986d7e))
+* **maps:** add Android Auto vehicle selection ([f61e72d](https://github.com/ShindouAris/morphe-patches/commit/f61e72d93195831f39252aa79b91f984ce2ab8e5))
+* **navigation:** implement intent handling for navigation in MapsCarAppService ([4431fbf](https://github.com/ShindouAris/morphe-patches/commit/4431fbf9062c5260aa28d01fde1caff8acd0e8be))
+
+### 🐛 Bug Fixes
+
+* **maps:** handle Gemini stop navigation in Android Auto ([a8ccff9](https://github.com/ShindouAris/morphe-patches/commit/a8ccff9bb9833db9cbd732d55dc641cf210e09df))
+* **maps:** prevent map jumps after Android Auto pinch gestures ([1ec93f9](https://github.com/ShindouAris/morphe-patches/commit/1ec93f9e9fb17f14a72ff306a5d176e48a0d11df))
+* **maps:** reopen the Android Auto search keyboard ([6c6e5db](https://github.com/ShindouAris/morphe-patches/commit/6c6e5db9361fc5a367ddb50996ecdcce8340d0f3))
+
 ## [1.9.0](https://github.com/ShindouAris/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-07)
 
 ### ✨ New Features

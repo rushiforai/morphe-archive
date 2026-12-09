@@ -213,11 +213,12 @@ private val mobileSpeedCamerasManifestPatch = resourcePatch {
 
 @Suppress("unused")
 val mobileSpeedCamerasPatch = bytecodePatch(
-    name = "Mobile speed cameras via API",
-    description = "Fetches live user-reported mobile speed cameras, enforcement trailers, and optional fixed/OSM/Waze " +
-        "cameras via Blitzer.de (~32 km regional scan + automatic cluster drill-down) with wide-spread adaptive polling, " +
-        "a main-map Watcher Mode toggle button with exact-on-icon pulsing glow and road-matched background screen-on " +
-        "wakeup, Place Sheet details & confirmations, and route-locked navigation warnings + HUD.",
+    name = "(Blitzer.de) Live Speed Cameras & Smart Alerts",
+    description = "Turns Google Maps into a live Blitzer.de speed-trap & hazard detector — no separate app or floating widgets needed. " +
+        "Displays real-time mobile speed traps, enforcement trailers, fixed cameras, and traffic alerts directly on the map at all times: " +
+        "while browsing, comparing routes in Directions preview, and throughout Turn-by-Turn Navigation (on-route traps highlighted, off-route traps subtly softened). " +
+        "Includes route-locked approach warnings with voice/chime alerts, a live distance rail & top HUD, tap-to-inspect Place Sheet trap details & confirmations, " +
+        "and road-matched background Watcher Mode with automatic screen-on wakeup and OLED Power Saving support.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)

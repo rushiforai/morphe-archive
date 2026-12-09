@@ -2,6 +2,7 @@ package semicoloncolonel.mobilestream.patches.netflix.shared
 
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
+import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
@@ -18,14 +19,14 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE50914,
         // Netflix embeds the build number and version code in its version
-        // name, so the full string must match exactly: "9.93.0 build 7 74878".
-        // Build 7 of 9.93.0 is a beta, which the bypass was first developed
-        // against, so it stays experimental in every release. 9.92.0 build 9
-        // and 9.93.0 build 8 are public.
+        // name, so the full string must match exactly: "9.94.0 build 2 74816".
+        // 9.92.0 build 9, 9.93.0 build 8, and 9.94.0 build 2 are the public
+        // builds.
         targets = listOf(
             AppTarget("9.92.0 build 9 74772", versionCode = 74772),
-            AppTarget("9.93.0 build 7 74878", versionCode = 74878, isExperimental = true),
             AppTarget("9.93.0 build 8 74808", versionCode = 74808),
+            AppTarget("9.94.0 build 2 74816", versionCode = 74816),
+            devTarget("9.95.0 build 3 74836", versionCode = 74836),
         ),
     )
 }

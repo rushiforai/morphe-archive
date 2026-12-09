@@ -136,14 +136,18 @@ public final class GboardSpacebarLanguageNavigator {
      * {@code Lpga.F(context).C() -> Lpev.f()} subtype (falling back to IMMS subtype).
      */
     public static String resolveCurrentLanguageTag(InputMethodService service) {
-        if (service == null) {
+        return resolveCurrentLanguageTag((Context) service);
+    }
+
+    public static String resolveCurrentLanguageTag(Context context) {
+        if (context == null) {
             return null;
         }
         try {
-            LanguageRotationHandles handles = resolveHandles(service.getClass().getClassLoader());
-            Context appContext = service.getApplicationContext();
+            LanguageRotationHandles handles = resolveHandles(context.getClassLoader());
+            Context appContext = context.getApplicationContext();
             Object pga = handles.getManagerMethod.invoke(
-                    null, appContext != null ? appContext : service);
+                    null, appContext != null ? appContext : context);
             if (pga != null) {
                 Object entry = handles.currentEntryMethod.invoke(pga);
                 if (entry != null) {
@@ -159,7 +163,7 @@ public final class GboardSpacebarLanguageNavigator {
         } catch (Throwable ignored) {
         }
         try {
-            InputMethodManager imm = (InputMethodManager) service.getSystemService(
+            InputMethodManager imm = (InputMethodManager) context.getSystemService(
                     Context.INPUT_METHOD_SERVICE);
             if (imm != null) {
                 InputMethodSubtype sub = imm.getCurrentInputMethodSubtype();

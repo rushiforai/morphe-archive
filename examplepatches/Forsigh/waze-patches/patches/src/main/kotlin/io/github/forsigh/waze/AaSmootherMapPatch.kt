@@ -37,6 +37,7 @@ val aaSmootherMapPatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("smoother-android-auto-map")
         recordBoolean(
             "aas", true,
             "CONFIG_VALUE_CAR_LIB_CAR_GPS_FILTERING_ENABLED",

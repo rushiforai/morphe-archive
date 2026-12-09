@@ -23,6 +23,7 @@ import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
 
+import app.fakh.extension.shared.HostedScreens;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -56,6 +57,8 @@ public final class FakhPatchesActivity extends ComponentActivity {
      * superclass's own at the start of this one.
      */
     public void onMAMCreate(Bundle savedInstanceState) {
+        // On mount installs a stock activity hosts this screen, with its own theme.
+        setTheme(getResources().getIdentifier("Theme.Jira.M3.DayNight", "style", getPackageName()));
         FakhSettings.remember(this);
         density = getResources().getDisplayMetrics().density;
         boolean night = app.fakh.extension.shared.MaterialYou.night(this);
@@ -330,7 +333,7 @@ public final class FakhPatchesActivity extends ComponentActivity {
 
     /** Opens the page; called from the Fakh Patches card. */
     static void open(Context context) {
-        android.content.Intent intent = new android.content.Intent(context, FakhPatchesActivity.class);
+        android.content.Intent intent = HostedScreens.intent(context, FakhPatchesActivity.class);
         if (!(context instanceof Activity)) intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(intent);
     }

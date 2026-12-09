@@ -141,6 +141,8 @@ Refreshing PineDrama's current values…,Memperbarui nilai PineDrama saat ini…
 Restart PineDrama to apply this,Mulai ulang PineDrama agar berlaku
 Save report,Simpan laporan
 Stay on the video in full screen,Tetap di video saat layar penuh
+"Stop video looping","Hentikan pengulangan video"
+"Stop videos at the end instead of replaying them.","Hentikan video di akhir, bukan memutarnya ulang."
 "Stickers can't be saved to the folder in that file, so your sticker folder was kept","Stiker tidak bisa disimpan ke folder di file itu, jadi folder stikermu tetap dipakai"
 Stop PineDrama's speed tests,Hentikan tes kecepatan PineDrama
 Skipped a creator pattern that could stall: %1$s,Pola kreator yang bisa macet dilewati: %1$s
@@ -358,6 +360,12 @@ Keep For You on a Home tap,Pertahankan Untuk Kamu saat mengetuk Beranda
 Keep For You on a pull down,Pertahankan Untuk Kamu saat tarik ke bawah
 Keep long press from quick sharing,Jangan biarkan tekan lama membagikan cepat
 Keep long press from reposting,Jangan biarkan tekan lama me-repost
+"Confirm before following","Konfirmasi sebelum mengikuti"
+"Confirm before liking","Konfirmasi sebelum menyukai"
+"Confirm before liking a comment","Konfirmasi sebelum menyukai komentar"
+"Tap the feed Follow button twice within %1$d seconds.","Ketuk tombol Ikuti di feed dua kali dalam %1$d detik."
+"Tap the like heart twice within %1$d seconds. Removing a like stays immediate.","Ketuk ikon hati dua kali dalam %1$d detik. Membatalkan suka tetap langsung berlaku."
+"Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.","Ketuk ikon hati komentar dua kali dalam %1$d detik. Ketuk dua kali pada komentar juga perlu diulang. Membatalkan suka tetap langsung berlaku."
 Disabled,Nonaktif
 Discard edits,Buang perubahan
 Dismissed %1$s suggested accounts,%1$s akun saran dihapus
@@ -446,6 +454,26 @@ Gate data unavailable,Data gate tidak tersedia
 Gate details,Detail gate
 Generated defaults,Nilai bawaan yang dihasilkan
 Gestures,Gerakan
+"Double tap","Ketuk dua kali"
+"Like or unlike the video","Sukai atau batal sukai video"
+"Open comments","Buka komentar"
+"Do nothing","Tidak melakukan apa pun"
+"Save the original sound","Simpan suara asli"
+"Copy the video link","Salin tautan video"
+"Copy the sound link","Salin tautan suara"
+"Find the sound on YouTube Music","Cari suaranya di YouTube Music"
+"Set a sleep timer that closes PineDrama","Atur pengatur waktu tidur yang menutup PineDrama"
+"Save the frame on screen as a photo","Simpan bingkai di layar sebagai foto"
+"Save the video's cover","Simpan sampul video"
+"Open the search page","Buka halaman pencarian"
+"Speed up this video, double tap again to undo","Percepat video ini, ketuk dua kali lagi untuk membatalkan"
+"Turn Clear display on or off","Nyalakan atau matikan tampilan bersih"
+"Double tap by corner","Ketuk dua kali per sudut"
+"Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.","Beri setiap seperempat video pilihan ketuk dua kalinya sendiri. Selama ini nonaktif, baris Ketuk dua kali di atas yang dipakai."
+"Top left double tap","Ketuk dua kali kiri atas"
+"Top right double tap","Ketuk dua kali kanan atas"
+"Bottom left double tap","Ketuk dua kali kiri bawah"
+"Bottom right double tap","Ketuk dua kali kanan bawah"
 Ghost mode,Mode siluman
 Hand-off,Penerusan
 Handle or id,Nama pengguna atau id
@@ -593,6 +621,14 @@ Loading gates…,Memuat gate…
 Creators hidden on this phone,Kreator yang disembunyikan di ponsel ini
 Lock today's budget,Kunci anggaran hari ini
 Long press,Tekan lama
+"Like the video","Sukai video"
+"Only on the sides of the video","Hanya di sisi video"
+"Your Long press choice runs only on the left and right thirds of the video. A press in the middle still does what PineDrama does. It needs a Long press choice other than PineDrama default.","Pilihan Tekan lama hanya berjalan di sepertiga kiri dan kanan video. Tekan di tengah tetap melakukan apa yang dilakukan PineDrama. Perlu pilihan Tekan lama selain Bawaan PineDrama."
+"Seek from the edges","Lompat dari tepi layar"
+"Press and hold the left or right third of the screen to jump back or forward. The middle third keeps the Long press action.","Tekan dan tahan sepertiga kiri atau kanan layar untuk melompat mundur atau maju. Sepertiga bagian tengah tetap memakai aksi Tekan lama."
+"Seek by","Jarak lompatan"
+"How far each edge press moves the video.","Seberapa jauh setiap tekanan di tepi memindahkan video."
+"%1$s s","%1$s d"
 Lowest,Terendah
 Manager,Manajer
 Marked as not interested,Ditandai tidak tertarik
@@ -1017,6 +1053,8 @@ This video has no link to copy,Video ini tidak punya tautan untuk disalin
 This video has no original sound to save,Video ini tidak punya suara asli untuk disimpan
 This video has no sound of its own,Video ini tidak punya suara sendiri
 PineDrama default,Bawaan PineDrama
+"Swipe left","Geser ke kiri"
+"PineDrama default (open the creator's profile)","Bawaan PineDrama (buka profil kreator)"
 Didn't block %1$s. Try again in a moment.,PineDrama tidak memblokir %1$s. Coba lagi.
 Didn't unblock %1$s. Try again in a moment.,PineDrama tidak membuka blokir %1$s. Coba lagi.
 PineDrama didn't accept the feedback. Try again later.,PineDrama tidak menerima masukannya. Coba lagi nanti.
@@ -1861,6 +1899,29 @@ What to do,Yang harus dilakukan
 TikTok's help page for banned accounts,Halaman bantuan TikTok untuk akun yang diblokir
 On,Hidup
 "Picture: %1$s, %2$s, then %3$s","Gambar: %1$s, %2$s, lalu %3$s"
-"TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.","TikTok, perusahaan di balik PineDrama, tidak mengizinkan versi aplikasinya yang diubah seperti ini. Sejauh ini kami belum melihat laporan akun PineDrama diblokir karena memakai HushPine. Sakelar bertanda ! merah mengubah apa yang dikirim aplikasi ke TikTok, jadi TikTok bisa melihat saat sakelar itu aktif. Biarkan mati kalau kamu ingin main aman."
+"TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on, and the ones that say so might get your account banned. Leave those off if you'd rather play it safe.","TikTok, perusahaan di balik PineDrama, tidak mengizinkan versi aplikasinya yang diubah seperti ini. Sejauh ini kami belum melihat laporan akun PineDrama diblokir karena memakai HushPine. Sakelar bertanda ! merah mengubah apa yang dikirim aplikasi ke TikTok, jadi TikTok bisa melihat saat sakelar itu aktif, dan yang menyebutkannya bisa membuat akunmu diblokir. Biarkan mati kalau kamu ingin main aman."
 "Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.","Buka pemberitahuan blokir di PineDrama lalu ketuk Ajukan banding jika tersedia. PineDrama dibuat oleh TikTok, dan halaman bantuannya di bawah menjelaskan cara kerja peninjauan. Jeda HushPine selama menunggu."
 "%1$s, new","%1$s, baru"
+Stop analytics and tracking,Hentikan analitik dan pelacakan
+Stops PineDrama from sending usage and crash reports to TikTok and the ad trackers it uses. Its own diagnostic tools go quiet too. The settings it downloads to check its own requests still come through.,Menghentikan PineDrama mengirim laporan penggunaan dan laporan error ke TikTok dan pelacak iklan yang dipakainya. Alat diagnostiknya sendiri juga ikut diam. Pengaturan yang diunduhnya untuk memeriksa permintaannya sendiri tetap masuk.
+Hide CAPTCHA popups,Sembunyikan popup CAPTCHA
+"Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.","Lewati teka-teki yang ditampilkan PineDrama saat kamu hanya menjelajah. Teka-teki tepat setelah kamu menyukai, mengikuti, atau berkomentar tetap muncul, begitu juga pemeriksaan masuk, SMS, dan dua langkah. Jika ada yang berhenti berfungsi, matikan ini."
+Hide CAPTCHA popups in HushPine skips these,Sembunyikan popup CAPTCHA di HushPine melewati ini
+Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.,Macet? Matikan Sembunyikan popup CAPTCHA.
+Unsent messages,Pesan yang ditarik
+Keep unsent messages,Simpan pesan yang ditarik
+"When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.","Saat seseorang menarik pesan, pesan itu tetap ada di obrolanmu dan tidak hilang. Pesan yang kamu tarik sendiri tetap dihapus."
+Kept so far: %1$d,Disimpan sejauh ini: %1$d
+Mark kept messages,Tandai pesan yang disimpan
+"Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.","Menambahkan (ditarik) setelah teks pesan yang disimpan, agar kamu bisa membedakannya dari yang lain."
+(unsent),(ditarik)
+Clear kept messages,Hapus pesan yang disimpan
+Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.,Menghapus semua pesan yang disimpan. Setiap obrolan menampilkan pemberitahuan biasa dari PineDrama bahwa sebuah pesan telah ditarik.
+Nothing has been kept,Belum ada yang disimpan
+Removing the kept messages,Menghapus pesan yang disimpan
+Removed: %1$d,Dihapus: %1$d
+"Some are still there. Open your Inbox, then try again.","Sebagian masih ada. Buka Kotak Masuk, lalu coba lagi."
+PineDrama isn't ready. Open your Inbox first.,PineDrama belum siap. Buka Kotak Masuk dulu.
+TikTok can see this. Using it might get your account banned.,TikTok bisa melihat ini. Memakainya bisa membuat akunmu diblokir.
+Hide the share prompt after a like,Sembunyikan ajakan berbagi setelah suka
+Stop the bubble that asks you to share a video with friends after you like it.,Menghentikan gelembung yang meminta kamu berbagi video dengan teman setelah menyukainya.

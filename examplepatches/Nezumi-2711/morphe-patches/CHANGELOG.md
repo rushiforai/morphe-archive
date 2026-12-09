@@ -1,3 +1,10 @@
+## [1.11.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-12-09)
+
+### ✨ New Features
+
+* **Zalo:** add backup frequency patch ([31e5efc](https://github.com/Nezumi-2711/morphe-patches/commit/31e5efc9b23af88bd5ba418b117221d94d77ca00)), closes [#83](https://github.com/Nezumi-2711/morphe-patches/issues/83)
+* **Zalo:** Rename Custom app icon to Custom app icon and name ([f5fa99c](https://github.com/Nezumi-2711/morphe-patches/commit/f5fa99cf6647adf029c261349ab16343dc47ad13)), closes [#67](https://github.com/Nezumi-2711/morphe-patches/issues/67)
+
 ## [1.11.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-07)
 
 ### ✨ New Features

@@ -640,7 +640,12 @@ public final class LocketBackupManager {
                 logMode = LocketPatchesLogger.LogMode.fromId(prefsObj.optString("logMode")).id;
             }
             if (prefsObj.has("language") && prefsObj.opt("language") instanceof String) {
-                language = LocketI18n.Language.fromId(prefsObj.optString("language")).id;
+                String rawLang = prefsObj.optString("language").trim();
+                if (app.zaxor.aurora.AuroraI18n.isSupportedMode(rawLang)) {
+                    language = app.zaxor.aurora.AuroraI18n.normalizeMode(rawLang);
+                } else {
+                    language = LocketI18n.Language.fromId(rawLang).id;
+                }
             }
             if (prefsObj.has("customCaptionsSpec") && prefsObj.opt("customCaptionsSpec") instanceof String) {
                 customCaptionsSpec = LocketCaptionPresets.serializeCustomCards(

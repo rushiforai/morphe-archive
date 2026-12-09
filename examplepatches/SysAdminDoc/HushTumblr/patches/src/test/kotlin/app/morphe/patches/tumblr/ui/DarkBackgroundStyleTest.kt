@@ -40,6 +40,30 @@ class DarkBackgroundStyleTest {
         assertNull(darkBackgroundProblem("#121212"))
     }
 
+    /**
+     * The option check's lightness of a few colors, held to WCAG's values. Morphe Manager 2.10.2's
+     * 32-bit ARM patcher answered Math.pow with garbage, so this read every color but black as near
+     * white and refused #121212; the patch's math goes through PatcherMath now.
+     */
+    @Test
+    fun `the option check reads a color's lightness as WCAG does`() {
+        val expected = mapOf(
+            0xFF000000.toInt() to 0.0,
+            0xFF0A0A0A.toInt() to 0.003035269835488375,
+            0xFF121212.toInt() to 0.006048833022857054,
+            0xFF101722.toInt() to 0.008384446273950104,
+            0xFF3F3F3F.toInt() to 0.04970656598412723,
+            0xFF404040.toInt() to 0.05126945837404324,
+            0xFF808080.toInt() to 0.21586050011389923,
+        )
+        for ((color, lightness) in expected) {
+            assertEquals("#%06X".format(color and 0xFFFFFF), lightness, luminance(color), 1e-12)
+        }
+        assertEquals(0xFF121212.toInt(), darkBackgroundColor("#121212"))
+        assertEquals("the settings navy", 0xFF101722.toInt(), darkBackgroundColor("#101722"))
+        assertNull("a mid gray", darkBackgroundColor("#808080"))
+    }
+
     /** The advice names the lightest gray the option takes, and the next one up is refused. */
     @Test
     fun `the lightest gray in the advice is the lightest one taken`() {

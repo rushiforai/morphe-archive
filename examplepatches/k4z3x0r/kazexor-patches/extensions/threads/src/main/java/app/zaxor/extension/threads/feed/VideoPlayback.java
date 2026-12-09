@@ -9,6 +9,8 @@ import app.zaxor.extension.threads.settings.Settings;
 import app.zaxor.extension.threads.shared.Utils;
 import app.zaxor.extension.threads.shared.diagnostics.HookStatus;
 import app.zaxor.extension.threads.shared.settings.StringSetting;
+import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 
 /**
  * Custom video playback speed controller (0.5x to 2.0x) for Threads' HeroServicePlayer and HeroManager.
@@ -19,6 +21,8 @@ public final class VideoPlayback {
 
     private static final float MIN_SPEED = 0.5f;
     private static final float MAX_SPEED = 2.0f;
+    private static final int MAX_PENDING_STACK_DEPTH = 8;
+    private static final ThreadLocal<ArrayDeque<WeakReference<Object>>> PENDING_PLAY_STACK = new ThreadLocal<>();
 
     private VideoPlayback() {
     }
@@ -62,6 +66,54 @@ public final class VideoPlayback {
             HookStatus.threw(FamilyNames.VIDEO_PLAYBACK_SPEED, "resolveSpeed", t);
             return requested;
         }
+    }
+
+    /**
+     * Captures the HeroServicePlayer instance at playInternal entry before register reuse in newer
+     * Threads builds (458+) overwrites p0 prior to return-void. Uses a bounded per-thread stack so
+     * nested re-entrant playInternal calls never clobber outer frames.
+     */
+    public static void onPlayInternalEnter(Object heroServicePlayer) {
+        ArrayDeque<WeakReference<Object>> stack = PENDING_PLAY_STACK.get();
+        if (stack == null) {
+            stack = new ArrayDeque<>(4);
+            PENDING_PLAY_STACK.set(stack);
+        }
+        while (stack.size() >= MAX_PENDING_STACK_DEPTH) {
+            stack.removeLast();
+        }
+        stack.push(new WeakReference<>(heroServicePlayer));
+    }
+
+    /**
+     * Completes the playInternal hook at method exit using the top instance captured at entry.
+     */
+    public static void onPlayInternalExit() {
+        ArrayDeque<WeakReference<Object>> stack = PENDING_PLAY_STACK.get();
+        if (stack == null || stack.isEmpty()) {
+            PENDING_PLAY_STACK.remove();
+            return;
+        }
+        WeakReference<Object> ref = stack.pop();
+        if (stack.isEmpty()) {
+            PENDING_PLAY_STACK.remove();
+        }
+        if (ref != null) {
+            Object player = ref.get();
+            if (player != null) {
+                onPlayInternal(player);
+            }
+        }
+    }
+
+    /** Compatibility alias delegating to {@link #onPlayInternalEnter(Object)}. */
+    public static void rememberPlayInternal(Object heroServicePlayer) {
+        onPlayInternalEnter(heroServicePlayer);
+    }
+
+    /** Compatibility alias delegating to {@link #onPlayInternalExit()}. */
+    public static void onPlayInternalPending() {
+        onPlayInternalExit();
     }
 
     /**

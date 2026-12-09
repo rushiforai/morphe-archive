@@ -155,6 +155,11 @@ public class AndroidTargetChangesGuardTest {
         REVIEWED_ADDRESSES.put("https://github.com/login?return_to=",
                 "not fetched or opened: only its length is counted, so Report a problem's link "
                         + "still fits once GitHub's sign-in page wraps it");
+        REVIEWED_ADDRESSES.put("https://localhost/",
+                "not a remote host: the base URL Orbu's telemetry uploads are pointed at with "
+                        + "Stop analytics and tracking on, the phone itself, which has nothing "
+                        + "listening there, so the connection is refused before any certificate "
+                        + "is shown");
         REVIEWED_ADDRESSES.put("https://ko-fi.com/X8K126YVER",
                 "not fetched: the Support row, opened in the reader's browser");
         REVIEWED_ADDRESSES.put("https://support.tiktok.com/en/safety-hc/account-and-user-safety/"

@@ -21,12 +21,23 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/** Passive 48.0.4 feed observation. It never creates a native player, seeks or dispatches input. */
+/**
+ * Passive PineDrama 48.0.4 feed observation. It never creates a native player, seeks or dispatches input.
+ * Every R8 name below was read off PineDrama 48.0.4 (version code 2024800040):
+ * holder tag id/fq0, which the feed adapter X.0HWL reads back as its cell in LJJLIIIJJI(View);
+ * home tab id/id5, which HomeTabProtocol hands to the bottom tab view's setId;
+ * comment page id/dzh (root) and id/i7o (header row) from the layout DefaultCommentPageContainerFragment inflates;
+ * cell VideoBaseCell.LLFF (Aweme, bound in VideoViewCell.q6), LLFII (Fragment), VideoViewCell.LLZLL (panel ability)
+ * and LLZLLIL (player ability, both cached lazily by VideoViewCell.f/i); FeedRecommendFragment.LJLLLL (panel);
+ * BaseListFragmentPanel.LLFZ (pager), LLIIJLIL (adapter, given to setAdapter), LLJJJJLIIL (PlayerComponentTemp) and
+ * LLJJJJJIL (I18nPlayerController), both built in its constructor, which also sets PlayerComponentTemp.LJLLLL (panel)
+ * and LLD (controller); PlayerController.LJJJJIZL() returns the current cell's Aweme.
+ */
 final class AutoAdvanceWatch implements Application.ActivityLifecycleCallbacks {
     private static final String PACKAGE="com.ss.android.ttmd.video";
     private static final String MAIN="com.ss.android.ugc.aweme.main.MainActivity";
     private static final String PAGER="com.ss.android.ugc.aweme.common.widget.VerticalViewPager";
-    private static final int HOLDER_TAG=0x7f0a2d17,MAX_NODES=6000;
+    private static final int HOLDER_TAG=0x7f0a1a04,MAX_NODES=6000;
     private static final Handler MAIN_THREAD=new Handler(Looper.getMainLooper());
     private static AutoAdvanceWatch instance;
     private final ClassLoader loader;
@@ -39,7 +50,7 @@ final class AutoAdvanceWatch implements Application.ActivityLifecycleCallbacks {
         if(instance!=null)return;
         boolean supported=false;
         try{PackageInfo info=app.getPackageManager().getPackageInfo(PACKAGE,0);supported=PACKAGE.equals(app.getPackageName()) && "48.0.4".equals(info.versionName)
-                && (info.versionCode==2024706030 || info.versionCode==Integer.MAX_VALUE);}catch(Exception ignored){}
+                && (info.versionCode==2024800040 || info.versionCode==Integer.MAX_VALUE);}catch(Exception ignored){}
         instance=new AutoAdvanceWatch(loader,supported);
         // Registered before PineDrama replaces the Instrumentation. No extension Activity helper is needed.
         app.registerActivityLifecycleCallbacks(instance);
@@ -96,12 +107,12 @@ final class AutoAdvanceWatch implements Application.ActivityLifecycleCallbacks {
         if(!visible(decor) || decor.getWindowToken()==null)throw new Missing("native_window_unavailable");
         requireSingleWindow(decor);
         if(bindings==null)bindings=new Bindings(loader);
-        int homeId=activity.getResources().getIdentifier("op1","id",PACKAGE);
+        int homeId=activity.getResources().getIdentifier("id5","id",PACKAGE);
         View home=homeId==0?null:decor.findViewById(homeId);
         if(!visible(home) || !home.isSelected() || home.getRootView()!=decor)throw new Missing("native_home_not_selected");
         ViewGroup pager=null;ArrayDeque<View> queue=new ArrayDeque<>();queue.add(decor);int nodes=0;
-        int sheet=activity.getResources().getIdentifier("pxv","id",PACKAGE);
-        int title=activity.getResources().getIdentifier("wn4","id",PACKAGE);
+        int sheet=activity.getResources().getIdentifier("dzh","id",PACKAGE);
+        int title=activity.getResources().getIdentifier("i7o","id",PACKAGE);
         if(sheet==0 || title==0)throw new Missing("native_sheet_anchors_unavailable");
         while(!queue.isEmpty()){
             if(++nodes>MAX_NODES)throw new Missing("view_bound");
@@ -126,16 +137,16 @@ final class AutoAdvanceWatch implements Application.ActivityLifecycleCallbacks {
         }
         if(cell==null || !bindings.cell.isInstance(holder))throw new Missing("native_cell_unavailable");
         Object model=call(adapter,"getItem",int.class,index);
-        if(model==null || read(holder,"LLJLL")!=model)throw new Missing("holder_model_mismatch");
-        Object ability=read(holder,"S"),panel=read(holder,"R");
-        if(panel==null){Object fragment=read(holder,"LLJLLL");if(!bindings.fragment.isInstance(fragment))throw new Missing("existing_panel_unavailable");panel=read(fragment,"LLJJJIL");}
-        if(!bindings.panel.isInstance(panel) || read(panel,"LLJLLL")!=pager || read(panel,"LLLIIII")!=adapter)throw new Missing("panel_owner_mismatch");
-        if(ability==null)ability=read(panel,"LLLLLLLLLL");
-        if(!bindings.ability.isInstance(ability) || read(ability,"LLJJJIL")!=panel)throw new Missing("component_owner_mismatch");
-        Object controller=read(ability,"LLJLIL");
-        if(!bindings.controller.isInstance(controller) || read(panel,"LLLLLLLLL")!=controller)throw new Missing("controller_owner_mismatch");
+        if(model==null || read(holder,"LLFF")!=model)throw new Missing("holder_model_mismatch");
+        Object ability=read(holder,"LLZLLIL"),panel=read(holder,"LLZLL");
+        if(panel==null){Object fragment=read(holder,"LLFII");if(!bindings.fragment.isInstance(fragment))throw new Missing("existing_panel_unavailable");panel=read(fragment,"LJLLLL");}
+        if(!bindings.panel.isInstance(panel) || read(panel,"LLFZ")!=pager || read(panel,"LLIIJLIL")!=adapter)throw new Missing("panel_owner_mismatch");
+        if(ability==null)ability=read(panel,"LLJJJJLIIL");
+        if(!bindings.ability.isInstance(ability) || read(ability,"LJLLLL")!=panel)throw new Missing("component_owner_mismatch");
+        Object controller=read(ability,"LLD");
+        if(!bindings.controller.isInstance(controller) || read(panel,"LLJJJJJIL")!=controller)throw new Missing("controller_owner_mismatch");
         Object manager=read(controller,"mPlayerManager");if(manager==null)throw new Missing("existing_manager_unavailable");
-        Object key=call(model,"getAid"),controllerModel=call(controller,"LJJIZ");
+        Object key=call(model,"getAid"),controllerModel=call(controller,"LJJJJIZL");
         if(!(key instanceof String) || ((String)key).isEmpty() || controllerModel==null || !key.equals(call(controllerModel,"getAid")))throw new Missing("controller_model_mismatch");
         Object images=call(model,"getImageInfos"),status=call(model,"getStatus"),video=call(model,"getVideo");
         boolean photo=images instanceof Collection && !((Collection<?>)images).isEmpty()
@@ -155,11 +166,11 @@ final class AutoAdvanceWatch implements Application.ActivityLifecycleCallbacks {
         if(!source.valid() || source.model!=model || !key.equals(source.key))throw new Missing("native_source_changed_or_mismatched");
         // Re-read the native bindings after the player queries. No lazy getter creates a manager or panel.
         if(resumed.get()!=activity || !activity.hasWindowFocus() || cell.getParent()!=pager || !visible(cell)
-                || cell.getTag(HOLDER_TAG)!=holder || read(holder,"LLJLL")!=model || call(adapter,"getItem",int.class,index)!=model
+                || cell.getTag(HOLDER_TAG)!=holder || read(holder,"LLFF")!=model || call(adapter,"getItem",int.class,index)!=model
                 || call(pager,"getAdapter")!=adapter || number(call(pager,"getCurrentItem"))!=index || number(call(pager,"getScrollState"))!=0
-                || read(controller,"mPlayerManager")!=manager || read(ability,"LLJLIL")!=controller
+                || read(controller,"mPlayerManager")!=manager || read(ability,"LLD")!=controller
                 || !key.equals(read(controller,"mCurrentSourceId")) || !key.equals(call(model,"getAid"))
-                || !key.equals(call(call(controller,"LJJIZ"),"getAid")))throw new Missing("native_owner_changed_during_read");
+                || !key.equals(call(call(controller,"LJJJJIZL"),"getAid")))throw new Missing("native_owner_changed_during_read");
         return new AutoAdvanceWatchState.Frame(new Object[]{activity,decor.getWindowToken(),pager,adapter,cell,holder,model,ability,controller,manager},
                 (String)key,index,source.position,number(call(video,"getDuration")),SystemClock.elapsedRealtime(),source.playing,source.paused);
     }
@@ -178,7 +189,7 @@ final class AutoAdvanceWatch implements Application.ActivityLifecycleCallbacks {
     }
     private static final class Bindings{
         final Class<?> cell,adapter,ability,panel,controller,fragment;
-        Bindings(ClassLoader loader)throws Exception{cell=loader.loadClass("com.ss.android.ugc.aweme.feed.adapter.VideoViewCell");adapter=loader.loadClass("X.07Fy");ability=loader.loadClass("com.ss.android.ugc.feed.platform.panel.player.PlayerComponentTemp");panel=loader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel");controller=loader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController");fragment=loader.loadClass("com.ss.android.ugc.aweme.feed.ui.FeedRecommendFragment");}
+        Bindings(ClassLoader loader)throws Exception{cell=loader.loadClass("com.ss.android.ugc.aweme.feed.adapter.VideoViewCell");adapter=loader.loadClass("X.0HWL");ability=loader.loadClass("com.ss.android.ugc.feed.platform.panel.player.PlayerComponentTemp");panel=loader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel");controller=loader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController");fragment=loader.loadClass("com.ss.android.ugc.aweme.feed.ui.FeedRecommendFragment");}
     }
     private static final class Missing extends Exception{final String reason;Missing(String reason){this.reason=reason;}}
     private static boolean bool(Object value){return Boolean.TRUE.equals(value);}

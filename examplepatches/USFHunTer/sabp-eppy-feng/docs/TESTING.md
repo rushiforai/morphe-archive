@@ -307,6 +307,29 @@ plain-Java `Epub` and `TranscriptSync` now takes a plain file list (docs/adr/000
 unchanged. On a device: pause on the PC (Audiobookshelf with the PC read-along userscript), open the book on the
 phone: *The PC is at …* with Jump; play on the phone, then reopen: no PC offer until the PC plays again.
 
+## Device checklist: each device's own position file (v0.21.0, not yet on a device)
+
+Verified without a device: `OtherDevicePositionTest` names a device (`position.phone-pixel-8.json`; odd characters
+become dashes; nothing left of the name gives `position.phone.json`), writes the PC's keys plus `device` and `name`,
+reads each device's file (the PC's with or without `device`; another version, no file or half a file are left out),
+offers the most recently played other device's place but never this device's own, and counts SABP's
+`position.sabp.dat` only while it's newer than every phone's and tablet's file. SABP 11.9.8's `BookDataBackup` writer
+copies `BookData.mFileName`, `mFilePosition` and `mLastPlaybackTime` as they are (its `classes.dex`), so eppy's file
+holds the same seconds as SABP's. The patch module wasn't built locally; CI builds it.
+
+On the phone and tablet, both patched with 0.21.0, and the PC, sharing the library folder:
+1. Pause twice on each device: the book's folder holds exactly one `position.<phone or tablet>-<name>.json` per device
+   (never a second `… (1).json`), with the place of the last pause.
+2. Play and pause on the tablet, wait a minute, open the book on the phone: *The tablet is at …* with Jump. The other
+   way round: *The phone is at …*.
+3. The Sync page says *This device: Phone (…)* and lists each device's position, newest first, its own marked.
+4. **Check other devices** with nothing newer: *Nothing newer from your other devices*.
+5. Before the ignore line, a device still on 0.20.x (only `position.sabp.dat`) is offered as *Another device is at …*.
+6. Add `position.sabp.dat` to the ignore patterns on all three devices. A book new to a device starts at 0:00 with the
+   offer of the other device's place.
+7. With the ignore line on all three, play on the phone and the tablet within a minute of each other and pause both:
+   no `.sync-conflict` copy of any position file appears in the book's folder.
+
 **On a device (2026-11-26, v0.16.3):** with Syncthing-Fork sharing the library folder between a tablet and a phone,
 playing and pausing on the tablet made the phone offer "Another device is at …" when the book was opened. The
 other direction, Jump itself and "Paired with" were set up but not reported on separately.

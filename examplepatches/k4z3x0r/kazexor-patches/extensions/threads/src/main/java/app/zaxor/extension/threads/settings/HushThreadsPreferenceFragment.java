@@ -783,7 +783,9 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 || build.contains(PatchFamily.OLED_NIGHT_DIMMER) || build.contains(PatchFamily.KEEP_SCREEN_AWAKE)
                 || build.contains(PatchFamily.ALLOW_LANDSCAPE_SPLIT_SCREEN)
                 || build.contains(PatchFamily.CONSCIOUS_USAGE_GATE)
-                || build.contains(PatchFamily.GRAYSCALE_READING_MODE)) {
+                || build.contains(PatchFamily.GRAYSCALE_READING_MODE)
+                || build.contains(PatchFamily.THREADS_ANTI_DOOMSCROLL_TIMER)
+                || build.contains(PatchFamily.THREADS_HIGH_CONTRAST_TIMESTAMPS)) {
             PreferenceCategory display = category(screen, L10n.t("Display"));
             if (build.contains(PatchFamily.HIGH_REFRESH_RATE)) {
                 display.addPreference(toggle(context, Settings.HIGH_REFRESH_RATE,
@@ -837,6 +839,16 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 display.addPreference(grayRow);
                 grayRow.setDependency(Settings.GRAYSCALE_READING_MODE.key);
             }
+            if (build.contains(PatchFamily.THREADS_ANTI_DOOMSCROLL_TIMER)) {
+                display.addPreference(toggle(context, Settings.THREADS_ANTI_DOOMSCROLL_TIMER,
+                        L10n.t("Anti-doomscroll session budget & break reminder"),
+                        L10n.t("Tracks continuous session reading time locally and prompts a mindful eye break when your budget is reached.")));
+            }
+            if (build.contains(PatchFamily.THREADS_HIGH_CONTRAST_TIMESTAMPS)) {
+                display.addPreference(toggle(context, Settings.THREADS_HIGH_CONTRAST_TIMESTAMPS,
+                        L10n.t("High-contrast post timestamps & replies (WCAG AA)"),
+                        L10n.t("Boosts post timestamp and reply metadata contrast to WCAG AA/AAA and restores original styling when OFF.")));
+            }
         }
 
         // In every build: the settings patch carries Copy text's hooks (#9).
@@ -878,6 +890,24 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
             Preference vaultRow = ThreadsX0rRows.localNotesVaultRow(context);
             posts.addPreference(vaultRow);
             vaultRow.setDependency(Settings.LOCAL_NOTES_VAULT.key);
+        }
+        if (build.contains(PatchFamily.THREADS_OFFLINE_POST_VAULT)) {
+            posts.addPreference(toggle(context, Settings.THREADS_OFFLINE_POST_VAULT,
+                    L10n.t("Offline private post bookmark vault (JSON)"),
+                    L10n.t("Saves up to 150 private post bookmarks strictly on-device in UTF-8 JSON with zero cloud sync.")));
+            Preference bookmarkVaultRow = ThreadsX0rRows.offlineBookmarkVaultRow(context);
+            posts.addPreference(bookmarkVaultRow);
+            bookmarkVaultRow.setDependency(Settings.THREADS_OFFLINE_POST_VAULT.key);
+        }
+        if (build.contains(PatchFamily.THREADS_METERED_MEDIA_GUARD)) {
+            posts.addPreference(toggle(context, Settings.THREADS_METERED_MEDIA_GUARD,
+                    L10n.t("Metered cellular auto-mute & video preload guard"),
+                    L10n.t("Automatically mutes initial feed videos and skips prefetching on metered 4G/5G cellular connections.")));
+        }
+        if (build.contains(PatchFamily.THREADS_PRE_UPLOAD_EXIF_STRIP)) {
+            posts.addPreference(toggle(context, Settings.THREADS_PRE_UPLOAD_EXIF_STRIP,
+                    L10n.t("Pre-upload photo EXIF & GPS metadata stripper"),
+                    L10n.t("Strips EXIF camera tags, GPS coordinates, and motion-photo trailers from outgoing JPEG uploads.")));
         }
 
         if (build.contains(PatchFamily.HIDE_POST_BUTTONS)) {

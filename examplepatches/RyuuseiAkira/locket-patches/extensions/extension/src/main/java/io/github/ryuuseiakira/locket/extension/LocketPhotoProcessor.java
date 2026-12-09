@@ -50,9 +50,6 @@ public final class LocketPhotoProcessor {
     private static boolean lastManipulatorIsProcessedCamera;
     private static long lastManipulatorRecordedMs;
 
-    private static volatile Method chatScreenCheckMethod;
-    private static volatile boolean chatScreenMethodProbed;
-
     private LocketPhotoProcessor() {
     }
 
@@ -260,27 +257,7 @@ public final class LocketPhotoProcessor {
     }
 
     private static boolean isInChatScreenSafe() {
-        try {
-            Method m = chatScreenCheckMethod;
-            if (!chatScreenMethodProbed) {
-                try {
-                    m = LocketAppLock.class.getMethod("isInChatScreen");
-                } catch (NoSuchMethodException fallback) {
-                    m = LocketAppLock.class.getDeclaredMethod("isInChatArea");
-                    m.setAccessible(true);
-                }
-                chatScreenCheckMethod = m;
-                chatScreenMethodProbed = true;
-            }
-            if (m == null) {
-                return false;
-            }
-            Object res = m.invoke(null);
-            return res instanceof Boolean && ((Boolean) res).booleanValue();
-        } catch (Throwable ignored) {
-            chatScreenMethodProbed = true;
-            return false;
-        }
+        return LocketAppLock.isInChatArea();
     }
 
     private static Bitmap ensureSoftwareReadable(Bitmap src) {

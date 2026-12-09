@@ -40,11 +40,14 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.ObjectStreamException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -70,8 +73,9 @@ import app.morphe.extension.shared.Utils;
  * </ul>
  * The model is built from one of BYD DiCarServer's energy-model files as DiCarServer
  * builds one ({@link BydVehicleEnergyFile}), with this car's battery and outside temperature. The file
- * is the table whose capacity is nearest the car's (420_1, 81_1 or 128_2), so other BYD cars
- * get a table of their size; 81_1, which has AC charging curves only, also gets 420_1's DC curve. Charging curves are sent
+ * is the table whose own capacity is nearest the car's (420_1, 81_1 or 128_2; the one stored at an earlier start stays
+ * unless another is clearly nearer, {@link #loadEnergyFile}), so other BYD cars get a table of their size; a road load
+ * stored in km/h units is used in m/s; 81_1, which has AC charging curves only, also gets 420_1's DC curve. Charging curves are sent
  * to full, as Google's fields read (BYD stores them from empty). The mass is the table's, which includes the driver, plus the people the
  * user picks in the dialog. With 420_1, the Dolphin Standard Range's table, on the Dolphin (model id
  * 186) the Dolphin's motor power and charging rate are sent too. If no file can be used, Maps gets a fallback model: the road load
@@ -108,8 +112,8 @@ public final class BydBatteryPatch {
     // The fallback model's vehicle values, those of Google's demo car that phone Maps sends: mass (kg),
     // peak motor power and maximum charging rate (W) (field meanings from DiCarServer's energy_model.proto).
     private static final int DEMO_MASS_KG = 2154, DEMO_PEAK_MOTOR_POWER_W = 170000, DEMO_MAX_CHARGING_RATE_W = 155000;
-    // BYD's tables: BydVehicleEnergyFile.tableOrder picks the one nearest the car's
-    // capacity. DiCarServer has no file for the Dolphin's model id 186, and other cars' ids are not known.
+    // BYD's tables: BydVehicleEnergyFile.chooseTable picks the one nearest the car's capacity by the files' own
+    // capacities (loadEnergyFile). DiCarServer has no file for the Dolphin's model id 186, and other cars' ids are not known.
     private static final String DICAR_PACKAGE = "com.byd.car.server";
     /**
      * The Dolphin Standard Range's table (48.3–48.9 kWh measured): sent with its motor power and charging
@@ -130,6 +134,10 @@ public final class BydBatteryPatch {
      * (which reads high in stop-and-go traffic) outside its own. That verdict is kept and turns the default off from the
      * next start, with a notice; the owner's choice still wins.
      */
+    // MISMATCH_BANDS_HIGH stayed 2.0 when the learning's upper bound went to 3.0 (0.2.2, BydCalibration): a model
+    // outside the list that far from its table starts off with the notice, and the owner can turn it on. A verdict above
+    // the high bounds stored before tables in km/h units were converted (0.2.2) is withdrawn once
+    // (withdrawRoadUnitsVerdict).
     private static final double MISMATCH_BANDS_LOW = 0.6, MISMATCH_BANDS_HIGH = 2.0, MISMATCH_LOG_LOW = 0.5, MISMATCH_LOG_HIGH = 3.0;
     private static final String KEY_MISMATCH = "model_mismatch", KEY_MISMATCH_TEXT = "model_mismatch_text";
     /** The speed bands decide once they have this many finished pools (10 km each). */
@@ -142,8 +150,35 @@ public final class BydBatteryPatch {
     private static final int MIN_BEV_WH = 26000;
     /** Hybrid-size readings in a row (10 s apart) before the verdict is stored: one stale reading at boot is not one. */
     private static final int HYBRID_READINGS = 6;
-    /** BYD's trip log as last read: the table it was priced against, its summary and ratio (JSON). */
+    /**
+     * The BYD SDK there but refusing every read (SecurityException "[getDouble] permission deny!" on DiLink 5.0 and 5.1
+     * head units that ship it, in two owners' reports): this many refused reads in a row (10 s apart) before any
+     * reading in the process store a verdict that turns the default off from the next start, with the reason in the
+     * dialog. It holds for the head unit's build and the patches version it was found with (an update of either checks
+     * again); a reading withdraws it; the owner's choice still wins.
+     */
+    private static final int DENIED_READS = 6;
+    private static final String KEY_DENIED = "sdk_denied", KEY_DENIED_TEXT = "sdk_denied_text", KEY_DENIED_BUILD = "sdk_denied_build";
+    /** BYD's trip log as last read: the table it was priced against (name and prediction hash), its summary and ratio (JSON). */
     private static final String KEY_TRIP_LOG = "trip_log";
+    /**
+     * The table last chosen from a measured capacity ("81_1"), kept at later starts unless another table is nearer by
+     * more than {@link #TABLE_MARGIN_WH} past the midpoint: one owner's capacity estimate went 54.4–60.4 kWh from start to
+     * start and flipped 420_1 and 81_1 twice in a day, each time starting the factor and the speed bands again.
+     */
+    private static final String KEY_TABLE = "byd_table";
+    /** With 2.1.0's tables (45,120 / 60,900 / 74,880 Wh): 420_1 to 81_1 above 56.0 kWh and back below 50.0. */
+    private static final int TABLE_MARGIN_WH = 3000;
+    /**
+     * Set once a verdict from before the km/h-units conversion ({@link BydVehicleEnergyFile#KMH_DRAG_BELOW}) was looked at
+     * ({@link #withdrawRoadUnitsVerdict}).
+     */
+    private static final String KEY_ROAD_UNITS_CHECKED = "model_mismatch_road_units_checked";
+    /**
+     * "<prediction hash>,<wall ms>": the drive records before this time priced Maps' forecasts with another table (or the
+     * same table read as stored), so a calibration replay for this table leaves them out ({@link #seedCalibration}).
+     */
+    private static final String KEY_RECORDS_FROM = "calibration_records_from";
     /**
      * The automatic read (at Maps' start, from the file or quietly through the car's ADB): at each start until one read
      * works, then at most this often; the owner's "Not now" on the dialog's card is kept.
@@ -216,6 +251,8 @@ public final class BydBatteryPatch {
     // Worker thread only: chosen from the nominal capacity (a new install below 10% SOC), so chosen
     // again once a capacity is measured.
     private static boolean energyFileProvisional;
+    // The last table choice for the report (tables read, stored, chosen, kept by the margin); set before energyFile.
+    private static volatile JSONObject tableChoice;
     private static volatile int sampleOutsideC = BydOutsideTemperature.UNAVAILABLE;
     private static volatile int loadKg = DEFAULT_LOAD_KG;
     private static volatile int bydModelId = MODEL_NOT_READ;
@@ -230,6 +267,13 @@ public final class BydBatteryPatch {
     // Worker thread only.
     private static long nextHealthAt, nextTemperatureAt;
     private static boolean healthReadFailed;
+    // Worker thread only: refused BYD SDK reads in a row, and whether a reading came in this process.
+    private static int deniedReads;
+    private static boolean readingSeen;
+    /** Refused reads reached DENIED_READS in this process (the dialog, the Settings row and the report). */
+    private static volatile boolean deniedNow;
+    /** The refused-reads verdict as this process read it first: it decides the default until the next start. */
+    private static Boolean startDenied;
     private static int loggedHealthRaw = BydBatteryHealth.UNAVAILABLE;
     private static Context context;
     private static String authority;
@@ -575,6 +619,7 @@ public final class BydBatteryPatch {
                 // The TS adapter's raw values reach the report even when no reading passes.
                 if (reader instanceof TsEnergyReader) ReportBuilder.saveSnapshot(context, false);
             } else {
+                if (reader instanceof BydEnergyReader) readingAllowed();
                 // Data only (the learning windows' speed, the standing drain, DiLink 5's drive records): never decides a reading.
                 sample.gpsKmh = BydAltitude.speedKmh(context);
                 publish(sample);
@@ -601,6 +646,7 @@ public final class BydBatteryPatch {
             BydVehicleModel.unavailable("sdk_error");
             BydSpeedBands.unavailable();
             if (failures++ % 30 == 0) ReportLog.w(TAG, "BYD read failed: " + BydEnergyReader.describe(error));
+            if (reader instanceof BydEnergyReader) readingDenied(error);
         }
         readHealth();
         if (energyModel != null && SystemClock.elapsedRealtime() - lastSampleAt > FRESH_MS) {
@@ -641,10 +687,11 @@ public final class BydBatteryPatch {
         // Published from here (the hybrid notice goes); a full-size reading also undoes the hybrid count and its verdict.
         if (smallReadings > 0 || smallBatteryWh > 0) fullSizeBattery(sample.soc >= 10 && capacityWh >= MIN_BEV_WH ? capacityWh : 0);
         int outsideC = outsideTemperature != null ? outsideTemperature.read() : BydOutsideTemperature.UNAVAILABLE;
-        // The table is chosen once, from the first measured capacity.
+        // The table is chosen at the first reading, and once more at the first measured capacity after a choice from the
+        // nominal one (the stored table unless another is clearly nearer, loadEnergyFile).
         boolean nominal = sample.soc < 10 && "nominal_fallback".equals(BydVehicleModel.lowSocCapacityBasis(model));
         if (!energyFileChecked || energyFileProvisional && !nominal) {
-            energyFile = loadEnergyFile(capacityWh);
+            energyFile = loadEnergyFile(capacityWh, nominal);
             energyFileCapacityWh = capacityWh;
             energyFileProvisional = nominal;
             energyFileChecked = true;
@@ -845,10 +892,13 @@ public final class BydBatteryPatch {
     }
 
     /**
-     * Opens the BYD table nearest the car's capacity in DiCarServer's APK, or the next nearest if a file
-     * is missing or unusable; null, and the fallback model, if none can be used.
+     * Reads BYD's tables in DiCarServer's APK (each table's first usable name) and picks one by their own capacities
+     * ({@link BydVehicleEnergyFile#chooseTable}): the nearest the car's capacity, except that the stored table
+     * ({@link #KEY_TABLE}) stays unless another is nearer by more than {@link #TABLE_MARGIN_WH} past the midpoint; from
+     * the nominal capacity ({@code nominal}) the stored table when there is one. A choice from a measured capacity is
+     * stored. Null, and the fallback model, if no table can be used.
      */
-    private static BydVehicleEnergyFile loadEnergyFile(int capacityWh) {
+    private static BydVehicleEnergyFile loadEnergyFile(int capacityWh, boolean nominal) {
         AssetManager assets;
         try {
             assets = context.createPackageContext(DICAR_PACKAGE, 0).getAssets();
@@ -856,18 +906,83 @@ public final class BydBatteryPatch {
             ReportLog.w(TAG, "BYD energy-model files unavailable, using the fallback model: " + BydEnergyReader.describe(error));
             return null;
         }
-        for (String name : BydVehicleEnergyFile.tableOrder(capacityWh)) {
-            try (InputStream in = assets.open(name)) {
-                BydVehicleEnergyFile file = BydVehicleEnergyFile.read(in, name);
-                if (file.lacksDcCurve()) borrowDcCurves(assets, file);
-                ReportLog.i(TAG, "BYD energy-model file for " + capacityWh + " Wh: " + file.describe());
-                return file;
-            } catch (Throwable error) {
-                ReportLog.w(TAG, "BYD energy-model file " + name + " unusable: " + BydEnergyReader.describe(error));
+        List<BydVehicleEnergyFile> tables = new ArrayList<>();
+        // A table that is there but could not be read this time (an I/O error, not a missing file or one the checks refuse,
+        // which stay so): the choice is not stored, so a one-off failure is not kept by the margin.
+        boolean failed = false;
+        for (String[] group : BydVehicleEnergyFile.TABLES) {
+            boolean read = false, broken = false;
+            for (String table : group) {
+                String name = table + ".bin";
+                try (InputStream in = assets.open(name)) {
+                    tables.add(BydVehicleEnergyFile.read(in, name));
+                    read = true;
+                    break;
+                } catch (Throwable error) {
+                    broken |= error instanceof IOException && !(error instanceof FileNotFoundException)
+                            && !(error instanceof ObjectStreamException);
+                    ReportLog.w(TAG, "BYD energy-model file " + name + " unusable: " + BydEnergyReader.describe(error));
+                }
+            }
+            failed |= broken && !read;
+        }
+        if (tables.isEmpty()) {
+            ReportLog.w(TAG, "No BYD energy-model file usable, using the fallback model");
+            return null;
+        }
+        String storedName = storedTable();
+        int stored = -1;
+        int[] capacities = new int[tables.size()];
+        JSONArray found = new JSONArray();
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < tables.size(); i++) {
+            BydVehicleEnergyFile table = tables.get(i);
+            capacities[i] = table.fileCapacityWh;
+            if (table.table().equals(storedName)) stored = i;
+            text.append(i == 0 ? "" : ",").append(table.table()).append(':').append(table.fileCapacityWh)
+                    .append(table.roadLoadKmh ? ":" + table.roadUnits() : "");
+            try {
+                found.put(new JSONObject().put("table", table.table()).put("capacity_wh", table.fileCapacityWh)
+                        .put("road_units", table.roadUnits()));
+            } catch (JSONException ignored) {
+                // Not reached: only strings and numbers.
             }
         }
-        ReportLog.w(TAG, "No BYD energy-model file usable, using the fallback model");
-        return null;
+        int nearest = BydVehicleEnergyFile.chooseTable(capacities, -1, capacityWh, 0);
+        int chosen = nominal && stored >= 0 ? stored : BydVehicleEnergyFile.chooseTable(capacities, stored, capacityWh, TABLE_MARGIN_WH);
+        BydVehicleEnergyFile file = tables.get(chosen);
+        if (file.lacksDcCurve()) borrowDcCurves(assets, file);
+        boolean store = !nominal && !file.table().equals(storedName);
+        if (store && !failed) storeTable(file.table());
+        String stays = chosen != nearest ? "stored_kept;nearest=" + tables.get(nearest).table() : nominal ? "nominal" : "nearest";
+        try {
+            tableChoice = new JSONObject().put("capacity_wh", capacityWh).put("tables", found)
+                    .put("stored", storedName != null ? storedName : JSONObject.NULL).put("chosen", file.table())
+                    .put("nearest", tables.get(nearest).table()).put("nominal", nominal).put("read_failed", failed);
+        } catch (JSONException ignored) {
+            // Not reached: only strings, numbers and booleans.
+        }
+        ReportLog.i(TAG, "BYD energy-model file for " + capacityWh + " Wh: " + file.describe() + ";tables=" + text
+                + ";stored=" + (storedName == null ? "none" : storedName) + ";choice=" + stays + (store && failed ? ";not_stored=read_failed" : ""));
+        return file;
+    }
+
+    /** The table stored by {@link #loadEnergyFile} (as {@link BydVehicleEnergyFile#table()}), null for none. */
+    private static String storedTable() {
+        try {
+            return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_TABLE, null);
+        } catch (RuntimeException error) {
+            ReportLog.w(TAG, "Could not read the stored table", error);
+            return null;
+        }
+    }
+
+    private static void storeTable(String name) {
+        try {
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(KEY_TABLE, name).apply();
+        } catch (RuntimeException error) {
+            ReportLog.w(TAG, "Could not store the table", error);
+        }
     }
 
     /**
@@ -1062,7 +1177,12 @@ public final class BydBatteryPatch {
             BydVehicleEnergyFile.Predictor predictor = file.predictor();
             BydModelParts.Params prior = BydModelParts.Params.table(predictor);
             File stored = new File(context.getFilesDir(), CALIBRATION_FILE);
-            BydCalibration loaded = BydCalibration.load(stored.isFile() ? readText(stored) : null, prior, predictor.identity());
+            String text = stored.isFile() ? readText(stored) : null;
+            String before = BydCalibration.savedIdentity(text);
+            // Another table, or the same table's values converted: the drive records so far priced Maps' forecasts with
+            // the other one, so a later replay (a new calibration) starts from now.
+            if (before != null && !before.equals(predictor.identity())) setRecordsFrom(predictor.identity());
+            BydCalibration loaded = BydCalibration.load(text, prior, predictor.identity());
             loaded.setTripLogRatio(restoreTripLog(file));
             return loaded;
         } catch (Throwable error) {
@@ -1075,7 +1195,7 @@ public final class BydBatteryPatch {
     // it has not been seeded.
     private static void startCalibration(BydVehicleEnergyFile file, BydCalibration created) {
         try {
-            if (!created.seeded()) seedCalibration(created);
+            if (!created.seeded()) seedCalibration(created, recordsFrom(file.predictionSha256));
             if (calibrationResetPending) {
                 calibrationResetPending = false;
                 created.reset();
@@ -1092,8 +1212,8 @@ public final class BydBatteryPatch {
         }
     }
 
-    // The newest drive-record files, oldest first, line by line (only S and F lines matter).
-    private static void seedCalibration(BydCalibration created) throws IOException {
+    // The newest drive-record files, oldest first, line by line (only S and F lines matter), from fromWall on (0: all).
+    private static void seedCalibration(BydCalibration created, long fromWall) throws IOException {
         File[] files = new File(context.getFilesDir(), BydDriveLog.DIR).listFiles((dir, name) -> name.startsWith("records-")
                 && name.endsWith(".csv"));
         if (files != null) {
@@ -1101,12 +1221,56 @@ public final class BydBatteryPatch {
             for (int i = Math.max(0, files.length - SEED_FILES); i < files.length; i++) {
                 try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(files[i]), StandardCharsets.UTF_8))) {
                     for (String line; (line = in.readLine()) != null; ) {
-                        if (line.startsWith("S,") || line.startsWith("F,")) created.seedLine(line);
+                        if ((line.startsWith("S,") || line.startsWith("F,")) && (fromWall <= 0 || recordWall(line) >= fromWall)) {
+                            created.seedLine(line);
+                        }
                     }
                 }
             }
         }
+        if (fromWall > 0) ReportLog.i(TAG, "calibration replay from " + fromWall + " (records priced with another table left out)");
         created.finishSeed();
+    }
+
+    // A record line's wall time (its second field); Long.MAX_VALUE when it does not parse, so seedLine judges the line.
+    private static long recordWall(String line) {
+        int start = line.indexOf(',') + 1, end = line.indexOf(',', start);
+        try {
+            return Long.parseLong(end < 0 ? line.substring(start) : line.substring(start, end));
+        } catch (RuntimeException error) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    /**
+     * Worker thread only. Records from now on for the table identity {@code identity} ({@link #KEY_RECORDS_FROM}), set
+     * when the calibration moves to another table or to the same table's converted values: the later of now and the
+     * newest drive's end, so a head-unit clock still behind at the start lets none of the other table's drives through.
+     * Written at once (commit), before the calibration saved with the new identity can make the change look done.
+     */
+    private static void setRecordsFrom(String identity) {
+        try {
+            long from = System.currentTimeMillis();
+            BydDriveLog.Drive open = BydDriveLog.current();
+            if (open != null) from = Math.max(from, open.endWall + 1);
+            for (BydDriveLog.Drive drive : BydDriveLog.recent(1)) from = Math.max(from, drive.endWall + 1);
+            boolean saved = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+                    .putString(KEY_RECORDS_FROM, identity + "," + from).commit();
+            ReportLog.i(TAG, "calibration records from " + from + " for this table" + (saved ? "" : " (not saved)"));
+        } catch (RuntimeException error) {
+            ReportLog.w(TAG, "Could not store where the records start", error);
+        }
+    }
+
+    // The wall time from which the records were priced with this table identity; 0 for all.
+    private static long recordsFrom(String identity) {
+        try {
+            String value = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_RECORDS_FROM, null);
+            if (value == null || !value.startsWith(identity + ",")) return 0;
+            return Long.parseLong(value.substring(identity.length() + 1));
+        } catch (RuntimeException error) {
+            return 0;
+        }
     }
 
     // Worker thread only. Written to a temporary file and renamed over the old one.
@@ -1484,7 +1648,8 @@ public final class BydBatteryPatch {
             BydCalibration c = calibration;
             if (c != null && file != null && calibrationFile == file) c.setTripLogRatio(summary.ratio);
             if (file != null) {
-                JSONObject stored = new JSONObject().put("table", file.name).put("source", tripLogSource).put("at", tripLogAt)
+                JSONObject stored = new JSONObject().put("table", file.name).put("prediction", file.predictionSha256)
+                        .put("source", tripLogSource).put("at", tripLogAt)
                         .put("trips", summary.trips).put("km", summary.km).put("kwh", summary.kwh).put("used", summary.used)
                         .put("used_km", summary.usedKm).put("used_kwh", summary.usedKwh).put("table_kwh", summary.tableKwh)
                         .put("newest", summary.newestMs);
@@ -1505,6 +1670,10 @@ public final class BydBatteryPatch {
             if (text == null) return Double.NaN;
             JSONObject stored = new JSONObject(text);
             if (!file.name.equals(stored.optString("table"))) return Double.NaN;
+            // Priced against this table's data: the prediction hash from 0.2.2 on; a summary stored before it only
+            // for a table read as stored (one in km/h units was priced against its unconverted road load).
+            String prediction = stored.optString("prediction", "");
+            if (prediction.isEmpty() ? file.roadLoadKmh : !prediction.equals(file.predictionSha256)) return Double.NaN;
             BydTripLog.Summary summary = new BydTripLog.Summary();
             summary.trips = stored.optInt("trips");
             summary.km = stored.optDouble("km", 0);
@@ -1564,6 +1733,75 @@ public final class BydBatteryPatch {
         }
     }
 
+    // Worker thread only. A refused BYD SDK read before any reading in this process: DENIED_READS in a row store the verdict,
+    // which keeps the default off from the next start. Another failure starts the count again.
+    private static void readingDenied(Throwable error) {
+        if (readingSeen || !(error instanceof SecurityException)) {
+            deniedReads = 0;
+            return;
+        }
+        if (++deniedReads != DENIED_READS) return;
+        deniedNow = true;
+        String text = BydEnergyReader.describe(error);
+        if (text.length() > 120) text = text.substring(0, 120);
+        try {
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_DENIED, true)
+                    .putString(KEY_DENIED_TEXT, text).putString(KEY_DENIED_BUILD, deniedBuild()).apply();
+        } catch (RuntimeException ignored) {
+            // The notice still shows in this process.
+        }
+        ReportLog.i(TAG, "BYD SDK refused " + DENIED_READS + " reads in a row (" + text
+                + "): not supported on this car, off by default from the next start");
+        ReportBuilder.saveSnapshot(context, true);
+    }
+
+    // Worker thread only. The first BYD SDK reading in this process withdraws a refused-reads verdict.
+    private static void readingAllowed() {
+        if (readingSeen) return;
+        readingSeen = true;
+        deniedReads = 0;
+        boolean stored = storedDenied(context);
+        if (!deniedNow && !stored) return;
+        deniedNow = false;
+        try {
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_DENIED, false).apply();
+        } catch (RuntimeException ignored) {
+            // Withdrawn at the next start's reading.
+        }
+        ReportLog.i(TAG, "BYD SDK reading works: the refused-reads verdict is withdrawn");
+    }
+
+    /** The refused-reads verdict as this process started with it (see {@link #readingDenied}). */
+    private static boolean denied(Context context) {
+        Boolean value = startDenied;
+        if (value != null) return value;
+        value = storedDenied(context);
+        startDenied = value;
+        return value;
+    }
+
+    // The stored verdict, when it was found on this head unit build with this patches version.
+    private static boolean storedDenied(Context context) {
+        try {
+            SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+            return preferences.getBoolean(KEY_DENIED, false) && deniedBuild().equals(preferences.getString(KEY_DENIED_BUILD, ""));
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
+    private static String deniedBuild() {
+        return Build.FINGERPRINT + " " + Utils.getPatchesReleaseVersion();
+    }
+
+    private static String deniedText(Context context) {
+        try {
+            return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_DENIED_TEXT, "");
+        } catch (RuntimeException error) {
+            return "";
+        }
+    }
+
     // Worker thread only. A reading published after hybrid-size ones: the dialog's hybrid notice goes. A full-size one
     // ([capacityWh] above 0: SOC 10% or more, at least MIN_BEV_WH) shows those were not this car's battery: the count starts
     // again and a verdict they stored in this process is withdrawn. 0: published for another reason (the owner's choice,
@@ -1598,12 +1836,73 @@ public final class BydBatteryPatch {
         Boolean value = startMismatch;
         if (value != null) return value;
         try {
-            value = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getBoolean(KEY_MISMATCH, false);
+            SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+            // Maps' other processes only read: one writing its older copy of the file could undo the main process's keys.
+            if (context.getPackageName().equals(Application.getProcessName())) withdrawRoadUnitsVerdict(context, preferences);
+            value = preferences.getBoolean(KEY_MISMATCH, false);
         } catch (RuntimeException error) {
             value = false;
         }
         startMismatch = value;
         return value;
+    }
+
+    /**
+     * Once per install, in the main process ({@link #KEY_ROAD_UNITS_CHECKED}): a stored verdict that BYD's table predicted
+     * far too little (the speed bands' or the trip log's ratio above 1) is withdrawn when the table it was measured on
+     * stores its road load in km/h units ({@link BydVehicleEnergyFile#KMH_DRAG_BELOW}). Up to 0.2.1 such a table was
+     * read as m/s and predicted too little at speed; the check decides again from this car's data on the converted
+     * table. A verdict measured on a table read as stored, or whose table is not known, stays.
+     */
+    private static void withdrawRoadUnitsVerdict(Context context, SharedPreferences preferences) {
+        if (preferences.getBoolean(KEY_ROAD_UNITS_CHECKED, false)) return;
+        String text = preferences.getString(KEY_MISMATCH_TEXT, "");
+        String table = preferences.getBoolean(KEY_MISMATCH, false) && predictedTooLittle(text) ? verdictTable(context, text) : null;
+        Boolean kmh = table != null ? storedInKmh(context, table) : Boolean.FALSE;
+        if (kmh == null) {
+            // The table could not be read: checked again at the next start.
+            ReportLog.i(TAG, "model check: " + text + " not checked: " + table + " not readable");
+            return;
+        }
+        SharedPreferences.Editor edit = preferences.edit().putBoolean(KEY_ROAD_UNITS_CHECKED, true);
+        if (kmh) edit.putBoolean(KEY_MISMATCH, false).putString(KEY_MISMATCH_TEXT, "road_units_withdrawn (" + text + ")");
+        edit.apply();
+        if (table != null) {
+            ReportLog.i(TAG, "model check: " + text + (kmh ? " withdrawn once: measured on " + table
+                    + ", whose road load in km/h units is now read in m/s" : " kept: measured on " + table + ", read as stored"));
+        }
+    }
+
+    /** A verdict text of {@link #checkMismatch} ("speed_bands ×2.12", "trip_log ×3.20") on the side of a table predicting too little. */
+    static boolean predictedTooLittle(String text) {
+        int at = text.indexOf('×');
+        if (at < 0 || !text.startsWith("speed_bands ") && !text.startsWith("trip_log ")) return false;
+        try {
+            return Double.parseDouble(text.substring(at + 1).trim()) > 1;
+        } catch (NumberFormatException error) {
+            return false;
+        }
+    }
+
+    /** The table (asset name) a verdict was measured on: the speed bands' saved table, or the stored trip log's; null if not known. */
+    private static String verdictTable(Context context, String text) {
+        try {
+            if (text.startsWith("speed_bands ")) return BydSpeedBands.savedTable(context);
+            String log = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_TRIP_LOG, null);
+            String table = log == null ? "" : new JSONObject(log).optString("table", "");
+            return table.isEmpty() ? null : table;
+        } catch (Throwable error) {
+            return null;
+        }
+    }
+
+    /** Whether DiCarServer's table {@code name} stores its road load in km/h units; null if it cannot be read. */
+    private static Boolean storedInKmh(Context context, String name) {
+        try (InputStream in = context.createPackageContext(DICAR_PACKAGE, 0).getAssets().open(name)) {
+            return BydVehicleEnergyFile.read(in, name).roadLoadKmh;
+        } catch (Throwable error) {
+            return null;
+        }
     }
 
     // The dialog's line: the summary, the read in progress, why it failed, or how to read it.
@@ -1697,11 +1996,13 @@ public final class BydBatteryPatch {
             return (thai ? "ปิดชั่วคราว (เปิดคืนใน " : "Off for now (back on in ") + ReportPatch.reportPlace(context, thai) + ")";
         }
         if (!isEnabled(context)) {
+            if (isByd() && hasBydSdk() && denied(context)) return thai ? "ปิด · ระบบรถไม่ให้อ่านแบต" : "Off · the car refuses battery reads";
             if (untestedByd(context) && mismatch(context)) return thai ? "ปิด · ข้อมูลรถไม่เข้ากัน" : "Off · car data does not fit";
             if (untestedByd(context)) return thai ? "ปิด · ยังไม่ได้ทดสอบรุ่นนี้" : "Off · model not tested";
             return thai ? "ปิด" : "Off";
         }
         if (!active) return thai ? "เปิด · ไม่พบระบบรถ BYD" : "On · no BYD system found";
+        if (deniedNow) return thai ? "เปิด · ระบบรถไม่ให้อ่านแบต" : "On · the car refuses battery reads";
         if (smallBatteryWh > 0) return thai ? "เปิด · แบตขนาดไฮบริด ไม่ส่งให้ Maps" : "On · hybrid-size battery, not sent to Maps";
         double soc = lastSoc;
         if (Double.isNaN(soc)) return thai ? "เปิด · รอแบตเตอรี่" : "On · waiting for the battery";
@@ -1782,7 +2083,10 @@ public final class BydBatteryPatch {
         private final TextView[] chips = new TextView[LOADS_KG.length];
         private final TextView[] chargingStopChips = new TextView[ArrivalBattery.CHARGING_STOP_CHOICES.length];
         private final TextView[] destinationChips = new TextView[ArrivalBattery.DESTINATION_CHOICES.length];
-        private int paintedChargingStop = -1, paintedDestination = -1;
+        // Charging stops Maps adds by itself (ChargingStops): "Maps adds them", then "Don't add".
+        private final TextView[] stopsChips = new TextView[2];
+        private TextView stopsCaption;
+        private int paintedChargingStop = -1, paintedDestination = -1, paintedStops = -1;
         // The average over all speeds, then city, mixed, highway and above 90% SOC.
         private final Row[] rows = new Row[5];
         // Per 1% of SOC: above 90%, 90% and below, then the whole battery (the main view's km per 1%).
@@ -1952,6 +2256,7 @@ public final class BydBatteryPatch {
             arrivalChips(ArrivalBattery.DESTINATION, destinationChips, thai ? "ที่ปลายทาง อย่างน้อย" : "At the destination, at least");
             arrivalCaption = text(14, secondary, false);
             arrival.addView(arrivalCaption);
+            stopsRow();
 
             // Battery on the phone (PhoneBattery), one switch, on by default: Maps' uploads to the Google account carry the
             // battery percentage and the car's energy model while it is on. A change applies at Maps' next upload of each.
@@ -2083,8 +2388,10 @@ public final class BydBatteryPatch {
             boolean enabled = isEnabled(host);
             if (toggle.isChecked() != enabled) toggle.setChecked(enabled);
             if (!enabled || !active) {
-                boolean untested = !enabled && untestedByd(host), far = untested && mismatch(host);
-                status.setText(!enabled ? (far ? (thai ? "ปิด · ข้อมูลรถไม่เข้ากัน" : "Off · the car's data does not fit")
+                boolean refused = !enabled && isByd() && hasBydSdk() && denied(host);
+                boolean untested = !enabled && !refused && untestedByd(host), far = untested && mismatch(host);
+                status.setText(!enabled ? (refused ? (thai ? "ปิด · ระบบรถไม่ให้อ่านแบต" : "Off · the car refuses battery reads")
+                        : far ? (thai ? "ปิด · ข้อมูลรถไม่เข้ากัน" : "Off · the car's data does not fit")
                         : untested ? (thai ? "ปิด · ยังไม่ได้ทดสอบกับรถรุ่นนี้" : "Off · not tested on this car model")
                         : (thai ? "ปิด" : "Off"))
                         : (thai ? "เปิด · ไม่พบระบบรถ BYD (BYD SDK)" : "On · no BYD vehicle system (BYD SDK) found"));
@@ -2093,6 +2400,9 @@ public final class BydBatteryPatch {
                         + " เปลี่ยนแล้วแอปจะเริ่มใหม่"
                         : "Turn on so Maps knows the battery level, shows the battery on arrival and plans charging stops."
                         + " The app restarts after a change.")
+                        + (!refused ? "" : thai
+                        ? "\n\nระบบของรถคันนี้ไม่ให้แอปอ่านแบต จึงปิดไว้ เปิดเพื่อลองอ่านอีกครั้งได้"
+                        : "\n\nThis car's system did not let apps read the battery, so this starts off. Turn it on to check again.")
                         + (!far ? "" : thai
                         ? "\n\nข้อมูลที่วัดจากรถคันนี้ไม่เข้ากับ BYD battery (" + mismatchShown(host, true)
                         + ") จึงปิดไว้ เปิดเองได้ แต่แบตเมื่อถึงปลายทางอาจคลาดเคลื่อนมาก"
@@ -2124,6 +2434,7 @@ public final class BydBatteryPatch {
                     : fresh
                     ? readAt == 0 ? (thai ? "เปิด · รอ Maps อ่านข้อมูล" : "On · waiting for Maps to read")
                     : (thai ? "เปิด · ส่งให้ Maps แล้ว" : "On · sent to Maps")
+                    : deniedNow ? (thai ? "เปิด · ระบบรถไม่ให้อ่านแบต" : "On · the car refuses battery reads")
                     : sampledAt == 0 ? (thai ? "เปิด · รออ่านแบตเตอรี่จากรถ" : "On · waiting for the car's battery")
                     : (thai ? "เปิด · ไม่มีข้อมูลล่าสุด ถอนข้อมูลจาก Maps แล้ว" : "On · no recent reading, withdrawn from Maps"));
             BydVehicleModel.Status model = BydVehicleModel.status();
@@ -2210,6 +2521,11 @@ public final class BydBatteryPatch {
                 paintChoices(destinationChips, ArrivalBattery.DESTINATION_CHOICES, destination);
             }
             arrivalCaption.setText(arrivalCaption(thai));
+            int stops = ChargingStops.added(host) ? 0 : 1;
+            if (paintedStops != stops) {
+                paintedStops = stops;
+                for (int i = 0; i < stopsChips.length; i++) M3.chip(stopsChips[i], colors, i == stops);
+            }
 
             show(phone, true);
             boolean phoneOn = PhoneBattery.isOn(host);
@@ -2332,8 +2648,8 @@ public final class BydBatteryPatch {
 
         /**
          * A guided trip: start and end with how it ended, its distance, the stops added and a charge; then Maps' battery
-         * on arrival at the start against the battery on arrival (or, while guiding, Maps' latest), and the route preview
-         * before it. Brief: percentages and the difference only.
+         * on arrival at the start and 2 min later against the battery on arrival (or, while guiding, Maps' latest), and the
+         * route preview before it. Brief: percentages and the difference only.
          */
         private String driveText(BydForecast.Guided drive, boolean thai, boolean brief) {
             StringBuilder out = new StringBuilder();
@@ -2352,8 +2668,14 @@ public final class BydBatteryPatch {
             if (!brief && drive.resumes > 0) {
                 out.append(String.format(Locale.ROOT, thai ? " · นำทางต่อ %d ครั้ง" : " · guidance restarted %d×", drive.resumes));
             }
+            String first = levelText(drive.firstArrivalWh, drive.firstShownPercent, drive.capacityWh, brief);
             out.append('\n').append(brief ? (thai ? "Maps ทำนาย " : "Maps forecast ") : (thai ? "Maps ทำนายตอนออก " : "Maps at the start "))
-                    .append(levelText(drive.firstArrivalWh, drive.firstShownPercent, drive.capacityWh, brief));
+                    .append(first);
+            // Maps' figure 2 min later, where a long route's start factor shows (brief: only when it reads otherwise).
+            if (drive.twoMinWall != 0 && drive.twoMinArrivalWh != BydForecast.NO_ENERGY) {
+                String later = levelText(drive.twoMinArrivalWh, drive.twoMinShownPercent, drive.capacityWh, brief);
+                if (!brief || !later.equals(first)) out.append(thai ? " · 2 นาทีต่อมา " : " · 2 min later ").append(later);
+            }
             if (open) {
                 out.append(thai ? " · ล่าสุด " : " · latest ")
                         .append(levelText(drive.lastArrivalWh, drive.lastShownPercent, drive.capacityWh, brief));
@@ -2503,14 +2825,9 @@ public final class BydBatteryPatch {
                     : " · started at ×%.2f from BYD's trip log", s.center) : "")
                     + (s.learning ? (thai ? " · ยังเรียนรู้" : " · still learning") : "")
                     + wideText(s.wideBy, thai));
-            // The speed relation (BydCalibration.RELATION_*): the factor a long open-road route starts with at Maps' speeds.
-            line(text, thai ? "ทางไกลถนนโล่ง" : "Long open roads", !Double.isNaN(s.relationAt75)
-                    ? String.format(Locale.ROOT, thai
-                    ? "×%.2f เมื่อ Maps คาด 60" + NBSP + "กม./ชม. · ×%.2f ที่ 75 · ×%.2f ที่ 90 (จากการขับไกล %d ครั้ง)"
-                    : "×%.2f when Maps expects 60" + NBSP + "km/h · ×%.2f at 75 · ×%.2f at 90 (from %d long drives)",
-                    s.relationAt60, s.relationAt75, s.relationAt90, s.relationRoutes)
-                    : String.format(Locale.ROOT, thai ? "ใช้ค่าเดียวจนกว่าจะได้การขับไกล %d ครั้ง (ตอนนี้ %d)"
-                    : "One factor until %d long drives are learned (%d so far)", BydCalibration.RELATION_MIN_ROUTES, s.relationRoutes));
+            // The speed relation (BydCalibration.RELATION_*): the factor a long open-road route starts with at Maps' base road load
+            // per km (at factor 1).
+            line(text, thai ? "ทางไกลถนนโล่ง" : "Long open roads", relationText(s, thai));
             // After a failure Maps has the table, so nothing "applies" yet. During a route: its start's factor (on a long
             // open-road route the speed relation's), then the one it may follow from TRIP_FROM_KM (one stop, the odometer
             // known, Maps taking it); Maps gets either times SAFE_MARGIN.
@@ -2523,13 +2840,14 @@ public final class BydBatteryPatch {
                         : "ignores".equals(s.tripMaps) ? String.format(Locale.ROOT, thai
                         ? "Maps ไม่รับค่าที่ปรับ เส้นทางนี้กลับไปใช้ ×%.2f" : "Maps did not take a change; this route is back on ×%.2f", back)
                         : "pending".equals(s.speedStart) ? String.format(Locale.ROOT, thai
-                        ? "เส้นทางนี้กำลังลอง ×%.2f ตามความเร็วที่ Maps คาด %.0f" + NBSP + "กม./ชม. รอดูว่า Maps รับไหม"
-                        : "This route is trying ×%.2f for Maps' %.0f" + NBSP + "km/h and checking that Maps takes it",
-                        s.routeSpeedFactor, s.routeSpeedKmh)
+                        ? "เส้นทางนี้กำลังลอง ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + "kWh/100" + NBSP + "km รอดูว่า Maps รับไหม"
+                        : "This route is trying ×%.2f for Maps' base road load of %.1f" + NBSP + "kWh/100" + NBSP
+                        + "km and checking that Maps takes it", s.routeSpeedFactor, s.routeWhKm / 10)
                         : onSpeed ? String.format(Locale.ROOT, thai
-                        ? "เส้นทางนี้เริ่มที่ ×%.2f ตามความเร็วที่ Maps คาด %.0f" + NBSP + "กม./ชม. อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + "กม."
-                        : "This route starts with ×%.2f for Maps' %.0f" + NBSP + "km/h and may follow its own use after %.0f" + NBSP + "km",
-                        s.routeSpeedFactor, s.routeSpeedKmh, BydCalibration.TRIP_FROM_KM)
+                        ? "เส้นทางนี้เริ่มที่ ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + "kWh/100" + NBSP + "km อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + "กม."
+                        : "This route starts with ×%.2f for Maps' base road load of %.1f" + NBSP + "kWh/100" + NBSP
+                        + "km and may follow its own use after %.0f" + NBSP + "km", s.routeSpeedFactor, s.routeWhKm / 10,
+                        BydCalibration.TRIP_FROM_KM)
                         : "pending".equals(s.tripMaps) && !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
                         ? "เส้นทางนี้กำลังลองค่าใหม่ (×%.2f) รอดูว่า Maps รับไหม" : "This route is trying ×%.2f and checking that Maps takes it", s.tripFactor)
                         : !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
@@ -2600,6 +2918,36 @@ public final class BydBatteryPatch {
                 levelChips[i] = chip;
             }
             arrival.addView(chipRow);
+        }
+
+        // Charging stops Maps adds by itself: two chips; a change restarts Maps (it builds its EV features at its start).
+        private void stopsRow() {
+            TextView caption = text(14, secondary, false);
+            caption.setText(thai ? "จุดชาร์จระหว่างทาง" : "Charging stops on the way");
+            caption.setPadding(0, px(8), 0, 0);
+            arrival.addView(caption);
+            LinearLayout chipRow = horizontal();
+            String[] labels = thai ? new String[]{"ให้ Maps เพิ่มเอง", "ไม่ต้องเพิ่ม"} : new String[]{"Maps adds them", "Don't add"};
+            for (int i = 0; i < stopsChips.length; i++) {
+                boolean add = i == 0;
+                TextView chip = text(15, primary, false);
+                chip.setGravity(Gravity.CENTER);
+                chip.setMinHeight(px(48));
+                chip.setPadding(px(6), px(4), px(6), px(4));
+                chip.setText(labels[i]);
+                chip.setOnClickListener(view -> {
+                    if (ChargingStops.added(host) != add) confirmChargingStops(host, add);
+                });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                params.setMargins(i == 0 ? 0 : px(4), px(4), i == stopsChips.length - 1 ? 0 : px(4), px(4));
+                chipRow.addView(chip, params);
+                stopsChips[i] = chip;
+            }
+            arrival.addView(chipRow);
+            stopsCaption = text(14, secondary, false);
+            stopsCaption.setText(thai ? "ไม่ต้องเพิ่ม: Maps วางเส้นทางโดยไม่เพิ่มจุดชาร์จเอง ยังค้นหาสถานีชาร์จแล้วเพิ่มเป็นจุดแวะได้"
+                    : "Don't add: Maps plans the route without adding charging stops. You can still add a charger by search.");
+            arrival.addView(stopsCaption);
         }
 
         private void selectArrival(String level, int choice) {
@@ -2836,12 +3184,20 @@ public final class BydBatteryPatch {
                     + wideText(s.wideBy, thai)
                     + (s.route && !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
                     ? " · เส้นทางนี้ ×%.2f ตามที่ใช้จริง" : " · this route ×%.2f from its own use", s.tripFactor) : ""));
-            if (!Double.isNaN(s.relationAt75)) {
-                line(text, thai ? "ทางไกลถนนโล่ง" : "Long open roads", String.format(Locale.ROOT, thai
-                        ? "×%.2f เมื่อ Maps คาด 60" + NBSP + "กม./ชม. · ×%.2f ที่ 75 · ×%.2f ที่ 90 (จากการขับไกล %d ครั้ง)"
-                        : "×%.2f when Maps expects 60" + NBSP + "km/h · ×%.2f at 75 · ×%.2f at 90 (from %d long drives)",
-                        s.relationAt60, s.relationAt75, s.relationAt90, s.relationRoutes));
-            }
+            if (!Double.isNaN(s.relationAtMean)) line(text, thai ? "ทางไกลถนนโล่ง" : "Long open roads", relationText(s, thai));
+        }
+
+        // The speed relation's line (BydCalibration.RELATION_*): the factor a long open-road route starts with when Maps'
+        // base road load (at factor 1) is the learned routes' mean and RELATION_SHOWN_SPREAD either side, or how many long
+        // drives it still needs.
+        private String relationText(BydCalibration.Status s, boolean thai) {
+            double mean = s.relationMeanWhKm / 10, spread = BydCalibration.RELATION_SHOWN_SPREAD;
+            return !Double.isNaN(s.relationAtMean) ? String.format(Locale.ROOT, thai
+                    ? "×%.2f เมื่อแรงต้านพื้นฐานของ Maps %.1f" + NBSP + "kWh/100" + NBSP + "km · ×%.2f ที่ %.1f · ×%.2f ที่ %.1f (จากการขับไกล %d ครั้ง)"
+                    : "×%.2f when Maps' base road load is %.1f" + NBSP + "kWh/100" + NBSP + "km · ×%.2f at %.1f · ×%.2f at %.1f (from %d long drives)",
+                    s.relationAtLow, mean * (1 - spread), s.relationAtMean, mean, s.relationAtHigh, mean * (1 + spread), s.relationRoutes)
+                    : String.format(Locale.ROOT, thai ? "ใช้ค่าเดียวจนกว่าจะได้การขับไกล %d ครั้ง (ตอนนี้ %d)"
+                    : "One factor until %d long drives are learned (%d so far)", BydCalibration.RELATION_MIN_ROUTES, s.relationRoutes);
         }
 
         // A row of the given table; without a sub line when sub is null.
@@ -3115,6 +3471,20 @@ public final class BydBatteryPatch {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics());
     }
 
+    // Maps builds its EV features at its start, so a new charging stops choice restarts the app. Cancel changes nothing.
+    private static void confirmChargingStops(Activity activity, boolean add) {
+        boolean thai = UiDensityPatch.isThai(activity);
+        new M3.Builder(activity)
+                .setTitle(add ? (thai ? "ให้ Maps เพิ่มจุดชาร์จเอง?" : "Let Maps add charging stops?")
+                        : (thai ? "ไม่ให้ Maps เพิ่มจุดชาร์จเอง?" : "Stop Maps from adding charging stops?"))
+                .setMessage(thai ? "Maps จะเริ่มใหม่ การนำทางที่กำลังทำงานจะหยุด" : "Maps restarts. Active navigation stops.")
+                .setPositiveButton(thai ? "เปลี่ยนและเริ่มใหม่" : "Change and restart", (dialog, which) -> {
+                    if (ChargingStops.choose(activity, add)) Utils.restartApp(activity);
+                })
+                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                .show();
+    }
+
     // Maps reads the vehicle type and creates its listeners at start, so the app restarts. The battery
     // dialog stays open behind this one, so Cancel returns to it unchanged.
     private static void confirmRestart(Activity activity, boolean enable) {
@@ -3223,13 +3593,13 @@ public final class BydBatteryPatch {
      * verdict ({@link #checkMismatch}). Wider than {@link #testedModel}, never used for it.
      */
     private static boolean defaultOn(Context context) {
-        if (!hasBydSdk()) return false;
+        if (!hasBydSdk() || denied(context)) return false;
         return defaultOnModel(modelId(context)) || hasEnergyTables(context) && !mismatch(context);
     }
 
     /**
      * BYD's DiCarServer is installed and holds at least one of the energy tables BYD battery reads
-     * ({@link BydVehicleEnergyFile#tableOrder}); checked once per process. DiCarServer without them would run on the
+     * ({@link BydVehicleEnergyFile#TABLES}); checked once per process. DiCarServer without them would run on the
      * fallback model, whose demo-car values no check here can turn off.
      */
     private static boolean hasEnergyTables(Context context) {
@@ -3239,8 +3609,10 @@ public final class BydBatteryPatch {
         String detail;
         try {
             AssetManager assets = context.createPackageContext(DICAR_PACKAGE, 0).getAssets();
-            detail = "none of " + BydVehicleEnergyFile.tableOrder(0);
-            for (String name : BydVehicleEnergyFile.tableOrder(0)) {
+            List<String> names = new ArrayList<>();
+            for (String[] group : BydVehicleEnergyFile.TABLES) for (String table : group) names.add(table + ".bin");
+            detail = "none of " + names;
+            for (String name : names) {
                 try (InputStream in = assets.open(name)) {
                     found = true;
                     detail = name;
@@ -3481,6 +3853,9 @@ public final class BydBatteryPatch {
                 .put("measured_capacity_wh", on ? measuredCapacityWh() : JSONObject.NULL)
                 .put("model_source", !on || !energyFileChecked ? "none" : file != null ? "byd_file" : "fallback")
                 .put("table", file != null ? file.table() : JSONObject.NULL)
+                .put("table_road_units", file != null ? file.roadUnits() : JSONObject.NULL)
+                // A copy: the report's redaction rewrites strings in place.
+                .put("table_choice", on && tableChoice != null ? new JSONObject(tableChoice.toString()) : JSONObject.NULL)
                 .put("dc_curve", file != null ? file.dcCurveSource() : JSONObject.NULL)
                 .put("curves_to_full", file != null ? file.curvesToFullText() : JSONObject.NULL)
                 .put("table_losses", file != null ? (file.lossesReordered ? "reordered" : "as_stored") : JSONObject.NULL)
@@ -3496,6 +3871,7 @@ public final class BydBatteryPatch {
                 .put("learner", on ? learnerReport() : JSONObject.NULL)
                 .put("speed_bands", on ? speedBandsReport() : JSONObject.NULL)
                 .put("arrival", ArrivalBattery.report(context))
+                .put("charging_stops", ChargingStops.report(context))
                 .put("phone", PhoneBattery.report(context))
                 .put("forecasts", on ? forecastReport(now) : JSONObject.NULL)
                 .put("guided_drives", on ? guidedReport() : JSONObject.NULL)
@@ -3511,6 +3887,9 @@ public final class BydBatteryPatch {
                 .put("model_mismatch_stored", storedMismatch(context) ? mismatchText(context) : JSONObject.NULL)
                 .put("model_check_text", mismatchText(context).isEmpty() ? JSONObject.NULL : mismatchText(context))
                 .put("small_battery_wh", smallBatteryWh > 0 ? smallBatteryWh : JSONObject.NULL)
+                // BYD SDK reads refused: the verdict this process started with, and whether this process saw them.
+                .put("sdk_denied", denied(context) ? deniedText(context) : JSONObject.NULL)
+                .put("sdk_denied_now", deniedNow)
                 .put("energy_tables", energyTables != null ? energyTables : JSONObject.NULL)
                 .put("drive_log", on ? BydDriveLog.status() : JSONObject.NULL)
                 .put("standing", on ? BydStandingDrain.report() : JSONObject.NULL)
@@ -3623,14 +4002,16 @@ public final class BydBatteryPatch {
                 .put("trip_km", finiteOrNull(s.tripKm))
                 .put("trip_maps", s.tripMaps)
                 .put("route_speed_kmh", finiteOrNull(s.routeSpeedKmh))
+                .put("route_wh_km", finiteOrNull(s.routeWhKm))
                 .put("route_speed_factor", finiteOrNull(s.routeSpeedFactor))
                 .put("speed_start", s.speedStart)
                 .put("speed_relation", new JSONObject()
                         .put("routes", s.relationRoutes)
                         .put("slope", finiteOrNull(s.relationSlope))
-                        .put("factor_at_60", finiteOrNull(s.relationAt60))
-                        .put("factor_at_75", finiteOrNull(s.relationAt75))
-                        .put("factor_at_90", finiteOrNull(s.relationAt90)))
+                        .put("mean_wh_km", finiteOrNull(s.relationMeanWhKm))
+                        .put("factor_15_below_mean", finiteOrNull(s.relationAtLow))
+                        .put("factor_at_mean", finiteOrNull(s.relationAtMean))
+                        .put("factor_15_above_mean", finiteOrNull(s.relationAtHigh)))
                 .put("seeded", s.seeded)
                 .put("factor_center", s.center)
                 .put("trip_log_ratio", finiteOrNull(s.tripLogRatio))
@@ -3665,14 +4046,16 @@ public final class BydBatteryPatch {
                 .put("trip_km", finiteOrNull(s.tripKm))
                 .put("trip_maps", s.tripMaps)
                 .put("route_speed_kmh", finiteOrNull(s.routeSpeedKmh))
+                .put("route_wh_km", finiteOrNull(s.routeWhKm))
                 .put("route_speed_factor", finiteOrNull(s.routeSpeedFactor))
                 .put("speed_start", s.speedStart)
                 .put("speed_relation", new JSONObject()
                         .put("routes", s.relationRoutes)
                         .put("slope", finiteOrNull(s.relationSlope))
-                        .put("factor_at_60", finiteOrNull(s.relationAt60))
-                        .put("factor_at_75", finiteOrNull(s.relationAt75))
-                        .put("factor_at_90", finiteOrNull(s.relationAt90)))
+                        .put("mean_wh_km", finiteOrNull(s.relationMeanWhKm))
+                        .put("factor_15_below_mean", finiteOrNull(s.relationAtLow))
+                        .put("factor_at_mean", finiteOrNull(s.relationAtMean))
+                        .put("factor_15_above_mean", finiteOrNull(s.relationAtHigh)))
                 .put("factor_wide", s.wide)
                 .put("factor_wide_by", s.wideBy != null ? s.wideBy : JSONObject.NULL)
                 .put("factor_learning", s.learning);
@@ -3737,8 +4120,8 @@ public final class BydBatteryPatch {
     }
 
     /**
-     * The last 10 guided trips: Maps' battery on arrival at the start and later, and the battery when guidance ended; the
-     * route preview before each, the stops, restarts and charges.
+     * The last 10 guided trips: Maps' battery on arrival at the start, 2 min later and last, and the battery when guidance
+     * ended; the route preview before each, the stops, restarts and charges.
      */
     private static JSONArray guidedReport() throws JSONException {
         JSONArray out = new JSONArray();
@@ -3756,6 +4139,10 @@ public final class BydBatteryPatch {
                     .put("first_time_s", drive.firstTimeS)
                     .put("first_stops", drive.firstStops)
                     .put("first_quality", drive.firstQuality)
+                    .put("two_min_wall", drive.twoMinWall != 0 ? drive.twoMinWall : JSONObject.NULL)
+                    .put("two_min_arrival_wh", drive.twoMinWall != 0 ? energyOrNull(drive.twoMinArrivalWh) : JSONObject.NULL)
+                    .put("two_min_arrival_shown_percent", drive.twoMinWall != 0 && drive.twoMinShownPercent >= 0
+                            ? drive.twoMinShownPercent : JSONObject.NULL)
                     .put("last_arrival_wh", energyOrNull(drive.lastArrivalWh))
                     .put("last_arrival_shown_percent", drive.lastShownPercent >= 0 ? drive.lastShownPercent : JSONObject.NULL)
                     .put("last_distance_m", drive.lastDistanceM)

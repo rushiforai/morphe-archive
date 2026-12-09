@@ -279,6 +279,8 @@ internal val THEMES = linkedMapOf(
 /** The selector choices shared by both slots: Stock (untouched) plus the whole catalog. */
 internal val THEME_CHOICES: Map<String, String> = linkedMapOf<String, String>("Stock" to "Stock").apply {
     THEMES.keys.forEach { put(it, it) }
+    // Not a palette: it installs the runtime hook and lets Forsigh Waze Settings choose the theme.
+    put("In-app (pick inside Waze)", "In-app")
 }
 
 /**

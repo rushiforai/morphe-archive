@@ -2,6 +2,7 @@ package app.yydarlinker.aicaptions.host;
 
 import app.yydarlinker.aicaptions.CaptionSourceControl;
 import app.yydarlinker.aicaptions.RebuildCache;
+import app.yydarlinker.aicaptions.SourceRecoveryPolicy;
 import app.yydarlinker.aicaptions.TranslationRuntime;
 import app.yydarlinker.aicaptions.diagnostics.CaptionDiagnostics;
 import app.yydarlinker.aicaptions.overlay.CaptionOverlay;
@@ -61,8 +62,10 @@ public class YouTubeHostFixture {
     static final String ORIGINAL = "Hello world.";
     static final String NEXT_CUE = "Second caption.";
     static final String FRENCH = "Bonjour le monde.";
+    static final String NEXT_FRENCH = "Sous-titre suivant.";
     static final String GERMAN = "Hallo Welt.";
     static final String SPANISH = "Hola mundo.";
+    static final String TRADITIONAL_CHINESE = "大家好。";
     static final String SHORTS_LINE = "这是一整行需要完整显示的中文字幕，左右黑边也是字幕可用空间。";
     private static final int WIDTH = 1264, HEIGHT = 2736;
     private static final String ANCHOR = "yydarlinker.ai.caption.anchor";
@@ -168,6 +171,7 @@ public class YouTubeHostFixture {
     final CountDownLatch modelStarted = new CountDownLatch(1), releaseModel = new CountDownLatch(1);
     volatile boolean rejectModel, holdFirstSource, holdFirstModel, twoCues, longShortsCue;
     volatile String unavailableSource = "";
+    volatile boolean rejectUnsignedSource, rejectSource, retryFirstSource;
 
     /** An AI target with an authored alternate exercises layout without a model request. */
     void commitAuthoredTarget(Manager manager, Track authored, Origin origin, int reason) {
@@ -255,6 +259,10 @@ public class YouTubeHostFixture {
             sourceStarted.countDown();
             if (!releaseSource.await(5, TimeUnit.SECONDS)) throw new IOException("source fixture timeout");
         }
+        if (rejectSource || rejectUnsignedSource && Uri.parse(url).getQueryParameter("pot") == null)
+            throw SourceRecoveryPolicy.http(403, null);
+        if (retryFirstSource && sourceRequests.size() == 1)
+            throw SourceRecoveryPolicy.http(503, null);
         if (!unavailableSource.isEmpty() && url.contains(unavailableSource))
             throw new java.net.SocketTimeoutException("fixture primary timeout");
         byte[] body = longShortsCue ? SHORTS_CUE : twoCues ? TWO_CUES : TEXT;
@@ -272,13 +280,27 @@ public class YouTubeHostFixture {
         }
         if (rejectModel) return new MockResponse().setResponseCode(401);
         JSONArray tokens = payload.getJSONArray("owned_tokens");
-        JSONObject event = new JSONObject()
-                .put("from", tokens.getJSONArray(0).getInt(0))
-                .put("to", tokens.getJSONArray(tokens.length() - 1).getInt(0))
-                .put("source", payload.getString("source_text"))
-                .put("text", "de".equals(language) ? GERMAN : "es".equals(language) ? SPANISH : FRENCH);
-        JSONObject result = new JSONObject().put("block", payload.getString("block"))
-                .put("events", new JSONArray().put(event));
+        String reply = switch (language) {
+            case "de" -> GERMAN;
+            case "es" -> SPANISH;
+            case "zh-Hant" -> TRADITIONAL_CHINESE;
+            default -> FRENCH;
+        };
+        String source = payload.getString("source_text");
+        JSONArray events = new JSONArray();
+        int second = "fr".equals(language) && twoCues ? source.indexOf(NEXT_CUE) : -1;
+        if (second >= 0) {
+            if (second > 0)
+                events.put(new JSONObject().put("source", source.substring(0, second).trim()).put("text", reply));
+            events.put(new JSONObject().put("source", source.substring(second)).put("text", NEXT_FRENCH));
+        } else {
+            events.put(new JSONObject()
+                    .put("from", tokens.getJSONArray(0).getInt(0))
+                    .put("to", tokens.getJSONArray(tokens.length() - 1).getInt(0))
+                    .put("source", source)
+                    .put("text", reply));
+        }
+        JSONObject result = new JSONObject().put("block", payload.getString("block")).put("events", events);
         return new MockResponse().setBody(new JSONObject().put("choices", new JSONArray()
                 .put(new JSONObject().put("message", new JSONObject().put("content", result.toString()))))
                 .toString());

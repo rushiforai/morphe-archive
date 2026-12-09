@@ -12,6 +12,10 @@ object Constants {
         description = "The Wall Street Journal news app.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x111111,
-        targets = listOf(AppTarget("15.12.0.42675"), AppTarget("15.13.0.44249", versionCode = 710044249))
+        targets = listOf(
+            AppTarget("15.12.0.42675"),
+            AppTarget("15.13.0.44249", versionCode = 710044249),
+            AppTarget("15.14.0.44975", versionCode = 710044975),
+        )
     )
 }

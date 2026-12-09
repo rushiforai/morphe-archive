@@ -14,8 +14,8 @@ private val SYNCTHING_PACKAGES = listOf("com.github.catfriend1.syncthingandroid"
 private const val SABP = "Lak/alizandro/smartaudiobookplayer"
 
 /**
- * Tells eppy each time SABP writes a book's position.sabp.dat, so eppy knows which position file this device wrote
- * and which came from the other device. (SABP's BookDataBackup writer: static, (Context, BookData)V.)
+ * Tells eppy each time SABP writes a book's position.sabp.dat, so eppy records the save and writes this device's own
+ * position file next to it (docs/adr/0005). (SABP's BookDataBackup writer: static, (Context, BookData)V.)
  */
 private val positionSavedHookPatch = bytecodePatch(
     description = "Tells eppy when SABP saves a book's position file. Applied with Sync between devices.",
@@ -35,8 +35,9 @@ private val positionSavedHookPatch = bytecodePatch(
 }
 
 /**
- * Turns on eppy's offer of the other device's position (docs/adr/0002): eppy reads SABP's own position.sabp.dat in the
- * book folder, which a folder-sync app brings from the other device. eppy itself sends nothing anywhere.
+ * Turns on eppy's offer of other devices' positions (docs/adr/0002, 0005): each device writes its own position file in
+ * the book folder, a folder-sync app brings it to the others, and eppy offers the most recently played one. eppy
+ * itself sends nothing anywhere.
  */
 @Suppress("unused")
 val deviceSyncPatch = resourcePatch(

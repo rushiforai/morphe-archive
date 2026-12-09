@@ -32,6 +32,11 @@ val resumeDrivePromptPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_WAZE)
     category("Driving & Voice")
 
+    dependsOn(featureFlagPatch("resume_drive_prompt"))
+
+    // The row is read at runtime, so the settings extension has to be in the APK.
+    dependsOn(forsighSettingsPatch)
+
     val mode by stringOption(
         "mode", "hide",
         mapOf(
@@ -43,6 +48,7 @@ val resumeDrivePromptPatch = bytecodePatch(
     )
 
     execute {
+    markPresent("resume-drive-prompt")
         val chosen = mode ?: "hide"
         requireChoice("resumeDrivePromptPatch", "mode", chosen, setOf("hide", "stock"))
         if (chosen == "stock") {
@@ -59,7 +65,28 @@ val resumeDrivePromptPatch = bytecodePatch(
         // run loudly instead of reporting a prompt that was never hidden.
         val method = fingerprint.method
 
-        method.addInstructions(0, "return-void")
-        println("resumeDrivePromptPatch: resume callback silenced at ${method.definingClass}->${method.name}")
+        val body = method.implementation
+        if (body == null || body.registerCount < 2) {
+            throw app.morphe.patcher.patch.PatchException(
+                "resumeDrivePromptPatch: the resume callback has no room for a local register - " +
+                    "refusing to gate it"
+            )
+        }
+        // Hide by default, as the row always has; the settings switch can let the prompt back in
+        // without re-patching, and it is read on every callback, so no restart.
+        method.addInstructions(
+            0,
+            """
+                invoke-static {}, Lio/github/forsigh/waze/extension/audioapps/settings/ForsighSettings;->resumeDrivePromptHidden()Z
+                move-result v0
+                if-eqz v0, :keep_resume
+                return-void
+                :keep_resume
+            """.trimIndent(),
+        )
+                println(
+            "resumeDrivePromptPatch: resume callback gated on the Forsigh Waze Settings switch " +
+                "at ${method.definingClass}->${method.name}"
+        )
     }
 }

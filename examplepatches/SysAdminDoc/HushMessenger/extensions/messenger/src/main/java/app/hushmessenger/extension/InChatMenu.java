@@ -48,6 +48,8 @@ final class InChatMenu implements ViewTreeObserver.OnPreDrawListener, View.OnAtt
     private View row;
     private final Rect seen = new Rect();
     private int still;
+    /** What the menu was still waiting on, for the line in logcat when time runs out. */
+    private String waitingOn = "layout";
     /** The emoji row moved up to make room for the card, and where it was moved to. */
     private View raised;
     private float raisedTo;
@@ -103,6 +105,7 @@ final class InChatMenu implements ViewTreeObserver.OnPreDrawListener, View.OnAtt
                 return true;
             }
             if (!menu.isAttachedToWindow() || SystemClock.uptimeMillis() > deadline) {
+                if (menu.isAttachedToWindow()) say("left as Messenger drew it, still waiting for " + waitingOn);
                 stop();
                 return true;
             }
@@ -128,11 +131,15 @@ final class InChatMenu implements ViewTreeObserver.OnPreDrawListener, View.OnAtt
      * doesn't count: the row waits under that place for a few frames first, which looks just like having stopped.
      */
     private boolean settled() {
+        waitingOn = "layout";
         if (menu.getParent() != chat || menu.getWidth() <= 0 || chat.getWidth() <= 0) return false;
+        waitingOn = "a bar of actions";
         ViewGroup actions = FloatingMenu.actionBar(menu);
         if (actions == null) return false;
+        waitingOn = "an emoji row";
         View panel = FloatingMenu.emojiRow(menu, actions, FloatingMenu.bounds.apply(chat));
         if (panel == null) return false;
+        waitingOn = "the emoji row to stop moving";
         Rect now = FloatingMenu.resting(panel);
         still = panel == row && now.equals(seen) ? still + 1 : 0;
         row = panel;
@@ -144,8 +151,9 @@ final class InChatMenu implements ViewTreeObserver.OnPreDrawListener, View.OnAtt
     private void dress() {
         up.add(menu);
         float density = chat.getResources().getDisplayMetrics().density;
+        View message = FloatingMenu.pressed(chat, menu, seen, density);
+        String found = FloatingMenu.route;
         if (blur) {
-            View message = FloatingMenu.pressed(chat, menu, seen, density);
             float radius = Math.round(MenuBlur.RADIUS_DP * density);
             for (int i = 0; i < chat.getChildCount(); i++) {
                 View child = chat.getChildAt(i);
@@ -157,9 +165,17 @@ final class InChatMenu implements ViewTreeObserver.OnPreDrawListener, View.OnAtt
             chat.addView(lift, chat.indexOfChild(menu),
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
-        if (!card) return;
         // With a lift the message can move up with the emoji row to make room for the card under it.
-        floating = FloatingMenu.dress(menu, chat, lift == null ? null : lift::raise, this::raisedBy);
+        if (card) floating = FloatingMenu.dress(menu, chat, lift == null ? null : lift::raise, this::raisedBy);
+        say("message " + found + (message == null ? "" : " (" + message.getClass().getSimpleName() + " "
+            + message.getWidth() + "x" + message.getHeight() + ")") + ", emoji row " + seen.toShortString()
+            + (menu.findViewWithTag(FloatingMenu.ROW_TAG) != null ? " by tag" : "") + ", card "
+            + (!card ? "off" : floating != null ? "built" : "left out: " + FloatingMenu.refusal));
+    }
+
+    /** One line in logcat for each menu, for a check on a phone: how the message was found and what became of the card. */
+    static void say(String what) {
+        android.util.Log.i("HushMessenger", "menu_blur: " + what);
     }
 
     /** Messenger's own animation of the row can put it back; it goes straight back up before that frame shows. */

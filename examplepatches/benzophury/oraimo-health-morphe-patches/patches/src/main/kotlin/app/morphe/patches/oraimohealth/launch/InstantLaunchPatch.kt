@@ -7,6 +7,7 @@ import app.morphe.patches.oraimohealth.shared.COMPATIBILITY_ORAIMO_HEALTH
 
 /**
  * Fingerprint matching run() in LaunchActivity.
+ * Note: method name changed from 'k3' to 'm3' in app v2.0.7+
  */
 object LaunchActivityRunFingerprint : Fingerprint(
     definingClass = "Lcom/transsion/oraimohealth/module/launch/LaunchActivity;",
@@ -18,6 +19,7 @@ object LaunchActivityRunFingerprint : Fingerprint(
 /**
  * Bytecode patch that removes the splash screen countdown timer (0 sec wait)
  * for instant application startup.
+ * Updated for v2.0.7: uses method m3() instead of the removed k3().
  */
 @Suppress("unused")
 val instantLaunchPatch = bytecodePatch(
@@ -29,7 +31,7 @@ val instantLaunchPatch = bytecodePatch(
 
     execute {
         val launchImmediately = """
-            invoke-virtual {p0}, Lcom/transsion/oraimohealth/module/launch/LaunchActivity;->k3()V
+            invoke-virtual {p0}, Lcom/transsion/oraimohealth/module/launch/LaunchActivity;->m3()V
             return-void
         """
 

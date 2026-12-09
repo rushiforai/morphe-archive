@@ -19,17 +19,14 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import java.util.WeakHashMap
 
-private const val TOP_ROW_HELPER_NAME = "jasondevDispatchWithTopRow"
 private const val LONG_PRESS_HELPER_NAME = "jasondevDispatchGlobeDrag"
-private val GESTURE_HELPER_NAMES =
-    setOf(LONG_PRESS_HELPER_NAME, TOP_ROW_HELPER_NAME)
+private val GESTURE_HELPER_NAMES = setOf(LONG_PRESS_HELPER_NAME)
 private val GESTURE_HELPER_ACCESS_FLAGS = AccessFlags.PRIVATE.value or AccessFlags.FINAL.value
 private val GESTURE_TARGET_ACCESS_FLAGS = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 private val GESTURE_STOCK_FIELD_ACCESS_FLAGS = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
 internal enum class GboardGestureFamilyFeature {
     LONG_PRESS_QUICK_ACTIONS,
-    TOP_ROW_SWIPE,
 }
 
 private sealed interface GestureOperand {
@@ -48,29 +45,6 @@ private enum class GboardGestureFamilyStage(
         order = 50,
         call = RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_MAYBE_HANDLE_GLOBE_GESTURE,
         operands = listOf(
-            GestureOperand.Parameter(0),
-            GestureOperand.Parameter(1),
-            GestureOperand.Parameter(2),
-            GestureOperand.Parameter(3),
-        ),
-    ),
-    TOP_ROW_SWIPE(
-        feature = GboardGestureFamilyFeature.TOP_ROW_SWIPE,
-        order = 100,
-        call = RuntimeCallId.TOP_ROW_SWIPE_RUNTIME_MAYBE_CONSUME_TOP_ROW_SWIPE,
-        operands = listOf(
-            GestureOperand.Receiver,
-            GestureOperand.Parameter(0),
-            GestureOperand.Parameter(1),
-            GestureOperand.Parameter(3),
-        ),
-    ),
-    QUICK_JS_TOP_ROW_PRESS(
-        feature = GboardGestureFamilyFeature.TOP_ROW_SWIPE,
-        order = 200,
-        call = RuntimeCallId.TOP_ROW_SWIPE_RUNTIME_MAYBE_CONSUME_QUICK_JS_TOP_ROW_PRESS,
-        operands = listOf(
-            GestureOperand.Receiver,
             GestureOperand.Parameter(0),
             GestureOperand.Parameter(1),
             GestureOperand.Parameter(2),
@@ -364,18 +338,11 @@ private fun MutableClass.applySelectedGestureFamily(
     selected: Set<GboardGestureFamilyFeature>,
     layout: GestureRegisterLayout,
 ) {
-    if (GboardGestureFamilyFeature.TOP_ROW_SWIPE in selected) {
-        addGestureHelper(
-            TOP_ROW_HELPER_NAME,
-            layout,
-            renderTopRowHelperBody(layout),
-        )
-    }
     if (GboardGestureFamilyFeature.LONG_PRESS_QUICK_ACTIONS in selected) {
         addGestureHelper(
             LONG_PRESS_HELPER_NAME,
             layout,
-            renderLongPressHelperBody(selected, layout),
+            renderLongPressHelperBody(layout),
         )
     }
 
@@ -384,24 +351,10 @@ private fun MutableClass.applySelectedGestureFamily(
 }
 
 private fun renderLongPressHelperBody(
-    selected: Set<GboardGestureFamilyFeature>,
     layout: GestureRegisterLayout,
 ): String {
     val stage = GboardGestureFamilyStage.LONG_PRESS_QUICK_ACTIONS
-    val nextHelper = if (GboardGestureFamilyFeature.TOP_ROW_SWIPE in selected) {
-        TOP_ROW_HELPER_NAME
-    } else {
-        null
-    }
-    val continuation = if (nextHelper == null) {
-        renderStockGestureDispatch(layout)
-    } else {
-        """
-            invoke-direct/range {p0 .. p${layout.rangeEndParameterRegister}}, ${GboardVersionBindings.gestureDispatch.referenceNamed(nextHelper)}
-
-            return-void
-        """.trimIndent()
-    }
+    val continuation = renderStockGestureDispatch(layout)
     return """
         ${emitGestureRuntimeCall(stage.call, layout.render(stage.operands))}
 
@@ -443,38 +396,6 @@ private fun renderGestureOwnerWrapper(
     """.trimIndent()
 }
 
-private fun renderTopRowHelperBody(
-    layout: GestureRegisterLayout,
-): String {
-    val stages = GboardGestureFamilyStage.entries.filter { stage ->
-        stage.feature == GboardGestureFamilyFeature.TOP_ROW_SWIPE
-    }.sortedBy(GboardGestureFamilyStage::order)
-    val swipe = stages[0]
-    val quickJs = stages[1]
-    val continuationLabel = ":cond_dispatch_stock"
-    val continuation = renderStockGestureDispatch(layout)
-
-    return """
-        ${emitGestureRuntimeCall(swipe.call, layout.render(swipe.operands))}
-
-        move-result v0
-
-        if-nez v0, :cond_return
-
-        ${emitGestureRuntimeCall(quickJs.call, layout.render(quickJs.operands))}
-
-        move-result v0
-
-        if-eqz v0, $continuationLabel
-
-        :cond_return
-        return-void
-
-        $continuationLabel
-        $continuation
-    """.trimIndent()
-}
-
 private fun renderStockGestureDispatch(
     layout: GestureRegisterLayout,
     includeReturn: Boolean = true,
@@ -490,10 +411,7 @@ private fun renderStockGestureDispatch(
 }
 
 private fun Set<GboardGestureFamilyFeature>.entryHelperName(): String =
-    when {
-        GboardGestureFamilyFeature.LONG_PRESS_QUICK_ACTIONS in this -> LONG_PRESS_HELPER_NAME
-        else -> TOP_ROW_HELPER_NAME
-    }
+    LONG_PRESS_HELPER_NAME
 
 private fun MutableClass.verifyExactGestureFamilyState(
     selected: Set<GboardGestureFamilyFeature>,
@@ -504,7 +422,6 @@ private fun MutableClass.verifyExactGestureFamilyState(
         if (GboardGestureFamilyFeature.LONG_PRESS_QUICK_ACTIONS in selected) {
             add(LONG_PRESS_HELPER_NAME)
         }
-        if (GboardGestureFamilyFeature.TOP_ROW_SWIPE in selected) add(TOP_ROW_HELPER_NAME)
     }
     val actualHelpers = methods.filter { method -> method.name in GESTURE_HELPER_NAMES }
     check(actualHelpers.mapTo(linkedSetOf()) { method -> method.name } == expectedHelperNames) {

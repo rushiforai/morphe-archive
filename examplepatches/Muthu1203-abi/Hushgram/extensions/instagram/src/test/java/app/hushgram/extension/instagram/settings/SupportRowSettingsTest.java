@@ -11,7 +11,9 @@ import android.content.Intent;
 import android.net.Uri;
 import android.preference.Preference;
 import android.preference.PreferenceScreen;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -44,7 +46,7 @@ public class SupportRowSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED);
         ShadowToast.reset();
     }
@@ -54,7 +56,7 @@ public class SupportRowSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.CATEGORY_PAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(false);
         SettingsEntry.onClosedByUser();
     }
@@ -145,18 +147,35 @@ public class SupportRowSettingsTest {
         return null;
     }
 
+    /** The home page's keys from Report a problem down. */
+    private List<String> fromReport() {
+        PreferenceScreen screen = page.getPreferenceScreen();
+        List<String> keys = new ArrayList<>();
+        boolean seen = false;
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            String key = screen.getPreference(i).getKey();
+            seen |= HushgramPreferenceFragment.REPORT_ROW_KEY.equals(key);
+            if (seen) keys.add(key);
+        }
+        return keys;
+    }
+
     /**
-     * Report a problem sits right above it and opens HushGram's bug form with the versions, the
-     * phone and the switches that are on filled in, the ones a category page keeps off the screen
-     * too.
+     * Report a problem sits above it, closing the last category's card, with the view switches,
+     * Export and Import and If your account gets suspended between (#970), and opens HushGram's bug
+     * form with the versions, the phone and the switches that are on filled in, the ones a category
+     * page keeps off the screen too.
      */
     @Test public void reportAProblemSitsAboveItAndFillsInTheBugForm() throws Exception {
         Settings.CATEGORY_PAGES.save(true);
         Settings.HIDE_ADS.save(true);
         open();
         PreferenceScreen screen = page.getPreferenceScreen();
-        Preference report = screen.getPreference(screen.getPreferenceCount() - 2);
-        assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, report.getKey());
+        assertEquals(List.of(HushgramPreferenceFragment.REPORT_ROW_KEY, HushgramPreferenceFragment.VIEW_TOGGLE_KEY,
+                HushgramPreferenceFragment.GRID_TOGGLE_KEY, HushgramPreferenceFragment.EXPORT_ROW_KEY,
+                HushgramPreferenceFragment.IMPORT_ROW_KEY, HushgramPreferenceFragment.SUSPENDED_KEY,
+                HushgramPreferenceFragment.SUPPORT_ROW_KEY), fromReport());
+        Preference report = screen.findPreference(HushgramPreferenceFragment.REPORT_ROW_KEY);
         assertEquals("Report a problem", String.valueOf(report.getTitle()));
         assertNull("Hide ads is on a category's page, not the home", screen.findPreference(Settings.HIDE_ADS.key));
 
@@ -184,8 +203,9 @@ public class SupportRowSettingsTest {
         open();
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         PreferenceScreen screen = page.getPreferenceScreen();
-        Preference report = screen.getPreference(screen.getPreferenceCount() - 2);
-        assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, report.getKey());
+        assertEquals(HushgramPreferenceFragment.SUSPENDED_KEY, screen.getPreference(screen.getPreferenceCount() - 2).getKey());
+        Preference report = screen.findPreference(HushgramPreferenceFragment.REPORT_ROW_KEY);
+        assertNotNull(report);
         assertTrue(report.getOnPreferenceClickListener().onPreferenceClick(report));
         ShadowLooper.idleMainLooper();
         assertEquals("the sentence, then the address", 2, ShadowToast.shownToastCount());

@@ -60,7 +60,7 @@ final class ExternalEmojiPost {
     }
 
     static String prepareBody(String url, String body) {
-        body=EmojiTextCleanup.apply(OutgoingPostCleanup.apply(body));
+        body = Haiagaru.cleanOutgoingBody(body);
         return isExternalUrl(url) ? encodeMarkers(body) : body;
     }
 

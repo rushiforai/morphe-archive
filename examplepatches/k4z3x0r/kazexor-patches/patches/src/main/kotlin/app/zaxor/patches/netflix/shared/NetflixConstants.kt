@@ -137,4 +137,14 @@ internal object NetflixFeatureId {
     const val SCENE_BOOKMARKS = "scene_bookmarks"
     const val AUDIO_CHANNEL_BALANCE = "audio_channel_balance"
     const val WATCHLIST_NOTES = "watchlist_notes"
+    const val GRAYSCALE_BROWSE_MODE = "grayscale_browse_mode"
+    const val CUSTOM_BROWSE_FONT_SCALE = "custom_browse_font_scale"
+    const val STORAGE_ARTWORK_CLEANER = "storage_artwork_cleaner"
+
+    // Wave V Original Non-Root Innovations (5)
+    const val NF_NIGHT_DIALOGUE_LEVELER = "nf_night_dialogue_leveler"
+    const val NF_BINGE_SESSION_BREAK_GUARD = "nf_binge_session_break_guard"
+    const val NF_HIGH_CONTRAST_SUBTITLE_BOX = "nf_high_contrast_subtitle_box"
+    const val NF_THERMAL_PLAYBACK_GOVERNOR = "nf_thermal_playback_governor"
+    const val NF_LOCAL_WATCH_NOTES_VAULT = "nf_local_watch_notes_vault"
 }

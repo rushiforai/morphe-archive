@@ -8,7 +8,7 @@ Patches for the [Google Health](https://play.google.com/store/apps/details?id=co
 (formerly Fitbit), applied with [Morphe](https://morphe.software). A patched app signs in through MicroG-RE instead
 of Google Play services, and the patches can turn off things the app does that you didn't ask for.
 
-Works with Google Health <!-- VERSIONS_START -->5.13.health-mobile-1104148438-1023845615<!-- VERSIONS_END --> on
+Works with Google Health <!-- VERSIONS_START -->5.14.health-mobile-1104154603-1032483574 and 5.13.health-mobile-1104148438-1023845615<!-- VERSIONS_END --> on
 Android 12L or newer. No root needed.
 
 - **Sign in without Google Play services:** the patched app signs in through MicroG-RE.
@@ -56,7 +56,7 @@ subscription.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.13.0, 12 patches. Supported Google Health versions: 5.13.health-mobile-1104148438-1023845615.
+Version 1.14.0, 12 patches. Supported Google Health versions: 5.14.health-mobile-1104154603-1032483574, 5.13.health-mobile-1104148438-1023845615.
 
 <details>
 <summary><b>Privacy</b> (2)</summary>

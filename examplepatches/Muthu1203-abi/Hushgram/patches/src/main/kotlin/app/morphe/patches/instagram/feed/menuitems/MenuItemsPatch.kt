@@ -49,7 +49,10 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 internal const val MENU_ITEMS_STATUS = "menuItems"
 internal const val MENU_ITEMS = "$EXTENSION_PACKAGE/feed/MenuItems;"
 internal const val FEED_ROWS = "$MENU_ITEMS->feedRows(Ljava/lang/Object;)V"
+internal const val SHORT_OPTIONS = "$MENU_ITEMS->shortOptions(Ljava/util/List;)Ljava/util/List;"
 internal const val REEL_ROW = "$MENU_ITEMS->reelRow(Ljava/lang/Object;)Z"
+internal const val REEL_ROW_ADDING = "$MENU_ITEMS->reelRowAdding(Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val REEL_ROW_ADDED = "$MENU_ITEMS->reelRowAdded()V"
 internal const val STORY_MENU = "$MENU_ITEMS->storyMenu(Ljava/lang/Object;)V"
 internal const val STORY_LABELS = "$MENU_ITEMS->storyLabels([Ljava/lang/CharSequence;)[Ljava/lang/CharSequence;"
 internal const val EDITS_ROWS = "$MENU_ITEMS->editsRows(Ljava/util/List;)Ljava/util/List;"
@@ -71,6 +74,7 @@ private const val LABEL = "Ljava/lang/CharSequence;"
 private const val LABEL_ARRAY = "[Ljava/lang/CharSequence;"
 private const val RESOURCES = "Landroid/content/res/Resources;"
 private const val LIST = "Ljava/util/List;"
+private const val LINKED_LIST = "Ljava/util/LinkedList;"
 private const val STRING = "Ljava/lang/String;"
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
@@ -79,15 +83,32 @@ private fun String.width() = if (this == "J" || this == "D") 2 else 1
 
 private fun Method.where() = "$definingClass->$name"
 
-/** One menu's hooks, found, and changed only when [write] is called. */
-internal class MenuPart(val menu: String, private val change: () -> Unit) {
+/**
+ * One menu's hooks, found, and changed only when [write] is called. [late] is a change that has to
+ * come after every other patch's, made in [writeLate] from the patch's finalize.
+ */
+internal class MenuPart(val menu: String, private val late: (() -> Unit)? = null, private val change: () -> Unit) {
     fun write() = change()
+
+    fun writeLate() {
+        late?.invoke()
+    }
 }
+
+/** The parts found in execute, whose late changes finalize makes. */
+private var lateParts: List<MenuPart> = emptyList()
 
 /**
  * The feed menu's builder, found as Download any video finds it, with a call handing its rows to
  * the extension before each return, and the extension's Report stub, the sample a row's option is
  * read against. Throws naming the patch when the builder moved.
+ *
+ * A post's three dots open Instagram's simplified sheet on 457, which keeps only the rows whose
+ * option is in the list one static (Z)List method makes, and sorts them by where the option stands
+ * in that list (#1016). Download any video, Save in the post menu and Hide this account add their
+ * options to that list before its returns, so the late change hands the list to the extension right
+ * before each return after theirs, for Menu order. When the method moved, a warning says so and the
+ * rest goes in.
  */
 internal fun BytecodePatchContext.findFeedMenuItems(): MenuPart {
     val menu = try {
@@ -103,7 +124,28 @@ internal fun BytecodePatchContext.findFeedMenuItems(): MenuPart {
         refuse("$OPTION has no REPORT option")
     }
     val reportOf = stub("reportOption", OBJECT)
-    return MenuPart("feed posts") {
+    val shortList = menu.shortLists.singleOrNull()
+    if (shortList == null) {
+        patchLog.warning(
+            "$PATCH: expected one list of the options the short feed menu keeps, found ${menu.shortLists.size}. " +
+                "Menu order leaves that menu's rows in Instagram's order.",
+        )
+    }
+    val late = shortList?.let { list ->
+        {
+            val method = mutable(list)
+            val code = method.code()
+            // The highest index first, so the ones below it stay where they were.
+            for (index in code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }.reversed()) {
+                val options = (code[index] as OneRegisterInstruction).registerA
+                method.addInstructionsAtControlFlowLabel(
+                    index,
+                    "invoke-static/range { v$options .. v$options }, $SHORT_OPTIONS\nmove-result-object v$options",
+                )
+            }
+        }
+    }
+    return MenuPart("feed posts", late) {
         val method = mutable(builder)
         val code = method.code()
         // The highest index first, so the ones below it stay where they were.
@@ -116,9 +158,29 @@ internal fun BytecodePatchContext.findFeedMenuItems(): MenuPart {
 }
 
 /**
+ * The parameter of [adder] that is the reel menu's sheet, by its index, with the sheet's list of
+ * rows: a public class with one LinkedList of its own, public, which the adder reads to add its row.
+ * Null when no parameter is.
+ */
+private fun BytecodePatchContext.reelSheet(adder: Method, parameters: List<String>): Pair<Int, FieldReference>? {
+    val read = adder.code().filter { it.opcode == Opcode.IGET_OBJECT }
+        .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
+    return parameters.indices.mapNotNull { index ->
+        val type = parameters[index]
+        val sheet = classDefByOrNull(type)?.takeIf { AccessFlags.PUBLIC.isSet(it.accessFlags) } ?: return@mapNotNull null
+        val rows = sheet.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == LINKED_LIST }.singleOrNull()
+            ?.takeIf { AccessFlags.PUBLIC.isSet(it.accessFlags) } ?: return@mapNotNull null
+        read.firstOrNull { it.definingClass == type && it.name == rows.name && it.type == LINKED_LIST }?.let { index to it }
+    }.singleOrNull()
+}
+
+/**
  * The one method that adds a row to the menu of a reel or a feed video, found as Download any reel
- * finds it, with a check at its start that leaves the row out when the extension says so. Throws
- * naming the patch when there isn't exactly one, or it doesn't take one option.
+ * finds it, with a check at its start that leaves the row out when the extension says so. Menu order
+ * (#1016) is told the row's option and the menu's sheet before the check, and that the row is done
+ * before each return, and the extension's sheetRows stub reads the sheet's rows. Throws naming the
+ * patch when there isn't exactly one adder, or it doesn't take one option. With no sheet to read, the
+ * check still goes in and reel menus keep Instagram's order.
  */
 internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
     val adder = reelRowAdder(PATCH)
@@ -131,16 +193,50 @@ internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
     if (0 in adder.jumpTargets()) refuse("a branch in ${adder.where()} lands on its first instruction, where the check goes")
     // p0 is the helper itself, so the option is one past the words of the parameters before it.
     val register = 1 + parameters.take(option).sumOf { it.width() }
+    val sheet = reelSheet(adder, parameters)
+    if (sheet == null) {
+        patchLog.warning(
+            "$PATCH: none of ${adder.where()}'s parameters is a reel menu's sheet with one list of rows the extension " +
+                "can read. Menu order goes in leaving the rows of reel menus in Instagram's order.",
+        )
+    }
+    val rowsOf = sheet?.let { stub("sheetRows", LIST, OBJECT) }
     val method = mutable(adder)
-    method.requireLocals(PATCH, 1)
+    method.requireLocals(PATCH, if (sheet == null) 1 else 2)
     return MenuPart("reels") {
+        var told = ""
+        var done = ""
+        if (sheet != null && rowsOf != null) {
+            val code = method.code()
+            // The highest index first, so the ones below it stay where they were.
+            for (index in code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }.reversed()) {
+                method.addInstructionsAtControlFlowLabel(index, "invoke-static { }, $REEL_ROW_ADDED")
+            }
+            rowsOf.addInstructions(
+                0,
+                """
+                    check-cast p0, ${sheet.second.definingClass}
+                    iget-object p0, p0, ${sheet.second}
+                    return-object p0
+                """,
+            )
+            val sheetRegister = 1 + parameters.take(sheet.first).sumOf { it.width() }
+            told = """
+                move-object/from16 v0, p$register
+                move-object/from16 v1, p$sheetRegister
+                invoke-static { v0, v1 }, $REEL_ROW_ADDING
+            """
+            done = "invoke-static { }, $REEL_ROW_ADDED"
+        }
         method.addInstructionsWithLabels(
             0,
             """
+                $told
                 move-object/from16 v0, p$register
                 invoke-static { v0 }, $REEL_ROW
                 move-result v0
                 if-eqz v0, :keep
+                $done
                 return-void
             """,
             ExternalLabel("keep", method.getInstruction(0)),
@@ -412,6 +508,11 @@ internal fun BytecodePatchContext.findMenuItems(): List<MenuPart> {
  * the same choice through Stop looping. In the default selection with nothing left out, so every
  * menu shows as Instagram builds it until the user picks.
  *
+ * Menu order (#1016) reads the same hooks: the feed menu's rows and a story's labels move where
+ * they're handed through, and a reel's rows move among themselves as its adder adds them. The list
+ * of options a post's simplified sheet sorts its rows by is handed through last, in finalize, after
+ * the patches that add to it.
+ *
  * Its Interested switch (#815, InterestedEverywhere.kt) hands the reel menus' follow tests and the
  * post menu's Interested flag to the extension, so with it on these menus offer Interested where
  * Instagram leaves it out. Off to start; when any of them moved, the rest goes in without it.
@@ -421,7 +522,8 @@ val menuItemsPatch = bytecodePatch(
     name = "Three-dot menu items",
     description = "Lets you leave Report, Mute and other items out of the menus behind the three dots on posts, reels " +
         "and stories. Every item shows until you untick it in HushGram settings > Feed. A switch there also adds " +
-        "Interested to the menus that leave it out, like reels from accounts you follow. It starts off.",
+        "Interested to the menus that leave it out, like reels from accounts you follow. It starts off. " +
+        "Meta can see Interested on every post and reel.",
 ) {
     category("Fixes")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -430,11 +532,17 @@ val menuItemsPatch = bytecodePatch(
     execute {
         requireStatusMethod(MENU_ITEMS_STATUS)
         requireStatusMethod(INTERESTED_STATUS)
-        findMenuItems().forEach { it.write() }
+        lateParts = findMenuItems().onEach { it.write() }
         findInterestedOrWarn()?.let {
             offerInterested(it)
             enableStatus(INTERESTED_STATUS)
         }
         enableStatus(MENU_ITEMS_STATUS)
+    }
+
+    finalize {
+        val parts = lateParts
+        lateParts = emptyList()
+        parts.forEach { it.writeLate() }
     }
 }

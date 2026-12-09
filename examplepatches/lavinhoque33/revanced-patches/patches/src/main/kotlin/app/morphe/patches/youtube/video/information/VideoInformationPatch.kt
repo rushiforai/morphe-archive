@@ -24,6 +24,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-29.
+ * Modified by lavinhoque33, 2026-12-08.
  *
  * Modified by lavinhoque33, 2026-10-24
  *
@@ -982,6 +983,11 @@ val videoInformationPatch = bytecodePatch(
 
                                 # Invoke setPlaybackSpeed on that class.
                                 invoke-virtual {v0, v2}, $setPlaybackSpeedMethodReference
+
+                                # The Shorts setter, unlike the regular player's, does not report to the
+                                # shared speed state, and the Java override returns before it can. Without
+                                # this a Short keeps the speed it loaded with for everyone who reads it back.
+                                invoke-static {v2}, $EXTENSION_CLASS_DESCRIPTOR->setPlaybackSpeed(F)V
 
                                 :ignore
                                 return-void

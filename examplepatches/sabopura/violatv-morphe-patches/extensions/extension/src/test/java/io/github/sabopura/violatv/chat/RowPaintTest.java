@@ -64,6 +64,31 @@ public class RowPaintTest {
     }
 
     @Test
+    public void aMentionDrawsItsLineOverEverythingElseAndComesOff() {
+        android.content.res.Resources resources = mock(android.content.res.Resources.class);
+        when(resources.getDisplayMetrics()).thenReturn(new android.util.DisplayMetrics());
+        when(row.getResources()).thenReturn(resources);
+        RowPaint.highlight(row, true);
+        Drawable highlight = background;
+        RowPaint.mention(row, true);
+        assertTrue(background instanceof RowPaint.Marked);
+        Drawable mention = background;
+        RowPaint.mention(row, true);
+        assertSame(mention, background);
+        android.graphics.Canvas canvas = mock(android.graphics.Canvas.class);
+        RowPaint.Marked drawn = org.mockito.Mockito.spy((RowPaint.Marked) mention);
+        when(drawn.getBounds()).thenReturn(new android.graphics.Rect());
+        drawn.draw(canvas);
+        org.mockito.Mockito.verify(canvas).drawRect(org.mockito.ArgumentMatchers.anyFloat(), org.mockito.ArgumentMatchers.anyFloat(),
+                org.mockito.ArgumentMatchers.anyFloat(), org.mockito.ArgumentMatchers.anyFloat(), any(android.graphics.Paint.class));
+        RowPaint.mention(row, false);
+        assertFalse(background instanceof RowPaint.Marked);
+        assertNotSame(highlight, mention);
+        RowPaint.highlight(row, false);
+        assertNull(background);
+    }
+
+    @Test
     public void colorsAreLaidOverAsAViewDrawsThem() {
         assertEquals(0xFF000000, RowPaint.over(0x00FFFFFF, 0xFF000000));
         assertEquals(0xFFFFFFFF, RowPaint.over(0xFFFFFFFF, 0xFF000000));

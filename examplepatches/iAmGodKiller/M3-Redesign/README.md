@@ -17,8 +17,8 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
 | --- | --- |
 | **Morphe Manager** | `v2.10.2` (or newer) |
 | **Official Morphe Patches** | `v2.5.0` (or newer) |
-| **YouTube Music** (`com.google.android.apps.youtube.music`) | `v9.35.54` (patches target all compatible versions) |
-| **YouTube** (`com.google.android.apps.youtube`) | `v21.35.448` (patches target all compatible versions) |
+| **YouTube Music** (`com.google.android.apps.youtube.music`) | `v9.49.51` (patches target all compatible versions) |
+| **YouTube** (`com.google.android.apps.youtube`) | `v21.49.124` (patches target all compatible versions) |
 | **Instagram** (`com.instagram.android`) | Any modern version (`minSdk = 28`, standalone or alongside HushGram) |
 
 ---
@@ -28,24 +28,30 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
 ### YouTube Music (`com.google.android.apps.youtube.music`)
 - **`M3 Redesign addon`** *(stable — off by default after patching; enable in **Settings → Morphe → M3 Redesign addon**)*  
   Redesigns the miniplayer, navigation bar, and Now Playing screen into a customizable Material 3 Expressive layout with frosted-glass connected capsules, live backdrop blur, an animated wave seekbar, a rotating 12-lobed wavy search button, dynamic album colour palette, and Now Playing ambient glow.
-- **`Transparent status bar`** *(stable)*  
-  Makes the status bar completely transparent with true edge-to-edge scrolling across YouTube Music (Home, Samples, Explore, Library, Playlists, Albums, Artists, Search, and Now Playing) while preserving native Now Playing top controls, landscape display cutouts, Search/chip surfaces, and Settings toolbars.
-- **`Audio stream info`** *(stable)*  
-  Displays the currently playing audio stream's actual codec, bitrate, and sample rate (e.g. `Opus · 135 kbps · 48 kHz` or `AAC-LC · 129 kbps · 44.1 kHz`) as a subtle line below the song title/artist in the Now Playing screen, read directly from the active playback stream rather than the chosen quality preference.
+- **`Transparent status bar`** *(stable — configurable in **Settings → Morphe → General → Transparent status bar**)*  
+  Makes the status bar completely transparent with true edge-to-edge scrolling across YouTube Music (Home, Samples, Explore, Library, Playlists, Albums, Artists, Search, and Now Playing) with live toggles for Now Playing, landscape cutout handling, Search/chip bar protection, and top padding offset.
+- **`Audio stream info`** *(stable — configurable in **Settings → Morphe → Player → Audio stream info**)*  
+  Displays the currently playing audio stream's actual codec, bitrate, and sample rate (e.g. `Opus · 135 kbps · 48 kHz` or `AAC-LC · 129 kbps · 44.1 kHz`) below the song title/artist in Now Playing, with customizable fields, separator style, text size, opacity, and tap-to-copy stream details.
+- **`Playlist like button`** *(stable — configurable in **Settings → Morphe → Player → Playlist like button**)*  
+  Adds a quick Like / Unlike button directly on each track row inside playlists, albums, and queue lists with customizable placement, icon size, filled/outlined style, and haptic feedback.
 
 ### YouTube (`com.google.android.apps.youtube`)
-- **`Remove top black bar`** *(stable)*  
-  Removes the black status-bar gap above YouTube videos in portrait full screen (especially on tablets) when hiding the status bar, allowing true edge-to-edge playback.
-- **`Scroll away home toolbar`** *(stable)*  
-  Makes YouTube's top toolbar act like the top of the page everywhere across the app (Home, Subscriptions, You/Library, Channels, and sub-pages) so it scrolls away cleanly with the feed instead of staying persistent or popping back mid-page.
-- **`Swap profile photo with Library icon`** *(stable)*  
-  Replaces the channel profile photo on the You tab in YouTube's navigation bar with a clean vector person icon (outlined when unselected, solid filled when selected) matched in size and stroke weight to the other tab icons and adapting automatically to dark and light themes.
-- **`Glass navigation bar blur`** *(stable)*  
-  Adds an adjustable blur strength slider and clean-edge toggle inside Morphe Navigation settings to customize or disable the blur of YouTube's glass navigation bar.
-- **`Transparent status bar (YouTube)`** *(stable)*  
-  Makes the status bar completely transparent with true edge-to-edge scrolling across all YouTube tabs (Home, Shorts, Subscriptions, You/Library, playlists, and sub-pages) while keeping the status bar clock and icons visible.
-- **`Tablet landscape watch layout`** *(stable)*  
-  In tablet landscape mode only, merges the channel row, subscribe/bell button, action buttons, and a new Comment button into one horizontally scrollable row under the video title, keeps comments open by default below it, and scrolls the entire column from title to comments together.
+- **`Remove top black bar`** *(stable — configurable in **Settings → Morphe → Fullscreen → Remove top black bar**)*  
+  Removes the black status-bar gap above YouTube videos in portrait full screen (especially on tablets) when hiding the status bar, with toggles for portrait-only mode, scrim collapse, and display cutout behaviour.
+- **`Scroll away home toolbar`** *(stable — configurable in **Settings → Morphe → Navigation → Scroll away home toolbar**)*  
+  Makes YouTube's top toolbar scroll away smoothly with the feed without getting stuck, with customizable scroll behaviour (`Scroll & enter always`, `Scroll only`, `Snap`), sub-page coverage, auto-expand on tab switch, and search/chip bar protection.
+- **`Swap profile photo with Library icon`** *(stable — configurable in **Settings → Morphe → Navigation → Swap profile photo with Library icon**)*  
+  Replaces the channel profile photo on the You tab in YouTube's navigation bar with a clean vector icon (`Person`, `Library`, or `Folder` — outlined unselected, solid filled selected) with sibling-size matching and avatar ring hiding.
+- **`Glass navigation bar blur`** *(stable — merged directly inside **Settings → Morphe → Navigation → Glass navigation bar**)*  
+  Adds an inline master toggle, adjustable blur strength slider, clean-edge shadow toggle, and reset action directly inside official Morphe's Glass navigation bar submenu.
+- **`Transparent status bar (YouTube)`** *(stable — configurable in **Settings → Morphe → General → Transparent status bar**)*  
+  Pre-layout Window/WindowInsets edge-to-edge transparent status bar across Home, Shorts, Subscriptions, You/Library, playlists, and sub-pages with live controls for Shorts, portrait player protection, status bar icons theme, scrim suppression, and extra top clearance.
+- **`Tablet landscape watch layout`** *(stable — configurable in **Settings → Morphe → Player → Tablet landscape watch layout**)*  
+  In tablet landscape mode, merges the channel row, subscribe/bell button, action buttons, and a Comment button into one horizontally scrollable row under the video title, with customizable comments auto-open, unified column scroll, comment chip toggle, and row spacing.
+- **`Sleep timer player button`** *(stable — configurable in **Settings → Morphe → Player → Sleep timer player button**)*  
+  Adds a quick-access Sleep timer button directly onto YouTube's video player overlay (supporting Morphe Exploder UI, legacy player controls, and standalone stock YouTube) with separate fullscreen/inline visibility toggles and haptic feedback.
+- **`Subscriptions tab search`** *(stable — configurable in **Settings → Morphe → Feed → Subscriptions tab search**)*  
+  Adds a scoped Subscriptions search button beside YouTube's global Search icon on the Subscriptions tab to search strictly within subscribed channels and videos, with default filter (`Videos` / `Channels`), Shorts toggle, and max pagination depth.
 
 ### Instagram (`com.instagram.android`)
 - **`Saved tab on tab bar`** *(stable — `minSdk = 28`, works standalone or alongside [HushGram](https://github.com/SysAdminDoc/HushGram))*  
@@ -78,8 +84,8 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
    **[Add M3-Redesign to Morphe Manager](https://morphe.software/add-source?github=iAmGodKiller/M3-Redesign)**
 2. Confirm adding the patch source when prompted (or add it manually in **Morphe Manager → Patch Sources → Add Source** by pasting `https://github.com/iAmGodKiller/M3-Redesign`).
 3. Keep the official **Morphe** patches source enabled alongside **M3-Redesign** (and **HushGram** if patching Instagram with HushGram).
-4. **For YouTube Music:** Select any combination of **M3 Redesign addon**, **Transparent status bar**, and **Audio stream info** with your usual YouTube Music patches, patch YouTube Music, then open **Settings → Morphe → M3 Redesign addon** to enable and customize M3 Redesign.
-5. **For YouTube:** Select any combination of **Remove top black bar**, **Scroll away home toolbar**, **Swap profile photo with Library icon**, **Glass navigation bar blur**, **Transparent status bar (YouTube)**, and **Tablet landscape watch layout** alongside your usual YouTube patches and patch YouTube.
+4. **For YouTube Music:** Select any combination of **M3 Redesign addon**, **Transparent status bar**, **Audio stream info**, and **Playlist like button** with your usual YouTube Music patches, patch YouTube Music, and configure each patch inside its Morphe Settings submenu (**M3 Redesign addon**, **General**, and **Player**).
+5. **For YouTube:** Select any combination of **Remove top black bar**, **Scroll away home toolbar**, **Swap profile photo with Library icon**, **Glass navigation bar blur**, **Transparent status bar (YouTube)**, **Tablet landscape watch layout**, **Sleep timer player button**, and **Subscriptions tab search** alongside your usual YouTube patches and configure each patch inside its Morphe Settings submenu (**General**, **Navigation**, **Fullscreen**, **Player**, and **Feed**).
 6. **For Instagram:** Select **Saved tab on tab bar** (optionally configuring its default options) alongside your HushGram patches and patch Instagram. You can adjust all toggles and tab placement live inside **HushGram Settings → Tab bar** or by long-pressing the Saved button.
 
 ### Method 2 — Manual `.mpp` File
@@ -102,12 +108,21 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
 
 ## Customization
 
-### YouTube Music (`Settings → Morphe → M3 Redesign addon`)
-- **Master toggle** (off by default) & one-tap **Reset M3 Redesign settings**
-- **Miniplayer & Now Playing**: Show album art (rounded & auto-scaled to bar height), show animated wave seekbar, automatic album colour palette, Now Playing ambient mode & intensity slider
-- **Library & FABs**: Swap Library icon with `+` / Shuffle while in Library, hide redundant playlist Play FAB
-- **Wavy Search button**: Rotate toggle, invert colours, size scale, lobe depth, rotation speed, independent opacity & backdrop blur (`0` = off)
-- **Layout & Glass**: Navigation bar height, max width, independent navigation bar opacity & backdrop blur (`0` = off), auto-hide on scroll (`Both`, `Search only`, `Nav only`, `Off`), tablet/landscape left-right split
+### YouTube Music (`Settings → Morphe`)
+- **`M3 Redesign addon`**: Master toggle (off by default), album art & animated wave seekbar, dynamic album colour palette & Now Playing ambient mode, Library FAB swaps, rotating wavy search button (size, lobes, speed, opacity, blur), navbar height/width/opacity/blur/auto-hide, tablet split, and reset.
+- **`General → Transparent status bar`**: Master toggle, apply on Now Playing, respect landscape cutout, preserve Search/chip bar, and extra top clearance.
+- **`Player → Audio stream info`**: Master toggle, show codec / bitrate / sample rate / channel count, separator style, font size, opacity, and tap-to-copy.
+- **`Player → Playlist like button`**: Master toggle, placement (`Before menu` / `After menu`), icon size, filled style, and haptic feedback.
+
+### YouTube (`Settings → Morphe`)
+- **`General → Transparent status bar`**: Master toggle, apply on Shorts, protect portrait player, status bar icons theme, force-hide scrims, and extra top clearance.
+- **`Navigation → Glass navigation bar`** *(merged inline with official Morphe controls)*: Master blur override toggle, blur strength slider, remove edge shadow toggle, and reset.
+- **`Navigation → Scroll away home toolbar`**: Master toggle, scroll mode, apply on sub-pages, expand on tab switch, and protect search/chip bar.
+- **`Navigation → Swap profile photo with Library icon`**: Master toggle, vector icon style (`Person` / `Library` / `Folder`), match sibling icon size, and hide avatar ring.
+- **`Fullscreen → Remove top black bar`**: Master toggle, portrait-only guard, collapse status bar scrim, and display cutout mode.
+- **`Player → Tablet landscape watch layout`**: Master toggle, keep comments open, unified column scroll, show comment chip, and action row spacing.
+- **`Player → Sleep timer player button`**: Master toggle, show in fullscreen player, show in inline portrait player, and haptic feedback.
+- **`Feed → Subscriptions tab search`**: Master toggle, default results tab (`Videos` / `Channels`), include Shorts, and max pages to index.
 
 ### Instagram (`HushGram Settings → Tab bar` or long-press Saved tab)
 - **Show Saved tab on tab bar**: Enable or hide the Saved bookmark tab live

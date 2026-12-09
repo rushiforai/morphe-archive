@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.Option
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.assertValidSha1Footer
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
@@ -83,8 +84,7 @@ class VideoPlaybackControlPatchTest {
 
     @Test
     fun `VideoPlaybackControl fixes HistoryCell audio bleed in-place and hides mute icon on silent videos`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
         val stockDoc = HbcDocument.parse(rawBundle)
 
         val result = HermesPatcher.patch(
@@ -187,8 +187,7 @@ class VideoPlaybackControlPatchTest {
 
     @Test
     fun `VideoPlaybackControl audioTracks and FixHistoryReactionPayload from_memory coexist in both FWD and REV`() {
-        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
-        val rawBundle = bundlePath.readBytes()
+        val rawBundle = HbcTestFixtures.requireRealBundle()
 
         val vp = HermesMutation.VideoPlaybackControl()
         val fixRx = HermesMutation.FixHistoryReactionPayload()

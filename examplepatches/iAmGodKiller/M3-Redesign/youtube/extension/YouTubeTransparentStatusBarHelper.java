@@ -1,8 +1,11 @@
 package app.morphe.extension.youtube.patches.fullscreen;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -12,6 +15,7 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
@@ -21,52 +25,512 @@ import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+import app.morphe.extension.shared.Logger;
 
 /**
- * Transparent status bar & edge-to-edge scrolling helper for YouTube across
- * Home, Shorts, Subscriptions, You/Library, Playlists, and sub-pages.
+ * Transparent status bar & edge-to-edge controller for YouTube, modeled on YouTube Music's
+ * proven pre-layout Window and WindowInsets call-site interception architecture:
+ * - Intercepts Window.setStatusBarColor, Window.setDecorFitsSystemWindows, and
+ *   Window.setStatusBarContrastEnforced directly at call sites so YouTube cannot re-darken or
+ *   leave the status bar stuck on Home/Shorts/Subscriptions/Library/Playlist/Search transitions.
+ * - Intercepts View.setOnApplyWindowInsetsListener to normalize status-bar top insets
+ *   synchronously BEFORE measure/layout (eliminating stale padding and 2x Search bar gaps).
+ * - Uses an O(1) ViewTreeObserver.OnPreDrawListener guard instead of a 750ms polling timer.
+ * - Uses idempotent PadRecord tracking so padding never drifts, doubles, or gets stuck, and
+ *   toggling TSB_ENABLED OFF restores native behavior cleanly.
  */
-final class YouTubeTransparentStatusBarHelper {
+@SuppressWarnings({"unused", "deprecation"})
+public final class YouTubeTransparentStatusBarHelper {
+
+    private static final int MAX_ENTRY_NAME_CACHE = 512;
+
+    private static WeakReference<Window> trackedYouTubeWindowRef = new WeakReference<>(null);
+    private static WeakReference<View> trackedDecorViewRef = new WeakReference<>(null);
+
+    private static final Set<View> hookedDecorViews =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> forceStripTopInsetViews =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> wrappedInsetViews =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> activePassThroughViews =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> suppressedTopScrims =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> clearedTopBarViews =
+            Collections.newSetFromMap(new WeakHashMap<>());
+
+    // Idempotent safe top padding state (records original basePadTop & baseLpHeight once).
+    private static final Map<View, PadRecord> padRecords = new WeakHashMap<>();
 
     private static final HashMap<Class<?>, StatusBarScrimMethods> STATUS_BAR_SCRIM_CACHE = new HashMap<>();
     private static final StatusBarScrimMethods NO_SCRIM_METHODS =
             new StatusBarScrimMethods(null, null, null, null, null, null, null);
+    private static final Map<Integer, String> entryNameCache = new HashMap<>(128);
+
+    private static final class PadRecord {
+        final int basePadTop;
+        final int baseLpHeight;
+        final boolean hadFixedHeight;
+        int appliedPx;
+
+        PadRecord(int basePadTop, int baseLpHeight, boolean hadFixedHeight) {
+            this.basePadTop = basePadTop;
+            this.baseLpHeight = baseLpHeight;
+            this.hadFixedHeight = hadFixedHeight;
+        }
+    }
 
     private YouTubeTransparentStatusBarHelper() {
     }
 
+    private static boolean isActive() {
+        return YouTubeFullscreenFilter.transparentStatusBarEnabled
+                && YouTubeAddonSettings.TSB_ENABLED.get();
+    }
+
+    private static boolean isTrackedYouTubeWindow(@Nullable Window window) {
+        if (window == null) {
+            return false;
+        }
+        Window tracked = trackedYouTubeWindowRef.get();
+        if (tracked != null && tracked == window) {
+            return true;
+        }
+        Activity act = resolveActivity(window.getContext());
+        if (act != null && YouTubeFullscreenFilter.isTargetActivity(act)) {
+            trackedYouTubeWindowRef = new WeakReference<>(window);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isViewInTrackedWindow(@Nullable View view) {
+        if (view == null) {
+            return false;
+        }
+        Activity act = resolveActivity(view.getContext());
+        if (act != null) {
+            if (!YouTubeFullscreenFilter.isTargetActivity(act)) {
+                return false;
+            }
+            if (YouTubeFullscreenFilter.isFloatingOrSplitMode(act)) {
+                return false;
+            }
+            Window w = act.getWindow();
+            if (w != null) {
+                trackedYouTubeWindowRef = new WeakReference<>(w);
+            }
+            return true;
+        }
+        View decor = trackedDecorViewRef.get();
+        return decor != null && view.getRootView() == decor;
+    }
+
+    @Nullable
+    private static Activity resolveActivity(@Nullable Context ctx) {
+        Context cur = ctx;
+        int hops = 0;
+        while (cur instanceof ContextWrapper && hops < 12) {
+            if (cur instanceof Activity) {
+                return (Activity) cur;
+            }
+            cur = ((ContextWrapper) cur).getBaseContext();
+            hops++;
+        }
+        return (cur instanceof Activity) ? (Activity) cur : null;
+    }
+
+    // =========================================================================
+    // Bytecode Call-Site Interception Entry Points (invoked by YouTubeFullscreenPatch.kt)
+    // =========================================================================
+
+    public static void setStatusBarColor(@Nullable Window window, int color) {
+        if (window == null) {
+            return;
+        }
+        try {
+            if (isActive() && isTrackedYouTubeWindow(window)) {
+                window.setStatusBarColor(Color.TRANSPARENT);
+            } else {
+                window.setStatusBarColor(color);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "YouTube TSB setStatusBarColor failure", ex);
+        }
+    }
+
+    public static void setDecorFitsSystemWindows(@Nullable Window window, boolean decorFitsSystemWindows) {
+        if (window == null) {
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                if (isActive() && isTrackedYouTubeWindow(window)) {
+                    window.setDecorFitsSystemWindows(false);
+                } else {
+                    window.setDecorFitsSystemWindows(decorFitsSystemWindows);
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "YouTube TSB setDecorFitsSystemWindows failure", ex);
+        }
+    }
+
+    public static void setStatusBarContrastEnforced(@Nullable Window window, boolean ensureContrast) {
+        if (window == null) {
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                if (isActive() && isTrackedYouTubeWindow(window)) {
+                    window.setStatusBarContrastEnforced(false);
+                } else {
+                    window.setStatusBarContrastEnforced(ensureContrast);
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "YouTube TSB setStatusBarContrastEnforced failure", ex);
+        }
+    }
+
+    public static void setOnApplyWindowInsetsListener(
+            @Nullable View view,
+            @Nullable View.OnApplyWindowInsetsListener listener
+    ) {
+        if (view == null) {
+            return;
+        }
+        try {
+            if (!isActive() || !isViewInTrackedWindow(view)
+                    || listener instanceof WrappedInsetsListener
+                    || listener instanceof ZeroTopPassThroughListener) {
+                view.setOnApplyWindowInsetsListener(listener);
+                return;
+            }
+            if (isProtectedPlayerOrNavView(view)) {
+                view.setOnApplyWindowInsetsListener(listener);
+                return;
+            }
+            if (listener == null) {
+                if (forceStripTopInsetViews.contains(view)) {
+                    view.setOnApplyWindowInsetsListener(new ZeroTopPassThroughListener());
+                    wrappedInsetViews.add(view);
+                } else {
+                    view.setOnApplyWindowInsetsListener(null);
+                }
+                return;
+            }
+            view.setOnApplyWindowInsetsListener(new WrappedInsetsListener(listener));
+            wrappedInsetViews.add(view);
+        } catch (Exception ex) {
+            Logger.printException(() -> "YouTube TSB setOnApplyWindowInsetsListener failure", ex);
+            try {
+                view.setOnApplyWindowInsetsListener(listener);
+            } catch (Exception ignoredEx) {
+                Logger.printDebug(() -> "Fallback setOnApplyWindowInsetsListener failed: " + ignoredEx.getMessage());
+            }
+        }
+    }
+
+    // =========================================================================
+    // Pre-Layout WindowInsets Wrappers
+    // =========================================================================
+
+    private static final class ZeroTopPassThroughListener implements View.OnApplyWindowInsetsListener {
+        @Override
+        public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+            if (insets == null || !isActive() || activePassThroughViews.contains(v)) {
+                return v.onApplyWindowInsets(insets);
+            }
+            if (isProtectedPlayerOrNavSubtree(v)) {
+                return v.onApplyWindowInsets(insets);
+            }
+            activePassThroughViews.add(v);
+            try {
+                if (forceStripTopInsetViews.contains(v)) {
+                    WindowInsets stripped = stripStatusBarTopFromInsets(insets);
+                    WindowInsets result = v.onApplyWindowInsets(stripped);
+                    if (v.getPaddingTop() > 0 && v.getPaddingTop() <= getMaxStatusBarTolerance(v)) {
+                        v.setPadding(v.getPaddingLeft(), 0, v.getPaddingRight(), v.getPaddingBottom());
+                    }
+                    return result;
+                }
+                return v.onApplyWindowInsets(insets);
+            } finally {
+                activePassThroughViews.remove(v);
+            }
+        }
+    }
+
+    private static final class WrappedInsetsListener implements View.OnApplyWindowInsetsListener {
+        private final View.OnApplyWindowInsetsListener delegate;
+
+        WrappedInsetsListener(View.OnApplyWindowInsetsListener delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+            if (insets == null || !isActive() || isProtectedPlayerOrNavSubtree(v)) {
+                return delegate.onApplyWindowInsets(v, insets);
+            }
+
+            try {
+                String resName = getViewEntryNameLower(v);
+                boolean isReel = isReelOrShortsView(v, resName);
+                if (isReel && !YouTubeAddonSettings.TSB_TRANSPARENT_SHORTS.get()) {
+                    return delegate.onApplyWindowInsets(v, insets);
+                }
+
+                // 1. Root / full-screen browse containers stay at y = 0 (paddingTop = 0) while
+                //    preserving real statusBars.top for children so toolbars know the exact height.
+                if (forceStripTopInsetViews.contains(v)
+                        || v.getId() == android.R.id.content
+                        || v.getId() == YouTubeFullscreenFilter.paneFragmentContainerId
+                        || resName.contains("watch_while")
+                        || resName.contains("next_gen_watch_container")) {
+                    WindowInsets result = delegate.onApplyWindowInsets(v, insets);
+                    int maxTol = getMaxStatusBarTolerance(v);
+                    if (v.getPaddingTop() > 0 && v.getPaddingTop() <= maxTol) {
+                        v.setPadding(v.getPaddingLeft(), 0, v.getPaddingRight(), v.getPaddingBottom());
+                    }
+                    ViewGroup.LayoutParams lp = v.getLayoutParams();
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                        if (mlp.topMargin > 0 && mlp.topMargin <= maxTol) {
+                            mlp.topMargin = 0;
+                            v.setLayoutParams(mlp);
+                        }
+                    }
+                    return result;
+                }
+
+                // 2. Search header / AppBar / Toolbar: ensure exactly 1x statusBarH (+ extra dp)
+                //    when TSB_SEARCH_SAFE_PADDING is enabled, and consume top inset for children
+                //    so nested Search EditTexts never stack a 2x top gap.
+                if (YouTubeAddonSettings.TSB_SEARCH_SAFE_PADDING.get() && isSearchOrTopBarContainer(v, resName)) {
+                    int sbH = extractStatusBarTop(insets, v);
+                    int extraPx = YouTubeFullscreenFilter.dpToPx(
+                            v.getResources(),
+                            Math.max(0, YouTubeAddonSettings.TSB_EXTRA_TOP_PADDING_DP.get())
+                    );
+                    WindowInsets result = delegate.onApplyWindowInsets(v, stripStatusBarTopFromInsets(insets));
+                    if (sbH > 0) {
+                        applyIdempotentTopPadding(v, sbH + extraPx);
+                    }
+                    if (YouTubeAddonSettings.TSB_TRANSPARENT_TOP_BAR.get()
+                            && !resName.contains("search_box")) {
+                        clearTopBarOpaqueBackground(v);
+                        clearedTopBarViews.add(v);
+                    }
+                    return stripStatusBarTopFromInsets(result != null ? result : insets);
+                }
+
+                // 3. Shorts root containers: bleed video cleanly to y = 0 behind transparent status bar.
+                if (isReel && !resName.contains("header") && !resName.contains("top_bar")
+                        && !resName.contains("toolbar")) {
+                    WindowInsets result = delegate.onApplyWindowInsets(v, stripStatusBarTopFromInsets(insets));
+                    int maxTol = getMaxStatusBarTolerance(v);
+                    if (v.getPaddingTop() > 0 && v.getPaddingTop() <= maxTol) {
+                        v.setPadding(v.getPaddingLeft(), 0, v.getPaddingRight(), v.getPaddingBottom());
+                    }
+                    return result;
+                }
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "WrappedInsetsListener guard fallback: " + ex.getMessage());
+            }
+
+            return delegate.onApplyWindowInsets(v, insets);
+        }
+    }
+
+    private static WindowInsets stripStatusBarTopFromInsets(WindowInsets insets) {
+        if (insets == null) {
+            return null;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsets.Builder builder = new WindowInsets.Builder(insets);
+                Insets sb = insets.getInsets(WindowInsets.Type.statusBars());
+                if (sb.top != 0) {
+                    builder.setInsets(WindowInsets.Type.statusBars(), Insets.of(sb.left, 0, sb.right, sb.bottom));
+                }
+                Insets sbIgn = insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars());
+                if (sbIgn.top != 0) {
+                    builder.setInsetsIgnoringVisibility(
+                            WindowInsets.Type.statusBars(),
+                            Insets.of(sbIgn.left, 0, sbIgn.right, sbIgn.bottom)
+                    );
+                }
+                Insets dc = insets.getInsets(WindowInsets.Type.displayCutout());
+                if (dc.top != 0) {
+                    builder.setInsets(WindowInsets.Type.displayCutout(), Insets.of(dc.left, 0, dc.right, dc.bottom));
+                }
+                return builder.build();
+            }
+            if (insets.getSystemWindowInsetTop() != 0) {
+                return insets.replaceSystemWindowInsets(
+                        insets.getSystemWindowInsetLeft(),
+                        0,
+                        insets.getSystemWindowInsetRight(),
+                        insets.getSystemWindowInsetBottom()
+                );
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "stripStatusBarTopFromInsets failed: " + ex.getMessage());
+        }
+        return insets;
+    }
+
+    private static int extractStatusBarTop(WindowInsets insets, View v) {
+        if (insets != null) {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    int sb = insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top;
+                    int dc = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top;
+                    int top = Math.max(sb, dc);
+                    if (top > 0) {
+                        return top;
+                    }
+                } else {
+                    int top = insets.getSystemWindowInsetTop();
+                    if (top > 0) {
+                        return top;
+                    }
+                }
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "extractStatusBarTop failed: " + ex.getMessage());
+            }
+        }
+        return YouTubeFullscreenFilter.cachedStatusBarHeightPx > 0
+                ? YouTubeFullscreenFilter.cachedStatusBarHeightPx
+                : YouTubeFullscreenFilter.readStatusBarHeightPx(v.getResources());
+    }
+
+    private static int getMaxStatusBarTolerance(View v) {
+        int sb = YouTubeFullscreenFilter.cachedStatusBarHeightPx > 0
+                ? YouTubeFullscreenFilter.cachedStatusBarHeightPx
+                : YouTubeFullscreenFilter.readStatusBarHeightPx(v.getResources());
+        return Math.max(sb, YouTubeFullscreenFilter.dpToPx(v.getResources(), 24))
+                + YouTubeFullscreenFilter.dpToPx(v.getResources(), 24);
+    }
+
+    // =========================================================================
+    // Settings Live Refresh & Clean Restore
+    // =========================================================================
+
+    static void refreshFromSettings() {
+        YouTubeFullscreenFilter.MAIN_HANDLER.post(() -> {
+            try {
+                Activity act = YouTubeFullscreenFilter.currentActivityRef.get();
+                if (act == null || act.isFinishing() || act.isDestroyed()) {
+                    return;
+                }
+                Window w = act.getWindow();
+                View decor = (w != null) ? w.getDecorView() : null;
+                if (decor == null) {
+                    return;
+                }
+                YouTubeFullscreenFilter.ActivityState state = YouTubeFullscreenFilter.getState(act);
+
+                if (!isActive()) {
+                    restoreNativeState(decor, state);
+                    return;
+                }
+
+                state.tsbLayoutDirty = true;
+                applyTransparentStatusBar(act, decor, state);
+                decor.requestApplyInsets();
+            } catch (Exception ex) {
+                Logger.printException(() -> "YouTube TSB refreshFromSettings failure", ex);
+            }
+        });
+    }
+
+    private static void restoreNativeState(View decor, YouTubeFullscreenFilter.ActivityState state) {
+        try {
+            // Restore all idempotent top padding records.
+            ArrayList<View> padded = new ArrayList<>(padRecords.keySet());
+            for (int i = 0; i < padded.size(); i++) {
+                View v = padded.get(i);
+                PadRecord rec = padRecords.remove(v);
+                if (v == null || rec == null) continue;
+                v.setPadding(v.getPaddingLeft(), rec.basePadTop, v.getPaddingRight(), v.getPaddingBottom());
+                if (rec.hadFixedHeight) {
+                    ViewGroup.LayoutParams lp = v.getLayoutParams();
+                    if (lp != null && lp.height != rec.baseLpHeight) {
+                        lp.height = rec.baseLpHeight;
+                        v.setLayoutParams(lp);
+                    }
+                }
+            }
+            // Restore suppressed scrim views so turning OFF puts YouTube back to normal.
+            ArrayList<View> scrims = new ArrayList<>(suppressedTopScrims);
+            suppressedTopScrims.clear();
+            for (int i = 0; i < scrims.size(); i++) {
+                View s = scrims.get(i);
+                if (s != null) {
+                    s.setAlpha(1f);
+                    s.setScaleY(1f);
+                    if (s.getVisibility() == View.INVISIBLE) {
+                        s.setVisibility(View.VISIBLE);
+                    }
+                }
+            }
+            clearedTopBarViews.clear();
+            forceStripTopInsetViews.clear();
+            decor.requestApplyInsets();
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "restoreNativeState failed: " + ex.getMessage());
+        }
+    }
+
+    // =========================================================================
+    // O(1) PreDraw Guard & Event-Driven Application (ZERO 750ms Polling Timer)
+    // =========================================================================
+
     static void makeStatusBarBackgroundTransparent(View view) {
-        if (!YouTubeFullscreenFilter.transparentStatusBarEnabled) {
+        if (!isActive() || !YouTubeAddonSettings.TSB_SUPPRESS_SCRIMS.get()) {
             return;
         }
         try {
             if (view != null) {
                 silenceStatusBarScrimView(view);
+                suppressedTopScrims.add(view);
             }
             Activity act = YouTubeFullscreenFilter.currentActivityRef.get();
             if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                 configureTransparentStatusBarWindow(act);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "makeStatusBarBackgroundTransparent failed: " + ex.getMessage());
         }
     }
 
-    @SuppressWarnings("deprecation")
     static void configureTransparentStatusBarWindow(Activity activity) {
-        if (activity == null) {
+        if (!isActive() || activity == null || YouTubeFullscreenFilter.isFloatingOrSplitMode(activity)) {
             return;
         }
         Window window = activity.getWindow();
         if (window == null) {
             return;
         }
+        trackedYouTubeWindowRef = new WeakReference<>(window);
         try {
             WindowManager.LayoutParams attrs = window.getAttributes();
             if (attrs != null) {
@@ -108,8 +572,6 @@ final class YouTubeTransparentStatusBarHelper {
             }
 
             if (Build.VERSION.SDK_INT >= 30) {
-                // Keep status bar icons visible while allowing Home, Shorts, Subscriptions, You, and Playlists
-                // to draw edge-to-edge behind the completely transparent status bar.
                 window.setDecorFitsSystemWindows(false);
             } else {
                 View decor = window.getDecorView();
@@ -123,7 +585,122 @@ final class YouTubeTransparentStatusBarHelper {
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "configureTransparentStatusBarWindow failed: " + ex.getMessage());
+        }
+    }
+
+    static void ensurePreDrawGuardInstalled(
+            Activity activity,
+            View decor,
+            YouTubeFullscreenFilter.ActivityState state
+    ) {
+        if (decor == null || state == null || hookedDecorViews.contains(decor)) {
+            return;
+        }
+        hookedDecorViews.add(decor);
+        trackedDecorViewRef = new WeakReference<>(decor);
+
+        WeakReference<Activity> actRef = new WeakReference<>(activity);
+        WeakReference<View> decorRef = new WeakReference<>(decor);
+        state.tsbPreDrawListener = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (!isActive() || !state.activityResumed) {
+                    return true;
+                }
+                Activity act = actRef.get();
+                View dec = decorRef.get();
+                if (act == null || dec == null || act.isFinishing() || act.isDestroyed()) {
+                    return true;
+                }
+                if (YouTubeFullscreenFilter.isFloatingOrSplitMode(act)) {
+                    return true;
+                }
+
+                // O(1) instant checks before every frame draws (no tree walks during scroll!).
+                try {
+                    Window w = act.getWindow();
+                    if (w != null && w.getStatusBarColor() != Color.TRANSPARENT) {
+                        w.setStatusBarColor(Color.TRANSPARENT);
+                    }
+
+                    if (YouTubeAddonSettings.TSB_SUPPRESS_SCRIMS.get()) {
+                        View sysBg = state.watchedSysStatusBgRef.get();
+                        if (sysBg != null && (sysBg.getVisibility() == View.VISIBLE || sysBg.getAlpha() > 0f)) {
+                            silenceStatusBarScrimView(sysBg);
+                        }
+                        if (!suppressedTopScrims.isEmpty()) {
+                            for (View scrim : suppressedTopScrims) {
+                                if (scrim != null && scrim.isAttachedToWindow()
+                                        && (scrim.getVisibility() == View.VISIBLE || scrim.getAlpha() > 0f)) {
+                                    silenceStatusBarScrimView(scrim);
+                                }
+                            }
+                        }
+                    }
+
+                    if (YouTubeAddonSettings.TSB_TRANSPARENT_TOP_BAR.get() && !clearedTopBarViews.isEmpty()) {
+                        for (View bar : clearedTopBarViews) {
+                            if (bar != null && bar.isAttachedToWindow() && bar.isShown()) {
+                                Drawable bg = bar.getBackground();
+                                if (bg != null && (!(bg instanceof ColorDrawable)
+                                        || ((ColorDrawable) bg).getColor() != Color.TRANSPARENT)) {
+                                    bar.setBackgroundColor(Color.TRANSPARENT);
+                                }
+                            }
+                        }
+                    }
+
+                    // O(1) detection of hide()+add() pane fragment swaps (Playlists, Channels, Search, You).
+                    View pane = state.cachedPaneContainerRef.get();
+                    if (pane instanceof ViewGroup) {
+                        ViewGroup paneVg = (ViewGroup) pane;
+                        int cnt = paneVg.getChildCount();
+                        View topChild = findTopVisibleChild(paneVg);
+                        int topVis = topChild != null ? topChild.getVisibility() : -1;
+                        if (cnt != state.lastWatchedPaneChildCount
+                                || topChild != state.lastWatchedPaneTopChildRef.get()
+                                || topVis != state.lastWatchedPaneTopVis) {
+                            state.lastWatchedPaneChildCount = cnt;
+                            state.lastWatchedPaneTopChildRef = new WeakReference<>(topChild);
+                            state.lastWatchedPaneTopVis = topVis;
+                            state.tsbLayoutDirty = true;
+                        }
+                    }
+
+                    if (state.tsbLayoutDirty) {
+                        state.tsbLayoutDirty = false;
+                        applyTransparentStatusBar(act, dec, state);
+                    }
+                } catch (Exception ex) {
+                    Logger.printDebug(() -> "YouTube TSB preDraw check error: " + ex.getMessage());
+                }
+                return true;
+            }
+        };
+
+        ViewTreeObserver vto = decor.getViewTreeObserver();
+        if (vto != null && vto.isAlive()) {
+            vto.addOnPreDrawListener(state.tsbPreDrawListener);
+        }
+    }
+
+    static void detachPreDrawGuard(View decor, YouTubeFullscreenFilter.ActivityState state) {
+        if (state == null) {
+            return;
+        }
+        try {
+            if (decor != null && state.tsbPreDrawListener != null) {
+                ViewTreeObserver vto = decor.getViewTreeObserver();
+                if (vto != null && vto.isAlive()) {
+                    vto.removeOnPreDrawListener(state.tsbPreDrawListener);
+                }
+                hookedDecorViews.remove(decor);
+            }
+            state.tsbPreDrawListener = null;
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "detachPreDrawGuard failed: " + ex.getMessage());
         }
     }
 
@@ -132,14 +709,13 @@ final class YouTubeTransparentStatusBarHelper {
             View decor,
             YouTubeFullscreenFilter.ActivityState state
     ) {
-        if (!YouTubeFullscreenFilter.transparentStatusBarEnabled || activity == null || decor == null) {
+        if (!isActive() || activity == null || decor == null
+                || YouTubeFullscreenFilter.isFloatingOrSplitMode(activity)) {
             return;
         }
+        trackedDecorViewRef = new WeakReference<>(decor);
         configureTransparentStatusBarWindow(activity);
-
-        if (state != null && state.activityResumed) {
-            startTransparentStatusBarMonitor(activity, state);
-        }
+        ensurePreDrawGuardInstalled(activity, decor, state);
 
         View content = null;
         try {
@@ -147,7 +723,8 @@ final class YouTubeTransparentStatusBarHelper {
             content = window != null ? window.findViewById(android.R.id.content) : null;
             YouTubeScrollToolbarHelper.ensurePaneContainerHooked(activity, content != null ? content : decor, state);
             watchActivePaneChildren(activity, content != null ? content : decor, state);
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "applyTransparentStatusBar hook pane failed: " + ex.getMessage());
         }
 
         int screenW = decor.getWidth();
@@ -162,7 +739,9 @@ final class YouTubeTransparentStatusBarHelper {
         }
 
         try {
-            suppressDecorStatusBarOverlaysForTransparent(activity, decor, content, sbHeight, state);
+            if (YouTubeAddonSettings.TSB_SUPPRESS_SCRIMS.get()) {
+                suppressDecorStatusBarOverlaysForTransparent(activity, decor, content, sbHeight, state);
+            }
             clearRootContentTopInsetsForTransparent(decor, content, sbHeight);
             int[] decorLoc = new int[2];
             decor.getLocationOnScreen(decorLoc);
@@ -178,79 +757,8 @@ final class YouTubeTransparentStatusBarHelper {
                     0,
                     new int[2]
             );
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /**
-     * Ultra-lightweight O(1) foreground watcher (paused whenever app is backgrounded):
-     * detects fragment pushes that use hide()+add() (such as opening a Playlist from Home/You)
-     * or async Shorts status-bar color resets with ZERO view-tree traversal during scrolling.
-     */
-    static void startTransparentStatusBarMonitor(
-            Activity activity,
-            final YouTubeFullscreenFilter.ActivityState state
-    ) {
-        if (state == null || state.statusBarMonitorRunnable != null
-                || !YouTubeFullscreenFilter.transparentStatusBarEnabled || !state.activityResumed) {
-            return;
-        }
-        final WeakReference<Activity> actRef = new WeakReference<>(activity);
-        state.statusBarMonitorRunnable = new Runnable() {
-            @Override
-            public void run() {
-                Activity act = actRef.get();
-                if (!YouTubeFullscreenFilter.transparentStatusBarEnabled
-                        || act == null || act.isFinishing() || act.isDestroyed() || !state.activityResumed) {
-                    state.statusBarMonitorRunnable = null;
-                    return;
-                }
-                try {
-                    Window w = act.getWindow();
-                    View decor = w != null ? w.getDecorView() : null;
-                    if (w != null && decor != null) {
-                        boolean dirty = w.getStatusBarColor() != Color.TRANSPARENT;
-
-                        View sysBg = state.watchedSysStatusBgRef.get();
-                        if (sysBg != null && (sysBg.getVisibility() == View.VISIBLE || sysBg.getAlpha() > 0f)) {
-                            dirty = true;
-                        }
-
-                        View pane = state.cachedPaneContainerRef.get();
-                        if (pane instanceof ViewGroup) {
-                            ViewGroup paneVg = (ViewGroup) pane;
-                            int cnt = paneVg.getChildCount();
-                            View topChild = findTopVisibleChild(paneVg);
-                            int topVis = topChild != null ? topChild.getVisibility() : -1;
-                            if (cnt != state.lastWatchedPaneChildCount
-                                    || topChild != state.lastWatchedPaneTopChildRef.get()
-                                    || topVis != state.lastWatchedPaneTopVis) {
-                                state.lastWatchedPaneChildCount = cnt;
-                                state.lastWatchedPaneTopChildRef = new WeakReference<>(topChild);
-                                state.lastWatchedPaneTopVis = topVis;
-                                dirty = true;
-                            }
-                        }
-
-                        if (dirty) {
-                            applyTransparentStatusBar(act, decor, state);
-                            YouTubeFullscreenFilter.scheduleTabSync();
-                        }
-                    }
-                } catch (Throwable ignored) {
-                }
-                if (state.statusBarMonitorRunnable == this && state.activityResumed) {
-                    YouTubeFullscreenFilter.MAIN_HANDLER.postDelayed(this, 750L);
-                }
-            }
-        };
-        YouTubeFullscreenFilter.MAIN_HANDLER.postDelayed(state.statusBarMonitorRunnable, 750L);
-    }
-
-    static void stopTransparentStatusBarMonitor(YouTubeFullscreenFilter.ActivityState state) {
-        if (state != null && state.statusBarMonitorRunnable != null) {
-            YouTubeFullscreenFilter.MAIN_HANDLER.removeCallbacks(state.statusBarMonitorRunnable);
-            state.statusBarMonitorRunnable = null;
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "applyTransparentStatusBar pass failed: " + ex.getMessage());
         }
     }
 
@@ -268,7 +776,8 @@ final class YouTubeTransparentStatusBarHelper {
                 }
             }
             state.watchedPaneChildren.clear();
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "detachWatchedPaneChildren failed: " + ex.getMessage());
         }
     }
 
@@ -282,7 +791,8 @@ final class YouTubeTransparentStatusBarHelper {
                 sysBg.removeOnLayoutChangeListener(state.statusBarBgLayoutListener);
             }
             state.watchedSysStatusBgRef = new WeakReference<>(null);
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "detachSysStatusBgListener failed: " + ex.getMessage());
         }
     }
 
@@ -299,7 +809,7 @@ final class YouTubeTransparentStatusBarHelper {
     private static void watchActivePaneChildren(
             Activity activity,
             View searchRoot,
-            final YouTubeFullscreenFilter.ActivityState state
+            YouTubeFullscreenFilter.ActivityState state
     ) {
         if (state == null || searchRoot == null) {
             return;
@@ -326,7 +836,8 @@ final class YouTubeTransparentStatusBarHelper {
             View.OnAttachStateChangeListener listener = new View.OnAttachStateChangeListener() {
                 @Override
                 public void onViewAttachedToWindow(View v) {
-                    if (YouTubeFullscreenFilter.transparentStatusBarEnabled) {
+                    if (isActive()) {
+                        state.tsbLayoutDirty = true;
                         YouTubeFullscreenFilter.scheduleTabSync();
                     }
                 }
@@ -334,7 +845,8 @@ final class YouTubeTransparentStatusBarHelper {
                 @Override
                 public void onViewDetachedFromWindow(View v) {
                     state.watchedPaneChildren.remove(v);
-                    if (YouTubeFullscreenFilter.transparentStatusBarEnabled) {
+                    if (isActive()) {
+                        state.tsbLayoutDirty = true;
                         YouTubeFullscreenFilter.scheduleTabSync();
                     }
                 }
@@ -349,29 +861,23 @@ final class YouTubeTransparentStatusBarHelper {
             View decor,
             View content,
             int sbHeight,
-            final YouTubeFullscreenFilter.ActivityState state
+            YouTubeFullscreenFilter.ActivityState state
     ) {
         View sysStatusBg = decor.findViewById(android.R.id.statusBarBackground);
         if (sysStatusBg != null) {
             silenceStatusBarScrimView(sysStatusBg);
+            suppressedTopScrims.add(sysStatusBg);
             if (state != null && state.watchedSysStatusBgRef.get() != sysStatusBg) {
                 detachSysStatusBgListener(state);
-                final WeakReference<Activity> actRef = new WeakReference<>(activity);
-                state.statusBarBgLayoutListener = new View.OnLayoutChangeListener() {
-                    @Override
-                    public void onLayoutChange(
-                            View v,
-                            int left, int top, int right, int bottom,
-                            int oldLeft, int oldTop, int oldRight, int oldBottom
-                    ) {
-                        if (!YouTubeFullscreenFilter.transparentStatusBarEnabled) {
-                            return;
-                        }
-                        silenceStatusBarScrimView(v);
-                        Activity act = actRef.get();
-                        if (act != null && !act.isFinishing() && !act.isDestroyed()) {
-                            configureTransparentStatusBarWindow(act);
-                        }
+                WeakReference<Activity> actRef = new WeakReference<>(activity);
+                state.statusBarBgLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
+                    if (!isActive() || !YouTubeAddonSettings.TSB_SUPPRESS_SCRIMS.get()) {
+                        return;
+                    }
+                    silenceStatusBarScrimView(v);
+                    Activity act = actRef.get();
+                    if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                        configureTransparentStatusBarWindow(act);
                     }
                 };
                 sysStatusBg.addOnLayoutChangeListener(state.statusBarBgLayoutListener);
@@ -396,6 +902,7 @@ final class YouTubeTransparentStatusBarHelper {
             }
             if (id == android.R.id.statusBarBackground) {
                 silenceStatusBarScrimView(child);
+                suppressedTopScrims.add(child);
                 continue;
             }
             if (child == content || (content != null && isDescendantOf(content, child))) {
@@ -404,6 +911,7 @@ final class YouTubeTransparentStatusBarHelper {
             int h = child.getHeight();
             if (h > 0 && h <= maxGuardH && child.getTop() <= topTol) {
                 silenceStatusBarScrimView(child);
+                suppressedTopScrims.add(child);
             }
         }
     }
@@ -414,6 +922,7 @@ final class YouTubeTransparentStatusBarHelper {
             View cur = content;
             int hops = 0;
             while (cur != null && cur != decor && hops < 6) {
+                forceStripTopInsetViews.add(cur);
                 clearTopPaddingOrMarginIfStatusBarSized(cur, maxTol);
                 unclipContainer(cur);
                 ViewParent p = cur.getParent();
@@ -421,6 +930,7 @@ final class YouTubeTransparentStatusBarHelper {
                 hops++;
             }
         }
+        forceStripTopInsetViews.add(decor);
         clearTopPaddingOrMarginIfStatusBarSized(decor, maxTol);
     }
 
@@ -445,7 +955,8 @@ final class YouTubeTransparentStatusBarHelper {
                     changed = true;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "clearTopPaddingOrMarginIfStatusBarSized failed: " + ex.getMessage());
         }
         return changed;
     }
@@ -468,7 +979,8 @@ final class YouTubeTransparentStatusBarHelper {
                     vg.setClipChildren(false);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "unclipContainer failed: " + ex.getMessage());
         }
     }
 
@@ -495,10 +1007,12 @@ final class YouTubeTransparentStatusBarHelper {
                     int dc = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top;
                     int top = Math.max(sb, dc);
                     if (top > 0) {
+                        YouTubeFullscreenFilter.cachedStatusBarHeightPx = top;
                         return top;
                     }
                 }
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "resolveLiveStatusBarHeightPx failed: " + ex.getMessage());
             }
         }
         int cached = YouTubeFullscreenFilter.cachedStatusBarHeightPx;
@@ -527,7 +1041,8 @@ final class YouTubeTransparentStatusBarHelper {
             if (view.getVisibility() != View.INVISIBLE) {
                 view.setVisibility(View.INVISIBLE);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "silenceStatusBarScrimView failed: " + ex.getMessage());
         }
     }
 
@@ -549,7 +1064,8 @@ final class YouTubeTransparentStatusBarHelper {
             if (view.getStateListAnimator() != null) {
                 view.setStateListAnimator(null);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "clearTopBarOpaqueBackground failed: " + ex.getMessage());
         }
     }
 
@@ -561,17 +1077,68 @@ final class YouTubeTransparentStatusBarHelper {
         if (id == View.NO_ID || id == 0) {
             return "";
         }
+        String cached = entryNameCache.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        String result = "";
         try {
             Resources res = view.getResources();
             if (res != null) {
                 String name = res.getResourceEntryName(id);
                 if (name != null) {
-                    return name.toLowerCase(Locale.US);
+                    result = name.toLowerCase(Locale.US);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Resources.NotFoundException ex) {
+            result = "";
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "getViewEntryNameLower failed: " + ex.getMessage());
         }
-        return "";
+        if (entryNameCache.size() < MAX_ENTRY_NAME_CACHE) {
+            entryNameCache.put(id, result);
+        }
+        return result;
+    }
+
+    private static boolean isProtectedPlayerOrNavView(View v) {
+        if (v == null) {
+            return false;
+        }
+        String name = getViewEntryNameLower(v);
+        if (name.contains("pivot_bar") || name.contains("navigation_rail")
+                || name.contains("bottom_bar") || name.contains("player_overlays")
+                || name.contains("player_fragment") || name.contains("watch_player")
+                || name.contains("next_gen_watch_player")) {
+            return true;
+        }
+        String cls = v.getClass().getName();
+        return cls.contains("PivotBar") || cls.contains("NavigationRail");
+    }
+
+    private static boolean isProtectedPlayerOrNavSubtree(View v) {
+        View cur = v;
+        int hops = 0;
+        while (cur != null && hops < 8) {
+            if (isProtectedPlayerOrNavView(cur)) {
+                return true;
+            }
+            ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+            hops++;
+        }
+        return false;
+    }
+
+    private static boolean isSearchOrTopBarContainer(View v, String resNameLower) {
+        if (YouTubeScrollToolbarHelper.isAppBarLayoutClass(v)) {
+            return true;
+        }
+        return resNameLower.contains("search_bar")
+                || resNameLower.contains("search_box_container")
+                || resNameLower.contains("search_header")
+                || resNameLower.contains("toolbar_container")
+                || resNameLower.equals("action_bar_container");
     }
 
     private static boolean isKnownStatusBarSpacerView(View view, String resNameLower) {
@@ -625,7 +1192,8 @@ final class YouTubeTransparentStatusBarHelper {
     }
 
     private static boolean isPortraitNormalPlayerContainer(View v, String resNameLower, int screenHeight) {
-        if (YouTubeFullscreenFilter.removeTopBlackBarEnabled) {
+        if (YouTubeFullscreenFilter.removeTopBlackBarEnabled
+                && YouTubeAddonSettings.FULLSCREEN_BLACK_BAR_ENABLED.get()) {
             return false;
         }
         if (resNameLower.contains("reel") || resNameLower.contains("shorts")) {
@@ -641,11 +1209,6 @@ final class YouTubeTransparentStatusBarHelper {
         return false;
     }
 
-    /**
-     * Nulls out non-static Drawable fields directly declared on CoordinatorLayout, AppBarLayout,
-     * CollapsingToolbarLayout, DrawerLayout, or ScrimInsetsFrameLayout. Survives R8 obfuscation
-     * because android.graphics.drawable.Drawable is an Android framework type.
-     */
     private static void nullDeclaredDrawableFields(View view, String classNeedle) {
         try {
             Class<?> c = view.getClass();
@@ -666,7 +1229,8 @@ final class YouTubeTransparentStatusBarHelper {
                 }
                 c = c.getSuperclass();
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "nullDeclaredDrawableFields failed: " + ex.getMessage());
         }
     }
 
@@ -676,7 +1240,8 @@ final class YouTubeTransparentStatusBarHelper {
             if (m != null) {
                 m.invoke(target, arg);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "invokeNoThrow(" + methodName + ") failed: " + ex.getMessage());
         }
     }
 
@@ -721,29 +1286,53 @@ final class YouTubeTransparentStatusBarHelper {
         return null;
     }
 
-    private static void ensureSafeTopPaddingOnce(
-            View target,
-            int paddingToAdd,
-            int statusBarHeight,
-            YouTubeFullscreenFilter.ActivityState state
-    ) {
-        if (target == null || paddingToAdd <= 0 || state == null) {
-            return;
-        }
-        if (Boolean.TRUE.equals(state.transferredStatusBarPaddingAppBars.get(target))) {
+    /**
+     * Idempotent safe top padding: records the original base padding/height ONCE and always
+     * computes target = basePadTop + neededPx, so repeated calls or fragment reuses NEVER
+     * double-pad and NEVER stay stuck at 0 if YouTube resets padding.
+     */
+    private static void applyIdempotentTopPadding(View target, int neededPx) {
+        if (target == null || neededPx <= 0) {
             return;
         }
         try {
-            if (target.getPaddingTop() < statusBarHeight / 2) {
+            PadRecord rec = padRecords.get(target);
+            if (rec == null) {
+                ViewGroup.LayoutParams lp = target.getLayoutParams();
+                int baseH = lp != null ? lp.height : ViewGroup.LayoutParams.WRAP_CONTENT;
+                boolean fixed = baseH > 0;
+                int basePad = target.getPaddingTop();
+                // If YouTube already applied ~1x statusBarH, treat basePadTop as 0 so we don't double-pad.
+                int sbH = YouTubeFullscreenFilter.cachedStatusBarHeightPx;
+                if (sbH > 0 && basePad >= (sbH * 3) / 4 && basePad <= sbH + YouTubeFullscreenFilter.dpToPx(target.getResources(), 16)) {
+                    basePad = 0;
+                    if (fixed && baseH > sbH) {
+                        baseH -= sbH;
+                    }
+                }
+                rec = new PadRecord(basePad, baseH, fixed);
+                padRecords.put(target, rec);
+            }
+            int desiredPad = rec.basePadTop + neededPx;
+            if (target.getPaddingTop() != desiredPad) {
                 target.setPadding(
                         target.getPaddingLeft(),
-                        target.getPaddingTop() + paddingToAdd,
+                        desiredPad,
                         target.getPaddingRight(),
                         target.getPaddingBottom()
                 );
             }
-            state.transferredStatusBarPaddingAppBars.put(target, Boolean.TRUE);
-        } catch (Throwable ignored) {
+            if (rec.hadFixedHeight) {
+                ViewGroup.LayoutParams lp = target.getLayoutParams();
+                int desiredH = rec.baseLpHeight + neededPx;
+                if (lp != null && lp.height != desiredH) {
+                    lp.height = desiredH;
+                    target.setLayoutParams(lp);
+                }
+            }
+            rec.appliedPx = neededPx;
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "applyIdempotentTopPadding failed: " + ex.getMessage());
         }
     }
 
@@ -771,7 +1360,19 @@ final class YouTubeTransparentStatusBarHelper {
             return;
         }
 
-        // 1. Check known status-bar spacer / scrim IDs at ANY depth (handles Home, Shorts, Subscriptions, You, Playlists).
+        boolean nextInsideReel = insideReel || isReelOrShortsView(view, resNameLower);
+        if (nextInsideReel && !YouTubeAddonSettings.TSB_TRANSPARENT_SHORTS.get()) {
+            return;
+        }
+
+        boolean suppressScrims = YouTubeAddonSettings.TSB_SUPPRESS_SCRIMS.get();
+        boolean transparentTopBar = YouTubeAddonSettings.TSB_TRANSPARENT_TOP_BAR.get();
+        int extraTopPx = YouTubeFullscreenFilter.dpToPx(
+                view.getResources(),
+                Math.max(0, YouTubeAddonSettings.TSB_EXTRA_TOP_PADDING_DP.get())
+        );
+
+        // 1. Check known status-bar spacer / scrim IDs at ANY depth.
         boolean isNonMediaLeaf = !(view instanceof TextView)
                 && !(view instanceof ImageView)
                 && !(view instanceof EditText)
@@ -779,9 +1380,10 @@ final class YouTubeTransparentStatusBarHelper {
                 && !(view instanceof ProgressBar)
                 && !(view instanceof SurfaceView)
                 && !(view instanceof TextureView);
-        if (isKnownStatusBarSpacerView(view, resNameLower) && isNonMediaLeaf) {
+        if (suppressScrims && isKnownStatusBarSpacerView(view, resNameLower) && isNonMediaLeaf) {
             if (!(view instanceof ViewGroup) || ((ViewGroup) view).getChildCount() == 0) {
                 silenceStatusBarScrimView(view);
+                suppressedTopScrims.add(view);
                 return;
             }
         }
@@ -798,53 +1400,56 @@ final class YouTubeTransparentStatusBarHelper {
             boolean isScrimInsets = isSubclassNamed(cls, "ScrimInsetsFrameLayout");
             boolean isToolbar = isSubclassNamed(cls, "Toolbar");
 
-            StatusBarScrimMethods methods = getCachedStatusBarScrimMethods(cls);
-            if (methods != null) {
-                try {
-                    if (methods.setStatusBarScrim != null) {
-                        methods.setStatusBarScrim.invoke(vg, new Object[]{null});
+            if (suppressScrims) {
+                StatusBarScrimMethods methods = getCachedStatusBarScrimMethods(cls);
+                if (methods != null) {
+                    try {
+                        if (methods.setStatusBarScrim != null) {
+                            methods.setStatusBarScrim.invoke(vg, new Object[]{null});
+                        }
+                        if (methods.setStatusBarScrimColor != null) {
+                            methods.setStatusBarScrimColor.invoke(vg, Color.TRANSPARENT);
+                        }
+                        if (methods.setStatusBarBackground != null) {
+                            methods.setStatusBarBackground.invoke(vg, new Object[]{null});
+                        }
+                        if (methods.setStatusBarBackgroundColor != null) {
+                            methods.setStatusBarBackgroundColor.invoke(vg, Color.TRANSPARENT);
+                        }
+                        if (methods.setStatusBarForeground != null) {
+                            methods.setStatusBarForeground.invoke(vg, new Object[]{null});
+                        }
+                        if (methods.setStatusBarForegroundColor != null) {
+                            methods.setStatusBarForegroundColor.invoke(vg, Color.TRANSPARENT);
+                        }
+                        if (methods.setInsetForeground != null) {
+                            methods.setInsetForeground.invoke(vg, new Object[]{null});
+                        }
+                    } catch (Exception ex) {
+                        Logger.printDebug(() -> "StatusBarScrimMethods invoke failed: " + ex.getMessage());
                     }
-                    if (methods.setStatusBarScrimColor != null) {
-                        methods.setStatusBarScrimColor.invoke(vg, Color.TRANSPARENT);
-                    }
-                    if (methods.setStatusBarBackground != null) {
-                        methods.setStatusBarBackground.invoke(vg, new Object[]{null});
-                    }
-                    if (methods.setStatusBarBackgroundColor != null) {
-                        methods.setStatusBarBackgroundColor.invoke(vg, Color.TRANSPARENT);
-                    }
-                    if (methods.setStatusBarForeground != null) {
-                        methods.setStatusBarForeground.invoke(vg, new Object[]{null});
-                    }
-                    if (methods.setStatusBarForegroundColor != null) {
-                        methods.setStatusBarForegroundColor.invoke(vg, Color.TRANSPARENT);
-                    }
-                    if (methods.setInsetForeground != null) {
-                        methods.setInsetForeground.invoke(vg, new Object[]{null});
-                    }
-                } catch (Throwable ignored) {
                 }
-            }
 
-            if (isCoordinator) {
-                nullDeclaredDrawableFields(vg, "CoordinatorLayout");
-            }
-            if (isDrawer) {
-                nullDeclaredDrawableFields(vg, "DrawerLayout");
-            }
-            if (isCollapsing) {
-                invokeNoThrow(vg, "setContentScrimColor", int.class, Color.TRANSPARENT);
-                invokeNoThrow(vg, "setContentScrim", Drawable.class, null);
-                nullDeclaredDrawableFields(vg, "CollapsingToolbarLayout");
-            }
-            if (isScrimInsets) {
-                invokeNoThrow(vg, "setDrawTopInsetForeground", boolean.class, Boolean.FALSE);
-                nullDeclaredDrawableFields(vg, "ScrimInsetsFrameLayout");
-            }
-            if (isAppBar) {
-                invokeNoThrow(vg, "setLiftOnScroll", boolean.class, Boolean.FALSE);
-                invokeNoThrow(vg, "setLifted", boolean.class, Boolean.FALSE);
-                nullDeclaredDrawableFields(vg, "AppBarLayout");
+                if (isCoordinator) {
+                    nullDeclaredDrawableFields(vg, "CoordinatorLayout");
+                }
+                if (isDrawer) {
+                    nullDeclaredDrawableFields(vg, "DrawerLayout");
+                }
+                if (isCollapsing) {
+                    invokeNoThrow(vg, "setContentScrimColor", int.class, Color.TRANSPARENT);
+                    invokeNoThrow(vg, "setContentScrim", Drawable.class, null);
+                    nullDeclaredDrawableFields(vg, "CollapsingToolbarLayout");
+                }
+                if (isScrimInsets) {
+                    invokeNoThrow(vg, "setDrawTopInsetForeground", boolean.class, Boolean.FALSE);
+                    nullDeclaredDrawableFields(vg, "ScrimInsetsFrameLayout");
+                }
+                if (isAppBar) {
+                    invokeNoThrow(vg, "setLiftOnScroll", boolean.class, Boolean.FALSE);
+                    invokeNoThrow(vg, "setLifted", boolean.class, Boolean.FALSE);
+                    nullDeclaredDrawableFields(vg, "AppBarLayout");
+                }
             }
 
             int w = vg.getWidth();
@@ -852,8 +1457,7 @@ final class YouTubeTransparentStatusBarHelper {
             boolean isScrollable = isEdgeToEdgeScrollContainer(vg);
             Resources res = vg.getResources();
 
-            // 3. Make AppBarLayout, Toolbar, and top header bars transparent so You tab & Playlists never
-            //    paint a solid bar behind the status bar icons (leaves tall Playlist hero gradients untouched).
+            // 3. Make AppBarLayout, Toolbar, and top header bars transparent when enabled.
             boolean isTopBarNamed = isAppBar
                     || isToolbar
                     || isSubclassNamed(cls, "ActionBarContainer")
@@ -866,13 +1470,14 @@ final class YouTubeTransparentStatusBarHelper {
                     || resNameLower.contains("topbar")
                     || resNameLower.contains("reel_player_header");
 
-            if (isTopBarNamed && !isScrollable && vg.isShown()
+            if (transparentTopBar && isTopBarNamed && !isScrollable && vg.isShown()
                     && w >= (int) (screenWidth * 0.80f)
                     && h > 0 && h <= statusBarHeight + YouTubeFullscreenFilter.dpToPx(res, 128)) {
                 vg.getLocationOnScreen(loc);
                 int vTop = loc[1] - decorTop;
                 if (vTop <= statusBarHeight + YouTubeFullscreenFilter.dpToPx(res, 64)) {
                     clearTopBarOpaqueBackground(vg);
+                    clearedTopBarViews.add(vg);
                     unclipContainer(vg);
                     if (isAppBar) {
                         int abCount = vg.getChildCount();
@@ -886,6 +1491,7 @@ final class YouTubeTransparentStatusBarHelper {
                                 String chName = getViewEntryNameLower(abChild);
                                 if (!chName.contains("chip") && !chName.contains("search_box")) {
                                     clearTopBarOpaqueBackground(abChild);
+                                    clearedTopBarViews.add(abChild);
                                 }
                             }
                         }
@@ -893,9 +1499,7 @@ final class YouTubeTransparentStatusBarHelper {
                 }
             }
 
-            // 4. Enable edge-to-edge scrolling & clear blocking status-bar top insets across ALL tabs:
-            //    Home, Shorts, Subscriptions, You/Library, Playlists, Channels, and sub-pages.
-            boolean nextInsideReel = insideReel || isReelOrShortsView(vg, resNameLower);
+            // 4. Enable edge-to-edge scrolling & transfer blocking status-bar top insets idempotently.
             if (vg.isShown() && vg != decorRoot && vg.getId() != android.R.id.content
                     && w >= (int) (screenWidth * 0.85f) && h >= (int) (screenHeight * 0.45f)) {
                 vg.getLocationOnScreen(loc);
@@ -914,7 +1518,7 @@ final class YouTubeTransparentStatusBarHelper {
                                 mlp.topMargin = 0;
                                 vg.setLayoutParams(mlp);
                                 if (!nextInsideReel) {
-                                    ensureSafeTopPaddingOnce(vg, shifted, statusBarHeight, state);
+                                    applyIdempotentTopPadding(vg, shifted + extraTopPx);
                                 }
                             }
                         }
@@ -935,24 +1539,28 @@ final class YouTubeTransparentStatusBarHelper {
                         if (blockingInset > 0) {
                             View topBarChild = findTopBarDescendant(vg, 0);
                             if (topBarChild != null) {
-                                ensureSafeTopPaddingOnce(topBarChild, blockingInset, statusBarHeight, state);
+                                applyIdempotentTopPadding(topBarChild, blockingInset + extraTopPx);
                                 clearTopPaddingOrMarginIfStatusBarSized(vg, maxSb);
+                                forceStripTopInsetViews.add(vg);
                                 unclipContainer(vg);
                             } else if (nextInsideReel) {
                                 clearTopPaddingOrMarginIfStatusBarSized(vg, maxSb);
+                                forceStripTopInsetViews.add(vg);
                                 unclipContainer(vg);
                             } else {
                                 ViewGroup scrollerChild = findDirectFullHeightScroller(vg, screenHeight);
                                 if (scrollerChild != null) {
-                                    ensureSafeTopPaddingOnce(scrollerChild, blockingInset, statusBarHeight, state);
+                                    applyIdempotentTopPadding(scrollerChild, blockingInset + extraTopPx);
                                     unclipContainer(scrollerChild);
                                     clearTopPaddingOrMarginIfStatusBarSized(vg, maxSb);
+                                    forceStripTopInsetViews.add(vg);
                                     unclipContainer(vg);
                                 } else if (isCoordinator
                                         || vg.getId() == YouTubeFullscreenFilter.paneFragmentContainerId
                                         || resNameLower.contains("watch_while")
                                         || resNameLower.contains("next_gen_watch")) {
                                     clearTopPaddingOrMarginIfStatusBarSized(vg, maxSb);
+                                    forceStripTopInsetViews.add(vg);
                                     unclipContainer(vg);
                                 }
                             }
@@ -968,12 +1576,13 @@ final class YouTubeTransparentStatusBarHelper {
             // 5. Empty ViewGroup scrim pinned at y == 0 with status-bar height.
             int count = vg.getChildCount();
             if (count == 0) {
-                maybeSilenceTopStatusBarLeafScrim(vg, screenWidth, decorTop, statusBarHeight, loc);
+                if (suppressScrims) {
+                    maybeSilenceTopStatusBarLeafScrim(vg, screenWidth, decorTop, statusBarHeight, loc);
+                }
                 return;
             }
 
-            // Skip descending into non-Shorts RecyclerView feed items (zero overhead & never touches cards),
-            // while ALWAYS descending into SwipeRefreshLayout, ViewPager/ViewPager2, and Shorts containers.
+            // Skip descending into non-Shorts RecyclerView feed items (zero overhead & never touches cards).
             if (isSubclassNamed(cls, "RecyclerView") && !nextInsideReel) {
                 return;
             }
@@ -995,8 +1604,9 @@ final class YouTubeTransparentStatusBarHelper {
             return;
         }
 
-        // Leaf View check: silence unnamed full-width status-bar-height scrims pinned at y == 0.
-        maybeSilenceTopStatusBarLeafScrim(view, screenWidth, decorTop, statusBarHeight, loc);
+        if (suppressScrims) {
+            maybeSilenceTopStatusBarLeafScrim(view, screenWidth, decorTop, statusBarHeight, loc);
+        }
     }
 
     private static void maybeSilenceTopStatusBarLeafScrim(
@@ -1035,8 +1645,8 @@ final class YouTubeTransparentStatusBarHelper {
         if (vTop >= -YouTubeFullscreenFilter.dpToPx(res, 6)
                 && vTop <= YouTubeFullscreenFilter.dpToPx(res, 8)
                 && vBottom <= maxH) {
-            // Silence even if getBackground() == null (custom onDraw() status bar) or clickable (tap-to-top).
             silenceStatusBarScrimView(view);
+            suppressedTopScrims.add(view);
         }
     }
 
@@ -1047,23 +1657,14 @@ final class YouTubeTransparentStatusBarHelper {
                 return cached == NO_SCRIM_METHODS ? null : cached;
             }
         }
-        Method setScrim = null;
-        Method setScrimColor = null;
-        Method setBg = null;
-        Method setBgColor = null;
-        Method setFg = null;
-        Method setFgColor = null;
-        Method setInsetFg = null;
-        try {
-            setScrim = findPublicMethod(cls, "setStatusBarScrim", Drawable.class);
-            setScrimColor = findPublicMethod(cls, "setStatusBarScrimColor", int.class);
-            setBg = findPublicMethod(cls, "setStatusBarBackground", Drawable.class);
-            setBgColor = findPublicMethod(cls, "setStatusBarBackgroundColor", int.class);
-            setFg = findPublicMethod(cls, "setStatusBarForeground", Drawable.class);
-            setFgColor = findPublicMethod(cls, "setStatusBarForegroundColor", int.class);
-            setInsetFg = findPublicMethod(cls, "setInsetForeground", Drawable.class);
-        } catch (Throwable ignored) {
-        }
+        Method setScrim = findPublicMethod(cls, "setStatusBarScrim", Drawable.class);
+        Method setScrimColor = findPublicMethod(cls, "setStatusBarScrimColor", int.class);
+        Method setBg = findPublicMethod(cls, "setStatusBarBackground", Drawable.class);
+        Method setBgColor = findPublicMethod(cls, "setStatusBarBackgroundColor", int.class);
+        Method setFg = findPublicMethod(cls, "setStatusBarForeground", Drawable.class);
+        Method setFgColor = findPublicMethod(cls, "setStatusBarForegroundColor", int.class);
+        Method setInsetFg = findPublicMethod(cls, "setInsetForeground", Drawable.class);
+
         StatusBarScrimMethods resolved = (setScrim != null || setScrimColor != null || setBg != null
                 || setBgColor != null || setFg != null || setFgColor != null || setInsetFg != null)
                 ? new StatusBarScrimMethods(setScrim, setScrimColor, setBg, setBgColor, setFg, setFgColor, setInsetFg)
@@ -1074,12 +1675,16 @@ final class YouTubeTransparentStatusBarHelper {
         return resolved == NO_SCRIM_METHODS ? null : resolved;
     }
 
+    @Nullable
     private static Method findPublicMethod(Class<?> cls, String name, Class<?> paramType) {
         try {
             Method m = cls.getMethod(name, paramType);
             m.setAccessible(true);
             return m;
-        } catch (Throwable ignored) {
+        } catch (NoSuchMethodException ex) {
+            return null;
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "findPublicMethod(" + name + ") failed: " + ex.getMessage());
             return null;
         }
     }

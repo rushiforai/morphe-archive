@@ -41,7 +41,8 @@ internal const val BOARD_SAVE_PAUSE_HOOK = "$UI_HOOKS->boardSavePause(J)J"
 val expandBoardListPatch = bytecodePatch(
     name = PATCH,
     description = "Opens the Save to sheet all the way up when you save a pin, so more of your boards show " +
-        "without dragging it. Board list height picks full screen or just tall enough for your boards. The Save " +
+        "without dragging it. Board list height picks full screen, just tall enough for your boards or Pinterest's " +
+        "own height. The Save " +
         "right away switch skips the short pause Pinterest takes after you tap a board. Both switches start off. " +
         "Turn them on in HushPinterest settings > Interface.",
 ) {

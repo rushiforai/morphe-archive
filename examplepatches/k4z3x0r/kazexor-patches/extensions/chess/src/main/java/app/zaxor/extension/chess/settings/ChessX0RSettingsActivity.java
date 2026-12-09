@@ -71,6 +71,7 @@ import app.zaxor.extension.chess.stockfish.Analysis;
 import app.zaxor.extension.chess.stockfish.ApiEngine;
 import app.zaxor.extension.chess.theme.Accent;
 import app.zaxor.extension.chess.x0r.BiometricAppLock;
+import app.zaxor.extension.chess.x0r.ChessWaveVStudio;
 import app.zaxor.extension.chess.x0r.DisplayControls;
 import app.zaxor.extension.chess.x0r.HighRefreshRate;
 import app.zaxor.extension.chess.x0r.NightDimmer;
@@ -663,6 +664,10 @@ public final class ChessX0RSettingsActivity extends Activity {
         pills.addView(heroPill(StudioIcons.IC_BACKUP, ChessI18n.t("Sao lưu", "Backup"), v -> open(Features.PAGE_BACKUP)));
         if (Features.cacheManagerPatched() && Features.isEnabled(Features.CACHE_MANAGER)) {
             pills.addView(heroPill(StudioIcons.IC_BROOM, ChessI18n.t("Bộ nhớ", "Cache"), v -> open(Features.PAGE_CACHE)));
+        }
+        if (Features.localPgnNotesVaultPatched() && Features.isEnabled(Features.CHESS_LOCAL_PGN_NOTES_VAULT)) {
+            pills.addView(heroPill(StudioIcons.IC_BOARD, ChessI18n.t("Kho PGN", "PGN Vault"), v ->
+                ChessWaveVStudio.openPgnStudyVaultDialog(this)));
         }
         if (Features.logsPatched()) {
             pills.addView(heroPill(StudioIcons.IC_INFO, ChessI18n.t("Nhật ký", "Logs"), v ->
@@ -1308,12 +1313,12 @@ public final class ChessX0RSettingsActivity extends Activity {
         list.addView(custom, StudioComponents.cardParams(this, t, 2));
         custom.addView(colorRow(ChessI18n.t("Ô cờ sáng", "Light squares"), light, color -> {
             BoardColors.setAppTheme(false);
-            BoardColors.set(BoardColors.dark(), color);
+            BoardColors.set(BoardColors.rawDark(), color);
         }));
         custom.addView(StudioComponents.divider(this, t, 56));
         custom.addView(colorRow(ChessI18n.t("Ô cờ tối", "Dark squares"), dark, color -> {
             BoardColors.setAppTheme(false);
-            BoardColors.set(color, BoardColors.light());
+            BoardColors.set(color, BoardColors.rawLight());
         }));
         list.addView(StudioComponents.caption(this, t, ChessI18n.t(
             "Mọi bàn cờ sẽ dùng màu này khi bật Màu bàn cờ, trừ khi bật \"Dùng chủ đề bàn cờ của ứng dụng\". Các bàn cờ đang mở sẽ đổi ngay lần vẽ tiếp theo.",
@@ -1527,6 +1532,19 @@ public final class ChessX0RSettingsActivity extends Activity {
                     }
                 ));
             }
+        }
+
+        if (Features.localPgnNotesVaultPatched()) {
+            list.addView(StudioComponents.sectionHeader(this, t,
+                ChessI18n.t("Kho PGN & Ghi chú hậu-ván", "Post-Game PGN Study Vault"),
+                t.accent, t.accentSecondary, "Fair-Play"));
+            LinearLayout vaultCard = StudioComponents.card(this, t);
+            list.addView(vaultCard, StudioComponents.cardParams(this, t, 2));
+            vaultCard.addView(actionRow(
+                ChessI18n.t("Mở Kho PGN & Ghi chú học cờ", "Open Post-Game PGN Study Vault"),
+                ChessI18n.t("Xem, quản lý và xuất bộ ghi chú PGN ngoại tuyến (khóa tuyệt đối khi đang đấu).",
+                    "Inspect, manage, and export offline post-game PGN study notes (blocked during live matches)."),
+                () -> ChessWaveVStudio.openPgnStudyVaultDialog(this)));
         }
 
         list.addView(StudioComponents.sectionHeader(this, t, ChessI18n.t("Phân tích đã lưu trên máy", "Saved reviews"), t.accent, t.accentSecondary, null));

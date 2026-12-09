@@ -30,6 +30,7 @@ val removeAdsPatch = bytecodePatch(
     )
 
     execute {
+    markPresent("remove-ads")
         // All Boolean (com/waze/config/b) keys, so must hook the Boolean getter.
         recordBoolean(
                 "ads", false,

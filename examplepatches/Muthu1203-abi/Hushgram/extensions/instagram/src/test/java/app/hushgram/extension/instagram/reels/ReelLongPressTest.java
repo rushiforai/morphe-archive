@@ -268,9 +268,12 @@ public class ReelLongPressTest {
         assertEquals(ReelLongPress.NEVER_SEEN, ReelLongPress.endOf(down));
     }
 
-    /** Paused, HushGram leaves the late long press to Instagram, and still counts it, with a debug line that says so. */
+    /**
+     * Paused, HushGram leaves the late long press to Instagram without counting it or a debug line,
+     * so a paused start reads as stock (#991).
+     */
     @Test
-    public void pausedItCountsButLeavesItToInstagram() {
+    public void pausedItLeavesItToInstagramSilently() {
         BaseSettings.DEBUG.save(true);
         LogBufferManager.clearLogBuffer();
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
@@ -279,10 +282,9 @@ public class ReelLongPressTest {
 
         assertEquals(1, listener.handled);
         assertEquals(1, listener.sheets);
-        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(ReelLongPress.NO_FINGER + " 1"));
+        assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains(ReelLongPress.NO_FINGER));
         String log = LogBufferManager.buildExportText();
-        assertTrue(log, log.contains("no finger was down"));
-        assertTrue(log, log.contains("left to Instagram while HushGram is paused"));
+        assertFalse(log, log.contains("Reel long press"));
     }
 
     /** Debug logging names who fired the late long press and that no finger was down. */
@@ -319,6 +321,40 @@ public class ReelLongPressTest {
         assertEquals("GestureDetector.dispatchLongPress < GestureDetector$GestureHandler.handleMessage < Handler.dispatchMessage",
                 ReelLongPress.who(stack));
         assertEquals("an unknown caller", ReelLongPress.who(new StackTraceElement[0]));
+    }
+
+    /**
+     * #187: a held long press that went on to Instagram is the one a sheet showing now follows, until a
+     * second has passed or a new finger went down; a long press that was dropped never is.
+     */
+    @Test
+    public void aSheetFollowsOnlyTheLongPressThatWentOn() {
+        assertFalse("nothing pressed yet", ReelLongPress.pressing());
+        long down = SystemClock.uptimeMillis();
+        send(down, down, MotionEvent.ACTION_DOWN, bottom);
+        idle(700);
+        assertEquals(1, listener.sheets);
+        assertTrue("the held press's sheet", ReelLongPress.pressing());
+        send(down, down + 700, MotionEvent.ACTION_UP, bottom);
+        assertTrue("a lift right after still leaves the sheet that press's", ReelLongPress.pressing());
+        idle(ReelLongPress.SHEET_FOLLOWS_MS);
+        assertFalse("a sheet a second later comes from something else", ReelLongPress.pressing());
+
+        long second = SystemClock.uptimeMillis();
+        send(second, second, MotionEvent.ACTION_DOWN, bottom);
+        idle(700);
+        assertTrue(ReelLongPress.pressing());
+        send(second, second + 700, MotionEvent.ACTION_UP, bottom);
+        long tap = SystemClock.uptimeMillis() + 1;
+        send(tap, tap, MotionEvent.ACTION_DOWN, bottom);
+        assertFalse("a new finger went down since", ReelLongPress.pressing());
+        send(tap, tap + 50, MotionEvent.ACTION_UP, bottom);
+        idle(100);
+
+        swipeAndLift();
+        idle(1500);
+        assertEquals("the swipe's long press was dropped", 2, listener.sheets);
+        assertFalse("so no sheet follows it", ReelLongPress.pressing());
     }
 
     /** A null event or one with no gesture is left alone and never throws. */

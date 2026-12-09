@@ -17,6 +17,8 @@ import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.shared.Logger;
+
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -27,6 +29,17 @@ import java.util.WeakHashMap;
 final class M3AlbumArtCropHelper {
 
     private static final int ART_BAR_SAMPLE_SIZE = 64;
+    private static final int MAX_SEARCH_DEPTH = 7;
+    private static final int MIN_ALBUM_ART_PX = 48;
+    private static final int MIN_VIDEO_SURFACE_PX = 64;
+    private static final int MIN_CROP_SIDE_PX = 32;
+    private static final int MIN_OPAQUE_ALPHA = 160;
+    private static final int MIN_OPAQUE_SAMPLE_PIXELS = 256;
+    private static final int MAX_BAR_SCAN_ROWS = 24;
+    private static final int BLACK_CHANNEL_THRESHOLD = 30;
+    private static final int LIT_INTERIOR_CHANNEL_THRESHOLD = 36;
+    private static final float BLACK_LINE_RATIO = 0.88f;
+    private static final float MIN_LIT_INTERIOR_RATIO = 0.16f;
     private static final Map<Drawable, float[]> artBarBoundsCache = new WeakHashMap<>();
     private static final Map<Drawable, Integer> artBarSigCache = new WeakHashMap<>();
     @Nullable private static Bitmap artBarScratchBitmap = null;
@@ -45,13 +58,13 @@ final class M3AlbumArtCropHelper {
 
     @Nullable
     static ImageView findLargestAlbumImageView(View view, @Nullable ImageView best, int depth) {
-        if (view == null || depth > 7 || view.getVisibility() != View.VISIBLE) return best;
+        if (view == null || depth > MAX_SEARCH_DEPTH || view.getVisibility() != View.VISIBLE) return best;
         if (view instanceof ImageView iv) {
             Drawable d = iv.getDrawable();
             if (d != null) {
                 int iw = Math.max(iv.getWidth(), d.getIntrinsicWidth());
                 int ih = Math.max(iv.getHeight(), d.getIntrinsicHeight());
-                if (iw >= 48 && ih >= 48) {
+                if (iw >= MIN_ALBUM_ART_PX && ih >= MIN_ALBUM_ART_PX) {
                     long area = (long) iw * (long) ih;
                     long bestArea = 0L;
                     if (best != null && best.getDrawable() != null) {
@@ -76,13 +89,13 @@ final class M3AlbumArtCropHelper {
 
     @Nullable
     static View findLargestVideoSurface(@Nullable View view, @Nullable View best, int depth) {
-        if (view == null || depth > 7 || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0.05f) {
+        if (view == null || depth > MAX_SEARCH_DEPTH || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0.05f) {
             return best;
         }
         if (view instanceof SurfaceView || view instanceof TextureView) {
             int w = view.getWidth();
             int h = view.getHeight();
-            if (w >= 64 && h >= 64) {
+            if (w >= MIN_VIDEO_SURFACE_PX && h >= MIN_VIDEO_SURFACE_PX) {
                 long area = (long) w * (long) h;
                 long bestArea = (best != null) ? ((long) best.getWidth() * (long) best.getHeight()) : 0L;
                 if (best == null || area > bestArea) {
@@ -124,7 +137,7 @@ final class M3AlbumArtCropHelper {
                 float ivB = relBounds[3] - primaryArtIv.getPaddingBottom();
                 float cw = ivR - ivL;
                 float ch = ivB - ivT;
-                if (cw >= 32f && ch >= 32f) {
+                if (cw >= MIN_CROP_SIDE_PX && ch >= MIN_CROP_SIDE_PX) {
                     Drawable d = primaryArtIv.getDrawable();
                     int dw = resolveDrawableIntrinsicWidth(d);
                     int dh = resolveDrawableIntrinsicHeight(d);
@@ -190,7 +203,7 @@ final class M3AlbumArtCropHelper {
                     float visW = visR - visL;
                     float visH = visB - visT;
                     float sq = Math.min(visW, visH);
-                    if (sq >= 32f) {
+                    if (sq >= MIN_CROP_SIDE_PX) {
                         side = Math.round(sq);
                         cropL = Math.round(ivL + (visL + visR) * 0.5f - side * 0.5f);
                         cropT = Math.round(ivT + (visT + visB) * 0.5f - side * 0.5f);
@@ -209,7 +222,7 @@ final class M3AlbumArtCropHelper {
                 int vw = vBounds[2] - vBounds[0];
                 int vh = vBounds[3] - vBounds[1];
                 int vSide = Math.min(vw, vh);
-                if (vSide >= 32) {
+                if (vSide >= MIN_CROP_SIDE_PX) {
                     cropL = vBounds[0] + (vw - vSide) / 2;
                     cropT = vBounds[1] + (vh - vSide) / 2;
                     return new int[]{cropL, cropT, cropL + vSide, cropT + vSide};
@@ -276,7 +289,8 @@ final class M3AlbumArtCropHelper {
                         dstCanvas.drawBitmap(swCopy, null, dstRect, null);
                         return true;
                     }
-                } catch (Throwable ignored) {
+                } catch (Exception ex) {
+                    Logger.printException(() -> "Hardware bitmap software copy failure", ex);
                     return false;
                 } finally {
                     if (swCopy != null && !swCopy.isRecycled()) {
@@ -297,11 +311,14 @@ final class M3AlbumArtCropHelper {
             sampleTarget.setBounds(savedBounds);
             boundsMutated = false;
             return true;
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printException(() -> "drawDrawableToSoftwareCanvas failure", ex);
             if (boundsMutated) {
                 try {
                     sampleTarget.setBounds(savedBounds);
-                } catch (Throwable ignored2) {}
+                } catch (Exception restoreEx) {
+                    Logger.printException(() -> "Drawable bounds restore failure", restoreEx);
+                }
             }
             return false;
         }
@@ -344,14 +361,14 @@ final class M3AlbumArtCropHelper {
             final int n = ART_BAR_SAMPLE_SIZE;
             int opaqueCount = 0;
             for (int px : artBarScratchPixels) {
-                if (Color.alpha(px) >= 160) opaqueCount++;
+                if (Color.alpha(px) >= MIN_OPAQUE_ALPHA) opaqueCount++;
             }
-            if (opaqueCount < 256) {
+            if (opaqueCount < MIN_OPAQUE_SAMPLE_PIXELS) {
                 // Drawable not decoded yet; do not cache
                 return null;
             }
 
-            int maxScan = 24; // up to ~37.5% per side (handles 4:3, 16:9, and 21:9 letterboxed inside 1:1!)
+            int maxScan = MAX_BAR_SCAN_ROWS; // up to ~37.5% per side (handles 4:3, 16:9, and 21:9 letterboxed inside 1:1!)
             int topBars = 0;
             for (int y = 0; y < maxScan; y++) {
                 if (isSampleRowBlack(artBarScratchPixels, y, n)) topBars++;
@@ -397,7 +414,8 @@ final class M3AlbumArtCropHelper {
                 }
             }
             return new float[]{0f, 0f, 1f, 1f};
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printException(() -> "analyzeBakedBlackBars failure", ex);
             return new float[]{0f, 0f, 1f, 1f};
         }
     }
@@ -408,11 +426,14 @@ final class M3AlbumArtCropHelper {
         int row = y * n;
         for (int x = 2; x < n - 2; x++) {
             int px = pixels[row + x];
-            if (Color.alpha(px) >= 160 && Color.red(px) <= 30 && Color.green(px) <= 30 && Color.blue(px) <= 30) {
+            if (Color.alpha(px) >= MIN_OPAQUE_ALPHA
+                    && Color.red(px) <= BLACK_CHANNEL_THRESHOLD
+                    && Color.green(px) <= BLACK_CHANNEL_THRESHOLD
+                    && Color.blue(px) <= BLACK_CHANNEL_THRESHOLD) {
                 black++;
             }
         }
-        return black >= Math.round(total * 0.88f);
+        return black >= Math.round(total * BLACK_LINE_RATIO);
     }
 
     private static boolean isSampleColBlack(int[] pixels, int x, int n) {
@@ -420,11 +441,14 @@ final class M3AlbumArtCropHelper {
         int total = n - 4;
         for (int y = 2; y < n - 2; y++) {
             int px = pixels[y * n + x];
-            if (Color.alpha(px) >= 160 && Color.red(px) <= 30 && Color.green(px) <= 30 && Color.blue(px) <= 30) {
+            if (Color.alpha(px) >= MIN_OPAQUE_ALPHA
+                    && Color.red(px) <= BLACK_CHANNEL_THRESHOLD
+                    && Color.green(px) <= BLACK_CHANNEL_THRESHOLD
+                    && Color.blue(px) <= BLACK_CHANNEL_THRESHOLD) {
                 black++;
             }
         }
-        return black >= Math.round(total * 0.88f);
+        return black >= Math.round(total * BLACK_LINE_RATIO);
     }
 
     private static boolean hasNonBlackInterior(int[] pixels, int x0, int y0, int x1, int y1, int n) {
@@ -435,11 +459,13 @@ final class M3AlbumArtCropHelper {
             for (int x = x0; x < x1; x++) {
                 int px = pixels[row + x];
                 total++;
-                if (Color.red(px) > 36 || Color.green(px) > 36 || Color.blue(px) > 36) {
+                if (Color.red(px) > LIT_INTERIOR_CHANNEL_THRESHOLD
+                        || Color.green(px) > LIT_INTERIOR_CHANNEL_THRESHOLD
+                        || Color.blue(px) > LIT_INTERIOR_CHANNEL_THRESHOLD) {
                     lit++;
                 }
             }
         }
-        return total > 0 && (lit / (float) total) >= 0.16f;
+        return total > 0 && (lit / (float) total) >= MIN_LIT_INTERIOR_RATIO;
     }
 }

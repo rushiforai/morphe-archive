@@ -28,7 +28,7 @@ val enablePipPatch = bytecodePatch(
     description = "Offers picture-in-picture for on-demand and live content on devices that support it.",
 ) {
     category("Playback")
-    compatibleWith(Constants.COMPATIBILITY)
+    compatibleWith(Constants.COMPATIBILITY, Constants.INTERNATIONAL_COMPATIBILITY)
 
     execute {
         val method = PipGateFingerprint.method

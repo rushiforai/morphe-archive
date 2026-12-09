@@ -3,6 +3,7 @@ package local.dialer.callrecording
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -42,20 +43,24 @@ val droidGuardConnectionPatch = bytecodePatch(
             packageMetadata.versionName != "241.0.991235506" || packageMetadata.versionCode != "20129558") {
             throw PatchException("DroidGuard: this repair requires the inspected Google Phone 241 APK")
         }
-        val target = Fingerprint(returnType = "V", filters = listOf(string(BROKER_SERVICE)),
-            custom = { method, _ -> "IGmsServiceBroker.getService failed" in method.exactStrings() })
-            .matchAllOrNull().orEmpty().singleOrNull()
-            ?: throw PatchException("DroidGuard: missing or ambiguous broker method")
-        val client = Fingerprint(returnType = "Ljava/lang/String;", parameters = emptyList(),
-            filters = listOf(string(DROIDGUARD_SERVICE))).matchAllOrNull().orEmpty().singleOrNull()
-            ?: throw PatchException("DroidGuard: missing or ambiguous service client")
-        val intermediate = classDefBy(client.originalClassDef.superclass!!)
-        if (intermediate.superclass != target.originalClassDef.type ||
-            client.originalClassDef.methods.none { "com.google.android.gms.droidguard.service.START" in it.exactStrings() }) {
-            throw PatchException("DroidGuard: unexpected client hierarchy")
-        }
-        insertDroidGuardFailureHandling(target.method, client.originalClassDef.type)
+        handleDroidGuardRejection()
     }
+}
+
+internal fun BytecodePatchContext.handleDroidGuardRejection() {
+    val target = Fingerprint(returnType = "V", filters = listOf(string(BROKER_SERVICE)),
+        custom = { method, _ -> "IGmsServiceBroker.getService failed" in method.exactStrings() })
+        .matchAllOrNull().orEmpty().singleOrNull()
+        ?: throw PatchException("DroidGuard: missing or ambiguous broker method")
+    val client = Fingerprint(returnType = "Ljava/lang/String;", parameters = emptyList(),
+        filters = listOf(string(DROIDGUARD_SERVICE))).matchAllOrNull().orEmpty().singleOrNull()
+        ?: throw PatchException("DroidGuard: missing or ambiguous service client")
+    val intermediate = classDefBy(client.originalClassDef.superclass!!)
+    if (intermediate.superclass != target.originalClassDef.type ||
+        client.originalClassDef.methods.none { "com.google.android.gms.droidguard.service.START" in it.exactStrings() }) {
+        throw PatchException("DroidGuard: unexpected client hierarchy")
+    }
+    insertDroidGuardFailureHandling(target.method, client.originalClassDef.type)
 }
 
 internal fun securityHandlerIndex(method: Method): Int {

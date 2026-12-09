@@ -27,6 +27,8 @@ import android.widget.Toast;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Unified Global In-App Support & Feedback Center for Aurora X0R v3.0 across all 14 patched apps.
@@ -129,19 +131,33 @@ public final class AuroraSupportCenterDialog {
         AuroraI18n.applyLayoutDirection(host, uiLang);
         dialog.setContentView(host);
 
-        final int[] screenMode = { 0 }; // 0 = Main Hub, 1 = Bug Composer, 2 = Feature Composer
+        final int[] screenMode = { 0 }; // 0 = Main Hub, 1 = Bug Composer, 2 = Feature Composer, 3 = Error History
         final AuroraDiagnosticReport.ReportDraft draft = new AuroraDiagnosticReport.ReportDraft();
         draft.categoryLabel = AuroraI18n.s(uiLang, CATEGORY_KEYS[0]);
         final int[] selectedCatIdx = { 0 };
+        final String[] manualPreviewOverride = { null };
 
         final Runnable[] render = new Runnable[1];
         render[0] = () -> {
+            AuroraConfig liveCfg = AuroraConfig.load(activity);
+            AuroraTokens.AuroraPalette liveP = AuroraTokens.resolve(activity, liveCfg, brand);
+            host.setBackground(AuroraGraphics.makeCanvasBackground(liveP));
+            Window dw = dialog.getWindow();
+            if (dw != null) AuroraMotion.applyWindowChrome(dw, liveP, liveCfg);
             host.removeAllViews();
-            View content = screenMode[0] == 0
-                ? buildHubView(activity, p, uiLang, supportCtx, dialog,
+            View content;
+            if (screenMode[0] == 0) {
+                content = buildHubView(activity, liveP, uiLang, supportCtx, dialog,
                     () -> {
                         draft.isFeatureRequest = false;
                         draft.isTranslationIssue = (CATEGORY_KEYS[selectedCatIdx[0]] == AuroraGlobalStrings.K_CAT_TRANSLATION);
+                        screenMode[0] = 1;
+                        render[0].run();
+                    },
+                    () -> {
+                        draft.isFeatureRequest = false;
+                        draft.includeCrashExcerpt = true;
+                        draft.categoryLabel = AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CAT_CRASH);
                         screenMode[0] = 1;
                         render[0].run();
                     },
@@ -150,19 +166,35 @@ public final class AuroraSupportCenterDialog {
                         draft.isTranslationIssue = false;
                         screenMode[0] = 2;
                         render[0].run();
-                    })
-                : buildComposerView(activity, p, uiLang, supportCtx, draft, selectedCatIdx, dialog,
+                    },
+                    () -> {
+                        screenMode[0] = 3;
+                        render[0].run();
+                    },
+                    () -> render[0].run());
+            } else if (screenMode[0] == 3) {
+                content = buildErrorHistoryView(activity, liveP, uiLang, supportCtx, draft, dialog,
                     () -> {
                         screenMode[0] = 0;
                         render[0].run();
                     });
+            } else {
+                content = buildComposerView(activity, liveP, uiLang, supportCtx, draft, selectedCatIdx,
+                    manualPreviewOverride, dialog,
+                    () -> {
+                        screenMode[0] = 0;
+                        render[0].run();
+                    });
+            }
             host.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             String announcement = screenMode[0] == 0
                 ? AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TITLE)
-                : AuroraI18n.s(uiLang, draft.isFeatureRequest
-                    ? AuroraGlobalStrings.K_SUPPORT_REQUEST_FEATURE
-                    : AuroraGlobalStrings.K_SUPPORT_REPORT_BUG);
+                : (screenMode[0] == 3
+                    ? AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_ERROR_HISTORY)
+                    : AuroraI18n.s(uiLang, draft.isFeatureRequest
+                        ? AuroraGlobalStrings.K_SUPPORT_REQUEST_FEATURE
+                        : AuroraGlobalStrings.K_SUPPORT_REPORT_BUG));
             host.post(() -> {
                 try {
                     host.announceForAccessibility(announcement);
@@ -171,6 +203,11 @@ public final class AuroraSupportCenterDialog {
         };
 
         render[0].run();
+        AuroraComponents.attachLiveSystemThemeObserver(activity, dialog, () -> {
+            if (AuroraConfig.load(activity).isFollowSystem()) {
+                render[0].run();
+            }
+        });
         dialog.show();
         Window w = dialog.getWindow();
         if (w != null) {
@@ -181,7 +218,8 @@ public final class AuroraSupportCenterDialog {
 
     private static View buildHubView(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
             AuroraDiagnosticReport.SupportContext ctx, Dialog dialog,
-            Runnable onReportBug, Runnable onRequestFeature) {
+            Runnable onReportBug, Runnable onReportCrash, Runnable onRequestFeature,
+            Runnable onOpenErrorHistory, Runnable onRefresh) {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         AuroraI18n.applyLayoutDirection(root, uiLang);
@@ -262,6 +300,13 @@ public final class AuroraSupportCenterDialog {
         body.addView(metaCard, mcLp);
 
         int gap = AuroraMotion.dp(activity, 9);
+        if (AuroraDiagnosticReport.hasPreviousSessionCrash(activity)) {
+            addActionCard(body, activity, p, AuroraGraphics.Icon.SHIELD, p.warning,
+                AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CAT_CRASH),
+                AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_PREV_CRASH_BANNER),
+                true, gap, v -> onReportCrash.run());
+        }
+
         addActionCard(body, activity, p, AuroraGraphics.Icon.BUG, p.danger,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_REPORT_BUG),
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_REPORT_BUG_DESC),
@@ -308,6 +353,44 @@ public final class AuroraSupportCenterDialog {
                 false, gap, null);
         }
 
+        int errCount = AuroraDiagnosticReport.getErrorHistory(activity).size();
+        addActionCard(body, activity, p, AuroraGraphics.Icon.INFO, p.warning,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_ERROR_HISTORY),
+            AuroraI18n.sf(uiLang, AuroraGlobalStrings.K_SUPPORT_ERROR_HISTORY_DESC, errCount),
+            true, gap, v -> onOpenErrorHistory.run());
+
+        addActionCard(body, activity, p, AuroraGraphics.Icon.SPARKLE, p.info,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TROUBLESHOOTING),
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TROUBLESHOOTING_DESC),
+            true, gap, v -> showTroubleshootingModal(activity, p, uiLang));
+
+        // Safe Recovery Mode toggle card
+        LinearLayout recoveryCard = new LinearLayout(activity);
+        recoveryCard.setOrientation(LinearLayout.VERTICAL);
+        int rPad = AuroraMotion.dp(activity, 13);
+        recoveryCard.setPaddingRelative(rPad, AuroraMotion.dp(activity, 4), rPad, AuroraMotion.dp(activity, 4));
+        recoveryCard.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, p.warning));
+        recoveryCard.addView(AuroraComponents.makeSwitchRow(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_SAFE_RECOVERY),
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_SAFE_RECOVERY_DESC),
+            AuroraConfig.isSafeRecoveryMode(activity),
+            (sw, checked) -> AuroraConfig.setSafeRecoveryMode(activity, checked)));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.bottomMargin = gap;
+        body.addView(recoveryCard, rlp);
+
+        addActionCard(body, activity, p, AuroraGraphics.Icon.CLOSE, p.danger,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_DELETE_REPORTS),
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_DELETE_REPORTS_DESC),
+            true, gap, v -> {
+                AuroraDiagnosticReport.clearAllSavedDiagnostics(activity);
+                Toast.makeText(activity,
+                    AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_REPORTS_DELETED),
+                    Toast.LENGTH_SHORT).show();
+                onRefresh.run();
+            });
+
         // Privacy & Diagnostics Notice
         body.addView(AuroraComponents.makeSectionHeading(activity, p,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_PRIVACY_HEADING)));
@@ -336,9 +419,37 @@ public final class AuroraSupportCenterDialog {
         return root;
     }
 
+    private static final ExecutorService EXPORT_EXEC = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "AuroraSupportExport");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static void runExportAsync(Activity activity, String uiLang, java.util.concurrent.Callable<java.io.File> task) {
+        final Handler main = new Handler(Looper.getMainLooper());
+        EXPORT_EXEC.execute(() -> {
+            java.io.File saved = null;
+            try {
+                saved = task.call();
+            } catch (Throwable ignored) { }
+            final java.io.File result = saved;
+            if (result != null) {
+                main.post(() -> {
+                    try {
+                        if (!activity.isFinishing() && !activity.isDestroyed()) {
+                            Toast.makeText(activity,
+                                AuroraI18n.sf(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORTED_TOAST, result.getName()),
+                                Toast.LENGTH_LONG).show();
+                        }
+                    } catch (Throwable ignored) { }
+                });
+            }
+        });
+    }
+
     private static View buildComposerView(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
             AuroraDiagnosticReport.SupportContext ctx, AuroraDiagnosticReport.ReportDraft draft,
-            int[] selectedCatIdx, Dialog dialog, Runnable onBack) {
+            int[] selectedCatIdx, String[] manualPreviewOverride, Dialog dialog, Runnable onBack) {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         AuroraI18n.applyLayoutDirection(root, uiLang);
@@ -403,12 +514,16 @@ public final class AuroraSupportCenterDialog {
         // Editable Diagnostic Preview widget with 150ms debounce & manual-edit preservation
         final EditText previewEdit = new EditText(activity);
         final boolean[] programmaticUpdate = { false };
-        final boolean[] userEditedPreview = { false };
+        final boolean[] userEditedPreview = { manualPreviewOverride[0] != null };
         final Handler debounceHandler = new Handler(Looper.getMainLooper());
         final Runnable applyPreviewNow = () -> {
             programmaticUpdate[0] = true;
             try {
-                previewEdit.setText(AuroraDiagnosticReport.buildMarkdownBody(ctx, draft));
+                if (userEditedPreview[0] && manualPreviewOverride[0] != null) {
+                    previewEdit.setText(manualPreviewOverride[0]);
+                } else {
+                    previewEdit.setText(AuroraDiagnosticReport.buildMarkdownBody(ctx, draft));
+                }
             } finally {
                 programmaticUpdate[0] = false;
             }
@@ -420,6 +535,7 @@ public final class AuroraSupportCenterDialog {
         };
         final Runnable refreshPreviewForce = () -> {
             userEditedPreview[0] = false;
+            manualPreviewOverride[0] = null;
             debounceHandler.removeCallbacks(applyPreviewNow);
             applyPreviewNow.run();
         };
@@ -440,6 +556,7 @@ public final class AuroraSupportCenterDialog {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 if (!programmaticUpdate[0]) {
                     userEditedPreview[0] = true;
+                    manualPreviewOverride[0] = s == null ? "" : s.toString();
                 }
             }
             @Override public void afterTextChanged(Editable s) { }
@@ -568,6 +685,40 @@ public final class AuroraSupportCenterDialog {
         applyPreviewNow.run();
         body.addView(previewEdit, fieldParams(activity, 12));
 
+        // Export TXT / JSON / ZIP strip (app-private redacted diagnostic exports)
+        LinearLayout exportRow = new LinearLayout(activity);
+        exportRow.setOrientation(LinearLayout.HORIZONTAL);
+        int expGap = AuroraMotion.dp(activity, 6);
+        TextView expTxtBtn = AuroraComponents.makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORT_TXT), 1, v -> {
+                flushPreviewBeforeRead.run();
+                final String bodyText = previewEdit.getText().toString();
+                runExportAsync(activity, uiLang, () ->
+                    AuroraDiagnosticReport.exportReportTxt(activity, ctx, draft, bodyText));
+            });
+        TextView expJsonBtn = AuroraComponents.makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORT_JSON), 1, v -> {
+                flushPreviewBeforeRead.run();
+                runExportAsync(activity, uiLang, () ->
+                    AuroraDiagnosticReport.exportReportJson(activity, ctx, draft));
+            });
+        TextView expZipBtn = AuroraComponents.makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORT_ZIP), 1, v -> {
+                flushPreviewBeforeRead.run();
+                final String bodyText = previewEdit.getText().toString();
+                runExportAsync(activity, uiLang, () ->
+                    AuroraDiagnosticReport.exportReportZip(activity, ctx, draft, bodyText));
+            });
+        LinearLayout.LayoutParams ex1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ex1.setMarginEnd(expGap);
+        LinearLayout.LayoutParams ex2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ex2.setMarginEnd(expGap);
+        LinearLayout.LayoutParams ex3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        exportRow.addView(expTxtBtn, ex1);
+        exportRow.addView(expJsonBtn, ex2);
+        exportRow.addView(expZipBtn, ex3);
+        body.addView(exportRow, fieldParams(activity, 10));
+
         // 2x2 Action Footer (moves inside ScrollView at >=1.5x font scale to prevent viewport starvation)
         boolean largeText = activity.getResources().getConfiguration().fontScale >= 1.5f;
         LinearLayout footer = new LinearLayout(activity);
@@ -668,6 +819,129 @@ public final class AuroraSupportCenterDialog {
             root.addView(footer);
         }
         return root;
+    }
+
+    private static View buildErrorHistoryView(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
+            AuroraDiagnosticReport.SupportContext ctx, AuroraDiagnosticReport.ReportDraft draft,
+            Dialog dialog, Runnable onBack) {
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        AuroraI18n.applyLayoutDirection(root, uiLang);
+        AuroraMotion.applySafeSystemBarInsets(root, 16, 12, 12, 680);
+
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPaddingRelative(0, AuroraMotion.dp(activity, 2), 0, AuroraMotion.dp(activity, 10));
+
+        FrameLayout backBtn = AuroraComponents.makeIconButton(
+            activity, p, AuroraGraphics.Icon.BACK, p.textPrimary,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_BACK), v -> onBack.run());
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+            AuroraMotion.dp(activity, 48), AuroraMotion.dp(activity, 48));
+        blp.setMarginEnd(AuroraMotion.dp(activity, 10));
+        header.addView(backBtn, blp);
+
+        TextView title = new TextView(activity);
+        title.setText(AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_ERROR_HISTORY));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(p.textPrimary);
+        if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(header);
+
+        ScrollView scroll = new ScrollView(activity);
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        java.util.List<AuroraDiagnosticReport.ErrorEntry> entries = AuroraDiagnosticReport.getErrorHistory(activity);
+        if (entries.isEmpty()) {
+            TextView empty = new TextView(activity);
+            empty.setText(AuroraI18n.sf(uiLang, AuroraGlobalStrings.K_SUPPORT_ERROR_HISTORY_DESC, 0));
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            empty.setTextColor(p.textSecondary);
+            int pad = AuroraMotion.dp(activity, 16);
+            empty.setPaddingRelative(pad, pad, pad, pad);
+            empty.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, 0));
+            list.addView(empty);
+        } else {
+            for (AuroraDiagnosticReport.ErrorEntry e : entries) {
+                LinearLayout card = new LinearLayout(activity);
+                card.setOrientation(LinearLayout.VERTICAL);
+                int pad = AuroraMotion.dp(activity, 12);
+                card.setPaddingRelative(pad, pad, pad, pad);
+                card.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, p.warning));
+                TextView h = new TextView(activity);
+                h.setText(e.timestampUtc + " • " + e.tag);
+                h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                h.setTypeface(Typeface.DEFAULT_BOLD);
+                h.setTextColor(p.accentInk);
+                card.addView(h);
+
+                TextView ex = new TextView(activity);
+                ex.setText(e.excerpt);
+                ex.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                ex.setTypeface(Typeface.MONOSPACE);
+                ex.setTextDirection(View.TEXT_DIRECTION_LTR);
+                ex.setTextColor(p.textSecondary);
+                ex.setPadding(0, AuroraMotion.dp(activity, 4), 0, 0);
+                card.addView(ex);
+
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                clp.bottomMargin = AuroraMotion.dp(activity, 8);
+                list.addView(card, clp);
+            }
+        }
+        scroll.addView(list);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        TextView zipBtn = AuroraComponents.makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORT_ZIP), 0, v ->
+                runExportAsync(activity, uiLang, () ->
+                    AuroraDiagnosticReport.exportReportZip(activity, ctx, draft, null)));
+        LinearLayout.LayoutParams zlp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        zlp.topMargin = AuroraMotion.dp(activity, 8);
+        root.addView(zipBtn, zlp);
+        return root;
+    }
+
+    private static void showTroubleshootingModal(Activity activity, AuroraTokens.AuroraPalette p, String uiLang) {
+        LinearLayout outer = new LinearLayout(activity);
+        outer.setOrientation(LinearLayout.VERTICAL);
+
+        ScrollView scroller = new ScrollView(activity);
+        scroller.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        TextView hdr = new TextView(activity);
+        hdr.setText(AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TROUBLESHOOTING));
+        hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        hdr.setTypeface(Typeface.DEFAULT_BOLD);
+        hdr.setTextColor(p.textPrimary);
+        hdr.setPadding(0, 0, 0, AuroraMotion.dp(activity, 8));
+        box.addView(hdr);
+
+        TextView body = new TextView(activity);
+        body.setText(AuroraDiagnosticReport.buildTroubleshootingChecklist());
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        body.setTextColor(p.textSecondary);
+        body.setPadding(0, 0, 0, AuroraMotion.dp(activity, 12));
+        box.addView(body);
+        scroller.addView(box);
+        outer.addView(scroller, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        Dialog[] modalRef = new Dialog[1];
+        TextView okBtn = AuroraComponents.makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE), 0, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+            });
+        outer.addView(okBtn);
+        modalRef[0] = AuroraComponents.createGlassModal(activity, p, AuroraConfig.load(activity), outer);
+        modalRef[0].show();
     }
 
     private static void addActionCard(LinearLayout parent, Activity activity, AuroraTokens.AuroraPalette p,

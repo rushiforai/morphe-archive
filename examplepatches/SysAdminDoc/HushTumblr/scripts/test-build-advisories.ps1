@@ -37,7 +37,7 @@ function Assert-Fails([scriptblock]$Action, [string]$Pattern) {
 }
 function New-Report {
     return [ordered]@{
-        schemaVersion = 1; gradleVersion = '9.8.2'
+        schemaVersion = 1; gradleVersion = '9.9.3'
         configurations = @('settings:classpath', ':patches:patcherProvidedClasspath', ':patches:testRuntimeClasspath')
         components = @([ordered]@{
             group = 'com.example'; name = 'build-only-tool'; version = '1.2.3'; purl = $purl
@@ -72,34 +72,25 @@ function Set-Advisory([string]$Severity) {
 }
 function Assert-ReviewedBuildGraph($Report) {
     Assert-ReviewedToolingResolutions $Report
-    $utpNames = @('_internal-unified-test-platform-core',
-        '_internal-unified-test-platform-android-test-plugin-host-emulator-control')
-    foreach ($name in $utpNames) {
-        if (@($Report.Configurations | Where-Object { $_.EndsWith(':' + $name) }).Count -eq 0) {
-            throw "The resolved build graph is missing the Android host test configuration $name."
-        }
+    # AGP 9.5.3 resolves its host test platform through one configuration per module, named
+    # unified-test-platform-gradle-work-action (AGP 9.1.0's _internal-unified-test-platform-*
+    # configurations are gone).
+    $utpName = 'unified-test-platform-gradle-work-action'
+    if (@($Report.Configurations | Where-Object { $_.EndsWith(':' + $utpName) }).Count -eq 0) {
+        throw "The resolved build graph is missing the Android host test configuration $utpName."
     }
-    $netty = @($Report.Libraries | Where-Object {
-        $_.Group -eq 'io.netty' -and @($_.Configurations | Where-Object {
-            $origin = $_
-            @($utpNames | Where-Object { $origin.EndsWith(':' + $_) }).Count -gt 0
-        }).Count -gt 0
-    })
-    foreach ($name in @('netty-common', 'netty-handler', 'netty-codec-http2')) {
-        if (@($netty | Where-Object { $_.Name -eq $name }).Count -eq 0) {
-            throw "The resolved Android host test graph is missing $name."
-        }
-    }
-    foreach ($library in $netty) {
-        if ($library.Version -cne '4.1.138.Final') {
-            throw "Android host test Netty is not aligned at 4.1.138.Final: $($library.Purl)"
-        }
+    # AGP 9.1.0's test platform brought Netty 4.1.93 and 4.1.110 (GHSA-c4c3-7fpv-j4q5), held at
+    # 4.1.138 by a pin. AGP 9.5.3's brings none, so the pin went; Netty turning up again means a
+    # graph nobody has reviewed.
+    $netty = @($Report.Libraries | Where-Object { $_.Group -eq 'io.netty' })
+    if ($netty.Count -gt 0) {
+        throw "The resolved build graph brought Netty back, which no pin holds now: $(($netty | ForEach-Object { $_.Purl }) -join ', ')"
     }
     $settingsVersions = @{
         'org.bitbucket.b_c:jose4j' = '0.9.7'; 'org.jdom:jdom2' = '2.0.6.1'
         'org.jetbrains.kotlin:kotlin-gradle-plugin' = '2.4.21'
-        'org.bouncycastle:bcprov-jdk18on' = '1.86'; 'org.bouncycastle:bcpkix-jdk18on' = '1.86'
-        'org.bouncycastle:bcutil-jdk18on' = '1.86'
+        'org.bouncycastle:bcprov-jdk18on' = '1.87'; 'org.bouncycastle:bcpkix-jdk18on' = '1.87'
+        'org.bouncycastle:bcutil-jdk18on' = '1.87'
     }
     foreach ($package in $settingsVersions.Keys) {
         $parts = $package.Split(':')
@@ -113,7 +104,7 @@ function Assert-ReviewedBuildGraph($Report) {
     }
     $reviewed = @{
         'com.google.guava:guava' = '33.8.0-jre'
-        'org.apache.commons:commons-lang3' = '3.21.0'
+        'org.apache.commons:commons-lang3' = '3.22.0'
         'org.apache.httpcomponents:httpclient' = '4.5.14'
     }
     foreach ($package in $reviewed.Keys) {
@@ -122,15 +113,13 @@ function Assert-ReviewedBuildGraph($Report) {
         if ($libraries.Count -ne 1 -or $libraries[0].Version -cne $reviewed[$package]) {
             throw "Tooling $package did not resolve exactly at $($reviewed[$package]) across every graph."
         }
+        # Under AGP 9.5.3 the lint tool, not the test platform, is what brings these to each module.
         $required = @('settings:classpath')
         foreach ($project in @(':extensions:tumblr', ':extensions:shared', ':extensions:shared:library')) {
-            $required += $project + ':_internal-unified-test-platform-android-test-plugin-result-listener-gradle'
+            $required += $project + ':androidLintTool'
         }
         if ($parts[1] -ceq 'guava') {
             $required += @(':patches:compileClasspath', ':patches:patcherProvidedClasspath', ':patches:testRuntimeClasspath')
-            foreach ($project in @(':extensions:tumblr', ':extensions:shared', ':extensions:shared:library')) {
-                $required += $project + ':_internal-unified-test-platform-core'
-            }
         }
         foreach ($origin in $required) {
             if ($libraries[0].Configurations -cnotcontains $origin) {
@@ -140,33 +129,28 @@ function Assert-ReviewedBuildGraph($Report) {
     }
 }
 function New-ReviewedBuildReport {
-    $core = ':extensions:tumblr:_internal-unified-test-platform-core'
-    $emulator = ':extensions:tumblr:_internal-unified-test-platform-android-test-plugin-host-emulator-control'
+    $workAction = ':extensions:tumblr:unified-test-platform-gradle-work-action'
     $modules = [ordered]@{
-        'io.netty:netty-common' = '4.1.138.Final'; 'io.netty:netty-handler' = '4.1.138.Final'
-        'io.netty:netty-codec-http2' = '4.1.138.Final'; 'org.bitbucket.b_c:jose4j' = '0.9.7'
+        'com.android.tools.utp:gradle-work-action' = '32.5.3'; 'org.bitbucket.b_c:jose4j' = '0.9.7'
         'org.jdom:jdom2' = '2.0.6.1'; 'org.jetbrains.kotlin:kotlin-gradle-plugin' = '2.4.21'
-        'org.bouncycastle:bcprov-jdk18on' = '1.86'; 'org.bouncycastle:bcpkix-jdk18on' = '1.86'
-        'org.bouncycastle:bcutil-jdk18on' = '1.86'
-        'com.google.guava:guava' = '33.8.0-jre'; 'org.apache.commons:commons-lang3' = '3.21.0'
+        'org.bouncycastle:bcprov-jdk18on' = '1.87'; 'org.bouncycastle:bcpkix-jdk18on' = '1.87'
+        'org.bouncycastle:bcutil-jdk18on' = '1.87'
+        'com.google.guava:guava' = '33.8.0-jre'; 'org.apache.commons:commons-lang3' = '3.22.0'
         'org.apache.httpcomponents:httpclient' = '4.5.14'
     }
     $tooling = @('settings:classpath') + @(':extensions:tumblr', ':extensions:shared', ':extensions:shared:library' | ForEach-Object {
-        $_ + ':_internal-unified-test-platform-android-test-plugin-result-listener-gradle'
+        $_ + ':androidLintTool'
     })
-    $guava = $tooling + @(':patches:compileClasspath', ':patches:patcherProvidedClasspath', ':patches:testRuntimeClasspath') +
-        @(':extensions:tumblr', ':extensions:shared', ':extensions:shared:library' | ForEach-Object {
-            $_ + ':_internal-unified-test-platform-core'
-        })
+    $guava = $tooling + @(':patches:compileClasspath', ':patches:patcherProvidedClasspath', ':patches:testRuntimeClasspath')
     return [ordered]@{
-        schemaVersion = 1; gradleVersion = '9.8.2'; configurations = @('settings:classpath', $core, $emulator) +
-            @($guava | Where-Object { $_ -notin @('settings:classpath', $core, $emulator) })
+        schemaVersion = 1; gradleVersion = '9.9.3'; configurations = @('settings:classpath', $workAction) +
+            @($guava | Where-Object { $_ -notin @('settings:classpath', $workAction) })
         components = @(foreach ($package in $modules.Keys) {
             $parts = $package.Split(':')
             [ordered]@{
                 group = $parts[0]; name = $parts[1]; version = $modules[$package]
                 purl = ('pkg:maven/' + $parts[0] + '/' + $parts[1] + '@' + $modules[$package])
-                configurations = @(if ($parts[0] -eq 'io.netty') { $core; $emulator }
+                configurations = @(if ($parts[0] -eq 'com.android.tools.utp') { $workAction }
                     elseif ($parts[1] -eq 'guava') { $guava }
                     elseif ($parts[1] -in @('commons-lang3', 'httpclient')) { $tooling }
                     else { 'settings:classpath' })
@@ -180,13 +164,13 @@ try {
     $wrapperPath = Join-Path $testRoot 'gradle/wrapper/gradle-wrapper.properties'
     $wrapperText = Get-Content -LiteralPath $wrapperPath -Raw
     $wrapper = Assert-ReviewedGradleWrapper -Root $testRoot
-    Assert-True ($wrapper.GradleVersion -ceq '9.8.2') 'The reviewed official Gradle 9.8.2 wrapper was not accepted.'
+    Assert-True ($wrapper.GradleVersion -ceq '9.9.3') 'The reviewed official Gradle 9.9.3 wrapper was not accepted.'
     $cases++
     $badWrappers = @(
-        @{ Text = $wrapperText.Replace('gradle-9.8.2-bin.zip', 'gradle-9.7.1-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.7.1*GHSA-mvvg-497x-hmj8*GHSA-xwqc-3h47-hg64*GHSA-j5m7-59rp-24f5*' },
-        @{ Text = $wrapperText.Replace('gradle-9.8.2-bin.zip', 'gradle-9.8.0-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.8.0*' },
-        @{ Text = $wrapperText.Replace('gradle-9.8.2-bin.zip', 'gradle-9.8.3-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.8.3*' },
-        @{ Text = $wrapperText.Replace('gradle-9.8.2-bin.zip', 'gradle-bin.zip'); Pattern = '*pin an official binary distribution and its resolved version*' },
+        @{ Text = $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-9.8.2-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.8.2*GHSA-3cfg-jpcr-gfp3*GHSA-gqrr-4j89-5267*GHSA-pcp8-98xm-c6pr*GHSA-7f7r-77ff-fr6f*GHSA-35pj-rg5r-8rpv*GHSA-99wf-vhq9-wm2x*GHSA-4mf6-7pm2-6wm8*' },
+        @{ Text = $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-9.9.1-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.9.1*' },
+        @{ Text = $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-9.9.4-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.9.4*' },
+        @{ Text = $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-bin.zip'); Pattern = '*pin an official binary distribution and its resolved version*' },
         @{ Text = $wrapperText.Replace('services.gradle.org', 'example.invalid'); Pattern = '*pin an official binary distribution*' },
         @{ Text = ($wrapperText -replace '(?m)^distributionUrl=.*\r?\n?', ''); Pattern = '*pin an official binary distribution*' },
         @{ Text = ($wrapperText -replace '(?m)^distributionSha256Sum=.*\r?\n?', ''); Pattern = '*distribution checksum is missing or differs*' },
@@ -206,7 +190,7 @@ try {
     Copy-ReviewedWrapper $testRoot
     $wrapperJar = Join-Path $testRoot 'gradle/wrapper/gradle-wrapper.jar'
     Set-Content -LiteralPath $wrapperJar -Value 'unreviewed binary' -Encoding ASCII
-    Assert-Fails { Assert-ReviewedGradleWrapper -Root $testRoot | Out-Null } '*wrapper JAR differs from the reviewed official 9.8.2 checksum*'
+    Assert-Fails { Assert-ReviewedGradleWrapper -Root $testRoot | Out-Null } '*wrapper JAR differs from the reviewed official 9.9.3 checksum*'
     Remove-Item -LiteralPath $wrapperJar
     Assert-Fails { Assert-ReviewedGradleWrapper -Root $testRoot | Out-Null } '*wrapper JAR is missing*'
     Copy-ReviewedWrapper $testRoot
@@ -214,12 +198,12 @@ try {
     Set-Content -LiteralPath $exceptionPath -Value '# no accepted advisories' -Encoding ASCII
     $answers = @{ $purl = '{}' }
     $report = Read-BuildDependencyReport $reportPath
-    Assert-True ($report.GradleVersion -ceq '9.8.2') 'The report reader discarded the resolved Gradle version.'
+    Assert-True ($report.GradleVersion -ceq '9.9.3') 'The report reader discarded the resolved Gradle version.'
     Assert-True ($report.Libraries.Count -eq 1 -and $report.Libraries[0].Configurations.Count -eq 3) 'One resolved module was not deduplicated across graph origins.'
     Invoke-Gate 6> $null
     Assert-True ($asked.Count -eq 1 -and $asked[0] -ceq $purl) 'OSV did not receive exactly the resolved module package URL.'
     $cases++
-    foreach ($version in @('9.7.1', '9.8.0', '9.8.3')) {
+    foreach ($version in @('9.8.2', '9.9.1', '9.9.4')) {
         $fixture = New-Report
         $fixture.gradleVersion = $version
         Write-Report $fixture
@@ -300,7 +284,7 @@ try {
     Remove-Item -LiteralPath $reportPath
     Assert-Fails { Read-BuildDependencyReport $reportPath | Out-Null } '*report is missing*buildDependencyReport*'
 
-    # Exercise the resolved values, including mixed Netty versions and the previous settings
+    # Exercise the resolved values, including Netty coming back and the previous settings
     # dependencies. -ResolvedReportPath runs these same checks against Gradle's real output.
     Write-Report (New-ReviewedBuildReport)
     Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath)
@@ -312,7 +296,7 @@ try {
     )) {
         foreach ($version in $regression.Versions) {
             foreach ($origin in @('settings:classpath', ':patches:patcherProvidedClasspath',
-                    ':extensions:shared:library:_internal-unified-test-platform-android-test-plugin-result-listener-gradle')) {
+                    ':extensions:shared:library:androidLintTool')) {
                 $fixture = New-ReviewedBuildReport
                 if ($fixture.configurations -notcontains $origin) { $fixture.configurations += $origin }
                 $component = $fixture.components | Where-Object { $_.name -ceq $regression.Name }
@@ -331,12 +315,18 @@ try {
     $component.configurations = @($component.configurations | Where-Object { $_ -cne ':patches:patcherProvidedClasspath' })
     Write-Report $fixture
     Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } '*missing its resolved origin*patcherProvidedClasspath*'
-    foreach ($oldVersion in @('4.1.93.Final', '4.1.110.Final')) {
+    # AGP 9.1.0's two affected releases and the 4.1.138 the old pin held: none has a pin now.
+    foreach ($nettyVersion in @('4.1.93.Final', '4.1.110.Final', '4.1.138.Final')) {
         $fixture = New-ReviewedBuildReport
-        $fixture.components[1].version = $oldVersion
-        $fixture.components[1].purl = 'pkg:maven/io.netty/netty-handler@' + $oldVersion
+        $nettyHandler = [ordered]@{
+            group = 'io.netty'; name = 'netty-handler'; version = $nettyVersion
+            purl = 'pkg:maven/io.netty/netty-handler@' + $nettyVersion
+            configurations = @(':extensions:tumblr:unified-test-platform-gradle-work-action')
+        }
+        $fixture.components = @($fixture.components) + @(, $nettyHandler)
+        Assert-True ($fixture.components.Count -eq 11) 'The Netty fixture did not add exactly one component.'
         Write-Report $fixture
-        Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } '*Netty is not aligned*'
+        Assert-Fails { Assert-ReviewedBuildGraph (Read-BuildDependencyReport $reportPath) } "*brought Netty back*netty-handler@$nettyVersion*"
     }
     foreach ($package in @('org.bitbucket.b_c:jose4j', 'org.jdom:jdom2')) {
         $fixture = New-ReviewedBuildReport
@@ -400,14 +390,14 @@ try {
     Set-Content -LiteralPath (Join-Path $repo 'gradlew.bat') -Encoding ASCII -Value @(
         '@echo off', "echo started > `"$buildMarker`"", 'exit /b 0')
     foreach ($entryPoint in @('pre-push', 'release', 'graph-review')) {
-        Set-Content -LiteralPath $repoWrapper -Value $wrapperText.Replace('gradle-9.8.2-bin.zip', 'gradle-9.7.1-bin.zip') -Encoding ASCII -NoNewline
+        Set-Content -LiteralPath $repoWrapper -Value $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-9.8.2-bin.zip') -Encoding ASCII -NoNewline
         Remove-Item -LiteralPath $buildMarker, $scanMarker -Force -ErrorAction SilentlyContinue
         if ($entryPoint -ceq 'pre-push') {
-            Assert-Fails { Invoke-Hook } '*Unreviewed Gradle wrapper 9.7.1*'
+            Assert-Fails { Invoke-Hook } '*Unreviewed Gradle wrapper 9.8.2*'
         } elseif ($entryPoint -ceq 'release') {
-            Assert-Fails { Invoke-ReleaseGradle -Root $repo -Tasks @(':patches:buildDependencyReport') } '*Unreviewed Gradle wrapper 9.7.1*'
+            Assert-Fails { Invoke-ReleaseGradle -Root $repo -Tasks @(':patches:buildDependencyReport') } '*Unreviewed Gradle wrapper 9.8.2*'
         } else {
-            Assert-Fails { & (Join-Path $Root 'scripts/test-bouncycastle-test-graph.ps1') -Root $repo } '*Unreviewed Gradle wrapper 9.7.1*'
+            Assert-Fails { & (Join-Path $Root 'scripts/test-bouncycastle-test-graph.ps1') -Root $repo } '*Unreviewed Gradle wrapper 9.8.2*'
         }
         Assert-True (-not (Test-Path -LiteralPath $buildMarker)) "$entryPoint executed the affected wrapper before refusing it."
         Assert-True (-not (Test-Path -LiteralPath $scanMarker)) "$entryPoint reached the advisory scan with an affected wrapper."

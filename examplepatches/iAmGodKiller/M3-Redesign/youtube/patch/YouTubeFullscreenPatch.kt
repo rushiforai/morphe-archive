@@ -5,15 +5,31 @@ import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
 import app.morphe.util.insertLiteralOverride
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+private const val YOUTUBE_TSB_HELPER_CLASS =
+    "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubeTransparentStatusBarHelper;"
+
+private const val ON_APPLY_WINDOW_INSETS_LISTENER_TYPE =
+    "Landroid/view/View\$OnApplyWindowInsetsListener;"
+
+private const val REMOVE_TOP_BLACK_BAR_PREFERENCE_KEY = "morphe_yt_remove_top_black_bar_entry"
+private const val TRANSPARENT_STATUS_BAR_PREFERENCE_KEY = "morphe_yt_transparent_status_bar_entry"
 
 private object YtFullscreenPlayerStableInsetsFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -55,6 +71,138 @@ private object YtStatusBarScrollColorFeatureFlagFingerprint : Fingerprint(
     )
 )
 
+private object YtWindowSetStatusBarColorFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(smali = "Landroid/view/Window;->setStatusBarColor(I)V")
+    )
+)
+
+private object YtWindowSetDecorFitsSystemWindowsFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(smali = "Landroid/view/Window;->setDecorFitsSystemWindows(Z)V")
+    )
+)
+
+private object YtWindowSetStatusBarContrastEnforcedFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(smali = "Landroid/view/Window;->setStatusBarContrastEnforced(Z)V")
+    )
+)
+
+private object YtViewSetOnApplyWindowInsetsListenerFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(
+            name = "setOnApplyWindowInsetsListener",
+            returnType = "V",
+            parameters = listOf(ON_APPLY_WINDOW_INSETS_LISTENER_TYPE)
+        )
+    )
+)
+
+private fun isYtFrameworkType(type: String): Boolean =
+    type.startsWith("Landroid/") ||
+        type.startsWith("Ljava/") ||
+        type.startsWith("Ljavax/") ||
+        type.startsWith("Ldalvik/") ||
+        type.startsWith("Lcom/android/") ||
+        type.startsWith("Lkotlin/") ||
+        type.startsWith("Lkotlinx/")
+
+private fun isYtKnownFrameworkViewClass(type: String): Boolean =
+    type == "Landroid/view/View;" ||
+        type == "Landroid/view/ViewGroup;" ||
+        type == "Landroid/view/SurfaceView;" ||
+        type == "Landroid/view/TextureView;" ||
+        type.startsWith("Landroid/widget/") ||
+        type.startsWith("Landroid/webkit/")
+
+private fun isYtViewSubclass(definingClass: String, cache: HashMap<String, Boolean>): Boolean {
+    cache[definingClass]?.let { return it }
+    var current: String? = definingClass
+    var hops = 0
+    var result = false
+    while (current != null && hops < 16) {
+        cache[current]?.let {
+            result = it
+            break
+        }
+        if (isYtKnownFrameworkViewClass(current)) {
+            result = true
+            break
+        }
+        if (current == "Ljava/lang/Object;" || isYtFrameworkType(current)) {
+            result = false
+            break
+        }
+        val classDef = runCatching { classDefBy(current) }.getOrNull() ?: break
+        current = classDef.superclass
+        hops++
+    }
+    cache[definingClass] = result
+    return result
+}
+
+private fun redirectYtVirtualOneArgCall(
+    fingerprint: Fingerprint,
+    targetDefiningClass: String?,
+    targetMethodName: String,
+    targetParamType: String,
+    replacementReceiverType: String,
+    replacementMethodName: String,
+    requireViewSubclass: Boolean = false,
+    optional: Boolean = false
+) {
+    fingerprint.clearMatch()
+    val matches = try {
+        fingerprint.matchAll()
+    } catch (ex: PatchException) {
+        if (optional) return
+        throw ex
+    }
+    val visited = HashSet<String>(matches.size * 2)
+    val viewSubclassCache = HashMap<String, Boolean>(64)
+
+    for (match in matches) {
+        if (match.originalClassDef.type.startsWith("Lapp/morphe/")) continue
+        val method = match.method
+        val key = "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+        if (!visited.add(key)) continue
+
+        val instrs = method.implementation?.instructions?.toList() ?: continue
+        for (i in instrs.indices.reversed()) {
+            val insn = instrs[i]
+            if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                continue
+            }
+            val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>() ?: continue
+            if (targetDefiningClass != null && ref.definingClass != targetDefiningClass) continue
+            if (requireViewSubclass && !isYtViewSubclass(ref.definingClass, viewSubclassCache)) continue
+            if (ref.name != targetMethodName || ref.returnType != "V") continue
+            if (ref.parameterTypes.size != 1 || ref.parameterTypes[0].toString() != targetParamType) continue
+
+            val replacementSig =
+                "$YOUTUBE_TSB_HELPER_CLASS->$replacementMethodName($replacementReceiverType$targetParamType)V"
+
+            when {
+                insn.opcode == Opcode.INVOKE_VIRTUAL && insn is FiveRegisterInstruction && insn.registerCount == 2 -> {
+                    method.replaceInstruction(
+                        i,
+                        "invoke-static { v${insn.registerC}, v${insn.registerD} }, $replacementSig"
+                    )
+                }
+
+                insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE && insn is RegisterRangeInstruction && insn.registerCount == 2 -> {
+                    val start = insn.startRegister
+                    method.replaceInstruction(
+                        i,
+                        "invoke-static/range { v$start .. v${start + 1} }, $replacementSig"
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Suppress("unused")
 val removeTopBlackBarPatch = patch(
     name = "Remove top black bar",
@@ -64,7 +212,25 @@ val removeTopBlackBarPatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE_ANY)
     extendWith("extensions/ytfullscreen.mpe")
 
+    execute {
+        registerYouTubeAddonPreference(
+            targetScreenKey = "morphe_fullscreen_screen",
+            preferenceKey = REMOVE_TOP_BLACK_BAR_PREFERENCE_KEY,
+            title = "Remove top black bar"
+        )
+    }
+
     finalize {
+        injectYouTubeAddonPreferenceIntoPrefs(
+            targetScreenKeys = arrayOf(
+                "morphe_fullscreen_screen",
+                "morphe_player_fullscreen_screen",
+                "morphe_player_screen"
+            ),
+            preferenceKey = REMOVE_TOP_BLACK_BAR_PREFERENCE_KEY,
+            title = "Remove top black bar"
+        )
+
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()
             it.method.addInstruction(
@@ -161,7 +327,21 @@ val transparentStatusBarYouTubePatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE_ANY)
     extendWith("extensions/ytfullscreen.mpe")
 
+    execute {
+        registerYouTubeAddonPreference(
+            targetScreenKey = "morphe_general_screen",
+            preferenceKey = TRANSPARENT_STATUS_BAR_PREFERENCE_KEY,
+            title = "Transparent status bar"
+        )
+    }
+
     finalize {
+        injectYouTubeAddonPreferenceIntoPrefs(
+            targetScreenKeys = arrayOf("morphe_general_screen", "morphe_navigation_screen"),
+            preferenceKey = TRANSPARENT_STATUS_BAR_PREFERENCE_KEY,
+            title = "Transparent status bar"
+        )
+
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()
             it.method.addInstruction(
@@ -173,6 +353,51 @@ val transparentStatusBarYouTubePatch = patch(
 
         // Re-apply transparent edge-to-edge status bar whenever switching tabs (Home, Shorts, Subscriptions, You).
         hookPivotBarTabSelectedIfNeeded()
+
+        // Intercept Window status-bar / edge-to-edge mutations directly at call sites (same proven
+        // architecture as YouTube Music's Transparent status bar) so YouTube cannot re-darken or
+        // leave the status bar stuck on tab/Search/Playlist/Shorts transitions.
+        redirectYtVirtualOneArgCall(
+            fingerprint = YtWindowSetStatusBarColorFingerprint,
+            targetDefiningClass = "Landroid/view/Window;",
+            targetMethodName = "setStatusBarColor",
+            targetParamType = "I",
+            replacementReceiverType = "Landroid/view/Window;",
+            replacementMethodName = "setStatusBarColor"
+        )
+
+        redirectYtVirtualOneArgCall(
+            fingerprint = YtWindowSetDecorFitsSystemWindowsFingerprint,
+            targetDefiningClass = "Landroid/view/Window;",
+            targetMethodName = "setDecorFitsSystemWindows",
+            targetParamType = "Z",
+            replacementReceiverType = "Landroid/view/Window;",
+            replacementMethodName = "setDecorFitsSystemWindows",
+            optional = true
+        )
+
+        redirectYtVirtualOneArgCall(
+            fingerprint = YtWindowSetStatusBarContrastEnforcedFingerprint,
+            targetDefiningClass = "Landroid/view/Window;",
+            targetMethodName = "setStatusBarContrastEnforced",
+            targetParamType = "Z",
+            replacementReceiverType = "Landroid/view/Window;",
+            replacementMethodName = "setStatusBarContrastEnforced",
+            optional = true
+        )
+
+        // Intercept View.setOnApplyWindowInsetsListener (both framework and AndroidX ViewCompat)
+        // so browse containers, top bars, and Search insets are normalized synchronously BEFORE layout.
+        redirectYtVirtualOneArgCall(
+            fingerprint = YtViewSetOnApplyWindowInsetsListenerFingerprint,
+            targetDefiningClass = null,
+            targetMethodName = "setOnApplyWindowInsetsListener",
+            targetParamType = ON_APPLY_WINDOW_INSETS_LISTENER_TYPE,
+            replacementReceiverType = "Landroid/view/View;",
+            replacementMethodName = "setOnApplyWindowInsetsListener",
+            requireViewSubclass = true,
+            optional = true
+        )
 
         // Disable YouTube's scrolling status-bar color tint feature flag (45830993).
         YtStatusBarScrollColorFeatureFlagFingerprint.clearMatch()

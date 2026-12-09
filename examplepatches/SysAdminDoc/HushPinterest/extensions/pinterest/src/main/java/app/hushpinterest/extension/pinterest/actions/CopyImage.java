@@ -132,9 +132,11 @@ final class CopyImage {
                     try {
                         shown = publish(app, done, asked);
                     } finally {
-                        // Deleting is disk work, so it goes back to a worker, and the next copy waits
-                        // for it: the sweep would take that copy's part file too.
+                        // How it went is noted in memory now. Deleting is disk work, so it goes back
+                        // to a worker, and the next copy waits for it. With every worker busy the
+                        // sweep is owed: it's tried again later, and the next copy runs it first.
                         Result settled = shown;
+                        CopiedImages.ended(done.file, settled == Result.COPIED);
                         if (!Utils.runOnBackgroundThread(() -> {
                             try {
                                 settle(done, settled);
@@ -143,6 +145,7 @@ final class CopyImage {
                             }
                         })) {
                             RUNNING.set(false);
+                            CopiedImages.owe(done.file);
                         }
                     }
                 });
@@ -171,7 +174,8 @@ final class CopyImage {
     static Fetch fetch(PinMedia.Resolution media, @Nullable File dir) {
         long began = clock.getAsLong();
         if (dir == null) return new Fetch(Result.FAILED, null, null);
-        CopiedImages.clearParts(dir);
+        // Leftovers first: parts of a fetch that died, pictures that never went out, and any over the cap.
+        CopiedImages.sweep(dir);
         PinMedia.Source source = media.source;
         if (source == null) return new Fetch(Result.FAILED, null, null);
         if (PinMedia.standIn(media)) {
@@ -181,7 +185,9 @@ final class CopyImage {
         long left = BUDGET_MS - (clock.getAsLong() - began);
         if (left <= 0) return new Fetch(Result.TIMED_OUT, null, null);
         String id = UUID.randomUUID().toString().replace("-", "");
+        CopiedImages.began(dir, id);
         File part = new File(dir, CopiedImages.partName(id));
+        boolean made = false;
         try {
             PinTransfer.Fetched got = PinTransfer.fetch(source, part, MAX_BYTES, CopyImage::imageType, connection, clock, left);
             if (got.status != 200) {
@@ -197,6 +203,7 @@ final class CopyImage {
             }
             File finished = new File(dir, id + CopiedImages.extension(shown));
             if (!part.renameTo(finished)) return new Fetch(Result.FAILED, null, null);
+            made = true;
             return new Fetch(Result.COPIED, finished, shown);
         } catch (PinTransfer.TooLarge tooLarge) {
             HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "image copy too large");
@@ -209,6 +216,7 @@ final class CopyImage {
             return new Fetch(Result.FAILED, null, null);
         } finally {
             if (part.exists() && !part.delete()) part.deleteOnExit();
+            if (!made) CopiedImages.failed(dir, id);
         }
     }
 
@@ -252,18 +260,15 @@ final class CopyImage {
     /**
      * Worker threads only, after {@link #publish} answered [shown]. A picture now on the clipboard
      * becomes the folder's only one, so the replaced copy goes; a picture that never reached the
-     * clipboard is deleted itself, and the last clip's file stays readable.
+     * clipboard is deleted itself, and the last clip's file stays readable. A fetch underway into the
+     * folder keeps its part.
      */
     static void settle(Fetch fetched, Result shown) {
         File file = fetched.file;
         if (file == null) return;
         try {
-            File dir = file.getParentFile();
-            if (shown == Result.COPIED) {
-                if (dir != null) CopiedImages.keepOnly(dir, file.getName());
-            } else if (file.exists() && !file.delete()) {
-                file.deleteOnExit();
-            }
+            CopiedImages.ended(file, shown == Result.COPIED);
+            CopiedImages.sweep(file.getParentFile());
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DOWNLOAD_PINS, "tidy copied images", failure);
         }

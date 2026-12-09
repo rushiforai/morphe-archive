@@ -41,7 +41,7 @@ public class HomeTopBarSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -51,7 +51,7 @@ public class HomeTopBarSettingsTest {
         Settings.SEE_THROUGH_HOME_TOP_BAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -113,6 +113,14 @@ public class HomeTopBarSettingsTest {
         assertFalse(Settings.SEE_THROUGH_HOME_TOP_BAR.get());
         assertTrue("the glass goes on as Home hands its header over", Settings.SEE_THROUGH_HOME_TOP_BAR.rebootApp);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEE_THROUGH_HOME_TOP_BAR.key));
+    }
+    /** #1070: with the glass tab bar's patch in too, the row says the Messages, Explore and profile top bars frost as well. */
+    @Test public void seeThroughNamesTheOtherTopBarsWithTheGlassTabBarsPatch() throws Exception {
+        open(EnumSet.of(PatchFamily.HOME_TOP_BAR, PatchFamily.GLASS_TAB_BAR));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_HOME_TOP_BAR.key);
+        assertNotNull(row);
+        assertEquals("Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles "
+                + "blur softly just under their top bars too.", row.getSummary().toString());
     }
     @Test public void missingPatchHasNoSeeThroughSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.HIDE_CAPTIONS));

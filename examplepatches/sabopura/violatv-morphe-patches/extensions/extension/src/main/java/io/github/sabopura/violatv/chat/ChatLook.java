@@ -1,18 +1,26 @@
 package io.github.sabopura.violatv.chat;
 
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.OnWindow;
+import io.github.sabopura.violatv.core.Patched;
 import io.github.sabopura.violatv.core.Settings;
 
 /**
@@ -21,9 +29,29 @@ import io.github.sabopura.violatv.core.Settings;
  * list draws, each row's text that Twitch has given its own size again is sized and spaced as chosen,
  * each row gets the chosen room above and below it (most messages take one line, where a line spacing
  * alone would change nothing), and every other row is tinted over the background Twitch gives it (RowPaint).
+ * Feature chat.image_size, a switch of its own so that either keeps working when Twitch changes the other's
+ * place: Twitch loads each emote and badge at the size of its size class (an enum: Emote, Badge, ...), in chat
+ * messages and elsewhere (channel points, the hype train) alike, so the images the chat line builder puts in a
+ * message are noted and only theirs is scaled as chosen for their class, the room the line keeps for an image
+ * and the picture drawn in it alike; third-party emotes (feature E1) follow the emote size. A GIF someone sends in
+ * chat is such an image too (class Gif, or AnimatedGif while Twitch's own "Animated GIFs" setting is on), and can
+ * only be made smaller: Twitch's chat settings already stop GIFs or hide them, apart from animated emotes.
  */
 public final class ChatLook {
     private static final int FEATURE = Features.CHAT_LOOK;
+    private static final int IMAGES = Features.CHAT_IMAGE_SIZE;
+    /** A chat message's image that has not been sized here (or was left at Twitch's size). */
+    private static final float[] UNSIZED = new float[0];
+    /**
+     * Twitch's images of chat messages, as the line builder made them, each with how it was last sized here: the
+     * scale and the room in pixels, or UNSIZED. Lines are built off the main thread and loaded on it.
+     */
+    static final Map<Object, float[]> CHAT_IMAGES = Collections.synchronizedMap(new WeakHashMap<>());
+    /** The picture Twitch just fitted, and its bounds, until it fits the image the picture is for (main thread). */
+    private static WeakReference<Drawable> fitted = new WeakReference<>(null);
+    private static int[] fittedSize = new int[0];
+    /** What this app was patched with, read once. */
+    static volatile Patched patched;
 
     private ChatLook() {
     }
@@ -41,8 +69,145 @@ public final class ChatLook {
         return list;
     }
 
+    /**
+     * Hook (ReplaceCalls of SpannableStringBuilder.append where the chat line builder puts a line's badges and a
+     * message's parts together): notes the images in [part] as a chat message's, the only ones whose size changes.
+     */
+    public static SpannableStringBuilder append(SpannableStringBuilder line, CharSequence part) {
+        try {
+            if (part instanceof Spanned && !Guard.failed(IMAGES)) {
+                Spanned spanned = (Spanned) part;
+                for (ImageSpan span : spanned.getSpans(0, spanned.length(), ImageSpan.class)) {
+                    Drawable image = span.getDrawable();
+                    if (image != null && !CHAT_IMAGES.containsKey(image)) CHAT_IMAGES.put(image, UNSIZED);
+                }
+            }
+        } catch (Throwable error) {
+            Guard.failed(IMAGES, error);
+        }
+        return line.append(part);
+    }
+
+    /** Notes [image] as a chat message's so chat.image_size sizes it as chosen too. */
+    static void noteImage(Object image) {
+        if (image != null && !CHAT_IMAGES.containsKey(image)) CHAT_IMAGES.put(image, UNSIZED);
+    }
+
+    /**
+     * Hook (ReplaceReturn of Twitch's size of a chat image, with the image): the [size] in pixels Twitch loads
+     * an emote or a badge of a chat message at, scaled as chosen for its size class. Images elsewhere (channel
+     * points, the hype train, ...) keep Twitch's size.
+     */
+    public static int imageSize(int size, Object image) {
+        try {
+            if (!CHAT_IMAGES.containsKey(image)) return size;
+            float scale = imagesOn() ? imageScale(String.valueOf(kindOf(image))) : 1f;
+            int sized = Math.round(size * scale);
+            CHAT_IMAGES.put(image, scale == 1f ? UNSIZED : new float[] {scale, sized});
+            return sized;
+        } catch (Throwable error) {
+            Guard.failed(IMAGES, error);
+        }
+        return size;
+    }
+
+    /**
+     * Hook (ReplaceCalls of Drawable.setBounds where Twitch fits a loaded picture into a chat image's room: first
+     * the picture, then the image). Twitch never draws a picture larger than its own size, while the line keeps the
+     * room the image took; a picture smaller than a room sized here would leave the room's rest empty, so both are
+     * drawn as large as the room, up to the chosen size times Twitch's.
+     */
+    public static void fit(Drawable drawable, int left, int top, int right, int bottom) {
+        int width = right;
+        int height = bottom;
+        Drawable picture = null;
+        try {
+            float[] sized = CHAT_IMAGES.get(drawable);
+            if (sized == null) {
+                fitted = new WeakReference<>(drawable);
+                fittedSize = new int[] {left, top, right, bottom};
+            } else {
+                Drawable last = fitted.get();
+                if (last != null && Arrays.equals(fittedSize, new int[] {left, top, right, bottom})) picture = last;
+                fitted = new WeakReference<>(null);
+                float grow = sized == UNSIZED ? 1f : Math.min(sized[0], sized[1] / Math.max(1, Math.max(right - left, bottom - top)));
+                if (grow > 1f) {
+                    width = left + Math.round((right - left) * grow);
+                    height = top + Math.round((bottom - top) * grow);
+                }
+            }
+        } catch (Throwable error) {
+            Guard.failed(IMAGES, error);
+            width = right;
+            height = bottom;
+            picture = null;
+        }
+        if (width != right || height != bottom) {
+            try {
+                drawable.setBounds(left, top, width, height);
+                if (picture != null) picture.setBounds(left, top, width, height);
+                return;
+            } catch (Throwable error) {
+                // A drawable that refuses the larger bounds is drawn at Twitch's.
+                Guard.failed(IMAGES, error);
+            }
+        }
+        drawable.setBounds(left, top, right, bottom);
+    }
+
+    /** How much larger than Twitch's an image of size class [kind] is drawn: emotes, badges and GIFs as chosen, others as they are. */
+    static float imageScale(String kind) {
+        switch (kind) {
+            case "Emote":
+            case "GigantifiedEmote":
+                return sizeScale(Settings.choice(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE));
+            case "Badge":
+                return sizeScale(Settings.choice(Features.CHOICE_CHAT_IMAGE_SIZE_BADGE));
+            case "Gif":
+            case "AnimatedGif":
+                return gifScale(Settings.choice(Features.CHOICE_CHAT_IMAGE_SIZE_GIF));
+            default:
+                return 1f;
+        }
+    }
+
+    /** How large a GIF of a chat message is drawn, against Twitch's (128 dp tall upright, 72 dp sideways), for the chosen size. */
+    static float gifScale(String size) {
+        switch (size) {
+            case "small": return 0.6f;
+            case "smaller": return 0.4f;
+            default: return 1f;
+        }
+    }
+
+    /** How much larger than Twitch's an emote is drawn now: as chosen while its switch is on, else as it is. */
+    public static float emoteScale() {
+        return imagesOn() ? sizeScale(Settings.choice(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE)) : 1f;
+    }
+
+    /** Whether the patch put feature chat.image_size in (read from the ledger once). */
+    static boolean imagesApplied() {
+        Patched known = patched;
+        if (known == null) patched = known = Patched.read();
+        return known.applied(IMAGES);
+    }
+
+    /** How much larger than Twitch's an emote or a badge is, for the chosen size. */
+    static float sizeScale(String size) {
+        switch (size) {
+            case "small": return 0.8f;
+            case "large": return 1.3f;
+            case "larger": return 1.6f;
+            default: return 1f;
+        }
+    }
+
     static boolean on() {
         return Settings.enabled(FEATURE) && !Guard.failed(FEATURE);
+    }
+
+    static boolean imagesOn() {
+        return Settings.enabled(IMAGES) && !Guard.failed(IMAGES) && imagesApplied();
     }
 
     /** How much larger than Twitch's the text is, for the chosen size. */
@@ -154,5 +319,10 @@ public final class ChatLook {
     /** A bridge: the patch fills this with RecyclerView's place of a row in its list (-1 when none). */
     static int positionOf(View row) {
         return -1;
+    }
+
+    /** A bridge: the patch fills this with a read of a chat image's size class (an enum: Emote, Badge, ...). */
+    static Object kindOf(Object image) {
+        return null;
     }
 }

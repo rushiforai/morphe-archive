@@ -8,6 +8,7 @@ import android.graphics.PorterDuff;
 import android.graphics.Shader;
 import android.text.Layout;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 import java.lang.ref.WeakReference;
@@ -20,7 +21,8 @@ import java.util.WeakHashMap;
  * {@link #PERIOD_MS} after, a white sheen sweeps over them. It runs its own frame loop rather than an animator, so it
  * moves whatever Android's animation scale says (the S22 runs with all three at 0, where an animator holds still).
  */
-final class ShimmerTitle implements Runnable, View.OnAttachStateChangeListener, View.OnLayoutChangeListener {
+final class ShimmerTitle implements Runnable, View.OnAttachStateChangeListener, View.OnLayoutChangeListener,
+        ViewTreeObserver.OnPreDrawListener {
     /** One sheen sweep and the wait after it. */
     static final long PERIOD_MS = 6000;
     /** How long a sheen sweep runs. */
@@ -32,8 +34,6 @@ final class ShimmerTitle implements Runnable, View.OnAttachStateChangeListener, 
      * at once wherever time stands still, as in a test's paused looper, which then never goes idle.
      */
     private static final long FRAME_MS = 10;
-    /** How often a title that isn't showing checks whether it is again. */
-    private static final long HIDDEN_CHECK_MS = 500;
     /**
      * Messenger's blues, sky through Messenger blue to royal, with no pink or coral to read as Instagram's. Each stop is
      * lightened to read on the black page, cards and dialogs: 10.5, 7.6 and 7.6 to 1.
@@ -60,6 +60,8 @@ final class ShimmerTitle implements Runnable, View.OnAttachStateChangeListener, 
     /** When the first sweep started, so it plays as the title opens. */
     private long startedAt = -1L;
     private boolean running;
+    /** The window's tree the loop waits on while the title can't be seen, or null while it runs or is off screen. */
+    private ViewTreeObserver parkedOn;
 
     private ShimmerTitle(TextView title, int[] stops) {
         this.title = title;
@@ -90,7 +92,12 @@ final class ShimmerTitle implements Runnable, View.OnAttachStateChangeListener, 
     }
 
     @Override public void onViewAttachedToWindow(View view) {
+        unpark();
         startedAt = -1L;
+        start();
+    }
+
+    private void start() {
         if (!running) {
             running = true;
             title.postOnAnimationDelayed(this, FRAME_MS);
@@ -106,6 +113,12 @@ final class ShimmerTitle implements Runnable, View.OnAttachStateChangeListener, 
     @Override public void onViewDetachedFromWindow(View view) {
         running = false;
         title.removeCallbacks(this);
+        unpark();
+    }
+
+    /** Whether anyone can see the title: it and every view around it showing, in a window that's on screen. */
+    private boolean seen() {
+        return title.isShown() && title.getWindowVisibility() == View.VISIBLE;
     }
 
     @Override public void run() {
@@ -113,16 +126,40 @@ final class ShimmerTitle implements Runnable, View.OnAttachStateChangeListener, 
             running = false;
             return;
         }
-        if (!title.isShown()) {
-            // Nothing to draw behind a closed section or tab: look again in a while instead of every frame.
+        if (!seen()) {
+            // Behind a closed section or tab, or in a screen gone to the background, there's nothing to draw. The loop
+            // stops until the window draws again with the title in it, so a screen left open behind other apps costs
+            // nothing (#320). Android hides a stopped screen's views, and a sheet's window goes out of sight with it.
             startedAt = -1L;
-            title.postDelayed(this, HIDDEN_CHECK_MS);
+            running = false;
+            park();
             return;
         }
         long now = AnimationUtils.currentAnimationTimeMillis();
         if (startedAt < 0L) startedAt = now;
         frame(now - startedAt);
         title.postOnAnimationDelayed(this, FRAME_MS);
+    }
+
+    private void park() {
+        if (parkedOn != null) return;
+        parkedOn = title.getViewTreeObserver();
+        parkedOn.addOnPreDrawListener(this);
+    }
+
+    private void unpark() {
+        ViewTreeObserver was = parkedOn;
+        parkedOn = null;
+        if (was != null && was.isAlive()) was.removeOnPreDrawListener(this);
+    }
+
+    /** Each frame the window draws while the loop waits: the loop starts again once the title can be seen. */
+    @Override public boolean onPreDraw() {
+        if (parkedOn != null && title.isAttachedToWindow() && seen()) {
+            unpark();
+            start();
+        }
+        return true;
     }
 
     /** Shades title, which wears the gradient, as it stands sinceStart ms after it opened. */

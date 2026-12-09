@@ -62,12 +62,12 @@ val hideUpgradePromptsPatch = bytecodePatch(
         if (enabled != true) return@execute
 
         ImagineLimitBannerFingerprint.method.apply {
-            requireRegisterCount(49)
+            requireRegisterCount(46)
             val bannerIndex = indexOfReference(Opcode.IGET_OBJECT, GrokNames.IMAGINE_LIMIT_BANNER)
-            requireRegisters(bannerIndex, 8, 11)
-            // v8 only holds targetState; lambda returns Unit when state is null.
-            // Insert immediately after read, preserving all labels and data in v11.
-            addInstruction(bannerIndex + 1, "const/4 v8, 0x0")
+            requireRegisters(bannerIndex, 15, 10)
+            // v15 only holds targetState; lambda returns Unit when state is null.
+            // Insert immediately after read, preserving all labels and data in v10.
+            addInstruction(bannerIndex + 1, "const/4 v15, 0x0")
         }
         SettingsUpsellTitleFingerprint.method.requireRegisterCount(7)
         SettingsUpsellEligibilityFingerprint.method.apply {

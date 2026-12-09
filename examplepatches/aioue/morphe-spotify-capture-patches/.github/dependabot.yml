@@ -1,18 +1,37 @@
 version: 2
+
+# Updates target dev, which publishes pre-releases; dev reaches main through
+# the "Merge branch dev to main" PR. Minor and patch updates are grouped per
+# ecosystem and merged by bot-pr-merge.yml once the Release check (a build on
+# the PR branch) passes. Majors stay for review. The cooldown makes a release
+# survive a few days before it is proposed: most compromised packages are
+# pulled within that window. Security updates ignore it.
 updates:
   - package-ecosystem: github-actions
     labels: []
     directory: /
     target-branch: dev
     schedule:
-      interval: monthly
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
 
   - package-ecosystem: npm
     labels: []
     directory: /
     target-branch: dev
     schedule:
-      interval: monthly
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-patch-days: 3
+      semver-major-days: 14
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
     ignore:
       # version 10.x and later may not generate release notes correctly
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
@@ -23,4 +42,11 @@ updates:
     directory: /
     target-branch: dev
     schedule:
-      interval: monthly
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-patch-days: 3
+      semver-major-days: 14
+    groups:
+      gradle-minor-patch:
+        update-types: [minor, patch]

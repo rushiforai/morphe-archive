@@ -38,20 +38,23 @@ pluginManagement {
     }
 }
 
-// app.morphe:morphe-patches-gradle-plugin 2.1.0 brings kotlin-gradle-plugin 2.4.21 as a
-// runtimeElements dependency, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp, the Kotlin build
-// cache's deserialisation flaw, fixed in 2.4.20), so the settings classpath no longer forces a
-// Kotlin version. 1.3.4 brought 2.4.10, inside it, and was forced to 2.4.20 here.
+// app.morphe:morphe-patches-gradle-plugin 2.2.0 (like 2.1.0) brings kotlin-gradle-plugin 2.4.21
+// as a runtimeElements dependency, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp, the Kotlin build
+// cache's deserialisation flaw, fixed in 2.4.20), so the settings classpath doesn't force a
+// Kotlin version. 1.3.4 brought 2.4.10, inside it, and was forced to 2.4.20 here. 2.2.0 also
+// moves the Android Gradle plugin from 9.1.0 to 9.5.3.
 // gradle/verification-metadata.xml says which version actually resolved.
 //
-// The same classpath brings Bouncy Castle 1.79, by way of the patcher's 1.77 pin and the
-// Android build tools' own 1.79 request: 1.77 is inside all six advisories (CVE-2025-8916
-// 1.44 to 1.78, CVE-2026-5588 1.67 to 1.83, CVE-2025-14813, CVE-2026-0636 fixed in 1.84,
-// CVE-2026-8763, CVE-2026-13506 fixed in 1.85) and 1.79 is inside all but CVE-2025-8916.
+// The same classpath brings Bouncy Castle 1.80.2, by way of the patcher's 1.77 pin, the plugin's
+// own 1.77 and the 1.80.2 that AGP 9.5.3's build tools ask for: 1.77 is inside all seven
+// advisories (CVE-2025-8916 1.44 to 1.78, CVE-2026-5588 1.67 to 1.83 apart from the 1.80.2 and
+// 1.81.1 maintenance releases, CVE-2025-14813, CVE-2026-0636 fixed in 1.84, CVE-2026-8763,
+// CVE-2026-13506 fixed in 1.85, CVE-2026-97873 fixed in 1.86), and 1.80.2 is inside
+// CVE-2026-8763, CVE-2026-13506 and CVE-2026-97873.
 // :patches and :extensions:threads each force their own graphs to
 // the reviewed release, but neither reaches this one: a force on a project configuration cannot
 // touch the classpath the plugins themselves resolve on, and that classpath is where the
-// signing code actually runs. 1.86 is spelled out here rather than read from
+// signing code actually runs. 1.87 is spelled out here rather than read from
 // gradle/libs.versions.toml because the version catalog does not exist yet at this point in the
 // build; the catalog pins the same value and says why it is that one. Move both together.
 //
@@ -62,13 +65,16 @@ pluginManagement {
 // classpath inventory's to show and the release receipt's to refuse. Take a force out once the
 // plugin asks for a fixed version.
 //
-// The plugins ask for Guava from 18.0 up to 33.5.0-jre, and 33.5.0-jre is inside GHSA-xxph-c9ww-hj94
-// (CVE-2026-102554, 4.0 to 33.7.1, fixed in 33.7.2): deserializing a CompactHashMap, CompactHashSet
-// or MapMakerInternalMap can allocate without bound. A constraint is a floor rather than a force, so
-// a plugin that later asks for a newer Guava gets it. :patches pins the same 33.7.2-jre through
-// gradle/libs.versions.toml; move both together, and take this out once the plugins ask for a fixed
-// version. Gradle keeps its own embedded Guava from plugin class loaders, so this changes only the
-// copy the plugins load, and :buildClasspathInventory records which jar that is (see below).
+// The plugins ask for Guava from 18.0 up, and everything before 33.8.0-jre is inside
+// GHSA-v5x9-67m3-7m56 (CVE-2026-118042, hash flooding in HashBiMap and LinkedHashMultimap, 13.0 to
+// 33.7.2), and everything before 33.7.2 inside GHSA-xxph-c9ww-hj94 (CVE-2026-102554,
+// deserializing a CompactHashMap, CompactHashSet or MapMakerInternalMap can allocate without bound).
+// The Morphe plugin 2.2.0 asks for 33.8.0-jre itself; the Android plugin's tools still ask for older
+// releases. A constraint is a floor rather than a force, so a plugin that later asks for a newer Guava
+// gets it. :patches pins the same 33.8.0-jre through gradle/libs.versions.toml; move both together,
+// and take this out once every plugin asks for a fixed version. Gradle keeps its own embedded Guava
+// from plugin class loaders, so this changes only the copy the plugins load, and
+// :buildClasspathInventory records which jar that is (see below).
 //
 // The Morphe plugin asks for commons-lang3 3.16.0, inside GHSA-j288-q9x7-2f5v (CVE-2025-48924,
 // 3.0 to 3.17.0, fixed in 3.18.0): ClassUtils.getClass recurses without bound on a long name. It's
@@ -76,8 +82,8 @@ pluginManagement {
 buildscript {
     dependencies {
         constraints {
-            classpath("com.google.guava:guava:33.7.2-jre") {
-                because("GHSA-xxph-c9ww-hj94 affects Guava 4.0 to 33.7.1.")
+            classpath("com.google.guava:guava:33.8.0-jre") {
+                because("GHSA-v5x9-67m3-7m56 affects Guava 13.0 to 33.7.2.")
             }
             classpath("org.apache.commons:commons-lang3:3.18.0") {
                 because("GHSA-j288-q9x7-2f5v affects commons-lang3 3.0 to 3.17.0.")
@@ -87,7 +93,7 @@ buildscript {
     configurations.all {
         resolutionStrategy.eachDependency {
             if (requested.group == "org.bouncycastle") {
-                useVersion("1.86")
+                useVersion("1.87")
             }
             if (requested.group == "org.bitbucket.b_c" && requested.name == "jose4j" && requested.version == "0.9.5") {
                 useVersion("0.9.6")
@@ -104,7 +110,7 @@ val allowMavenLocal = providers.gradleProperty("allowMavenLocal")
     .getOrElse(false)
 
 plugins {
-    id("app.morphe.patches") version "2.1.0"
+    id("app.morphe.patches") version "2.2.0"
 }
 
 settings {

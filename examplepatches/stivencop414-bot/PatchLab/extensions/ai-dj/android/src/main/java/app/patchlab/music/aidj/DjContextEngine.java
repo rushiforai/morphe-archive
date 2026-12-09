@@ -138,6 +138,8 @@ public final class DjContextEngine {
     private int tracksPlayedInSession = 0;
     private long lastTrackChangeMs = 0L;
     private int rapidSkipCount = 0;
+    private String lastRewindTrackKey = "";
+    private long lastRewindMs = 0L;
 
     public void addListener(ContextListener l) {
         if (l != null) listeners.addIfAbsent(l);
@@ -257,8 +259,18 @@ public final class DjContextEngine {
     public void onPlaybackStateChanged(PlaybackState state) {
         if (state == null) return;
         synchronized (lock) {
+            long prevPos = getEstimatedPositionMsLocked();
+            long newPos = Math.max(0L, state.getPosition());
+            // Smart Respect rewind detection: user jumped backwards >= 8s on the same track!
+            if (currentTrack != null && currentTrack.isValid()
+                    && prevPos >= 12_000L && (prevPos - newPos) >= 8_000L
+                    && (state.getState() == PlaybackState.STATE_PLAYING
+                        || state.getState() == PlaybackState.STATE_BUFFERING)) {
+                lastRewindTrackKey = currentTrack.identityKey();
+                lastRewindMs = System.currentTimeMillis();
+            }
             playbackState = state.getState();
-            positionMs = Math.max(0L, state.getPosition());
+            positionMs = newPos;
             playbackSpeed = state.getPlaybackSpeed() > 0f ? state.getPlaybackSpeed() : 1.0f;
             activeQueueItemId = state.getActiveQueueItemId();
             lastStateUpdateMs = System.currentTimeMillis();
@@ -381,15 +393,31 @@ public final class DjContextEngine {
 
     public long getEstimatedPositionMs() {
         synchronized (lock) {
-            long est = positionMs;
-            if (playbackState == PlaybackState.STATE_PLAYING && lastStateUpdateMs > 0) {
-                long elapsed = Math.max(0L, System.currentTimeMillis() - lastStateUpdateMs);
-                est = positionMs + (long) (elapsed * playbackSpeed);
-            }
-            if (currentTrack != null && currentTrack.durationMs > 0L) {
-                return Math.min(est, currentTrack.durationMs);
-            }
-            return est;
+            return getEstimatedPositionMsLocked();
+        }
+    }
+
+    private long getEstimatedPositionMsLocked() {
+        long est = positionMs;
+        if (playbackState == PlaybackState.STATE_PLAYING && lastStateUpdateMs > 0) {
+            long elapsed = Math.max(0L, System.currentTimeMillis() - lastStateUpdateMs);
+            est = positionMs + (long) (elapsed * playbackSpeed);
+        }
+        if (currentTrack != null && currentTrack.durationMs > 0L) {
+            return Math.min(est, currentTrack.durationMs);
+        }
+        return est;
+    }
+
+    /**
+     * Returns true if the listener manually rewound the currently playing track
+     * (e.g. to replay a favorite chorus) so Smart Respect avoids interrupting mid-song.
+     */
+    public boolean wasCurrentTrackRewound() {
+        synchronized (lock) {
+            if (currentTrack == null || !currentTrack.isValid() || lastRewindTrackKey.isEmpty()) return false;
+            return currentTrack.identityKey().equals(lastRewindTrackKey)
+                    && (System.currentTimeMillis() - lastRewindMs) < 10 * 60_000L;
         }
     }
 

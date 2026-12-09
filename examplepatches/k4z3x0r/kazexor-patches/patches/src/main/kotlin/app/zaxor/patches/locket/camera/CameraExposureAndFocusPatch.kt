@@ -121,14 +121,15 @@ val cameraExposureAndFocusPatch = patch(
 
         val ctor = controllerClass.methods.firstOrNull { it.name == "<init>" }
             ?: throw PatchException("Could not locate <init> on $controllerClassType.")
-        val ctorReturnIdx = ctor.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-        if (ctorReturnIdx < 0) {
+        val hookedCtor = app.zaxor.patches.shared.insertSafeReturnVoidHook(
+            ctor,
+            "invoke-static {p0}, $LOCKET_CAMERA_PRO_CONTROLLER_CLASS->onControllerCreated(Ljava/lang/Object;)V",
+            "LocketCamera/ControllerCtor",
+            0,
+        )
+        if (hookedCtor == 0) {
             throw PatchException("Expected return-void in $controllerClassType.<init>.")
         }
-        ctor.addInstructions(
-            ctorReturnIdx,
-            "invoke-static {p0}, $LOCKET_CAMERA_PRO_CONTROLLER_CLASS->onControllerCreated(Ljava/lang/Object;)V",
-        )
 
         val focusMethod = controllerClass.methods.firstOrNull { m ->
             m.name == "focusTo" && m.parameterTypes.size == 2

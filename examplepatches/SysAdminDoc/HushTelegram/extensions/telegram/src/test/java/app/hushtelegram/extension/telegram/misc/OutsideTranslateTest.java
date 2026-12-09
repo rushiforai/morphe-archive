@@ -627,9 +627,13 @@ public class OutsideTranslateTest {
             // No Telegram screen in front, whatever Utils holds: no window to show the list on.
             watcher.onActivityResumed(controller.get());
             watcher.onActivityPaused(controller.get());
+            org.robolectric.shadows.ShadowToast.reset();
             assertTrue(OutsideTranslate.headerClick(new Chat(42), OutsideTranslate.HEADER_LANGUAGE));
             assertNull(org.robolectric.shadows.ShadowAlertDialog.getLatestDialog());
             assertTrue(String.join("\n", HookStatus.report()).contains("no window for the language list"));
+            ShadowLooper.idleMainLooper();
+            assertEquals("a tap that can't open the list says so (#162)", "Couldn't start that. Try again in a moment.",
+                    org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
 
             // A language item Telegram refuses leaves the chat's own item in and working, once.
             Chat chat = new Chat(42);
@@ -706,16 +710,33 @@ public class OutsideTranslateTest {
         assertFalse(prefs().contains("owner_chats"));
     }
 
-    @Test public void aChatItemWhoseAccountCantBeReadIsNotAddedAndATapDoesNothing() {
+    @Test public void aChatItemWhoseAccountCantBeReadIsNotAddedAndATapSaysItFailed() {
         Settings.OUTSIDE_TRANSLATE.save(true);
         Chat chat = new Chat(42);
         chat.owner = 0;
         OutsideTranslate.headerMenu(chat);
         assertTrue(chat.items.isEmpty());
+        org.robolectric.shadows.ShadowToast.reset();
         assertTrue("the item number is still ours", OutsideTranslate.headerClick(chat, OutsideTranslate.HEADER_ITEM));
         assertFalse(OutsideTranslate.chatOn(OWNER, 42));
         assertEquals(0, HeaderHost.refreshed);
         assertTrue(String.join("\n", HookStatus.report()).contains("chat account unknown"));
+        ShadowLooper.idleMainLooper();
+        assertEquals("a tap that changes nothing says so (#162)", "Couldn't start that. Try again in a moment.",
+                org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+    }
+
+    /** A tap whose chat can't be found is still ours, and says it failed rather than looking ignored (#162). */
+    @Test public void aChatItemTapWithNoChatSaysItFailed() {
+        Settings.OUTSIDE_TRANSLATE.save(true);
+        for (int item : new int[] {OutsideTranslate.HEADER_ITEM, OutsideTranslate.HEADER_LANGUAGE}) {
+            org.robolectric.shadows.ShadowToast.reset();
+            assertTrue(item + " stays ours", OutsideTranslate.headerClick(null, item));
+            ShadowLooper.idleMainLooper();
+            assertEquals(item + " says so", "Couldn't start that. Try again in a moment.",
+                    org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        }
+        assertTrue(String.join("\n", HookStatus.report()).contains("chat menu tap without a chat"));
     }
 
     @Test public void theChatItemTurnsTheChatOnInTheAccountItsScreenIsIn() {

@@ -6,6 +6,8 @@
 -keepnames class okhttp3.HttpUrl$Builder
 
 # Rebased to ChMate's own Fragment class after compilation; keep the patch anchors intact.
+-keep class app.morphe.extension.chmate.NativeBoardId { public static java.lang.String decodeAscii(java.lang.String); }
+-keep class app.morphe.extension.chmate.StartupPreferences { public static void preload(android.content.Context); }
 -keep class app.morphe.extension.chmate.NativeToolFragment { *; }
 -keep class app.morphe.extension.chmate.NativeToolTabs { *; }
 -keep class app.morphe.extension.chmate.NativeThemeColors { *; }

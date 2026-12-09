@@ -110,8 +110,14 @@ public class ChatLookTest {
         Arrays.fill((boolean[]) failed.get(null), false);
         boolean[] values = Features.DEFAULT_ON.clone();
         values[Features.CHAT_LOOK] = true;
+        values[Features.CHAT_IMAGE_SIZE] = true;
         switches(values);
         choices(Features.CHOICE_DEFAULT.clone());
+        ChatLook.patched = Patched.parse("{\"twitch\":\"32.2.0\",\"applied\":{\"chat.image_size\":[]},\"skipped\":{}}");
+        ChatLook.CHAT_IMAGES.clear();
+        Field fitted = ChatLook.class.getDeclaredField("fitted");
+        fitted.setAccessible(true);
+        fitted.set(null, new WeakReference<Drawable>(null));
     }
 
     private static void switches(boolean[] values) throws ReflectiveOperationException {
@@ -258,6 +264,235 @@ public class ChatLookTest {
         frame(look);
         assertEquals(40f, text.size, 0f);
         assertTrue(Guard.failed(Features.CHAT_LOOK));
+    }
+
+    /** Twitch's size classes of chat images, as the enum names them. */
+    private enum Kind { Emote, GigantifiedEmote, Badge, Reward, Gif, AnimatedGif }
+
+    /** A chat image of a line the chat line builder put together: noted through its append. */
+    private static Drawable chatImage() {
+        Drawable image = mock(Drawable.class);
+        ImageSpan span = mock(ImageSpan.class);
+        when(span.getDrawable()).thenReturn(image);
+        Spanned part = mock(Spanned.class);
+        when(part.length()).thenReturn(1);
+        when(part.getSpans(0, 1, ImageSpan.class)).thenReturn(new ImageSpan[] {span});
+        SpannableStringBuilder line = mock(SpannableStringBuilder.class);
+        when(line.append(part)).thenReturn(line);
+        assertSame(line, ChatLook.append(line, part));
+        verify(line).append(part);
+        return image;
+    }
+
+    /** ChatLook's size of [image], of [kind], that Twitch would load at [size] pixels. */
+    private static int imageSize(int size, Kind kind, Object image) {
+        try (MockedStatic<ChatLook> chat = mockStatic(ChatLook.class, CALLS_REAL_METHODS)) {
+            chat.when(() -> ChatLook.kindOf(image)).thenReturn(kind);
+            return ChatLook.imageSize(size, image);
+        }
+    }
+
+    private static int imageSize(int size, Kind kind) {
+        return imageSize(size, kind, chatImage());
+    }
+
+    @Test
+    public void emotesAndBadgesOfChatMessagesAreSizedAsChosenAndOtherImagesAreLeftAlone() throws ReflectiveOperationException {
+        assertEquals(63, imageSize(63, Kind.Emote));
+        assertEquals(47, imageSize(47, Kind.Badge));
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "larger");
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_BADGE, "small");
+        assertEquals(101, imageSize(63, Kind.Emote));
+        assertEquals(302, imageSize(189, Kind.GigantifiedEmote));
+        assertEquals(38, imageSize(47, Kind.Badge));
+        assertEquals(47, imageSize(47, Kind.Reward));
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "large");
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_BADGE, "large");
+        assertEquals(82, imageSize(63, Kind.Emote));
+        assertEquals(61, imageSize(47, Kind.Badge));
+        assertEquals(1.3f, ChatLook.emoteScale(), 0f);
+        assertEquals(1f, ChatLook.sizeScale("unknown"), 0f);
+        assertEquals(0.8f, ChatLook.sizeScale("small"), 0f);
+        // An image Twitch loads outside a chat message (a channel points icon, the hype train's emotes) keeps its size.
+        assertEquals(63, imageSize(63, Kind.Emote, mock(Drawable.class)));
+    }
+
+    @Test
+    public void gifsOfChatMessagesAreMadeSmallerAsChosenAndNeverLarger() throws ReflectiveOperationException {
+        assertEquals(448, imageSize(448, Kind.Gif));
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_GIF, "small");
+        assertEquals(269, imageSize(448, Kind.Gif));
+        assertEquals(269, imageSize(448, Kind.AnimatedGif));
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_GIF, "smaller");
+        assertEquals(179, imageSize(448, Kind.AnimatedGif));
+        // The emote size does not reach GIFs, nor the GIF size emotes.
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "larger");
+        assertEquals(179, imageSize(448, Kind.Gif));
+        assertEquals(101, imageSize(63, Kind.Emote));
+        assertEquals(1f, ChatLook.gifScale("unknown"), 0f);
+        assertEquals(1f, ChatLook.gifScale("standard"), 0f);
+    }
+
+    @Test
+    public void onlyTheImagesInALinesPartsAreNoted() {
+        SpannableStringBuilder line = mock(SpannableStringBuilder.class);
+        when(line.append(any(CharSequence.class))).thenReturn(line);
+        ChatLook.append(line, "plain words");
+        ImageSpan empty = mock(ImageSpan.class);
+        Spanned part = mock(Spanned.class);
+        when(part.length()).thenReturn(2);
+        when(part.getSpans(0, 2, ImageSpan.class)).thenReturn(new ImageSpan[] {empty});
+        ChatLook.append(line, part);
+        assertTrue(ChatLook.CHAT_IMAGES.isEmpty());
+        // Appended again (Twitch builds a line again when it shows it again), an image keeps how it was sized.
+        Drawable image = chatImage();
+        ChatLook.CHAT_IMAGES.put(image, new float[] {1.6f, 101});
+        ImageSpan span = mock(ImageSpan.class);
+        when(span.getDrawable()).thenReturn(image);
+        when(part.getSpans(0, 2, ImageSpan.class)).thenReturn(new ImageSpan[] {span});
+        ChatLook.append(line, part);
+        assertEquals(2, ChatLook.CHAT_IMAGES.get(image).length);
+        // A part that cannot be read stops the sizes, and the line still gets the part.
+        Spanned broken = mock(Spanned.class);
+        when(broken.getSpans(anyInt(), anyInt(), any())).thenThrow(new IllegalStateException("changed"));
+        assertSame(line, ChatLook.append(line, broken));
+        verify(line).append(broken);
+        assertTrue(Guard.failed(Features.CHAT_IMAGE_SIZE));
+        ChatLook.CHAT_IMAGES.clear();
+        ChatLook.append(line, part);
+        assertTrue(ChatLook.CHAT_IMAGES.isEmpty());
+    }
+
+    @Test
+    public void aPictureSmallerThanItsRoomIsDrawnAsLargeAsTheRoom() throws ReflectiveOperationException {
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_BADGE, "larger");
+        // A badge Twitch gives 27 pixels at this density (18dp), now 43; its only picture is 18 pixels (27 as Twitch counts).
+        Drawable badge = chatImage();
+        assertEquals(43, imageSize(27, Kind.Badge, badge));
+        Drawable picture = mock(Drawable.class);
+        ChatLook.fit(picture, 0, 0, 27, 27);
+        ChatLook.fit(badge, 0, 0, 27, 27);
+        verify(picture).setBounds(0, 0, 27, 27);
+        verify(picture).setBounds(0, 0, 43, 43);
+        verify(badge).setBounds(0, 0, 43, 43);
+        // A wide picture grows until its width fills the room, and never past the chosen size.
+        Drawable wide = mock(Drawable.class);
+        ChatLook.fit(wide, 0, 0, 20, 10);
+        ChatLook.fit(badge, 0, 0, 20, 10);
+        verify(wide).setBounds(0, 0, 32, 16);
+        verify(badge).setBounds(0, 0, 32, 16);
+        // A picture that fills the room already stays as Twitch fitted it.
+        Drawable large = mock(Drawable.class);
+        ChatLook.fit(large, 0, 0, 43, 43);
+        ChatLook.fit(badge, 0, 0, 43, 43);
+        verify(large, times(1)).setBounds(0, 0, 43, 43);
+    }
+
+    @Test
+    public void aPictureThatRefusesLargerBoundsIsDrawnAtTwitchsSize() throws ReflectiveOperationException {
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_BADGE, "larger");
+        Drawable badge = chatImage();
+        assertEquals(43, imageSize(27, Kind.Badge, badge));
+        doThrow(new IllegalStateException("refused")).when(badge).setBounds(0, 0, 43, 43);
+        ChatLook.fit(badge, 0, 0, 27, 27);
+        verify(badge).setBounds(0, 0, 27, 27);
+        assertTrue(Guard.failed(Features.CHAT_IMAGE_SIZE));
+    }
+
+    @Test
+    public void picturesOfOtherImagesAndOfImagesAtTwitchsSizeAreFittedAsTwitchFitsThem() throws ReflectiveOperationException {
+        Drawable picture = mock(Drawable.class);
+        Drawable other = mock(Drawable.class);
+        ChatLook.fit(picture, 0, 0, 20, 20);
+        ChatLook.fit(other, 0, 0, 20, 20);
+        verify(picture, times(1)).setBounds(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(other, times(1)).setBounds(0, 0, 20, 20);
+        // At the standard size an image keeps Twitch's room, and a small picture stays small as in Twitch.
+        Drawable emote = chatImage();
+        assertEquals(63, imageSize(63, Kind.Emote, emote));
+        Drawable small = mock(Drawable.class);
+        ChatLook.fit(small, 0, 0, 30, 30);
+        ChatLook.fit(emote, 0, 0, 30, 30);
+        verify(small, times(1)).setBounds(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(emote, times(1)).setBounds(0, 0, 30, 30);
+        // Smaller than Twitch's, the room is filled by Twitch's own fitting.
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "small");
+        assertEquals(50, imageSize(63, Kind.Emote, emote));
+        ChatLook.fit(small, 0, 0, 50, 50);
+        ChatLook.fit(emote, 0, 0, 50, 50);
+        verify(emote, times(1)).setBounds(0, 0, 50, 50);
+        // Switched off after it was sized, an image is at Twitch's size again, and so is its picture.
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "larger");
+        assertEquals(101, imageSize(63, Kind.Emote, emote));
+        Switches.set(Features.CHAT_IMAGE_SIZE, false);
+        assertEquals(63, imageSize(63, Kind.Emote, emote));
+        ChatLook.fit(small, 0, 0, 30, 30);
+        ChatLook.fit(emote, 0, 0, 30, 30);
+        verify(emote, times(2)).setBounds(0, 0, 30, 30);
+    }
+
+    @Test
+    public void aFittingThatFailsLeavesTwitchsBoundsAndStopsTheSizes() {
+        Drawable picture = mock(Drawable.class);
+        Drawable image = mock(Drawable.class);
+        ChatLook.CHAT_IMAGES.put(image, new float[] {1.6f});
+        ChatLook.fit(picture, 0, 0, 20, 20);
+        ChatLook.fit(image, 0, 0, 20, 20);
+        verify(picture, times(1)).setBounds(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(image).setBounds(0, 0, 20, 20);
+        assertTrue(Guard.failed(Features.CHAT_IMAGE_SIZE));
+        assertTrue(ChatLook.on());
+    }
+
+    @Test
+    public void imagesFollowTheirOwnSwitchNotTheTexts() throws ReflectiveOperationException {
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "larger");
+        boolean[] values = Features.DEFAULT_ON.clone();
+        values[Features.CHAT_IMAGE_SIZE] = true;
+        switches(values);
+        assertEquals(101, imageSize(63, Kind.Emote));
+        assertEquals(1.6f, ChatLook.emoteScale(), 0f);
+        values[Features.CHAT_IMAGE_SIZE] = false;
+        values[Features.CHAT_LOOK] = true;
+        switches(values);
+        assertEquals(63, imageSize(63, Kind.Emote));
+        assertEquals(1f, ChatLook.emoteScale(), 0f);
+    }
+
+    @Test
+    public void notPatchedInTheSizesStayTwitchsWhateverTheSwitchSays() throws ReflectiveOperationException {
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "larger");
+        ChatLook.patched = Patched.parse("{\"twitch\":\"32.2.0\",\"applied\":{\"chat.look\":[]},\"skipped\":{\"chat.image_size\":\"changed\"}}");
+        assertEquals(1f, ChatLook.emoteScale(), 0f);
+        assertEquals(63, imageSize(63, Kind.Emote));
+        // Read from the ledger itself, which names no feature off the device.
+        ChatLook.patched = null;
+        assertFalse(ChatLook.imagesApplied());
+    }
+
+    @Test
+    public void offOrAfterAFailureImagesKeepTwitchsSizeAndTheTextKeepsWorking() throws ReflectiveOperationException {
+        choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "larger");
+        boolean[] values = Features.DEFAULT_ON.clone();
+        values[Features.CHAT_IMAGE_SIZE] = false;
+        switches(values);
+        assertEquals(63, imageSize(63, Kind.Emote));
+        assertEquals(1f, ChatLook.emoteScale(), 0f);
+        values[Features.CHAT_IMAGE_SIZE] = true;
+        values[Features.CHAT_LOOK] = true;
+        switches(values);
+        Drawable image = chatImage();
+        try (MockedStatic<ChatLook> chat = mockStatic(ChatLook.class, CALLS_REAL_METHODS)) {
+            chat.when(() -> ChatLook.kindOf(image)).thenThrow(new IllegalStateException("changed"));
+            assertEquals(63, ChatLook.imageSize(63, image));
+        }
+        assertTrue(Guard.failed(Features.CHAT_IMAGE_SIZE));
+        assertEquals(63, imageSize(63, Kind.Emote, image));
+        assertEquals(1f, ChatLook.emoteScale(), 0f);
+        // The text's feature is not stopped by the images' failure.
+        assertTrue(ChatLook.on());
+        // The bridge reads nothing until the patch fills it.
+        assertNull(ChatLook.kindOf(image));
     }
 
     @Test

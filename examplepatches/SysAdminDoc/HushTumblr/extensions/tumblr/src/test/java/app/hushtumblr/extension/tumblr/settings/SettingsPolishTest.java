@@ -158,8 +158,10 @@ public class SettingsPolishTest {
         assertFalse(shadowOf(keyboard).isSoftInputVisible());
         page.navigation.navigate("Feed");
         settle();
-        assertFalse(search.isShown());
+        // A category's page keeps Search over its chips, without focus or the keyboard.
+        assertTrue(search.isShown());
         assertFalse(search.hasFocus());
+        assertFalse(shadowOf(keyboard).isSoftInputVisible());
     }
 
     @Test public void recreationKeepsTheQueryWithoutSummoningTheKeyboardAgain() {
@@ -454,7 +456,7 @@ public class SettingsPolishTest {
         // L10n reads the application's language, so each pass sets it there. The shipped tables,
         // then the mirrored pseudo-locale for right-to-left.
         String[][] languages = {{"en-rUS", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"},
-                {"tr", "tr"}, {"ar-rXB-ldrtl", null}};
+                {"ru", "ru"}, {"tr", "tr"}, {"ar-rXB-ldrtl", null}};
         java.util.List<String> overTwoLines = new java.util.ArrayList<>();
         for (String[] pass : languages) {
             String language = pass[0];
@@ -747,15 +749,21 @@ public class SettingsPolishTest {
         }
         list.setSelectionFromTop(list.getCount() - 1, 0);
         layout(settings.getView());
-        for (int tries = 0; list.canScrollVertically(1) && tries < 20; tries++) {
+        // canScrollList reads the rows themselves. canScrollVertically goes by the scroll bar's
+        // estimate, which on SDK 26 called the list ended a pixel short of its last row.
+        for (int tries = 0; list.canScrollList(1) && tries < 20; tries++) {
             list.scrollListBy(Math.max(1, list.getHeight() / 2));
             settle();
+            // A frame: a row the list rebuilt, or room it changed at its foot, is laid out as on a phone.
+            layout(settings.getView());
         }
-        assertFalse(name + " never reached its end", list.canScrollVertically(1));
+        assertFalse(name + " never reached its end", list.canScrollList(1));
         assertEquals(name + " omitted its final row", list.getCount() - 1, list.getLastVisiblePosition());
         View last = list.getChildAt(list.getChildCount() - 1);
         assertNotNull(last);
-        assertTrue(name + " cuts off the bottom of its final row", last.getBottom() <= list.getHeight() - list.getPaddingBottom());
+        assertTrue(name + " cuts off the bottom of its final row: ends at " + last.getBottom() + " in "
+                + list.getHeight() + " less " + list.getPaddingBottom(),
+                last.getBottom() <= list.getHeight() - list.getPaddingBottom());
         if (scrolls) render("large-rtl-" + name + "-bottom", settings.getView());
     }
 

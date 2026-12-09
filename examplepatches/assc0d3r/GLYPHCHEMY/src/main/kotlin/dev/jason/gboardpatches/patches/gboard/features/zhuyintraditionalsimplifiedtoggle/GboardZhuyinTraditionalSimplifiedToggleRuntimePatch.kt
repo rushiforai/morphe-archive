@@ -85,7 +85,7 @@ private val ZHUYIN_TOGGLE_POPUP_18_8 = GboardMethodTarget(
         "[I",
         "Z",
     ),
-    returnType = "Lagmb;",
+    returnType = "Lqey;",
 )
 
 internal fun MutableClass.applyZhuyinTogglePopupActionPatch(binding: GboardMethodTarget) {

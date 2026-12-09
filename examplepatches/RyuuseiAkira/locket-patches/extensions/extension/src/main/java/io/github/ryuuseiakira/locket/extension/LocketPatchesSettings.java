@@ -76,8 +76,10 @@ public final class LocketPatchesSettings {
         LocketPatchesLogger.init(appContext);
         LocketUnsentStore.init(appContext);
         LocketDeletedMomentsStore.init(appContext);
+        LocketDraftStore.init(appContext);
         LocketVipStore.setStorageDirOnly(appContext);
         LocketLifecycle.ensureRegistered(appContext);
+        LocketLiveMusicReader.ensurePassiveReceiverRegistered(appContext);
     }
 
     /**
@@ -87,6 +89,7 @@ public final class LocketPatchesSettings {
     public static void recordLaunchIntent(Activity activity, Bundle savedInstanceState) {
         if (activity != null) {
             LocketLifecycle.registerHostMainActivity(activity);
+            LocketShortcutsManager.handleLaunchIntent(activity, activity.getIntent());
         }
         if (launchIntentRecorded || activity == null) {
             return;
@@ -158,9 +161,10 @@ public final class LocketPatchesSettings {
     }
 
     /**
-     * Initializes settings from an early {@link ContentProvider#onCreate()} (such as
-     * {@code ReactNativeFirebaseCrashlyticsInitProvider}) that runs before
-     * {@code MainApplication.onCreate()}.
+     * Initializes settings context &amp; SharedPreferences from an early
+     * {@link ContentProvider#onCreate()} (such as {@code ReactNativeFirebaseCrashlyticsInitProvider})
+     * that runs before {@code MainApplication.onCreate()}, without starting logger, shortcuts,
+     * lifecycle callbacks, or music receivers prematurely.
      */
     public static void initFromProvider(ContentProvider provider) {
         if (provider == null) {
@@ -168,7 +172,9 @@ public final class LocketPatchesSettings {
         }
         Context ctx = provider.getContext();
         if (ctx != null) {
-            init(ctx);
+            Context application = ctx.getApplicationContext();
+            appContext = application != null ? application : ctx;
+            preferences();
         }
     }
 
@@ -187,6 +193,9 @@ public final class LocketPatchesSettings {
     /** Called from {@code MainApplication.onCreate} before {@link #init(Context)} to set the Morphe default log mode. */
     public static void setDefaultLogMode(String modeId) {
         defaultLogMode = LocketPatchesLogger.LogMode.fromId(modeId);
+        if (LocketPatchesLogger.isInitialized()) {
+            LocketPatchesLogger.applyMode(getLogMode());
+        }
     }
 
     public static LocketPatchesLogger.LogMode getLogMode() {
@@ -216,6 +225,12 @@ public final class LocketPatchesSettings {
         synchronized (APPLIED) {
             APPLIED.add(feature);
         }
+        if (feature == LocketPatchFeature.QUICK_TILE_SHORTCUTS) {
+            Context ctx = appContext;
+            if (ctx != null) {
+                LocketShortcutsManager.syncShortcuts(ctx);
+            }
+        }
         LocketPatchesLogger.debug("Init", "Registered applied patch feature: " + feature.id);
     }
 
@@ -235,21 +250,47 @@ public final class LocketPatchesSettings {
 
     public static void setPaused(Context context, boolean paused) {
         setBooleanSync(context, KEY_PAUSED, paused);
-        LocketGridDrawable.refreshAll();
         if (paused) {
             LocketBridgeDispatcher.cancelTimerCountdown();
             LocketBridgeDispatcher.clearFrontBrightnessBoost();
             LocketScreenFlash.restoreImmediate();
+            LocketGridDrawable.dismissCoverHeaderIfRevealed();
         }
+        syncAllLiveSubsystems(context);
+    }
+
+    /**
+     * Synchronizes all live native and JS subsystems with the current settings state.
+     * Invoked on Master Pause changes, reset-to-defaults, and backup restore so camera optical
+     * controls, launcher shortcuts, and custom caption presets stay in sync.
+     */
+    public static void syncAllLiveSubsystems(Context ctx) {
+        Context effectiveCtx = ctx != null
+                ? (ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx)
+                : appContext;
+        if (effectiveCtx != null && appContext == null) {
+            appContext = effectiveCtx;
+        }
+        boolean paused = isPaused();
+        LocketPatchesLogger.applyMode(getLogMode());
+        LocketGridDrawable.refreshAll();
         LocketCameraProController.applyCurrentEv();
+        LocketCameraProController.applyOpticalControls();
         LocketOverlayFallback.clearWeatherCache();
         LocketAppLock.onSettingsChanged();
         LocketLifecycle.refreshWindowFlags();
         LocketBackdropTheme.refreshMountedViews();
-        LocketWidgetController.rescheduleNow(appContext);
-        LocketCleanWidget.requestWidgetRefresh(appContext);
+        if (effectiveCtx != null) {
+            LocketWidgetController.rescheduleNow(effectiveCtx);
+            LocketCleanWidget.requestWidgetRefresh(effectiveCtx);
+            LocketShortcutsManager.syncShortcuts(effectiveCtx);
+            if (!paused && isEnabled(LocketPatchFeature.NOTIFICATION_PRIVACY_SHIELD)) {
+                LocketNotificationPrivacy.ensureScreenOffReceiverIfNeeded(effectiveCtx);
+            }
+        }
         LocketBridgeDispatcher.pushTimerConfigFromSettings();
         pushAllLiveConfigFlags();
+        LocketCaptionPresets.pushLiveOverlayItemsToJs();
         if (!paused && isVipAutoSaveActive()) {
             LocketBulkSaveManager.maybeAutoSyncForVip();
         }
@@ -358,11 +399,8 @@ public final class LocketPatchesSettings {
             SharedPreferences.Editor editor = clean.isEmpty()
                     ? prefs.edit().remove(KEY_CUSTOM_CAPTIONS_SPEC)
                     : prefs.edit().putString(KEY_CUSTOM_CAPTIONS_SPEC, clean);
-            if (editor.commit()) {
-                LocketPatchesLogger.info("Settings", "Saved custom captions spec (len=" + clean.length() + ")");
-            } else {
-                LocketPatchesLogger.warn("Settings", "Failed to persist custom captions spec (len=" + clean.length() + ")");
-            }
+            editor.apply();
+            LocketPatchesLogger.info("Settings", "Saved custom captions spec (len=" + clean.length() + ")");
         } else {
             LocketPatchesLogger.warn("Settings", "Skipped saving custom captions spec (prefs unavailable)");
         }
@@ -384,7 +422,8 @@ public final class LocketPatchesSettings {
         return isApplied(LocketPatchFeature.CAMERA_GRID_OVERLAY)
                 || isApplied(LocketPatchFeature.VOLUME_ZOOM_AND_TIMER)
                 || isApplied(LocketPatchFeature.MICROPHONE_AUDIO)
-                || isApplied(LocketPatchFeature.CAMERA_EXPOSURE_FOCUS);
+                || isApplied(LocketPatchFeature.CAMERA_EXPOSURE_FOCUS)
+                || isApplied(LocketPatchFeature.MOMENT_DRAFTS);
     }
 
     public static boolean isEnabled(LocketPatchFeature feature) {
@@ -404,7 +443,8 @@ public final class LocketPatchesSettings {
         }
         setBoolean(context, feature.prefKey, enabled);
         if (feature == LocketPatchFeature.CAMERA_GRID_OVERLAY
-                || feature == LocketPatchFeature.MICROPHONE_AUDIO) {
+                || feature == LocketPatchFeature.MICROPHONE_AUDIO
+                || feature == LocketPatchFeature.MOMENT_DRAFTS) {
             LocketGridDrawable.refreshAll();
         } else if (feature == LocketPatchFeature.WIDGET_CONTROL) {
             LocketWidgetController.rescheduleNow(appContext);
@@ -428,7 +468,12 @@ public final class LocketPatchesSettings {
             }
         } else if (feature == LocketPatchFeature.CAMERA_EXPOSURE_FOCUS) {
             LocketCameraProController.applyCurrentEv();
+            LocketCameraProController.applyOpticalControls();
             LocketGridDrawable.refreshAll();
+        } else if (feature == LocketPatchFeature.QUICK_TILE_SHORTCUTS) {
+            if (appContext != null) {
+                LocketShortcutsManager.syncShortcuts(appContext);
+            }
         } else if (feature == LocketPatchFeature.WEATHER_LOCATION_SPOOFER) {
             LocketOverlayFallback.clearWeatherCache();
         } else if (feature == LocketPatchFeature.VOLUME_ZOOM_AND_TIMER) {
@@ -463,6 +508,8 @@ public final class LocketPatchesSettings {
             if (LocketRemoteConfigStore.getOverrideCount() > 0) {
                 markPendingRestart();
             }
+        } else if (feature == LocketPatchFeature.COVER_SCREEN_LAYOUT && !enabled) {
+            LocketGridDrawable.dismissCoverHeaderIfRevealed();
         }
         if (feature.mode == LocketPatchFeature.ToggleMode.LIVE && feature.runtimeConfigKey != null) {
             LocketPatchesRuntime.pushLiveConfigFlag(feature.runtimeConfigKey, isActive(feature));
@@ -781,6 +828,7 @@ public final class LocketPatchesSettings {
         } else if (option == LocketPatchOption.TIMER_QUICK_TOGGLE
                 || option == LocketPatchOption.MIC_QUICK_TOGGLE
                 || option == LocketPatchOption.EXPOSURE_QUICK_TOGGLE
+                || option == LocketPatchOption.DRAFTS_QUICK_TOGGLE
                 || option == LocketPatchOption.FOCUS_RING_HUD) {
             LocketGridDrawable.refreshAll();
         } else if (option == LocketPatchOption.VIP_AUTO_SAVE_ENABLED) {
@@ -790,6 +838,11 @@ public final class LocketPatchesSettings {
         } else if (option == LocketPatchOption.CAMERA_EXPOSURE_EV_TENTHS) {
             LocketCameraProController.applyCurrentEv();
             LocketGridDrawable.refreshAll();
+        } else if (option == LocketPatchOption.CAMERA_LOW_LIGHT_BOOST
+                || option == LocketPatchOption.CAMERA_SMOOTH_AUTO_FOCUS
+                || option == LocketPatchOption.CAMERA_DISTORTION_CORRECTION
+                || option == LocketPatchOption.CAMERA_TORCH_STRENGTH_PCT) {
+            LocketCameraProController.applyOpticalControls();
         } else if (option.feature == LocketPatchFeature.WEATHER_LOCATION_SPOOFER) {
             LocketOverlayFallback.clearWeatherCache();
         } else if (option == LocketPatchOption.APP_LOCK_SCOPE || option == LocketPatchOption.APP_LOCK_TIMEOUT_SEC) {
@@ -802,6 +855,17 @@ public final class LocketPatchesSettings {
             if (appContext != null) {
                 LocketNotificationPrivacy.ensureScreenOffReceiverIfNeeded(appContext);
             }
+        } else if (option == LocketPatchOption.WIDGET_PRIVACY_BLUR
+                || option == LocketPatchOption.WIDGET_BLUR_STRENGTH) {
+            if (appContext != null) {
+                LocketCleanWidget.requestWidgetRefresh(appContext);
+            }
+        } else if (option == LocketPatchOption.COVER_SCREEN_SWIPE_DOWN_HEADER) {
+            if (!getOptionBoolean(option)) {
+                LocketGridDrawable.dismissCoverHeaderIfRevealed();
+            }
+        } else if (option == LocketPatchOption.COVER_SCREEN_MODE) {
+            LocketGridDrawable.dismissCoverHeaderIfRevealed();
         }
     }
 
@@ -1063,6 +1127,62 @@ public final class LocketPatchesSettings {
                 return getOptionBoolean(option) ? "Chat ON" : "Chat OFF";
             case GHOST_REACT_UNSEEN:
                 return getOptionBoolean(option) ? "React unseen ON" : "React marks viewed";
+            case DRAFTS_RETURN_TO_CAMERA:
+                return getOptionBoolean(option) ? "Return to camera" : "Stay on preview";
+            case DRAFTS_AUTO_DELETE_ON_SEND:
+                return getOptionBoolean(option) ? "Auto-delete on send" : "Keep after send";
+            case DRAFTS_QUICK_TOGGLE:
+                return getOptionBoolean(option) ? "Drafts btn ON" : "Drafts btn OFF";
+            case COVER_SCREEN_MODE: {
+                String mode = getOptionString(option);
+                if ("always".equals(mode)) {
+                    return "Always on";
+                }
+                if ("off".equals(mode)) {
+                    return "Off";
+                }
+                return "Auto";
+            }
+            case COVER_SCREEN_LAYOUT: {
+                String layout = getOptionString(option);
+                return "vertical".equals(layout) ? "Compact Vertical" : "Split Studio";
+            }
+            case COVER_SCREEN_NAV_BAR: {
+                String nav = getOptionString(option);
+                if ("compact".equals(nav)) {
+                    return "Compact nav";
+                }
+                if ("stock".equals(nav)) {
+                    return "Stock nav";
+                }
+                return "Hide nav";
+            }
+            case COVER_SCREEN_SWIPE_DOWN_HEADER:
+                return getOptionBoolean(option) ? "Swipe-down ON" : "Swipe-down OFF";
+            case INCLUDE_POLL_CAPTION:
+                return getOptionBoolean(option) ? "Poll ON" : "Poll OFF";
+            case INCLUDE_STREAK_CAPTION:
+                return getOptionBoolean(option) ? "Streak ON" : "Streak OFF";
+            case INCLUDE_STAR_SIGN_CAPTION:
+                return getOptionBoolean(option) ? "Zodiac ON" : "Zodiac OFF";
+            case CAMERA_LOW_LIGHT_BOOST:
+                return getOptionBoolean(option) ? "Low-light ON" : "Low-light OFF";
+            case CAMERA_SMOOTH_AUTO_FOCUS:
+                return getOptionBoolean(option) ? "Smooth AF ON" : "Smooth AF OFF";
+            case CAMERA_DISTORTION_CORRECTION:
+                return getOptionBoolean(option) ? "Lens corr ON" : "Lens corr OFF";
+            case WIDGET_PRIVACY_BLUR:
+                return getOptionBoolean(option) ? "Blur ON" : "Blur OFF";
+            case MUSIC_AUTO_SYNC_LIVE:
+                return getOptionBoolean(option) ? "Live sync ON" : "Live sync OFF";
+            case VIDEO_MUTE_EXPORT:
+                return getOptionBoolean(option) ? "Mute export" : "Keep audio";
+            case EXIF_STRIP_CAMERA_MODEL:
+                return getOptionBoolean(option) ? "Strip model ON" : "GPS only";
+            case MIC_QUICK_TOGGLE:
+                return getOptionBoolean(option) ? "Mic btn ON" : "Mic btn OFF";
+            case UNLOCK_BIRTHDAY_CONFIG:
+                return getOptionBoolean(option) ? "Birthday ON" : "Birthday OFF";
             default:
                 return stripDefaultAnnotations(formatOptionValue(option));
         }
@@ -1154,25 +1274,30 @@ public final class LocketPatchesSettings {
                 LocketPatchesLogger.warn("Settings", "Failed to persist reset to defaults");
             }
         }
-        LocketPatchesLogger.applyMode(getLogMode());
-        LocketGridDrawable.refreshAll();
-        LocketCameraProController.applyCurrentEv();
-        LocketOverlayFallback.clearWeatherCache();
         LocketBridgeDispatcher.cancelTimerCountdown();
         LocketBridgeDispatcher.clearFrontBrightnessBoost();
-        LocketBackdropTheme.refreshMountedViews();
-        LocketWidgetController.rescheduleNow(appContext);
-        LocketCleanWidget.requestWidgetRefresh(appContext);
-        LocketBridgeDispatcher.pushTimerConfigFromSettings();
-        LocketAppLock.onSettingsChanged();
-        LocketLifecycle.refreshWindowFlags();
         LocketScreenFlash.restoreImmediate();
-        pushAllLiveConfigFlags();
-        if (isVipAutoSaveActive()) {
-            LocketBulkSaveManager.maybeAutoSyncForVip();
-        }
+        syncAllLiveSubsystems(context);
         markPendingRestart();
         LocketPatchesLogger.info("Settings", "Reset all toggles to defaults");
+    }
+
+    /**
+     * Synchronously flushes any queued async {@link SharedPreferences.Editor#apply()} writes to
+     * disk before killing the process during an explicit app restart.
+     */
+    public static void flushPendingWritesSync() {
+        SharedPreferences prefs = preferences();
+        if (prefs == null) {
+            return;
+        }
+        try {
+            if (!prefs.edit().commit()) {
+                LocketPatchesLogger.warn("Settings", "flushPendingWritesSync commit returned false");
+            }
+        } catch (RuntimeException t) {
+            LocketPatchesLogger.warn("Settings", "flushPendingWritesSync failed: " + t.getClass().getSimpleName());
+        }
     }
 
     /** Package-private accessor used by {@link LocketBackupManager} for atomic backup restore. */

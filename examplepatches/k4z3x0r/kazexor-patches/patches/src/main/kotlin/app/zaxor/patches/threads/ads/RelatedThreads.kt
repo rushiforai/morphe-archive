@@ -15,7 +15,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.zaxor.patches.threads.comments.RepliesParseFingerprint
+import app.zaxor.patches.threads.comments.resolveRepliesParseMethod
 import app.zaxor.patches.threads.comments.responseListSite
 import app.zaxor.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.zaxor.patches.threads.util.ControlFlow
@@ -56,7 +56,7 @@ internal class RelatedThreadsRead(val method: MutableMethod, val read: Int, val 
  * with nothing branching onto the instruction after it, or the patch refuses.
  */
 internal fun BytecodePatchContext.relatedThreadsRead(): RelatedThreadsRead {
-    val method = RepliesParseFingerprint.method
+    val method = resolveRepliesParseMethod()
     val read = method.responseListSite(RELATED_THREAD, PATCH, "suggested threads")
     val list = (method.implementation!!.instructions.elementAt(read + 1) as OneRegisterInstruction).registerA
     return RelatedThreadsRead(method, read, list)
@@ -112,7 +112,7 @@ internal fun Method.relatedThreadRow(): String {
  * header's own. Anything else, or a branch onto the instruction after the read, and the patch refuses.
  */
 internal fun BytecodePatchContext.relatedThreadsFetch(): RelatedThreadsFetch {
-    val row = RepliesParseFingerprint.method.relatedThreadRow()
+    val row = resolveRepliesParseMethod().relatedThreadRow()
     val collectors = mutableListOf<Pair<String, String>>()
     classDefForEach { classDef ->
         classDef.methods.forEach { method ->

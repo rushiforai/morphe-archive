@@ -53,32 +53,38 @@ internal object ResourceInjection {
     }
 
     /**
-     * Rambler voice typing screen: one "Custom endpoint" category placed just above Gboard's
-     * trailing category (Help & feedback), independent of Rambler Enhancements' own categories.
+     * Explicit trailing order so our "Custom endpoint" PreferenceCategory always renders at the
+     * very bottom of the screen — below stock categories and below Rambler Enhancements even when
+     * Morphe executes Rambler Enhancements' patches alphabetically after ours.
+     */
+    const val CATEGORY_TRAILING_ORDER = "10000"
+
+    /**
+     * Rambler voice typing screen: one separate "Custom endpoint" category appended at the very
+     * bottom after all stock and Rambler Enhancements sections.
      */
     fun injectJetsonVoiceEntry(screen: Document) {
         if (screen.hasKey(PREF_KEY_ENTRY)) return
-        val root = screen.documentElement
-        val category = screen.createElement(root.categoryTag()).apply {
-            setAndroidAttr("key", PREF_KEY_CATEGORY)
-            setAndroidAttr("title", "@string/$STRING_CATEGORY_TITLE")
-        }
-        category.appendChild(entryPreference(screen, PREF_KEY_ENTRY))
-        val anchor = root.childElements().lastOrNull { el ->
-            el.tagName.endsWith("PreferenceCategory") && !el.isForeignPatchCategory()
-        }
-        if (anchor != null) root.insertBefore(category, anchor) else root.appendChild(category)
+        appendCategory(screen, PREF_KEY_CATEGORY, PREF_KEY_ENTRY)
     }
 
-    /** Voice typing screens: append one entry row in its own category. */
+    /**
+     * Voice typing screens: one separate "Custom endpoint" category appended at the very bottom
+     * after all stock and Rambler Enhancements sections.
+     */
     fun injectVoiceEntry(screen: Document) {
         if (screen.hasKey(PREF_KEY_VOICE_ENTRY)) return
+        appendCategory(screen, PREF_KEY_VOICE_CATEGORY, PREF_KEY_VOICE_ENTRY)
+    }
+
+    private fun appendCategory(screen: Document, categoryKey: String, entryKey: String) {
         val root = screen.documentElement
         val category = screen.createElement(root.categoryTag()).apply {
-            setAndroidAttr("key", PREF_KEY_VOICE_CATEGORY)
+            setAndroidAttr("key", categoryKey)
             setAndroidAttr("title", "@string/$STRING_CATEGORY_TITLE")
+            setAndroidAttr("order", CATEGORY_TRAILING_ORDER)
         }
-        category.appendChild(entryPreference(screen, PREF_KEY_VOICE_ENTRY))
+        category.appendChild(entryPreference(screen, entryKey))
         root.appendChild(category)
     }
 
@@ -90,12 +96,6 @@ internal object ResourceInjection {
             setAndroidAttr("summary", "@string/$STRING_ENTRY_SUMMARY")
             appendChild(doc.createElement("intent").apply { setAndroidAttr("action", OPEN_SETTINGS_ACTION) })
         }
-
-    private fun Element.isForeignPatchCategory(): Boolean {
-        val key = androidAttr("key").orEmpty()
-        return key.startsWith("rambler_enh_") || key.startsWith("pref_rce_") ||
-            key == "rambler_enhancements_entry"
-    }
 
     private fun Element.categoryTag(): String =
         childElements().firstOrNull { it.tagName.endsWith("PreferenceCategory") }?.tagName

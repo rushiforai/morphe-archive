@@ -47,7 +47,7 @@ public class HiddenAccountsSettingsTest {
         clear();
         Settings.FEED_ACCOUNT.save("1");
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -55,7 +55,7 @@ public class HiddenAccountsSettingsTest {
         PatchFamily.inBuildForTests = null;
         PatchFamily.feedTypesForTests = null;
         clear();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void clear() {
         Settings.HIDDEN_ACCOUNTS.resetToDefault();
@@ -133,6 +133,26 @@ public class HiddenAccountsSettingsTest {
         } finally {
             PatchFamily.favoritesSourceForTests = null;
         }
+    }
+
+    /** Keep hidden accounts' reels, and their photos and carousels, sit with the list and start off (#1056). */
+    @Test public void theKindSwitchesSitWithTheListAndStartOff() throws Exception {
+        open(true);
+        Preference reels = page.getPreferenceScreen().findPreference(Settings.HIDDEN_KEEP_REELS.key);
+        Preference posts = page.getPreferenceScreen().findPreference(Settings.HIDDEN_KEEP_POSTS.key);
+        assertNotNull(reels);
+        assertNotNull(posts);
+        assertEquals("Keep hidden accounts' reels", reels.getTitle().toString());
+        assertEquals("Keep hidden accounts' photos and carousels", posts.getTitle().toString());
+        assertFalse(Settings.HIDDEN_KEEP_REELS.get());
+        assertFalse(Settings.HIDDEN_KEEP_POSTS.get());
+        assertTrue(PatchFamily.FEED_SUGGESTIONS.switches.contains(Settings.HIDDEN_KEEP_REELS));
+        assertTrue(PatchFamily.FEED_SUGGESTIONS.switches.contains(Settings.HIDDEN_KEEP_POSTS));
+        controller.close();
+
+        PatchFamily.feedTypesForTests = false;
+        open(true);
+        assertNull("Home's reads moved", page.getPreferenceScreen().findPreference(Settings.HIDDEN_KEEP_REELS.key));
     }
 
     @Test public void anEmptyListSaysHowToAddOne() throws Exception {

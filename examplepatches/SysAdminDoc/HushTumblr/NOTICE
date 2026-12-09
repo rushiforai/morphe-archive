@@ -15,14 +15,18 @@ from Hushfeed, which is built on icysymmetra/tiktok-patches-for-morphe, which
 is built on Morphe, which hard forked ReVanced. Some of the files Hushfacebook
 carries are rewritten from Andrew Liang's patches, which credit
 FroggoMorphePatches for some of their ideas and implementations. The Tumblr
-patches themselves are written here, from Tumblr's own code. The notices below
+patches themselves are written here, from Tumblr's own code. The settings
+screen's look (category tiles, cards, the ? badges, the green restart button,
+the drawn Off and On pictures in the help sheets and the red ! on switches
+Tumblr can see) comes from HushGram, the Instagram sibling. The notices below
 are reproduced from those projects. Morphe requires its text to be carried in
 derivative works and shown to the person using the software, so it is also
 reachable in the app itself: open Tumblr's Settings, tap HushTumblr, then
-About (under More settings) and Licenses.
+About (under App) and Licenses.
 
   HushTumblr                  https://github.com/SysAdminDoc/HushTumblr
   HushPinterest               https://github.com/SysAdminDoc/HushPinterest
+  HushGram                    https://github.com/SysAdminDoc/HushGram
   HushTelegram                https://github.com/SysAdminDoc/HushTelegram
   HushThreads                 https://github.com/SysAdminDoc/HushThreads
   Hushfacebook                https://github.com/SysAdminDoc/Hushfacebook
@@ -34,9 +38,9 @@ About (under More settings) and Licenses.
   morphe-patches-library      https://github.com/MorpheApp/morphe-patches-library
   ReVanced                    https://gitlab.com/ReVanced/revanced-patches
 
-HushPinterest, HushTelegram, HushThreads, Hushfacebook, Andrew Liang's
-patches and FroggoMorphePatches are licensed under the GNU General Public
-License v3.0.
+HushPinterest, HushGram, HushTelegram, HushThreads, Hushfacebook, Andrew
+Liang's patches and FroggoMorphePatches are licensed under the GNU General
+Public License v3.0.
 Files that came from another project keep a "Forked from" line naming it and
 the commit they came from, and provenance.json records every rule.
 
@@ -129,6 +133,19 @@ Material Design icons
 Copyright Google LLC.
 https://github.com/google/material-design-icons
 Original outlined icons, embedded as PNG images.
+
+
+OkHttp
+------
+
+Copyright Square, Inc.
+https://github.com/square/okhttp
+okhttp-stub declares the parts of OkHttp's public API that the Tumblr
+extension calls, so it compiles against the copy Tumblr carries. Nothing from
+it is packaged.
+
+The Material Design icons and OkHttp are licensed under the Apache License,
+Version 2.0:
 
 
                                  Apache License

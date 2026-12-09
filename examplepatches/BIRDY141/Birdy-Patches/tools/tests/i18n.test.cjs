@@ -250,7 +250,12 @@ test('dislike count formatting and accessibility follow the current language', (
 });
 
 test('SponsorBlock keeps skipping behavior and translates the visible notice', () => {
-    for (const [language, prefix, label] of [['en', 'Skipped: ', 'sponsorship'], ['es', 'Se omitió: ', 'patrocinio'], ['ar', catalogs.ar['sponsor.skipped'], catalogs.ar['sponsor.sponsor.label']]]) {
+    for (const [language, prefix, label] of [
+        ['en', 'Skipped: ', 'sponsorship'],
+        ['es', 'Se omitió: ', 'patrocinio'],
+        ['ar', catalogs.ar['sponsor.skipped'], catalogs.ar['sponsor.sponsor.label']],
+        ['ru', catalogs.ru['sponsor.skipped'], catalogs.ru['sponsor.sponsor.label']]
+    ]) {
         const p = page(language);
         const video = { paused: false, duration: 300, currentTime: 22 };
         const body = { children: [], appendChild(node) { this.children.push(node); node.parentNode = this; } };
@@ -298,6 +303,8 @@ test('app language wins over browser; regional locales and English fallback work
     assert.equal(page('en-GB', 'es-ES').youtv.t('restart.confirm'), 'Restart');
     assert.equal(page('fr-FR', 'es-ES').youtv.t('restart.confirm'), 'Redémarrer');
     assert.equal(page('fr-CA', 'es-ES').youtv.locale(), 'fr');
+    assert.equal(page('ru-RU', 'es-ES').youtv.t('restart.confirm'), 'Перезапустить');
+    assert.equal(page('ru-BY', 'es-ES').youtv.locale(), 'ru');
     assert.equal(page('de-DE', 'es-ES').youtv.t('restart.confirm'), 'Restart');
     assert.equal(page('', 'es-MX').youtv.locale(), 'es');
     const p = page('es');

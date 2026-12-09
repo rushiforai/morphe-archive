@@ -107,8 +107,6 @@ Pause, backup and diagnostics	Duraklatma, yedekleme ve tanılama
 Updates	Güncellemeler
 Jump to a section	Bir bölüme git
 Go straight to one group of settings. Back returns to where you were.	Doğrudan bir ayar grubuna git. Geri, bulunduğun yere döndürür.
-Browse settings	Ayarları keşfet
-More settings	Diğer ayarlar
 # context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
 Support HushTumblr	HushTumblr'ı destekle
 No matching settings	Eşleşen ayar yok
@@ -128,10 +126,7 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android burada hangi bağlantıların açıldığını bildirmedi. Android ayarlarında kontrol etmek için dokunun.
 Selecting links by hand	Bağlantıları elle seçme
 
-Restart Tumblr to apply this change	Bu değişikliği uygulamak için Tumblr'ı yeniden başlat
 Restart Tumblr to apply this change.	Bu değişikliği uygulamak için Tumblr'ı yeniden başlat.
-Restart Tumblr to apply %1$d changes	%1$d değişikliği uygulamak için Tumblr'ı yeniden başlat
-Tumblr closes and reopens on this page.	Tumblr kapanır ve bu sayfada yeniden açılır.
 Android verified this app for Tumblr's web addresses, so their links open here.	Android bu uygulamayı Tumblr'ın web adresleri için doğruladı, bu yüzden bağlantıları burada açılır.
 Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.	Bu uygulamanın Android ayarları açılamadı. Tumblr simgesinden Uygulama bilgileri'ni, ardından Varsayılan olarak aç'ı açın.
 HushTumblr %1$s on Tumblr %2$s	Tumblr %2$s üzerinde HushTumblr %1$s
@@ -376,6 +371,9 @@ Dark background color	Koyu arka plan rengi
 Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.	Yeni açılan Karanlık Mod ekranlarını siyah veya yama sırasında seçilen koyu renkte gösterir. Açık ekranlar Tumblr yeniden başlatılana kadar renklerini korur.
 Match my wallpaper	Duvar kağıdıma uydur
 Takes the dark background from your wallpaper's colors in place of the one picked when patching. Needs Android 12 or newer and Dark background color on. A new wallpaper shows after Tumblr restarts.	Koyu arka planı, yama sırasında seçilen renk yerine duvar kağıdınızın renklerinden alır. Android 12 veya üstü ve Koyu arka plan renginin açık olması gerekir. Yeni bir duvar kağıdı Tumblr yeniden başlayınca görünür.
+# context: Interface page, a switch under Dark background color. A blog's header image is the wide picture a blog sets at the top of its page, above the avatar and name; use Tumblr's own word for it in your language. Dark background color is the switch above, named as it is translated here.
+Hide blog header images	Blog başlık görsellerini gizle
+Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.	Bir blogun sayfasının üstündeki görseli, seninki dahil, kaldırır ve avatarla adı yukarı taşır. Orada sayfanın rengi görünür, Koyu arka plan rengi açıksa siyah.
 # context: the bottom bar's tabs. Hide the Explore tab and Hide the Notifications tab take one tab's button off the bar; Reorder the bottom bar puts the tabs in an order chosen in a list where a tap moves a tab one place up. Use Tumblr's own names for the tabs in your language.
 Hide the Explore tab	Keşfet sekmesini gizle
 Takes the Explore and search button off the bottom bar.	Keşfet ve arama düğmesini alt çubuktan kaldırır.
@@ -491,9 +489,6 @@ Show reblogs from %1$s again	%1$s blogunun yeniden paylaşımlarını tekrar gö
 Show originals from %1$s again	%1$s blogunun asıl gönderilerini tekrar göster
 Couldn't update this feed. The blog rule is still saved.	Bu akış güncellenemedi. Blog kuralı hâlâ kayıtlı.
 Unmute post	Gönderiyi yeniden göster
-HushTumblr	HushTumblr
-Your settings	Ayarların
-Make Tumblr feel like yours.	Tumblr sana göre olsun.
 Status	Durum
 Ads, reblogs and word filters	Reklamlar, yeniden paylaşımlar ve kelime filtreleri
 Details and post actions	Gönderi ayrıntıları ve işlemleri
@@ -507,21 +502,6 @@ Pause, save and troubleshoot	Duraklat, kaydet ve sorunları gider
 Version, help and project details	Sürüm, yardım ve proje ayrıntıları
 Report a problem	Sorun bildir
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Sürümlerin ve ayarların doldurulmuş bir GitHub raporu açar. Ne olduğunu ekle.
-Quick setups	Hızlı kurulumlar
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	Bir grup anahtarı tek dokunuşla aç veya tüm anahtarları başlangıçtaki hâline döndür. Bu satırı gizlemek için basılı tut.
-# context: row on Pause, backup and diagnostics that hides or shows the Quick setups row on the home page, and its two summaries
-Quick setups on the home page	Ana sayfada hızlı kurulumlar
-Shown. Tap to hide it.	Gösteriliyor. Gizlemek için dokun.
-Hidden. Tap to show it again.	Gizli. Yeniden göstermek için dokun.
-# context: toast after a long press hides Quick setups; the page named is Pause, backup and diagnostics
-Quick setups hidden. Bring it back from %1$s.	Hızlı kurulumlar gizlendi. %1$s sayfasından geri getirebilirsin.
-Quiet	Sessiz
-Hides ads, suggestions, prompts and unread counts.	Reklamları, önerileri, hatırlatmaları ve okunmamış sayılarını gizler.
-Stops Tumblr's tracking and screenshot watching. Hides your advertising ID and the share tag on links.	Tumblr'ın izlemesini ve ekran görüntüsü takibini durdurur. Reklam kimliğini ve bağlantılardaki paylaşım etiketini gizler.
-Back to defaults	Varsayılanlara dön
-Puts every feature switch back the way it started.	Her özellik anahtarını başlangıçtaki hâline döndürür.
-Changed %1$d setting	%1$d ayar değiştirildi
-Changed %1$d settings	%1$d ayar değiştirildi
 Couldn't update muted posts. Try again.	Susturulan gönderiler güncellenemedi. Tekrar dene.
 # context: the Share video links switch on the Posts page, and its summary
 Share video links	Video bağlantılarını paylaş
@@ -529,6 +509,9 @@ Long-press a video in a post to share or copy its link, or save it.	Bağlantıs�
 # context: the Fit full-screen videos switch on the Interface page, and its summary. Tall means taller than it is wide
 Fit full-screen videos	Tam ekran videoları sığdır
 Shows tall videos whole when you open them full screen, instead of cutting off the sides.	Uzun videoları tam ekranda açtığınızda kenarlarını kesmeden bütün olarak gösterir.
+# context: the Full screen stays on the blog switch on the Interface page, and its summary. Full screen is the viewer a photo or video post opens in; related posts are the ones Tumblr picks from other blogs
+Full screen stays on the blog	Tam ekran blogda kalır
+When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.	Bir blogun gönderisini tam ekranda açtığınızda kaydırma, başka yerlerden ilgili gönderiler yerine o blogun gönderileriyle sırayla devam eder.
 # context: the Tap to play feed videos switch on the Interface page, and its summary. A stopped video is one not playing right now
 Tap to play feed videos	Akıştaki videoları dokunarak oynat
 Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen.	Akışınızda durmuş bir videoya dokunarak olduğu yerde oynatın. Oynarken yeniden dokunursanız tam ekran açılır.
@@ -588,11 +571,11 @@ HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr dur
 Hide the side menu	Yan menüyü gizle
 the side menu's rows	yan menünün satırları
 Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Panoda menü düğmeli yeni başlık yerine klasik başlığı korur. Menü kaldığı sürece gizlediğin sekmeleri ve TumblrMart'ı içinde göstermez.
-# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard only. Hide community posts in the second summary is the first option's title.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard, Explore, tag pages and search results; a community's own page keeps its posts. Hide community posts in the second summary is the first option's title.
 Hide community posts	Topluluk gönderilerini gizle
-Takes every post shared to a community out of your dashboard. Communities still show their own posts.	Bir toplulukta paylaşılan tüm gönderileri panondan kaldırır. Topluluklar kendi gönderilerini göstermeye devam eder.
+Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.	Bir toplulukta paylaşılan tüm gönderileri panondan, Keşfet'ten, etiket sayfalarından ve arama sonuçlarından kaldırır. Bir topluluğun kendi sayfası gönderilerini göstermeye devam eder.
 Hide posts from communities you haven't joined	Katılmadığın toplulukların gönderilerini gizle
-Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.	İçinde olmadığın toplulukların gönderilerini panondan kaldırır, katıldığın toplulukların gönderilerini tutar. Topluluk gönderilerini gizle açıkken bir şey eklemez.
+Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.	İçinde olmadığın toplulukların gönderilerini panondan, Keşfet'ten, etiket sayfalarından ve arama sonuçlarından kaldırır, katıldığın toplulukların gönderilerini tutar. Topluluk gönderilerini gizle açıkken bir şey eklemez.
 # context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
 Text posts only from blogs you follow	Metin gönderileri yalnızca takip ettiğin bloglardan
 Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Panonda metin gönderilerini yalnızca takip ettiğin bloglardan, kendi bloglarından ve içinde olduğun topluluklardan tutar. Metin gönderilerini gizle olmadan da çalışır.
@@ -601,3 +584,49 @@ Takes text posts shared to a community out of your dashboard and keeps the commu
 # context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
 Hide Join buttons	Katıl düğmelerini gizle
 Takes the Join button out of the header of community posts in your feeds.	Akışlarındaki topluluk gönderilerinin başlığındaki Katıl düğmesini kaldırır.
+# context: title of the notice card at the top of the settings main page
+About your Tumblr account	Tumblr hesabın hakkında
+# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Tumblr'ın koşulları uygulamanın bunun gibi değiştirilmiş sürümlerine izin vermiyor, ama şimdiye kadar HushTumblr kullandığı için askıya alınan ya da yasaklanan bir Tumblr hesabı bildirimi görmedik. Kırmızı ! işaretli anahtarlar, uygulamanın Tumblr'ın arkasındaki şirket olan Automattic'e söylediklerini değiştirir, bu yüzden Automattic onların açık olduğunu görebilir.
+# context: button on the warning card and in a setting's help sheet; one tap closes it
+Got it	Anladım
+# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
+Version %1$s for Tumblr %2$s	Tumblr %2$s için sürüm %1$s
+# context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
+Content	İçerik
+# context: name of a group of categories on the settings main page: how Tumblr looks
+Look	Görünüm
+# context: name of a group of categories on the settings main page: the app itself (links, updates, backup, about)
+App	Uygulama
+# context: row on the settings main page; a tap shows every setting in one long list instead of by category
+Show all settings as a list	Tüm ayarları liste olarak göster
+# context: row at the top of the long list of settings; a tap goes back to the categories
+Show settings by category	Ayarları kategoriye göre göster
+# context: row on the settings main page; a tap shows the categories as tiles, two to a row
+Show categories as a grid	Kategorileri ızgara olarak göster
+# context: row on the settings main page; a tap shows the categories as a list again
+Show categories as rows	Kategorileri satır olarak göster
+# context: row near the end of the settings main page; a tap opens steps for a suspended Tumblr account
+If your account gets suspended	Hesabın askıya alınırsa
+# context: title over the steps for a suspended account
+What to do	Ne yapmalı
+# context: steps for a suspended account: put the Google Play version of Tumblr back, then appeal
+Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.	Google Play'deki Tumblr'a geri dön, ardından Tumblr'ın e-postasındaki bağlantıdan veya yardım merkezinden itiraz et.
+# context: row under the steps for a suspended account; a tap opens help.tumblr.com in a browser
+Open Tumblr's help center	Tumblr yardım merkezini aç
+# context: summary of the help center row
+Search there for suspended accounts to find how to appeal.	Nasıl itiraz edeceğini öğrenmek için orada askıya alınan hesapları ara.
+# context: last row of a category's settings page; a tap puts that page's switches back the way they started
+Reset to defaults	Varsayılanlara sıfırla
+# context: message on the bar with Undo after Reset to defaults
+Settings on this page are back to their defaults.	Bu sayfadaki ayarlar varsayılanlarına döndü.
+# context: line under Reset to defaults when nothing on the page needed to change
+Everything here is already at its default.	Buradaki her şey zaten varsayılan değerinde.
+# context: green button under the settings while a change waits for Tumblr to restart; a tap restarts Tumblr
+Tap to apply changes	Değişiklikleri uygulamak için dokun
+# context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
+Coffee Ko-fi donate	Kahve Ko-fi bağış
+# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+Tumblr can see this.	Tumblr bunu görebilir.
+# context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
+Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s

@@ -62,6 +62,10 @@ public final class CaptionOverlay {
 
         default void onApplied() {}
 
+        default void onDrawn() {}
+
+        default void onDisplayFault(RuntimeException fault) { throw fault; }
+
         default long displayPosition(long supplied) {
             return supplied;
         }
@@ -1664,6 +1668,17 @@ public final class CaptionOverlay {
     // ---- Render ----
 
     private static void render() {
+        RenderGuard owner = currentGuard;
+        try {
+            renderCaption();
+            if (owner != null && owner.isValid() && anchorVisible()) owner.onDrawn();
+        } catch (RuntimeException fault) {
+            if (owner == null) throw fault;
+            owner.onDisplayFault(fault);
+        }
+    }
+
+    private static void renderCaption() {
         final long applyStarted = SystemClock.uptimeMillis();
         boolean forceContent = pending.contentNow;
         pending.contentNow = false;

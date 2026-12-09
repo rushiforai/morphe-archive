@@ -48,8 +48,8 @@ public enum PatchFamily {
             Settings.HIDE_SPONSORED_POSTS, Settings.HIDE_PROMOTED_POSTS),
     SUGGESTED_POSTS(FamilyNames.SUGGESTED_POSTS, "suggestedPosts", null,
             Settings.HIDE_SUGGESTED_POSTS, Settings.HIDE_SUGGESTED_FOR_YOU, Settings.HIDE_PEOPLE_YOU_MAY_KNOW,
-            Settings.HIDE_SUGGESTED_GROUPS, Settings.HIDE_GROUPS_DISCOVER, Settings.HIDE_GROUP_POSTS_NOT_JOINED,
-            Settings.HIDE_GROUP_POSTS,
+            Settings.HIDE_SUGGESTED_GROUPS, Settings.HIDE_GROUPS_DISCOVER, Settings.HIDE_GROUPS_DISCOVER_BUTTON,
+            Settings.HIDE_GROUP_POSTS_NOT_JOINED, Settings.HIDE_GROUP_POSTS,
             Settings.HIDE_STORIES_YOU_MIGHT_LIKE,
             Settings.HIDE_FEED_MEMORIES, Settings.HIDE_FEED_FRIEND_REQUESTS, Settings.HIDE_FRIENDS_LOCATIONS,
             Settings.HIDE_NOTIFICATION_POST_FOOTER, Settings.HIDE_FIND_FRIENDS_CARD, Settings.HIDE_SEARCH_FOR_YOU,
@@ -156,7 +156,8 @@ public enum PatchFamily {
             Settings.HIDE_POST_SEND_MESSAGE, Settings.IGNORE_POST_ROW_TAPS),
     SPONSORED_MARKETPLACE(FamilyNames.SPONSORED_MARKETPLACE, "sponsoredMarketplace", null,
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS, Settings.MARKETPLACE_ADVANCED_SEARCH,
-            Settings.MARKETPLACE_FILTERS_BUTTON, Settings.MARKETPLACE_LISTING_DATE, Settings.HIDE_MARKETPLACE_FEED),
+            Settings.MARKETPLACE_FILTERS_BUTTON, Settings.MARKETPLACE_LISTING_DATE, Settings.HIDE_MARKETPLACE_FEED,
+            Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS, Settings.HIDE_EBAY_MARKETPLACE_LISTINGS),
     GAME_ADS(FamilyNames.GAME_ADS, "gameAds", null,
             Settings.BLOCK_GAME_ADS, Settings.ANSWER_REWARDED_GAME_ADS),
     AFFILIATE_LINKS(FamilyNames.AFFILIATE_LINKS, "affiliateLinks", null,
@@ -252,7 +253,7 @@ public enum PatchFamily {
             Settings.STORY_SEEK_BAR_TIMES),
     RESUME_LONG_VIDEOS(FamilyNames.RESUME_LONG_VIDEOS, "resumeLongVideos", null,
             Settings.RESUME_LONG_VIDEOS, Settings.RECENTLY_WATCHED, Settings.RECENTLY_WATCHED_MENU_ROW,
-            Settings.BREAK_AFTER_REELS),
+            Settings.BREAK_AFTER_REELS, Settings.BREAK_REELS_LONGER),
     FRAME_STEP(FamilyNames.FRAME_STEP, "frameStep", null,
             Settings.FRAME_STEP),
     PLAYBACK_QUALITY(FamilyNames.PLAYBACK_QUALITY, "defaultPlaybackQuality", null,
@@ -464,7 +465,7 @@ public enum PatchFamily {
      * The switches of the settings entry itself, which no family owns: every build with this screen
      * carries them. These are the release check, the Saved, Watch history, Likes and reactions, Free
      * stuff and settings shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
-     * Close Facebook when you leave it, the Opening pause, Take breaks and the two looks of this
+     * Close Facebook when you leave it, the Opening pause, Take breaks and its snooze, the two looks of this
      * screen (tiles, descriptions behind an "i"). Pause turns them off like a family's switches, so
      * the screen draws them above the Pause row with the rest, but for Lock Facebook, the three ways
      * into the settings and the two looks, which a pause leaves as they are.
@@ -476,7 +477,7 @@ public enum PatchFamily {
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,
-                    Settings.TAKE_BREAKS, Settings.HIDE_BLOCKED_LIST_PICTURES));
+                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.HIDE_BLOCKED_LIST_PICTURES));
 
     /**
      * The switches the download patches share and none of them owns: each shapes what every

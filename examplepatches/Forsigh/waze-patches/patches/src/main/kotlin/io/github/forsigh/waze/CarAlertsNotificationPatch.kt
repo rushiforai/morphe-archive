@@ -23,6 +23,7 @@ val carAlertsNotificationPatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("car-alerts-as-notifications")
         recordBoolean("can", true, "CONFIG_VALUE_CAR_LIB_ALERTS_USING_NOTIFICATION")
         println("carAlertsNotificationPatch: car notification alerts forced on")
     }

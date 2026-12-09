@@ -34,7 +34,7 @@ private val mapsMicroGCompatibility = Compatibility(
     description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x0068FF,
-    targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+    targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
 )
 
 private const val MAPS_LOAD_FAILED = "Unable to load maps module, maps container context is null"
@@ -168,9 +168,11 @@ private fun installMapLocationSource(constructor: MutableMethod) {
         store.registerA == delegateRegister) { "GoogleMap constructor does not store its delegate parameter" }
     val returns = instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
     check(returns.size == 1) { "GoogleMap constructor has ${returns.size} returns" }
-    constructor.addInstructions(
-        returns.single().index,
+    app.zaxor.patches.shared.insertSafeReturnVoidHook(
+        constructor,
         "invoke-static/range {p1 .. p1}, $MAPS_LOCATION_SOURCE->install(Ljava/lang/Object;)V",
+        "Zalo/GoogleMapCtor",
+        1,
     )
 }
 

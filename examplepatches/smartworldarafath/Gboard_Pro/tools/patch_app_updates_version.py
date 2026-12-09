@@ -1,4 +1,4 @@
-path = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppUpdatesActivity.java'
+path = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppUpdatesActivity.java'
 with open(path, 'r', encoding='utf-8') as f:
     c = f.read()
 

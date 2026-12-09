@@ -29,7 +29,7 @@ import java.util.EnumMap;
  *       wired/Bluetooth/USB audio outputs.</li>
  * </ul></p>
  */
-final class RamblerDictationSounds {
+public final class RamblerDictationSounds {
     static final int SAMPLE_RATE_HZ = 44100;
 
     enum Cue {

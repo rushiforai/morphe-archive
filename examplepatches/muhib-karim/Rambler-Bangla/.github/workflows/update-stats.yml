@@ -1,0 +1,51 @@
+name: Update Live Repo Stats
+
+on:
+  schedule:
+    # Daily refresh at 06:00 UTC (only commits when counts actually change).
+    - cron: "0 6 * * *"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-repo-stats
+  cancel-in-progress: false
+
+jobs:
+  refresh-stats:
+    name: Refresh live traction card
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Generate docs/stats-card.svg and docs/stats.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/generate_stats_card.py \
+            --repo "${{ github.repository }}" \
+            --out-svg docs/stats-card.svg \
+            --out-json docs/stats.json \
+            --preserve-timestamp-if-unchanged
+      - name: Validate stats card tests
+        run: python3 -m unittest tests.python.test_stats_card -v
+      - name: Commit updated stats when changed
+        run: |
+          if git diff --quiet docs/stats-card.svg docs/stats.json; then
+            echo "No metric changes since last refresh."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/stats-card.svg docs/stats.json
+          git commit -m "chore(stats): refresh live repo traction card [skip ci]"
+          git push origin main

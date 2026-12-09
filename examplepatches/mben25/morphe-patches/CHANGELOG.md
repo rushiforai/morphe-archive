@@ -1,3 +1,9 @@
+## [1.23.0](https://github.com/mben25/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-08)
+
+### ✨ New Features
+
+* **Strava:** add Strava patches combined from the doom, Proteus, madushas and severit bundles ([52ef851](https://github.com/mben25/morphe-patches/commit/52ef8513154c9f4e203f077e4a6f29950dbf70e4))
+
 ## [1.22.0](https://github.com/mben25/morphe-patches/compare/v1.21.0...v1.22.0) (2026-11-30)
 
 ### 🐛 Bug Fixes

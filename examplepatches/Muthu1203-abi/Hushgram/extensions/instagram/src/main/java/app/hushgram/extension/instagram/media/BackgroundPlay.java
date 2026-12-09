@@ -329,6 +329,8 @@ public final class BackgroundPlay {
             if (ours) Utils.runOnMainThread(() -> afterStart(player, place, true));
             SettingsPause.started(player);
             ReelsPipButtons.started(player);
+            ReelsPipStills.started(player);
+            ReelsPipExpand.started(player);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.BACKGROUND_PLAY, "player start", t);
         }
@@ -627,6 +629,7 @@ public final class BackgroundPlay {
         try {
             HookStatus.invoked(FamilyNames.BACKGROUND_PLAY);
             HookStatus.bound(FamilyNames.BACKGROUND_PLAY, HOOK);
+            ReelsPipExpand.paused(player, reason);
             Activity screen;
             boolean window;
             synchronized (LOCK) {
@@ -692,6 +695,7 @@ public final class BackgroundPlay {
     public static boolean releasing(Object player, @Nullable String reason) {
         try {
             HookStatus.invoked(FamilyNames.BACKGROUND_PLAY);
+            ReelsPipExpand.releasing(player, reason);
             Activity screen;
             boolean window;
             synchronized (LOCK) {
@@ -1079,6 +1083,15 @@ public final class BackgroundPlay {
         synchronized (LOCK) {
             if (resumedScreen != null && resumedScreen.get() == screen) resumedScreen = null;
             if (window) windowOpenedAt = SystemClock.uptimeMillis();
+        }
+        if (window) ReelsPipExpand.windowOpened();
+    }
+
+    /** The Instagram screen that resumed last, while it still shows, for {@link ReelsPipExpand}. */
+    @Nullable
+    static Activity resumedNow() {
+        synchronized (LOCK) {
+            return resumedScreen != null ? resumedScreen.get() : null;
         }
     }
 
@@ -1576,6 +1589,7 @@ public final class BackgroundPlay {
         }
         SpringSteps.resetForTests();
         SettingsPause.resetForTests();
+        ReelsPipExpand.resetForTests();
         // Each test has an application of its own to watch.
         watching = false;
         controlForTests = null;

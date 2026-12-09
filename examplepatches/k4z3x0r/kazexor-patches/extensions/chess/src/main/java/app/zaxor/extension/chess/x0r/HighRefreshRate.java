@@ -79,11 +79,17 @@ public final class HighRefreshRate {
     private static Display getDisplay(Activity activity) {
         if (Build.VERSION.SDK_INT >= 30) {
             try {
-                Display d = activity.getDisplay();
+                Display d = Api30.getDisplay(activity);
                 if (d != null) return d;
             } catch (Throwable ignored) {}
         }
         WindowManager wm = activity.getWindowManager();
         return wm == null ? null : wm.getDefaultDisplay();
+    }
+
+    private static final class Api30 {
+        static Display getDisplay(Activity activity) {
+            return activity.getDisplay();
+        }
     }
 }

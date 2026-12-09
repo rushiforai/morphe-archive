@@ -77,16 +77,134 @@ public final class LocketCameraProController {
             return;
         }
         activeControllerRef = new WeakReference<>(controller);
+        // Always probe lens metadata (including currentLensIsFront & EV range) even when the Pro
+        // Camera feature is toggled off so mirror/live-enable toggles never read stale lens state.
+        inspectDeviceCapabilities(controller);
         if (!isProCameraActive()) {
             return;
         }
-        inspectDeviceCapabilities(controller);
 
         int evTenths = LocketPatchesSettings.getOptionInt(LocketPatchOption.CAMERA_EXPOSURE_EV_TENTHS);
         if (evTenths != 0) {
             applyExposureBiasToController(controller, evTenths / 10.0d);
         }
+        applyOpticalControlsToController(controller);
         LocketGridDrawable.refreshAll();
+    }
+
+    /** Re-applies VisionCamera 5 optical controls (Low-Light Boost, Smooth AF, Distortion Correction, Torch Strength) live, or resets them to stock defaults when disabled. */
+    public static void applyOpticalControls() {
+        Object controller = activeControllerRef.get();
+        if (controller == null) {
+            return;
+        }
+        if (isProCameraActive()) {
+            applyOpticalControlsToController(controller);
+        } else {
+            resetOpticalControlsOnController(controller);
+        }
+    }
+
+    private static void resetOpticalControlsOnController(Object controller) {
+        if (controller == null) {
+            return;
+        }
+        try {
+            Method configureMethod = null;
+            for (Method m : controller.getClass().getMethods()) {
+                if ("configure".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                    configureMethod = m;
+                    break;
+                }
+            }
+            if (configureMethod != null) {
+                Class<?> cfgCls = configureMethod.getParameterTypes()[0];
+                Object cfgObj = buildOpticalConfigObject(cfgCls, false, false, false);
+                if (cfgObj != null) {
+                    configureMethod.invoke(controller, cfgObj);
+                    LocketPatchesLogger.debug("CameraPro", "Reset optical config to stock defaults");
+                }
+            }
+        } catch (Throwable t) {
+            LocketPatchesLogger.debug("CameraPro", "Optical reset skipped: " + t.getMessage());
+        }
+        try {
+            Method getTorchMode = controller.getClass().getMethod("getTorchMode");
+            Object mode = getTorchMode.invoke(controller);
+            if (mode != null && "ON".equalsIgnoreCase(String.valueOf(mode))) {
+                Method setStrength = controller.getClass().getMethod("enableTorchWithStrength", double.class);
+                setStrength.invoke(controller, Double.valueOf(1.0d));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyOpticalControlsToController(Object controller) {
+        if (controller == null) {
+            return;
+        }
+        boolean lowLight = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.CAMERA_LOW_LIGHT_BOOST);
+        boolean smoothAf = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.CAMERA_SMOOTH_AUTO_FOCUS);
+        boolean distortion = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.CAMERA_DISTORTION_CORRECTION);
+        try {
+            Method configureMethod = null;
+            for (Method m : controller.getClass().getMethods()) {
+                if ("configure".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                    configureMethod = m;
+                    break;
+                }
+            }
+            if (configureMethod != null) {
+                Class<?> cfgCls = configureMethod.getParameterTypes()[0];
+                Object cfgObj = buildOpticalConfigObject(cfgCls, lowLight, smoothAf, distortion);
+                if (cfgObj != null) {
+                    configureMethod.invoke(controller, cfgObj);
+                    LocketPatchesLogger.debug("CameraPro", "Applied optical config (lowLight=" + lowLight
+                            + ", smoothAf=" + smoothAf + ", distortion=" + distortion + ")");
+                }
+            }
+        } catch (Throwable t) {
+            LocketPatchesLogger.debug("CameraPro", "Optical configure skipped: " + t.getMessage());
+        }
+
+        int torchPct = LocketPatchesSettings.getOptionInt(LocketPatchOption.CAMERA_TORCH_STRENGTH_PCT);
+        if (torchPct >= 10 && torchPct < 100) {
+            try {
+                Method getTorchMode = controller.getClass().getMethod("getTorchMode");
+                Object mode = getTorchMode.invoke(controller);
+                if (mode != null && "ON".equalsIgnoreCase(String.valueOf(mode))) {
+                    Method setStrength = controller.getClass().getMethod("enableTorchWithStrength", double.class);
+                    setStrength.invoke(controller, Double.valueOf(torchPct / 100.0d));
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static Object buildOpticalConfigObject(
+            Class<?> cfgCls,
+            boolean lowLight,
+            boolean smoothAf,
+            boolean distortion
+    ) {
+        try {
+            // Try 3-arg (Boolean, Boolean, Boolean) constructor matching CameraControllerConfiguration.
+            for (java.lang.reflect.Constructor<?> ctor : cfgCls.getConstructors()) {
+                Class<?>[] params = ctor.getParameterTypes();
+                if (params.length == 3
+                        && params[0] == Boolean.class
+                        && params[1] == Boolean.class
+                        && params[2] == Boolean.class) {
+                    return ctor.newInstance(
+                            Boolean.valueOf(lowLight),
+                            Boolean.valueOf(smoothAf),
+                            Boolean.valueOf(distortion)
+                    );
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /**

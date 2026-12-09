@@ -48,7 +48,7 @@ import app.hushpinterest.extension.shared.settings.Setting;
 @SuppressWarnings("deprecation") // Framework preferences are what the shared settings page builds on.
 public final class SaveSoundPreference extends Preference {
     static final int PICK = 7315;
-    static final int BOARD_PICK = 7316;
+    static final int BOARD_PICK = 7317;
 
     /** The rows on the page right now, so a picked sound shows at once. */
     private static final List<WeakReference<SaveSoundPreference>> ROWS = new CopyOnWriteArrayList<>();

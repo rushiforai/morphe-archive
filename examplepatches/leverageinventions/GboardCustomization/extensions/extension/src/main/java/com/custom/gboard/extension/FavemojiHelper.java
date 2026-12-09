@@ -15,7 +15,7 @@ import java.util.Set;
 /**
  * Runtime helper for FavemojiPatch.
  * Synchronizes user-defined favorite emojis into Gboard's expression-history.db (emoji_shares)
- * in exact order and blocks subsequent history mutations while Favemoji is enabled.
+ * in exact order and installs SQLite RAISE(IGNORE) triggers to freeze writes while enabled.
  */
 public final class FavemojiHelper {
 
@@ -23,30 +23,24 @@ public final class FavemojiHelper {
     private static final String TABLE_EMOJI_SHARES = "emoji_shares";
     private static final long MILLIS_PER_DAY = 86_400_000L;
 
+    private static final String TRIGGER_BLOCK_INSERT = "favemoji_block_insert";
+    private static final String TRIGGER_BLOCK_UPDATE = "favemoji_block_update";
+    private static final String TRIGGER_BLOCK_DELETE = "favemoji_block_delete";
+
     private static volatile boolean startupSynced = false;
 
     private FavemojiHelper() {
     }
 
     /**
-     * Fast-path guard invoked by FavemojiPatch before writes to emoji_shares.
-     */
-    public static boolean shouldBlockEmojiHistoryWrites() {
-        return CustomSettingsHelper.isFavemojiActive();
-    }
-
-    /**
-     * Runs once per process on Gboard startup to ensure expression-history.db reflects
-     * the configured favorite emojis whenever Favemoji is enabled.
+     * Runs once per process on Gboard startup to ensure expression-history.db and its
+     * write-freeze triggers match the saved Favemoji state.
      */
     public static void ensureSyncedOnStartup(Context context) {
-        if (context == null) {
+        if (context == null || startupSynced) {
             return;
         }
         CustomSettingsHelper.ensureInitialized(context);
-        if (startupSynced || !CustomSettingsHelper.isFavemojiActive()) {
-            return;
-        }
         startupSynced = true;
         final Context app = context.getApplicationContext() != null
                 ? context.getApplicationContext()
@@ -62,25 +56,27 @@ public final class FavemojiHelper {
     }
 
     /**
-     * Replaces Gboard's emoji_shares table with the user's favorite emojis in exact order.
-     * No-op when disabled or when the emoji list is empty.
+     * Synchronizes favorite emojis and SQLite RAISE(IGNORE) triggers on emoji_shares.
+     * When enabled with a non-empty list: drops triggers, replaces emoji_shares in exact order,
+     * and installs RAISE(IGNORE) triggers so Gboard cannot mutate or reorder emoji_shares.
+     * When disabled (or list empty): drops the triggers so Gboard resumes normal recents.
+     * Returns null on success, or a short error message if SQLite fails.
      */
-    public static synchronized void syncFavoritesToDatabase(
+    public static synchronized String syncFavoritesToDatabase(
             Context context,
             boolean enabled,
             String rawEmojis) {
-        if (context == null || !enabled) {
-            return;
-        }
-        List<String> emojis = parseEmojis(rawEmojis);
-        if (emojis.isEmpty()) {
-            return;
+        if (context == null) {
+            return null;
         }
 
         File dbFile = context.getDatabasePath(EXPRESSION_HISTORY_DB);
         if (dbFile == null || !dbFile.exists()) {
-            return;
+            return null;
         }
+
+        List<String> emojis = enabled ? parseEmojis(rawEmojis) : new ArrayList<String>();
+        boolean shouldLock = enabled && !emojis.isEmpty();
 
         SQLiteDatabase db = null;
         try {
@@ -89,56 +85,109 @@ public final class FavemojiHelper {
                     null,
                     SQLiteDatabase.OPEN_READWRITE);
 
+            // Wait up to 3s if Gboard's own WAL connection is briefly busy.
+            execPragma(db, "PRAGMA busy_timeout = 3000");
+
             Set<String> columns = readTableColumns(db, TABLE_EMOJI_SHARES);
             if (columns.isEmpty() || !columns.contains("emoji")) {
-                return;
+                return null;
             }
-
-            long nowMillis = System.currentTimeMillis();
-            long truncatedDayMillis = (nowMillis / MILLIS_PER_DAY) * MILLIS_PER_DAY;
-            int total = emojis.size();
 
             db.beginTransaction();
             try {
-                db.delete(TABLE_EMOJI_SHARES, null, null);
+                // Always drop existing triggers first so we can write cleanly or unlock when disabled.
+                dropFreezeTriggers(db);
 
-                for (int i = 0; i < total; i++) {
-                    String emoji = emojis.get(i);
-                    ContentValues values = new ContentValues();
-                    values.put("emoji", emoji);
+                if (shouldLock) {
+                    long nowMillis = System.currentTimeMillis();
+                    long truncatedDayMillis = (nowMillis / MILLIS_PER_DAY) * MILLIS_PER_DAY;
+                    int total = emojis.size();
 
-                    if (columns.contains("base_variant_emoji")) {
-                        values.put("base_variant_emoji", stripSkinToneModifiers(emoji));
-                    }
-                    if (columns.contains("truncated_timestamp_millis")) {
-                        values.put("truncated_timestamp_millis", truncatedDayMillis);
-                    }
-                    if (columns.contains("last_event_millis")) {
-                        values.put("last_event_millis", nowMillis - (i * 1000L));
-                    }
-                    if (columns.contains("shares")) {
-                        values.put("shares", (long) (total - i) * 100L);
+                    db.delete(TABLE_EMOJI_SHARES, null, null);
+
+                    for (int i = 0; i < total; i++) {
+                        String emoji = emojis.get(i);
+                        ContentValues values = new ContentValues();
+                        values.put("emoji", emoji);
+
+                        if (columns.contains("base_variant_emoji")) {
+                            values.put("base_variant_emoji", stripSkinToneModifiers(emoji));
+                        }
+                        if (columns.contains("truncated_timestamp_millis")) {
+                            values.put("truncated_timestamp_millis", truncatedDayMillis);
+                        }
+                        if (columns.contains("last_event_millis")) {
+                            values.put("last_event_millis", nowMillis - (i * 1000L));
+                        }
+                        if (columns.contains("shares")) {
+                            values.put("shares", (long) (total - i) * 100L);
+                        }
+
+                        db.insertWithOnConflict(
+                                TABLE_EMOJI_SHARES,
+                                null,
+                                values,
+                                SQLiteDatabase.CONFLICT_REPLACE);
                     }
 
-                    db.insertWithOnConflict(
-                            TABLE_EMOJI_SHARES,
-                            null,
-                            values,
-                            SQLiteDatabase.CONFLICT_REPLACE);
+                    // Install native SQLite triggers that silently ignore all Gboard writes to emoji_shares.
+                    installFreezeTriggers(db);
                 }
 
                 db.setTransactionSuccessful();
             } finally {
                 db.endTransaction();
             }
-        } catch (Throwable ignored) {
-            // Never crash Gboard if the database is locked or schema differs.
+
+            // Flush WAL frames into the main DB file before Reload kills the process.
+            execPragma(db, "PRAGMA wal_checkpoint(TRUNCATE)");
+            return null;
+        } catch (Throwable t) {
+            return "Favemoji sync error: " + t.getClass().getSimpleName() + ": " + t.getMessage();
         } finally {
             if (db != null) {
                 try {
                     db.close();
                 } catch (Throwable ignored) {
                     // Ignore close error.
+                }
+            }
+        }
+    }
+
+    private static void dropFreezeTriggers(SQLiteDatabase db) {
+        db.execSQL("DROP TRIGGER IF EXISTS " + TRIGGER_BLOCK_INSERT);
+        db.execSQL("DROP TRIGGER IF EXISTS " + TRIGGER_BLOCK_UPDATE);
+        db.execSQL("DROP TRIGGER IF EXISTS " + TRIGGER_BLOCK_DELETE);
+    }
+
+    private static void installFreezeTriggers(SQLiteDatabase db) {
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS " + TRIGGER_BLOCK_INSERT
+                + " BEFORE INSERT ON " + TABLE_EMOJI_SHARES
+                + " BEGIN SELECT RAISE(IGNORE); END;");
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS " + TRIGGER_BLOCK_UPDATE
+                + " BEFORE UPDATE ON " + TABLE_EMOJI_SHARES
+                + " BEGIN SELECT RAISE(IGNORE); END;");
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS " + TRIGGER_BLOCK_DELETE
+                + " BEFORE DELETE ON " + TABLE_EMOJI_SHARES
+                + " BEGIN SELECT RAISE(IGNORE); END;");
+    }
+
+    private static void execPragma(SQLiteDatabase db, String pragma) {
+        Cursor c = null;
+        try {
+            c = db.rawQuery(pragma, null);
+            if (c != null) {
+                c.moveToFirst();
+            }
+        } catch (Throwable ignored) {
+            // Best-effort pragma.
+        } finally {
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (Throwable ignored) {
+                    // Ignore.
                 }
             }
         }

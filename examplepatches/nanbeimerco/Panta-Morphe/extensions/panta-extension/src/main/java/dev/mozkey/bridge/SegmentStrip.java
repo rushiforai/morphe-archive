@@ -48,11 +48,14 @@ public final class SegmentStrip {
     private static LinearLayout strip;
     private static LinearLayout segRow;        // one line: scrolls sideways
     private static HorizontalScrollView segScroll;
-    private static FlowRow flow;               // several lines: wraps, scrolls up and down
+    private static SegmentBand segBand;        // the segments, in segRow or in flowScroll
     private static android.widget.ScrollView flowScroll;
     private static int maxLines = 1;
+    private static int dragLines = 3;  // lines the lifted panel may grow to while dragging
     private static int lines = 1;
     private static TextView kanaButton;
+    private static LinearLayout rightColumn;  // the check button, and under it the "+" (several lines)
+    private static PlusView plusView;
     private static boolean tempAscii;
     private static int stripHeight;
     private static int chipHeight;     // one line: fits Gboard's header row, so no gap above it
@@ -86,10 +89,6 @@ public final class SegmentStrip {
     private static int generation;
     /** Segments whose value the user picked (same readings): no longer tinted. */
     private static final java.util.Set<Integer> chosen = new java.util.HashSet<>();
-    /** Segments the user merged in the strip: merged reading -> length of its first part. */
-    private static final java.util.Map<String, Integer> merged = new java.util.HashMap<>();
-    /** Focused segment at the last render, to flash the merge marks once on a new focus. */
-    private static int lastFocused = -1;
 
     private SegmentStrip() {}
 
@@ -627,8 +626,6 @@ public final class SegmentStrip {
             segments.clear();
             analyzedReadings = null;
             chosen.clear();
-            merged.clear();
-            lastFocused = -1;
             tempAscii = false;
             render();
         });
@@ -756,34 +753,49 @@ public final class SegmentStrip {
         if (!SoftCommit.pokeCursor(service, offset)) MozkeyBridge.requestFocus(-1);
     }
 
-    private static int cps(String s) {
-        return s.codePointCount(0, s.length());
-    }
+    // Gboard's own settings: "Vibrate on keypress" and its strength (ms; system default if unset).
+    private static final String GBOARD_VIBRATE = "enable_vibrate_on_keypress";
+    private static final String GBOARD_VIBRATION_MS = "vibration_duration";
+    private static String lastHapticPrefs = "";
 
-    /** "+" beside the focused segment [i]: join it with its neighbour on that side. */
-    private static void onMergeTapped(int i, boolean left) {
-        int a = left ? i - 1 : i;  // the segment that grows
-        int b = a + 1;             // the one it takes in
-        if (service == null || a < 0 || b >= segments.size()) return;
-        String ra = segments.get(a)[1], rb = segments.get(b)[1];
-        merged.put(ra + rb, cps(ra));
-        resize(a, cps(rb));
-    }
-
-    /** "↶" on a merged segment: split it back where the merge joined it. */
-    private static void onUnmergeTapped(int i) {
-        if (service == null || i < 0 || i >= segments.size()) return;
-        String r = segments.get(i)[1];
-        Integer first = merged.remove(r);
-        if (first == null || first >= cps(r)) return;
-        resize(i, first - cps(r));
-    }
-
-    private static void resize(int index, int amount) {
-        int offset = 0;
-        for (int k = 0; k < index; k++) offset += segments.get(k)[0].length();
-        MozkeyBridge.requestResize(index, amount);
-        if (!SoftCommit.pokeCursor(service, offset)) MozkeyBridge.requestResize(-1, 0);
+    /** The vibration of a key press, as Gboard's settings ask, for the strip's own buttons. */
+    private static void keyHaptic(View v) {
+        try {
+            Context ctx = v.getContext();
+            String name = ctx.getPackageName() + "_preferences";
+            java.util.Map<String, ?> de = ctx.createDeviceProtectedStorageContext()
+                .getSharedPreferences(name, Context.MODE_PRIVATE).getAll();
+            java.util.Map<String, ?> ce = ctx.getSharedPreferences(name, Context.MODE_PRIVATE).getAll();
+            Object on = de.containsKey(GBOARD_VIBRATE) ? de.get(GBOARD_VIBRATE) : ce.get(GBOARD_VIBRATE);
+            Object ms = de.containsKey(GBOARD_VIBRATION_MS) ? de.get(GBOARD_VIBRATION_MS) : ce.get(GBOARD_VIBRATION_MS);
+            StringBuilder seen = new StringBuilder("on=" + on + " ms=" + ms + " keys=");
+            for (java.util.Map<String, ?> m : java.util.Arrays.asList(de, ce)) {
+                for (java.util.Map.Entry<String, ?> e : m.entrySet()) {
+                    String k = e.getKey().toLowerCase(java.util.Locale.ROOT);
+                    if (k.contains("vibrat") || k.contains("haptic")) seen.append(e.getKey()).append('=').append(e.getValue()).append(',');
+                }
+            }
+            if (!seen.toString().equals(lastHapticPrefs)) {
+                lastHapticPrefs = seen.toString();
+                MozkeyBridge.trace("strip haptic prefs " + lastHapticPrefs);
+            }
+            if (on != null && "false".equals(on.toString())) return;
+            int d = -1;
+            if (ms != null) {
+                try { d = (int) Float.parseFloat(ms.toString()); } catch (NumberFormatException ignored) {}
+            }
+            if (d > 0) {
+                android.os.Vibrator vib = (android.os.Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+                if (vib != null && vib.hasVibrator()) {
+                    vib.vibrate(android.os.VibrationEffect.createOneShot(d, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                    return;
+                }
+            }
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP,
+                android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+        } catch (Throwable t) {
+            Log.w(TAG, "strip haptic", t);
+        }
     }
 
     /** "あ": leave Shift-English and go on with the same sentence in Japanese. */
@@ -804,6 +816,21 @@ public final class SegmentStrip {
         MozkeyBridge.trace("strip tap commit");
         MozkeyBridge.requestSubmit(true);
         if (!SoftCommit.pokeCursor(service, 0)) MozkeyBridge.requestSubmit(false);
+    }
+
+    /** A boundary was tapped or dragged (or undone) in the strip: segment the sentence so. */
+    private static void onSegmentsChosen(String spec, int offset, String trace) {
+        if (service == null) return;
+        MozkeyBridge.trace(trace);
+        MozkeyBridge.requestSegments(spec);
+        if (!SoftCommit.pokeCursor(service, offset)) {
+            MozkeyBridge.requestSegments(null);
+            return;
+        }
+        // The text may come out the same (only the boundaries moved): Gboard then sends no
+        // update, so read the engine's segments again here.
+        main.postDelayed(SegmentStrip::refresh, 60);
+        main.postDelayed(SegmentStrip::refresh, 250);
     }
 
     private static List<String[]> parseSegments(String s) {
@@ -949,6 +976,22 @@ public final class SegmentStrip {
         return mix(a, b, t);
     }
 
+    static double luminanceOf(int c) {
+        return luminance(c);
+    }
+
+    static void toHsl(int c, float[] out) {
+        rgbToHsl(c, out);
+    }
+
+    static int fromHsl(float h, float s, float l) {
+        return hslToColor(h, s, l);
+    }
+
+    static void runOffMain(Runnable r) {
+        worker.execute(r);
+    }
+
     static int keyboardTop() {
         return floatingWidth != 0 || floatHost != null ? -1 : keyboardTopInView;
     }
@@ -1047,17 +1090,45 @@ public final class SegmentStrip {
         strip.addView(segScroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         flowScroll = new android.widget.ScrollView(ctx);
         flowScroll.setVerticalScrollBarEnabled(false);
-        flow = new FlowRow(ctx, dp(ctx, 4));
         flowScroll.setPadding(0, dp(ctx, 4), 0, dp(ctx, 4));
         flowScroll.setClipToPadding(false);
-        flowScroll.addView(flow);
+        segBand = new SegmentBand(ctx, new SegmentBand.Host() {
+            @Override
+            public void tapSegment(int index) {
+                onSegmentTapped(index);
+            }
+
+            @Override
+            public void sendSegments(String spec, int offset, String trace) {
+                onSegmentsChosen(spec, offset, trace);
+            }
+
+            @Override
+            public void bandResized() {
+                if (flowScroll != null) flowScroll.requestLayout();
+            }
+        });
         strip.addView(flowScroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         kanaButton = new TextView(ctx);
         kanaButton.setOnClickListener(x -> {
+            keyHaptic(x);
             if (tempAscii) onKanaTapped();
             else onCommitTapped();
         });
-        strip.addView(kanaButton);
+        rightColumn = new LinearLayout(ctx);
+        rightColumn.setOrientation(LinearLayout.VERTICAL);
+        rightColumn.setGravity(Gravity.CENTER);
+        rightColumn.addView(kanaButton);
+        plusView = new PlusView(ctx);
+        plusView.setVisibility(View.GONE);
+        plusView.setContentDescription("区切りを足す");
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 40));
+        plp.topMargin = dp(ctx, 6);
+        rightColumn.addView(plusView, plp);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.setMarginStart(dp(ctx, 6));
+        strip.addView(rightColumn, clp);
         render();
     }
 
@@ -1065,7 +1136,8 @@ public final class SegmentStrip {
     private static void loadSettings(Context ctx) {
         hideCandidates = Settings.bool(ctx, Settings.STRIP_HIDE_CANDIDATES, true);
         autoShowUserDict = Settings.bool(ctx, Settings.STRIP_AUTO_SHOW_USER_DICT, true);
-        maxLines = Math.max(1, Math.min(4, Settings.integer(ctx, Settings.STRIP_MAX_LINES, 1)));
+        maxLines = Math.max(1, Math.min(4, Settings.integer(ctx, Settings.STRIP_MAX_LINES, 2)));
+        dragLines = Math.max(1, Math.min(6, Settings.integer(ctx, Settings.STRIP_DRAG_LINES, 3)));
     }
 
     /** A setting changed (any thread): the strip follows at once. */
@@ -1087,7 +1159,7 @@ public final class SegmentStrip {
         int want = 1;
         if (multi && wrapper != null && wrapper.getWidth() > 0) {
             int avail = (floatingWidth > 0 ? floatingWidth : wrapper.getWidth()) - strip.getPaddingLeft() - strip.getPaddingRight() - dp(ctx, 48 + 6);
-            want = Math.min(maxLines, flow.countLines(avail));
+            want = Math.min(maxLines, segBand.countLines(avail));
         }
         int margin = maxLines == 1 && chipHeight < dp(ctx, 48) ? dp(ctx, 4) : dp(ctx, 8);
         int height = margin + want * chipHeight + (want - 1) * dp(ctx, 4);
@@ -1098,79 +1170,14 @@ public final class SegmentStrip {
             strip.requestLayout();
             if (wrapper != null) wrapper.requestLayout();  // insets follow the new height
         }
-        if (multi) {
-            final int target = focused >= 0 ? focused : flow.getChildCount() - 1;
+        if (multi && !segBand.dragging()) {
+            final int target = focused >= 0 ? focused : segments.size() - 1;
             flowScroll.post(() -> {
-                if (target < 0 || target >= flow.getChildCount()) return;
-                View c = flow.getChildAt(target);
-                int y = c.getTop() - (flowScroll.getHeight() - c.getHeight()) / 2;
+                int top = segBand.lineTop(target);
+                if (top < 0) return;
+                int y = top - (flowScroll.getHeight() - chipHeight) / 2;
                 flowScroll.smoothScrollTo(0, Math.max(0, y));
             });
-        }
-    }
-
-    /** Chips in rows: a row wraps when the next chip would not fit. */
-    static final class FlowRow extends ViewGroup {
-        private final int gap;
-
-        FlowRow(Context ctx, int gap) {
-            super(ctx);
-            this.gap = gap;
-        }
-
-        /** Lines the current children take in [width]. */
-        int countLines(int width) {
-            int n = 1, x = 0;
-            for (int i = 0; i < getChildCount(); i++) {
-                View c = getChildAt(i);
-                c.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-                int w = c.getMeasuredWidth();
-                if (x > 0 && x + w > width) {
-                    n++;
-                    x = 0;
-                }
-                x += w + gap;
-            }
-            return n;
-        }
-
-        @Override
-        protected void onMeasure(int wSpec, int hSpec) {
-            int width = MeasureSpec.getSize(wSpec);
-            int x = 0, y = 0, lineH = 0;
-            for (int i = 0; i < getChildCount(); i++) {
-                View c = getChildAt(i);
-                ViewGroup.LayoutParams lp = c.getLayoutParams();
-                c.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
-                    lp != null && lp.height > 0 ? MeasureSpec.makeMeasureSpec(lp.height, MeasureSpec.EXACTLY)
-                        : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-                if (x > 0 && x + c.getMeasuredWidth() > width) {
-                    x = 0;
-                    y += lineH + gap;
-                    lineH = 0;
-                }
-                x += c.getMeasuredWidth() + gap;
-                lineH = Math.max(lineH, c.getMeasuredHeight());
-            }
-            setMeasuredDimension(width, y + lineH);
-        }
-
-        @Override
-        protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            int width = r - l;
-            int x = 0, y = 0, lineH = 0;
-            for (int i = 0; i < getChildCount(); i++) {
-                View c = getChildAt(i);
-                int w = c.getMeasuredWidth(), h = c.getMeasuredHeight();
-                if (x > 0 && x + w > width) {
-                    x = 0;
-                    y += lineH + gap;
-                    lineH = 0;
-                }
-                c.layout(x, y, x + w, y + h);
-                x += w + gap;
-                lineH = Math.max(lineH, h);
-            }
         }
     }
 
@@ -1199,45 +1206,50 @@ public final class SegmentStrip {
             strip.setClipToOutline(false);
         }
         if (band != null) band.setBackgroundColor(bg);
-        segRow.removeAllViews();
-        flow.removeAllViews();
+        segBand.setColors(pal, dark(ctx));
         if (glidePreview != null) {
+            if (segBand.getParent() instanceof ViewGroup) ((ViewGroup) segBand.getParent()).removeView(segBand);
+            segRow.removeAllViews();
             renderGlidePreview(ctx, text);
             return;
         }
         boolean multi = maxLines > 1;
         segScroll.setVisibility(multi ? View.GONE : View.VISIBLE);
         flowScroll.setVisibility(multi ? View.VISIBLE : View.GONE);
-        ViewGroup row = multi ? flow : segRow;
+        ViewGroup row = multi ? flowScroll : segRow;
+        if (segBand.getParent() != row) {
+            if (segBand.getParent() instanceof ViewGroup) ((ViewGroup) segBand.getParent()).removeView(segBand);
+            segRow.removeAllViews();
+            if (multi) {
+                flowScroll.addView(segBand, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            } else {
+                segRow.addView(segBand, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+        } else if (!multi && segRow.getChildCount() > 1) {
+            for (int i = segRow.getChildCount() - 1; i >= 0; i--) {
+                if (segRow.getChildAt(i) != segBand) segRow.removeViewAt(i);
+            }
+        }
         int focusedNow = -1;
         for (int i = 0; i < segments.size(); i++) if ("1".equals(segments.get(i)[2])) focusedNow = i;
-        boolean flash = focusedNow >= 0 && focusedNow != lastFocused;
-        lastFocused = focusedNow;
         boolean userDictHit = autoShowUserDict && UserDictTracker.matches(ctx, segments);
         setRaised(focusedNow >= 0 || userDictHit);
         applyRaise();
-        for (int i = 0; i < segments.size(); i++) {
-            final int idx = i;
-            boolean low = isLow(i);
-            boolean focused = i == focusedNow;
-            boolean isMerged = merged.containsKey(segments.get(i)[1]);
-            // Corner marks in the ruby row: "+" joins with the neighbour, "↶" splits a merge.
-            Integer leftMark = null, rightMark = null;
-            if (focused && i > 0) leftMark = MARK_PLUS;
-            if (isMerged) rightMark = MARK_UNDO;
-            else if (focused && i + 1 < segments.size()) rightMark = MARK_PLUS;
-            View v = segmentChip(ctx, segments.get(i)[0], segments.get(i)[1],
-                low ? lowBg : chip, low ? lowText : text, focused ? accent : 0,
-                leftMark, x -> onMergeTapped(idx, true),
-                rightMark, isMerged ? x -> onUnmergeTapped(idx) : x -> onMergeTapped(idx, false),
-                accent, flash);
-            v.setOnClickListener(x -> onSegmentTapped(idx));
-            row.addView(v);
-        }
+        boolean[] lowFlags = new boolean[segments.size()];
+        for (int i = 0; i < segments.size(); i++) lowFlags[i] = isLow(i);
+        segBand.setDragLines(Math.max(dragLines, maxLines));
+        segBand.setData(segments, lowFlags, chipH, multi);
         fitLines(ctx, multi, focusedNow);
+        if (plusView != null) {
+            plusView.setVisibility(multi && segBand.plusOutside() ? View.VISIBLE : View.GONE);
+            plusView.invalidate();
+        }
         if (kanaButton != null) {
             // Shift-English: back to Japanese. Otherwise: fix the sentence (no new line).
             TextView k = chip(ctx, tempAscii ? "\u3042" : "\u2713", accent, bg, 0);
+            ((GradientDrawable) k.getBackground()).setCornerRadius(dp(ctx, 18));
             kanaButton.setText(k.getText());
             kanaButton.setTextColor(bg);
             kanaButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
@@ -1247,17 +1259,52 @@ public final class SegmentStrip {
             kanaButton.setIncludeFontPadding(false);
             if (tempAscii) {
                 kanaButton.setBackground(k.getBackground());
-            } else {  // Lucide "check", 20dp, centred in the 48x34dp button
+            } else {  // Lucide "check", 20dp, centred in the 48x36dp button
                 kanaButton.setText("");
                 kanaButton.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
                     k.getBackground(),
                     new android.graphics.drawable.InsetDrawable(new LucideIcon(LucideIcon.CHECK, bg),
-                        dp(ctx, 14), dp(ctx, 7), dp(ctx, 14), dp(ctx, 7))}));
+                        dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8))}));
             }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 34));
-            lp.setMarginStart(dp(ctx, 6));
-            kanaButton.setLayoutParams(lp);
+            // A round pill (Material 3 Expressive): 48x36dp, fully rounded.
+            kanaButton.setLayoutParams(new LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 36)));
             kanaButton.setVisibility(tempAscii || !segments.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** The "+" under the check button (several lines, when it would not fit after the sentence). */
+    static final class PlusView extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        PlusView(Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            SegmentBand b = segBand;
+            if (b == null) return;
+            float cx = getWidth() / 2f, cy = getHeight() / 2f, r = dp(getContext(), 12);
+            boolean on = b.splitPressed();
+            paint.setStyle(on ? android.graphics.Paint.Style.FILL : android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(getContext(), 1.5f));
+            paint.setColor(on ? b.splitTonalColor() : b.splitColor());
+            c.drawCircle(cx, cy, r - dp(getContext(), 1) / 2f, paint);
+            LucideIcon plus = new LucideIcon(LucideIcon.PLUS, b.splitColor());
+            int s = dp(getContext(), 15);
+            plus.setBounds(Math.round(cx - s / 2f), Math.round(cy - s / 2f), Math.round(cx + s / 2f), Math.round(cy + s / 2f));
+            plus.draw(c);
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (segBand == null) return false;
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(true);
+            }
+            boolean r = segBand.plusTouch(e);
+            invalidate();
+            return r;
         }
     }
 
@@ -1275,6 +1322,7 @@ public final class SegmentStrip {
         segScroll.setVisibility(View.VISIBLE);
         flowScroll.setVisibility(View.GONE);
         if (kanaButton != null) kanaButton.setVisibility(View.GONE);
+        if (plusView != null) plusView.setVisibility(View.GONE);
         applyRaise();
         TextView t = new TextView(ctx);
         t.setText(glidePreview.isEmpty() ? "…" : glidePreview);
@@ -1306,7 +1354,7 @@ public final class SegmentStrip {
      * are, so each kanji run gets just its own reading: 良い天気を -> 良(い) い 天気(てんき) を.
      * When the reading cannot be matched that way, the kana at both ends are still kept apart.
      */
-    private static List<String[]> rubyParts(String value, String reading) {
+    static List<String[]> rubyParts(String value, String reading) {
         int[] v = value.codePoints().toArray();
         int[] k = reading.codePoints().toArray();
         List<String[]> runs = new ArrayList<>();  // {text, "1" if kana}
@@ -1361,106 +1409,6 @@ public final class SegmentStrip {
         parts.add(new String[] {sub(v, p, v.length - q), sub(k, p, k.length - q)});
         if (q > 0) parts.add(new String[] {sub(v, v.length - q, v.length), ""});
         return parts;
-    }
-
-    /**
-     * A segment with its reading as ruby over each kanji run. The ruby row is always there, so
-     * chips keep their height and the base text does not jump as conversions come and go.
-     */
-    private static View segmentChip(Context ctx, String value, String reading, int fill, int fg, int stroke,
-            Integer leftMark, View.OnClickListener onLeft, Integer rightMark, View.OnClickListener onRight,
-            int markColor, boolean flash) {
-        View row = segmentChip(ctx, value, reading, fill, fg, stroke);
-        if (leftMark == null && rightMark == null) return row;
-        // The marks sit in the ruby row's corners, over the chip's side padding: the chip keeps
-        // its width. Each mark answers taps over a corner box larger than the glyph.
-        FrameLayout box = new FrameLayout(ctx);
-        box.setLayoutParams(row.getLayoutParams());
-        row.setLayoutParams(new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        // Room for the marks beside the ruby, so they do not crowd it or the border.
-        int extra = dp(ctx, 10);
-        row.setPadding(row.getPaddingLeft() + (leftMark != null ? extra : 0), row.getPaddingTop(),
-            row.getPaddingRight() + (rightMark != null ? extra : 0), row.getPaddingBottom());
-        box.addView(row);
-        if (leftMark != null) box.addView(cornerMark(ctx, leftMark, markColor, Gravity.TOP | Gravity.START, onLeft, flash));
-        if (rightMark != null) box.addView(cornerMark(ctx, rightMark, markColor, Gravity.TOP | Gravity.END, onRight, flash));
-        return box;
-    }
-
-    private static final int MARK_PLUS = LucideIcon.PLUS;
-    private static final int MARK_UNDO = LucideIcon.UNDO;
-
-    /**
-     * A Lucide icon in a chip's top corner, centred on the ruby line. Every mark is the same
-     * 11dp box at the same inset, so + and undo line up; the tappable box around it is larger.
-     */
-    private static View cornerMark(Context ctx, int icon, int color, int gravity,
-            View.OnClickListener onClick, boolean flash) {
-        android.widget.ImageView t = new android.widget.ImageView(ctx);
-        t.setImageDrawable(new LucideIcon(icon, color));
-        t.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
-        int w = dp(ctx, 30), h = dp(ctx, 30), size = dp(ctx, 11), side = dp(ctx, 6), top = dp(ctx, 12);
-        boolean start = (gravity & Gravity.START) == Gravity.START;
-        int far = w - side - size;
-        t.setPadding(start ? side : far, top, start ? far : side, h - top - size);
-        t.setOnClickListener(onClick);
-        t.setContentDescription(icon == MARK_PLUS ? "となりとつなぐ" : "元に戻す");
-        t.setLayoutParams(new FrameLayout.LayoutParams(w, h, gravity));
-        if (flash && icon == MARK_PLUS) {
-            t.setScaleX(1.6f);
-            t.setScaleY(1.6f);
-            t.setAlpha(0.3f);
-            t.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(350).start();
-        }
-        return t;
-    }
-
-    private static View segmentChip(Context ctx, String value, String reading, int fill, int fg, int stroke) {
-        LinearLayout row = new LinearLayout(ctx);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.BOTTOM);
-        int h = dp(ctx, 10);
-        row.setPadding(h, 0, h, chipHeight < dp(ctx, 48) ? dp(ctx, 3) : dp(ctx, 4));
-        for (String[] part : rubyParts(value, reading)) row.addView(rubyColumn(ctx, part[0], part[1], fg));
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(fill);
-        d.setCornerRadius(dp(ctx, 10));
-        if (stroke != 0) d.setStroke(dp(ctx, 2), stroke);
-        row.setBackground(d);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, chipHeight);
-        lp.setMarginEnd(dp(ctx, 4));
-        row.setLayoutParams(lp);
-        return row;
-    }
-
-    private static View rubyColumn(Context ctx, String base, String ruby, int fg) {
-        LinearLayout col = new LinearLayout(ctx);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        // Both rows have fixed heights, so a column without ruby (its row empty) puts its
-        // text on the same line as one with ruby: the fonts' own line heights differ.
-        TextView r = new TextView(ctx);
-        r.setText(ruby);
-        r.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        r.setTextColor((fg & 0x00FFFFFF) | 0xB0000000);
-        r.setSingleLine(true);
-        r.setIncludeFontPadding(false);
-        r.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        TextView b = new TextView(ctx);
-        b.setText(base);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        b.setTextColor(fg);
-        b.setSingleLine(true);
-        b.setIncludeFontPadding(false);
-        b.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        if (android.os.Build.VERSION.SDK_INT >= 28) {
-            r.setFallbackLineSpacing(false);
-            b.setFallbackLineSpacing(false);
-        }
-        col.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 13)));
-        col.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 22)));
-        return col;
     }
 
     private static TextView chip(Context ctx, String label, int fill, int fg, int stroke) {

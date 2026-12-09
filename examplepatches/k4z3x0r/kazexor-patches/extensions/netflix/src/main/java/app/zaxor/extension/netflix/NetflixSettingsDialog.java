@@ -357,11 +357,12 @@ public final class NetflixSettingsDialog {
             // Local Watch Statistics card
             container.addView(makeWatchStatsCard(activity, rebuild));
 
-            // Quick Actions (Hidden Categories, Surprise Me, Profile Languages & Wave B Studios)
+            // Quick Actions (Hidden Categories, Surprise Me, Profile Languages, Wave B & Wave V Studios)
             if (NetflixSettings.isApplied(NetflixPatchFeature.HIDDEN_CATEGORIES)
                     || NetflixSettings.isApplied(NetflixPatchFeature.UNLOCK_CATALOG_LANGUAGES)
                     || NetflixSettings.isApplied(NetflixPatchFeature.EAR_HEALTH_GUARD)
-                    || NetflixSettings.isApplied(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES)) {
+                    || NetflixSettings.isApplied(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES)
+                    || NetflixSettings.isApplied(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT)) {
                 container.addView(makeQuickActionsCard(activity, rebuild));
             }
         }
@@ -511,6 +512,9 @@ public final class NetflixSettingsDialog {
                     NetflixPlayerToolbox.refreshActivePlayerUi();
                 } else if (f == NetflixPatchFeature.APP_REFRESH_RATE) {
                     NetflixLifecycleController.applyRefreshRate(activity);
+                } else if (f == NetflixPatchFeature.GRAYSCALE_BROWSE_MODE
+                        || f == NetflixPatchFeature.CUSTOM_BROWSE_FONT_SCALE) {
+                    NetflixWaveRStudio.applyBrowseWindowTweaks(activity);
                 } else if (f == NetflixPatchFeature.DOUBLE_BACK_EXIT) {
                     NetflixLifecycleController.syncPredictiveDoubleBack(activity);
                 } else if (f == NetflixPatchFeature.KEEP_SCREEN_AWAKE) {
@@ -565,6 +569,19 @@ public final class NetflixSettingsDialog {
     }
 
     private static View buildSubOptions(final Activity activity, NetflixPatchFeature f, final Runnable rebuild) {
+        if (f == NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT) {
+            int count = NetflixWaveVController.loadWatchNotes().size();
+            return makeChipRow(activity, new String[]{
+                    NetflixI18n.t("Mở sổ ghi chú timecode (" + count + ")", "Open Timecode Notes Vault (" + count + ")"),
+            }, new Runnable[]{
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            NetflixWaveVController.openWatchNotesVaultDialog(activity, rebuild);
+                        }
+                    }
+            });
+        }
         if (f == NetflixPatchFeature.AUTO_SKIP) {
             return makeChipRow(activity, new String[]{
                     (NetflixSettings.isSkipIntros() ? "✓ " : "") + NetflixI18n.t("Intro", "Intros"),
@@ -1292,6 +1309,39 @@ public final class NetflixSettingsDialog {
                     new Runnable() { @Override public void run() { NetflixWatchlistNotes.showDialog(activity, rebuild); } },
             });
         }
+        if (f == NetflixPatchFeature.CUSTOM_BROWSE_FONT_SCALE) {
+            final int pct = NetflixSettings.getBrowseFontScalePct();
+            return makeChipRow(activity, new String[]{
+                    (pct == 85 ? "● " : "") + "85%",
+                    (pct == 95 ? "● " : "") + "95%",
+                    (pct == 100 ? "● " : "") + "100%",
+                    (pct == 115 ? "● " : "") + "115%",
+                    (pct == 125 ? "● " : "") + "125%",
+            }, new Runnable[]{
+                    new Runnable() { @Override public void run() { NetflixSettings.setBrowseFontScalePct(85); NetflixWaveRStudio.applyBrowseWindowTweaks(activity); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setBrowseFontScalePct(95); NetflixWaveRStudio.applyBrowseWindowTweaks(activity); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setBrowseFontScalePct(100); NetflixWaveRStudio.applyBrowseWindowTweaks(activity); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setBrowseFontScalePct(115); NetflixWaveRStudio.applyBrowseWindowTweaks(activity); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setBrowseFontScalePct(125); NetflixWaveRStudio.applyBrowseWindowTweaks(activity); rebuild.run(); } },
+            });
+        }
+        if (f == NetflixPatchFeature.STORAGE_ARTWORK_CLEANER) {
+            long bytes = NetflixWaveRStudio.measureCleanableCacheBytes(activity);
+            return makeChipRow(activity, new String[]{
+                    NetflixI18n.t("Dọn cache ngay", "Clean Cache Now") + " (" + NetflixWaveRStudio.formatBytes(bytes) + ")",
+            }, new Runnable[]{
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            long freed = NetflixWaveRStudio.cleanSafeCache(activity);
+                            Toast.makeText(activity,
+                                    NetflixI18n.t("Đã giải phóng: ", "Reclaimed: ") + NetflixWaveRStudio.formatBytes(freed),
+                                    Toast.LENGTH_SHORT).show();
+                            rebuild.run();
+                        }
+                    },
+            });
+        }
         if (f == NetflixPatchFeature.NETWORK_PROXY) {
             String summary = NetflixSettings.getProxySummary();
             return makeChipRow(activity, new String[]{
@@ -1640,6 +1690,22 @@ public final class NetflixSettingsDialog {
                 }
             });
             row.addView(notesBtn);
+        }
+
+        if (NetflixSettings.isApplied(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT)) {
+            Button tcNotesBtn = makeChipButton(activity, NetflixI18n.t("Ghi chú Timecode", "Timecode Notes")
+                    + " (" + NetflixWaveVController.loadWatchNotes().size() + ")");
+            if (!first) {
+                ((LinearLayout.LayoutParams) tcNotesBtn.getLayoutParams()).leftMargin = dp(activity, 8);
+            }
+            first = false;
+            tcNotesBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    NetflixWaveVController.openWatchNotesVaultDialog(activity, rebuild);
+                }
+            });
+            row.addView(tcNotesBtn);
         }
 
         if (NetflixSettings.isApplied(NetflixPatchFeature.UNLOCK_CATALOG_LANGUAGES)) {

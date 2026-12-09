@@ -1,6 +1,6 @@
-# Fifix Patches (`v0.1.17`)
+# Fifix Patches (`v0.1.19`)
 
-Total patches: **195** — target app: `com.discord` (Discord Android `355.10`).
+Total patches: **203** — target app: `com.discord` (Discord Android `355.10`).
 
 > Risk legend: **Safe** (local UI/QoL/privacy), **Client-Only** (visible only on your device or local unlock), **Account Risk** (spoofs client state or touches sensitive API actions; pre-ticked in Morphe, and gated by an in-app confirmation).
 
@@ -59,8 +59,10 @@ Total patches: **195** — target app: `com.discord` (Discord Android `355.10`).
 | `Direct friend invite links` | Safe | On | Create, share, and revoke direct discord.gg friend invite links straight from Fifix settings. |
 | `Disable advertising identifiers` | Safe | On | Stops Discord and AppsFlyer from reading your Google advertising ID. Always on once patched. |
 | `Disable analytics` | Safe | On | Stops Discord's usage tracking and the analytics events it uploads. Always on once patched. |
+| `Disable chat swipe gestures` | Safe | On | Stops accidental swipe-to-reply and swipe-for-member-list gestures in chat. |
 | `Disable crash reporting` | Safe | On | Stops crash reports, screenshots and system logs from being sent to Sentry. Always on once patched. |
 | `Disable install attribution` | Safe | On | Stops AppsFlyer from tracking how you installed the app. Some invite links that open before install may not work. |
+| `Disable media mosaic grid` | Client-Only | On | Client-only: Shows multiple photos and videos one per row instead of cropping them into a mosaic grid. |
 | `Disable telemetry and touch logging` | Safe | On | Stops performance tracking, per-screen smoothness stats and records of what you tap. Always on once patched. |
 | `Double-tap to reply` | Safe | On | Double-tap a message to reply, or your own to edit it. Triple-tap your own to delete it. Based on Geastures+ by kmmiio99o. |
 | `Download voice messages` | Safe | On | A Download button under each voice message saves it to your phone. Based on VoiceDownload by puv. |
@@ -84,13 +86,15 @@ Total patches: **195** — target app: `com.discord` (Discord Android `355.10`).
 | `Friendly actions on profiles` | Safe | On | Adds hug, boop, high five, wave and cheer actions to profiles that post a short message to the chat. |
 | `Full typing usernames` | Safe | On | Shows full usernames and exact counts in the typing indicator bar instead of "Several people are typing...". |
 | `Full-screen chat in landscape` | Client-Only | On | Client-only: Chat fills the screen sideways. Swipe from the left for servers and channels. |
+| `Ghost read (no read receipts)` | Client-Only | On | Client-only: Blocks automatic mark-as-read receipts across servers or DMs with manual bypass and auto-ack on send. |
 | `Hide Nitro and Shop upsells` | Safe | On | Hides pop-up Nitro prompts, Shop banners, Super Reaction sheets and emoji search upsells. |
 | `Hide a message here` | Client-Only | On | Client-only: Adds Hide this message to a hold menu. The message disappears on this phone only, and comes back when Discord restarts. |
 | `Hide blocked or ignored messages` | Safe | On | Removes the "blocked messages" and "ignored messages" rows from chat, and can hide replies to them too. From Rain. |
 | `Hide link previews on send` | Safe | On | Wraps links in <> so Discord does not embed them. A message that is only one link is left alone. |
+| `Hide message reactions` | Safe | On | Hides all reactions or Nitro Super Reactions locally in chat on this phone. |
 | `Hide profile cosmetics` | Safe | On | Hide avatar decorations, profile effects, nameplates, and server clan tags across chat and profiles. |
 | `Hide system messages` | Safe | On | Filters noisy join, boost, pin, thread creation, and poll result system notices from chat. |
-| `Hide typing indicator` | Safe | On | Others won't see when you're typing. You still see when they are. |
+| `Hide typing indicator` | Safe | On | Others won't see when you're typing, with server/DM scope and an optional channel, server, or user allowlist. |
 | `HypeSquad house` | Client-Only | On | Client-only: Join or leave a HypeSquad house (Bravery, Brilliance or Balance) from Fifix settings. Discord limits how often you can change house. |
 | `Icon packs` | Client-Only | On | Client-only: Replace Discord's icons with community icon packs or a custom icon pack link. Works with Themes+ icon packs. |
 | `Invite guard` | Safe | On | Asks before a message with a Discord server invite link is sent. |
@@ -107,9 +111,11 @@ Total patches: **195** — target app: `com.discord` (Discord Android `355.10`).
 | `Live character counter` | Safe | On | Shows a live character count and limit badge (2000/4000) in the chat composer while typing. |
 | `Live voice call timer` | Safe | On | Shows an always-visible live elapsed call duration timer in voice channels and call headers. |
 | `Load full-quality images` | Safe | On | Pictures in chat and full screen load as uploaded, not as Discord's smaller, compressed copy, and profile pictures stay sharp. Based on Uncompressed Discord Images by Knewest and HighResProfileImages by Kawtious. |
+| `Local channel notes` | Safe | On | Save private offline notes per channel, thread, or DM directly from the channel hold menu and Fifix settings. |
 | `Local keyword highlights` | Safe | On | Highlights messages matching custom keywords or phrases locally in chat and notifies you without needing an @mention. |
 | `Local last seen tracker` | Client-Only | On | Client-only: Passively records locally when users were last seen sending messages, typing, in voice, or online. |
 | `Local message bookmarks` | Client-Only | On | Client-only: Save unlimited messages on this phone from any message menu, search them and jump back later with no Nitro required. |
+| `Local reading anchor` | Safe | On | Pin one offline resume-reading message per channel from the message hold menu and jump back anytime. |
 | `Local user nicknames` | Client-Only | On | Client-only: Give any user your own nickname in chat and replies. Stored offline and visible only on this phone. |
 | `Long message guard` | Safe | On | Asks before you send a message over 1200 characters. |
 | `Material You colors` | Client-Only | On | Client-only: Colors Discord to match your wallpaper, in light and dark. Wallpaper colors need Android 12 or newer. |
@@ -178,6 +184,7 @@ Total patches: **195** — target app: `com.discord` (Discord Android `355.10`).
 | `Skip server onboarding` | Safe | On | Automatically dismisses mandatory multi-page server onboarding quizzes when opening Community servers. |
 | `Spoiler shortcut` | Safe | On | Start a message with /spoiler to hide the rest behind a spoiler tag. |
 | `Startup & memory profiler` | Safe | On | Surfaces measured Discord cold-start phase timings, live Hermes JS heap stats, and one-tap cache trimming. |
+| `Suspicious link shield` | Safe | On | Warns before opening punycode, direct-IP, @-redirect, lookalike, or blocked-domain links and flags them in chat. |
 | `Tap mentions to open profiles` | Safe | On | Tap an @mention in the message bar to see who it is. Based on ClickableMentions by mwittrien. |
 | `Tidy outgoing messages` | Safe | On | Trims extra spaces and collapses long runs of blank lines before sending. Code blocks are left alone. |
 | `Time shortcuts` | Safe | On | Send /now, /in 10m or /at 18:30 to post a time everyone sees in their own time zone. |
@@ -191,6 +198,7 @@ Total patches: **195** — target app: `com.discord` (Discord Android `355.10`).
 | `Unlock Spotify free features` | Client-Only | On | Client-only: Bypasses Spotify Premium checks inside Discord and falls back to launching tracks directly in your Spotify app. |
 | `Unlock app icons` | Client-Only | On | Client-only: Use any Discord app icon in Settings on this device without Nitro. |
 | `Unlock soundboard sounds` | Client-Only | On | Client-only: Unlocks cross-server soundboard buttons & previews with local audio download/send fallback when Nitro is required. |
+| `Unread & mentions inbox` | Safe | On | Searchable inbox of all unread channels, mentions, and DMs with 1-tap jump and mark-read. |
 | `Use your phone's emojis` | Safe | On | In chat, reactions and the emoji picker, or from an emoji font you import. |
 | `Use your phone's font` | Safe | On | Replaces Discord's font everywhere with your phone's or one you import. Android 9 or newer. |
 | `User activity notifications` | Safe | On | Shows a notice when chosen friends or users change status, start typing or send a message. Based on UserNotif by cywrx and coder.gg. |

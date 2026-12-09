@@ -244,7 +244,18 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.MEDIA_INFO_VIEWER_BADGE,
             ZaxorPrefs.CHAT_FOCUS_READER,
             ZaxorPrefs.CHAT_FOCUS_HIDE_HEADER,
-            ZaxorPrefs.CHAT_QUICK_JUMP
+            ZaxorPrefs.CHAT_QUICK_JUMP,
+            ZaxorPrefs.WALL_COMMENT_GOOGLE_PHOTOS,
+            ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE,
+            ZaxorPrefs.WAVE_V_VOICE_SPEED_MEMORY,
+            ZaxorPrefs.WAVE_V_AUTO_SAVE_DRAFTS,
+            ZaxorPrefs.WAVE_V_CLEAN_TEXT_COPY,
+            ZaxorPrefs.WAVE_V_QUICK_JUMP_PINNED,
+            ZaxorPrefs.WAVE_V_COMPACT_STICKER_BAR,
+            ZaxorPrefs.WAVE_V_CALL_NETWORK_HUD,
+            ZaxorPrefs.WAVE_V_CACHE_BREAKDOWN,
+            ZaxorPrefs.WAVE_V_HIGH_CONTRAST_TIMESTAMPS,
+            ZaxorPrefs.WAVE_V_MINICHAT_BOUNDS_GUARD
         };
         for (String key : boolKeys) map.put(key, "b");
 

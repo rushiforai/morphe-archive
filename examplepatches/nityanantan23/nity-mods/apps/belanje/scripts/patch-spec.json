@@ -1,0 +1,80 @@
+{
+  "apkSha256": "e933b78426114db4a83a7b089c2508134edd71a84939518ea6d9a69eb232d380",
+  "bundleSha256": "39583ecec5b86d9433aed9158f0261d17435d5d19ae8a2932a10000e5df91158",
+  "functionId": 64298,
+  "headerOffset": 1028896,
+  "codeOffset": 12491382,
+  "originalHex": "86870001911701000001760176082902022e05020c36030501f151030305901e032e0502102e0602077403d51d010053030601035303050103885c012e05020873037b5a53030501032e0502107303ad4c53030501032e05020c36030501f1510803052e03020e9246032e0602093705060220982e0302003703030315a8530305060396045c038703059058052905032e050521370905041e7c08070836060305bc2e050206550809010706052905032e05050437070506de4f37060707825303053f050868530506070596045c05870506900d062e060201510606018e3b885c05885c035d060804062e0302103005390505080d00270506059014052e0502077402e855010053020501028e0736020409685302030102885c01885c00",
+  "insertOffset": 198,
+  "insertHex": "7309cf523f0509ee",
+  "branches": [
+    {
+      "offset": 4,
+      "width": 4,
+      "target": 283,
+      "opcode": "JmpTrueLong"
+    },
+    {
+      "offset": 30,
+      "width": 1,
+      "target": 60,
+      "opcode": "JmpTrue"
+    },
+    {
+      "offset": 103,
+      "width": 1,
+      "target": 173,
+      "opcode": "JmpFalse"
+    },
+    {
+      "offset": 131,
+      "width": 1,
+      "target": 135,
+      "opcode": "SaveGenerator"
+    },
+    {
+      "offset": 138,
+      "width": 1,
+      "target": 226,
+      "opcode": "JmpTrue"
+    },
+    {
+      "offset": 203,
+      "width": 1,
+      "target": 207,
+      "opcode": "SaveGenerator"
+    },
+    {
+      "offset": 210,
+      "width": 1,
+      "target": 223,
+      "opcode": "JmpTrue"
+    },
+    {
+      "offset": 221,
+      "width": 1,
+      "target": 280,
+      "opcode": "Jmp"
+    },
+    {
+      "offset": 250,
+      "width": 1,
+      "target": 270,
+      "opcode": "JmpTrue"
+    },
+    {
+      "offset": 268,
+      "width": 1,
+      "target": 275,
+      "opcode": "Jmp"
+    }
+  ],
+  "exceptionHandlers": [
+    {
+      "start": 86,
+      "end": 221,
+      "target": 229
+    }
+  ],
+  "marker": "DuitNow QR"
+}

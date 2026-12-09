@@ -665,12 +665,12 @@ public class EppyActivity extends Activity implements Host, EppyPlayer.Listener 
         else bar.addView(Ui.iconButton(this, theme, EppyIcon.CLOSE, onInverse, 0, "Dismiss", v -> hide.run()));
     }
 
-    // ---- the other device's position ("Sync between devices" patch) ------------------------------
+    // ---- other devices' positions ("Sync between devices" patch) ----------------------------------
 
     /** The book whose position file was checked since eppy came to the foreground. */
     private String otherDeviceChecked;
 
-    /** Once per book per visit: offers the position another device left in the book folder (docs/adr/0002). */
+    /** Once per book per visit: offers the newest position another device left in the book folder (docs/adr/0005). */
     private void checkOtherDevice(EppyBook b) {
         // The offer stays until tapped, so it goes when its book does: Jump must never move another book.
         if (offerFolder != null && (b == null || !offerFolder.equals(b.folderUri)) && undoBar != null) {
@@ -685,7 +685,7 @@ public class EppyActivity extends Activity implements Host, EppyPlayer.Listener 
         checkOtherDevice(b, false);
     }
 
-    /** "Check the other device": looks now, offers even an offer already shown, and always says what it found. */
+    /** "Check other devices": looks now, offers even an offer already shown, and always says what it found. */
     @Override
     public void checkOtherDeviceNow() {
         EppyBook b = player.book();
@@ -704,9 +704,9 @@ public class EppyActivity extends Activity implements Host, EppyPlayer.Listener 
             OtherDevicePosition there = OtherDevicePosition.read(this, b.folderUri);
             int r = OtherDevicePosition.compare(hereFile, hereSec, OtherDevicePosition.savedHere(this, b.folderUri), there);
             String why = r == OtherDevicePosition.NONE ? "No saved position in this book's folder yet. Is Syncthing sharing it?"
-                    : r == OtherDevicePosition.MINE ? "The saved position is this device's own: nothing newer from the other device"
-                    : r == OtherDevicePosition.SAME_PLACE ? "Both devices are at the same place"
-                    : b.file(there.fileName) == null ? "The other device is in a file this book doesn't have"
+                    : r == OtherDevicePosition.MINE ? "Nothing newer from your other devices"
+                    : r == OtherDevicePosition.SAME_PLACE ? there.label() + " is at the same place"
+                    : b.file(there.fileName) == null ? there.label() + " is in a file this book doesn't have"
                     : null;
             if (why != null) {
                 if (asked) handler.post(() -> showMessage(why, "OK", () -> { }, 6000));
@@ -727,7 +727,7 @@ public class EppyActivity extends Activity implements Host, EppyPlayer.Listener 
         long at = (f != null && f.start >= 0 ? f.start : 0) + there.seconds;
         String ago = android.text.format.DateUtils.getRelativeTimeSpanString(there.lastPlayed, System.currentTimeMillis(),
                 android.text.format.DateUtils.MINUTE_IN_MILLIS).toString();
-        showMessage((there.device != null ? "The " + there.device : "Another device") + " is at " + Ui.time(at * 1000) + ", " + ago, "Jump",
+        showMessage(there.label() + " is at " + Ui.time(at * 1000) + ", " + ago, "Jump",
                 () -> player.jumpTo(there.fileName, there.seconds, player.isPlaying()), 0);
         offerFolder = b.folderUri;
     }
@@ -1062,7 +1062,7 @@ public class EppyActivity extends Activity implements Host, EppyPlayer.Listener 
         int[] se = BookControls.skipStartEnd();
         Sheet more = new Sheet(root, theme, "More");
         if (OtherDevicePosition.enabled(this)) {
-            more.item(EppyIcon.SYNC, "Check the other device", "Look for a newer position from your other device now", this::checkOtherDeviceNow);
+            more.item(EppyIcon.SYNC, "Check other devices", "Look for a newer position from your other devices now", this::checkOtherDeviceNow);
         }
         more.item(EppyIcon.FILE, "Files", "Every file of this book; tap to play from its start", () -> app.morphe.extension.sabp.ui.ControlsPanels.showFiles(h))
                 .item(EppyIcon.SUBTITLES, "Subtitles", "The book's .srt lines; tap one to jump there", () -> app.morphe.extension.sabp.ui.ControlsPanels.showSubtitles(h))

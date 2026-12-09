@@ -40,6 +40,19 @@ public final class TelegramProxies {
     public static void use(Object entry) {
     }
 
+    /**
+     * Turns Use proxy off the way Telegram's own switch on its proxy screen does, with [entry], the
+     * current one, staying the proxy it would use.
+     */
+    public static void disable(Object entry) {
+    }
+
+    /** Telegram's global settings, where it keeps Use proxy as proxy_enabled, or null. */
+    @Nullable
+    public static SharedPreferences settings() {
+        return null;
+    }
+
     /** Whether Telegram's Use proxy is on. */
     public static boolean enabled() {
         return false;

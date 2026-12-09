@@ -71,7 +71,7 @@ Morphe Manager сам скачивает последний релиз (`patches
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v2.6.2](https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/tag/v2.6.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v2.6.3](https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/tag/v2.6.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

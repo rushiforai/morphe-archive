@@ -79,6 +79,8 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.key_press_effects";
     public static final String FEATURE_TYPING_STATS =
             "dev.jason.gboardpatches.feature.typing_stats";
+    public static final String FEATURE_AUTOFILL_TOOLBAR_BUTTON =
+            "dev.jason.gboardpatches.feature.autofill_toolbar_button";
     public static final String FEATURE_CUSTOM_KEY_SOUNDS =
             "dev.jason.gboardpatches.feature.custom_key_sounds";
     public static final String FEATURE_WHATSAPP_ENTER_KEY =

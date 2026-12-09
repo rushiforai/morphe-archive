@@ -1,0 +1,164 @@
+## [1.4.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.3.1...v1.4.0) (2026-12-09)
+
+### ✨ New Features
+
+* **Neat Reader:** 新增对'8.3.5'版本的补丁支持 ([ba0fb98](https://github.com/sjshb57/Morphe-Patches/commit/ba0fb98d6c19d4052d83e70276033ab6a776de55))
+* **微博国际版:** 新增隐藏评论区'荐读'补丁 ([9dc5fb3](https://github.com/sjshb57/Morphe-Patches/commit/9dc5fb33b290307d21a0ed9410c9f1f620cae78c))
+
+### 🔧 Improvements
+
+* 扩展 APK 辅助文件清理范围 ([b4fb202](https://github.com/sjshb57/Morphe-Patches/commit/b4fb202adc8702a5061d48e41851825c5d2aed2a))
+
+### 🐛 Bug Fixes
+
+* **微博国际版:** 修复图片预览返回后无法滑动的问题 ([232a074](https://github.com/sjshb57/Morphe-Patches/commit/232a0742933bcf729d0ab950626118fb0e3bd186))
+
+## [1.4.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.4.0-dev.2...v1.4.0-dev.3) (2026-12-09)
+
+### 🔧 Improvements
+
+* 扩展 APK 辅助文件清理范围 ([b4fb202](https://github.com/sjshb57/Morphe-Patches/commit/b4fb202adc8702a5061d48e41851825c5d2aed2a))
+
+## [1.4.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.4.0-dev.1...v1.4.0-dev.2) (2026-12-09)
+
+### ✨ New Features
+
+* **Neat Reader:** 新增对'8.3.5'版本的补丁支持 ([ba0fb98](https://github.com/sjshb57/Morphe-Patches/commit/ba0fb98d6c19d4052d83e70276033ab6a776de55))
+
+## [1.4.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.3.2-dev.1...v1.4.0-dev.1) (2026-12-09)
+
+### ✨ New Features
+
+* **微博国际版:** 新增隐藏评论区'荐读'补丁 ([9dc5fb3](https://github.com/sjshb57/Morphe-Patches/commit/9dc5fb33b290307d21a0ed9410c9f1f620cae78c))
+
+## [1.3.2-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.3.1...v1.3.2-dev.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **微博国际版:** 修复图片预览返回后无法滑动的问题 ([232a074](https://github.com/sjshb57/Morphe-Patches/commit/232a0742933bcf729d0ab950626118fb0e3bd186))
+
+## [1.3.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.3.0...v1.3.1) (2026-12-09)
+
+### 🔧 Improvements
+
+* 更新'morphe-patcher'依赖为'2.9.0-dev.6'版本 ([8ff13f8](https://github.com/sjshb57/Morphe-Patches/commit/8ff13f80066c356d77b2ad495c7f5cdaf49053de))
+* 迁移清理APK文件补丁到共享包内 ([c07c11c](https://github.com/sjshb57/Morphe-Patches/commit/c07c11c37e7328e6be3dd65553fe6950a8e4470d))
+* 重命名清理语言条目补丁 ([830cdfb](https://github.com/sjshb57/Morphe-Patches/commit/830cdfba5f98d0caa7a8b88812e3305d02c027ab))
+
+## [1.3.1-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.3.1-dev.1...v1.3.1-dev.2) (2026-12-09)
+
+### 🔧 Improvements
+
+* 更新'morphe-patcher'依赖为'2.9.0-dev.6'版本 ([8ff13f8](https://github.com/sjshb57/Morphe-Patches/commit/8ff13f80066c356d77b2ad495c7f5cdaf49053de))
+* 迁移清理APK文件补丁到共享包内 ([c07c11c](https://github.com/sjshb57/Morphe-Patches/commit/c07c11c37e7328e6be3dd65553fe6950a8e4470d))
+
+## [1.3.1-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.3.0...v1.3.1-dev.1) (2026-12-09)
+
+### 🔧 Improvements
+
+* 重命名清理语言条目补丁 ([830cdfb](https://github.com/sjshb57/Morphe-Patches/commit/830cdfba5f98d0caa7a8b88812e3305d02c027ab))
+
+## [1.3.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.2.1...v1.3.0) (2026-12-09)
+
+### ✨ New Features
+
+* **微博国际版:** 新增对'7.0.0'版本的'Cleanup'补丁 ([47d0182](https://github.com/sjshb57/Morphe-Patches/commit/47d0182a2034eb440d9511b6e94ffb58761f610a))
+* **微博国际版:** 新增对'7.0.0'版本的'Clone App'和'Rename App'补丁 ([c1aad4d](https://github.com/sjshb57/Morphe-Patches/commit/c1aad4dc6fdf68bc5970fe1fb68cd77e3df20da7))
+* **微博国际版:** 添加对'7.0.0'版本的界面精简补丁 ([91ca39a](https://github.com/sjshb57/Morphe-Patches/commit/91ca39a9aae8f2bca23e9bcfc17042cf5da31473))
+
+### 🔧 Improvements
+
+* **小米音乐:** 整合重复的会员控件隐藏逻辑 ([dc37d07](https://github.com/sjshb57/Morphe-Patches/commit/dc37d07b6675bffa9c5c557a5c83806c79881555))
+
+### 🐛 Bug Fixes
+
+* **微博国际版:** 修复签名校验导致的兼容性问题 ([a4700d2](https://github.com/sjshb57/Morphe-Patches/commit/a4700d2b52c93f7f8a62222f32065f9d5b8e04d9))
+
+## [1.3.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2026-12-09)
+
+### ✨ New Features
+
+* **微博国际版:** 新增对'7.0.0'版本的'Cleanup'补丁 ([47d0182](https://github.com/sjshb57/Morphe-Patches/commit/47d0182a2034eb440d9511b6e94ffb58761f610a))
+* **微博国际版:** 新增对'7.0.0'版本的'Clone App'和'Rename App'补丁 ([c1aad4d](https://github.com/sjshb57/Morphe-Patches/commit/c1aad4dc6fdf68bc5970fe1fb68cd77e3df20da7))
+
+### 🐛 Bug Fixes
+
+* **微博国际版:** 修复签名校验导致的兼容性问题 ([a4700d2](https://github.com/sjshb57/Morphe-Patches/commit/a4700d2b52c93f7f8a62222f32065f9d5b8e04d9))
+
+## [1.3.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.2.2-dev.1...v1.3.0-dev.1) (2026-12-09)
+
+### ✨ New Features
+
+* **微博国际版:** 添加对'7.0.0'版本的界面精简补丁 ([91ca39a](https://github.com/sjshb57/Morphe-Patches/commit/91ca39a9aae8f2bca23e9bcfc17042cf5da31473))
+
+## [1.2.2-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.2.1...v1.2.2-dev.1) (2026-12-09)
+
+### 🔧 Improvements
+
+* **小米音乐:** 整合重复的会员控件隐藏逻辑 ([dc37d07](https://github.com/sjshb57/Morphe-Patches/commit/dc37d07b6675bffa9c5c557a5c83806c79881555))
+
+## [1.2.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.2.0...v1.2.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* 修正README文档内容 ([0280f37](https://github.com/sjshb57/Morphe-Patches/commit/0280f37b929e5219216286bad1bbd1ba326d5205))
+
+## [1.2.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.1.0...v1.2.0) (2026-12-09)
+
+### ✨ New Features
+
+* **小米音乐:** 新增对'4.41.1.23-R'版本的'Cleanup'补丁 ([4d7b053](https://github.com/sjshb57/Morphe-Patches/commit/4d7b0534430ae56ba230a4276d09cfde41c1ef5c))
+
+## [1.2.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* **小米音乐:** 新增对'4.41.1.23-R'版本的'Cleanup'补丁 ([4d7b053](https://github.com/sjshb57/Morphe-Patches/commit/4d7b0534430ae56ba230a4276d09cfde41c1ef5c))
+
+## [1.1.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.0.1...v1.1.0) (2026-12-08)
+
+### ✨ New Features
+
+* **小米音乐:** 新增对'4.41.1.23-R'版本的'Hide Vocal'补丁 ([f21758d](https://github.com/sjshb57/Morphe-Patches/commit/f21758d782a7173880927a9583ac9d5f1acbc1f3))
+
+## [1.0.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.0.0...v1.0.1) (2026-12-08)
+
+### 🚀 Updated App Support
+
+* **小米音乐:** 添加对'4.41.1.23-R'版本支持 ([ae736ce](https://github.com/sjshb57/Morphe-Patches/commit/ae736ce712cbd8b2bee4dcb00ebbdcc5ef24c3ee))
+
+## 1.0.0 (2026-12-08)
+
+### ✨ New Features
+
+* **小米音乐:** 添加对'4.41.1.22-R'版本的'Account Login'支持 ([e8be94a](https://github.com/sjshb57/Morphe-Patches/commit/e8be94a65fc95493b8e82321a3b19df46365313c))
+* **小米音乐:** 添加对'4.41.1.22-R'版本的'Hide Ads'支持 ([94709e5](https://github.com/sjshb57/Morphe-Patches/commit/94709e5344738d16a0e402db494adba134d3bbc8))
+
+### 🔧 Improvements
+
+* **小米音乐:** 使用多美元符号字符串插值 ([9d524d7](https://github.com/sjshb57/Morphe-Patches/commit/9d524d7792d9d5944fa598b164d0871fffddeb32))
+* **小米音乐:** 移除冗余的类型参数 ([e657b37](https://github.com/sjshb57/Morphe-Patches/commit/e657b376929db6fa9570924d6a1cbdbd4453c042))
+
+## [1.0.0-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.0.0-dev.3...v1.0.0-dev.4) (2026-12-08)
+
+### 🔧 Improvements
+
+* **小米音乐:** 移除冗余的类型参数 ([e657b37](https://github.com/sjshb57/Morphe-Patches/commit/e657b376929db6fa9570924d6a1cbdbd4453c042))
+
+## [1.0.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-12-08)
+
+### 🔧 Improvements
+
+* **小米音乐:** 使用多美元符号字符串插值 ([9d524d7](https://github.com/sjshb57/Morphe-Patches/commit/9d524d7792d9d5944fa598b164d0871fffddeb32))
+
+## [1.0.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-12-08)
+
+### ✨ New Features
+
+* **小米音乐:** 添加对'4.41.1.22-R'版本的'Account Login'支持 ([e8be94a](https://github.com/sjshb57/Morphe-Patches/commit/e8be94a65fc95493b8e82321a3b19df46365313c))
+
+## 1.0.0-dev.1 (2026-12-08)
+
+### ✨ New Features
+
+* **小米音乐:** 添加对'4.41.1.22-R'版本的'Hide Ads'支持 ([94709e5](https://github.com/sjshb57/Morphe-Patches/commit/94709e5344738d16a0e402db494adba134d3bbc8))

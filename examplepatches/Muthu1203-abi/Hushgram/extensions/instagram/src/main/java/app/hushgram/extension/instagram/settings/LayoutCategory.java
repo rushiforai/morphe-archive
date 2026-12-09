@@ -93,6 +93,9 @@ final class LayoutCategory {
                 layout.addPreference(toggle(context, Settings.ACCENT_REELS, L10n.t("Reel buttons in the accent color"),
                         L10n.t("The buttons beside a reel and their counts take the color you picked instead of "
                                 + "white. Restart Instagram to see the change.")));
+                layout.addPreference(toggle(context, Settings.ACCENT_REEL_TEXT, L10n.t("Reel names and captions in the accent color"),
+                        L10n.t("The author's name and the caption on a reel take the color you picked instead of "
+                                + "white. Pick Custom above for any color. Restart Instagram to see the change.")));
                 layout.addPreference(toggle(context, Settings.ACCENT_PILLS, L10n.t("Filters in the accent color"),
                         L10n.t("The filters along the top of Saved and under a search take the color you picked, and "
                                 + "the one you're on is filled with it. Restart Instagram to see the change.")));
@@ -149,6 +152,15 @@ final class LayoutCategory {
                             L10n.t("While a video plays, tells Android its frame rate and asks for a refresh rate that "
                                     + "frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh "
                                     + "rate on, it asks for the fastest one that fits.")), SettingsIcons.PHONE));
+                }
+                // Instagram plays video on a SurfaceView only from Android 11 on.
+                if (Build.VERSION.SDK_INT >= 30) {
+                    layout.addPreference(mark(toggle(context, Settings.SMOOTH_VIDEO_PLAYBACK, L10n.t("Smoother video playback"),
+                            L10n.t("Plays reels and feed videos on a layer the screen times itself, so fewer frames are "
+                                    + "dropped or shown twice. HDR videos may look brighter. Switches that change how the "
+                                    + "video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off "
+                                    + "HDR brightness boosts, need the usual view, so while one is on, videos stay on it.")),
+                            SettingsIcons.PHONE));
                 }
             }
             if (build.contains(PatchFamily.APP_ICON)) {

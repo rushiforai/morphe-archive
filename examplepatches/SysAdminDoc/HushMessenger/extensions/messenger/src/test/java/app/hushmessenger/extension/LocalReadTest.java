@@ -169,6 +169,21 @@ public class LocalReadTest {
         assertFalse("another chat was never touched", Settings.chatReadLocally(new ThreadKey("ONE_TO_ONE:3:4"), other, newest));
     }
 
+    /** #286: opening a chat with its Seen held back left its row bold until the list was left and opened again. */
+    @Test public void aRowDrawnBeforeTheChatWasOpenedKeepsItsAnswerSoTheListRedrawsIt() {
+        turnOn();
+        long newest = System.currentTimeMillis() - 1000L;
+        Object drawn = new Object();
+        assertFalse(Settings.chatReadLocally(chat, drawn, newest));
+
+        assertTrue(Settings.hideChatSeen(session, chat, null, "mid"));
+        Object readBack = new Object();
+        assertTrue("the row read back is read", Settings.chatReadLocally(chat, readBack, newest));
+        assertFalse("the row on screen still answers unread, so the two differ", Settings.chatReadLocally(chat, drawn, newest));
+        ShadowSystemClock.advanceBy(Duration.ofMillis(Settings.LOCAL_MARK_SETTLE_MILLIS + 1));
+        assertTrue("once the list has read itself again, every row answers read", Settings.chatReadLocally(chat, drawn, newest));
+    }
+
     @Test public void markAsUnreadReachesAChatReadOnThisPhone() {
         turnOn();
         long newest = System.currentTimeMillis() - 1000L;

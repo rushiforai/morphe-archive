@@ -48,6 +48,8 @@ public final class WheelSpeed {
     private static volatile boolean broken;
     private static volatile int starts, stops, posts, zeros, failedReads, unknownGears, failedPosts, gearValue = BydGear.UNKNOWN;
     private static volatile float lastPosted = Float.NaN;
+    /** elapsedRealtime (ms) of the last speed that reached Maps' bus, 0 = none yet (TunnelArrow). */
+    static volatile long postedAtMs;
     private static volatile double maxKmh = -1;
     private static volatile long firstPostAt;
     // The posting thread only.
@@ -93,6 +95,11 @@ public final class WheelSpeed {
             status = "start failed";
             ReportLog.w(TAG, "wheel speed not started", error);
         }
+    }
+
+    /** Whether Maps' location pipeline runs with the car's speed (TunnelArrow). */
+    static boolean running() {
+        return bus != null;
     }
 
     /** Injection point: right before Maps' location pipeline deletes its inertial monitor (the pipeline's stop). */
@@ -202,6 +209,8 @@ public final class WheelSpeed {
         try {
             post(current, speed);
             lastPosted = speed;
+            postedAtMs = android.os.SystemClock.elapsedRealtime();
+            CarSpeedTrail.add(speed);
             postFailuresInRow = 0;
             return true;
         } catch (Throwable error) {

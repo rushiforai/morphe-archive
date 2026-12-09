@@ -68,7 +68,7 @@ public final class UiHooksForTests {
     }
 
     /** Screens the bottom bar's navigation can report, by the names the hook goes by. */
-    public enum Screen { SEARCH_LANDING, HOME_FEED }
+    public enum Screen { SEARCH_LANDING, HOME_FEED, SEARCH_TYPEAHEAD_TOP }
 
     private enum NavigationTab { SEARCH, HOME }
 
@@ -458,6 +458,20 @@ public final class UiHooksForTests {
             return ((android.graphics.drawable.ColorDrawable) strip.getBackground()).getColor() == 0xFF000000;
         } finally {
             AmoledBlack.gestureStrip = -1;
+        }
+    }
+
+    /**
+     * A window with Pinterest's gray behind the clock, handed over as it starts: true when the band
+     * under the status bar went see-through (#56).
+     */
+    public static boolean clearsStatusBar() {
+        try (org.robolectric.android.controller.ActivityController<android.app.Activity> controller =
+                     org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            android.view.Window window = controller.get().getWindow();
+            window.setStatusBarColor(0xFF33332E);
+            AmoledBlack.windowStarting(controller.get());
+            return window.getStatusBarColor() == android.graphics.Color.TRANSPARENT;
         }
     }
 

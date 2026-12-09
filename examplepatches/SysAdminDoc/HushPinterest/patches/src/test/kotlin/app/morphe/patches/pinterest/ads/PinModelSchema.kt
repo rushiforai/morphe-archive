@@ -59,6 +59,10 @@ internal val PIN_FILTER_FIELDS: Map<String, List<String>> = linkedMapOf(
     "story_pin_data" to OBJECT,
     // How PinWords tells a pin from other models, for the AI words and video filters.
     "grid_title" to TEXT,
+    // Who the pin is from, for Hide pins from people you've blocked and muted @username entries (#65).
+    "pinner" to OBJECT,
+    "native_creator" to OBJECT,
+    "origin_pinner" to OBJECT,
 )
 
 /**
@@ -71,6 +75,12 @@ internal val NESTED_FILTER_FIELDS: List<Triple<String, String, List<String>>> = 
     Triple("story_pin_data", "total_video_duration", TEXT),
     Triple("story_pin_data", "pages", ENTRIES),
     Triple("story_pin_data", "pages_preview", ENTRIES),
+    // BlockedPeople matches a user by id or username and takes blocked_by_me as a yes.
+    Triple("pinner", "id", TEXT),
+    Triple("pinner", "username", TEXT),
+    Triple("pinner", "blocked_by_me", BOOLEAN),
+    Triple("native_creator", "username", TEXT),
+    Triple("origin_pinner", "username", TEXT),
 )
 
 private fun fits(type: String, types: List<String>) = type in types || (types === OBJECT && type.startsWith("L"))

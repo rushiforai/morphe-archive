@@ -63,12 +63,16 @@ public final class IosBars {
     private static final float WIDE = 0.9f;
     /** Of its parent's height, what a view floating over the messages may take before it counts as filling it. */
     private static final float TALL = 0.9f;
+    /** How many quick times in a row the messages' room is given back before Messenger is left to have it (keepRoom). */
+    static final int FIGHTS = 8;
 
     /** The chat views already watched, so one view gets one listener. */
     private static final Set<View> watched = Collections.newSetFromMap(new WeakHashMap<>());
     /** What each watched chat had before its bars were changed. */
     private static final Map<View, Install> installs = new WeakHashMap<>();
     private static final Map<View, Long> lastLook = new WeakHashMap<>();
+    /** The chats with a walk waiting for the end of a burst of layouts the pacing passed over. */
+    private static final Set<View> trailing = Collections.newSetFromMap(new WeakHashMap<>());
     /** The clock the walk paces itself by. Tests move it by hand. */
     static java.util.function.LongSupplier clock = android.os.SystemClock::uptimeMillis;
     /** Whether this phone can blur without the CPU. Tests answer for themselves. */
@@ -80,6 +84,7 @@ public final class IosBars {
         watched.clear();
         installs.clear();
         lastLook.clear();
+        trailing.clear();
         clock = android.os.SystemClock::uptimeMillis;
         blurs = () -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
     }
@@ -137,7 +142,17 @@ public final class IosBars {
             }
             long at = clock.getAsLong();
             Long last = lastLook.get(chat);
-            if (!now && last != null && at - last < LOOK_MS && installs.containsKey(chat)) return;
+            if (!now && last != null && at - last < LOOK_MS && installs.containsKey(chat)) {
+                // The last layout of a burst still gets its walk once the pause is over, or a message box that took its
+                // full height in that burst keeps the room it had before, over the newest message (#292).
+                if (trailing.add(chat)) {
+                    chat.postDelayed(() -> {
+                        trailing.remove(chat);
+                        look(chat, false);
+                    }, Math.max(1, LOOK_MS - (at - last)));
+                }
+                return;
+            }
             lastLook.put(chat, at);
             // A chat whose bars are already frosted keeps the ones it was given: once the list has grown into their
             // room it no longer sits below the top bar, so a second search would never find that bar again.
@@ -182,6 +197,7 @@ public final class IosBars {
             frost(had.bottom, had.list);
             frostStrip(had.strip, had.band, false, had.top, had.list);
             frostStrip(had.below, had.bandBelow, true, had.bottom, had.list);
+            keepRoom(had);
             ride(had);
             redrawBands(had);
         } catch (Throwable error) {
@@ -382,7 +398,11 @@ public final class IosBars {
         final View below;
         final Float topZ, bottomZ;
         final ViewOutlineProvider topOutline, bottomOutline;
-        final int topMargin, bottomMargin, padTop, padBottom;
+        /** Messenger's own margins and padding, taken again whenever Messenger sets new ones (see keepRoom). */
+        int topMargin, bottomMargin, padTop, padBottom;
+        /** When the room was last given back after Messenger took it, and how often in a row that came quickly. */
+        long retookAt = Long.MIN_VALUE / 2;
+        int fights;
         final boolean clipped;
         /**
          * The bars' and the strips' heights when this was built, and how far the list grew under each side, 0 for a
@@ -633,6 +653,42 @@ public final class IosBars {
 
         @Override public int getOpacity() {
             return android.graphics.PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /**
+     * Gives the messages their room under the bars back when Messenger set the list's padding or its view's margins
+     * again after the bars were frosted: the newest message then sat behind the message box, out of reach of a scroll,
+     * until the chat was opened again (#292, #298). What Messenger set becomes its own padding and margins, which is
+     * what goes back when the switch goes off. A Messenger that sets them again on every frame wins after FIGHTS
+     * frames in a row, so the two never lay the chat out forever.
+     */
+    private static void keepRoom(Install had) {
+        if ((had.grewTop == 0 && had.grewBottom == 0) || had.fights >= FIGHTS) return;
+        View list = had.list;
+        int top = list.getPaddingTop(), bottom = list.getPaddingBottom();
+        boolean padding = top != had.padTop + had.grewTop || bottom != had.padBottom + had.grewBottom;
+        ViewGroup.LayoutParams params = had.grown.getLayoutParams();
+        ViewGroup.MarginLayoutParams margins = params instanceof ViewGroup.MarginLayoutParams ? (ViewGroup.MarginLayoutParams) params : null;
+        boolean moved = margins != null && (margins.topMargin != had.topMargin - had.grewTop
+            || margins.bottomMargin != had.bottomMargin - had.grewBottom);
+        if (!padding && !moved) return;
+        long at = clock.getAsLong();
+        had.fights = at - had.retookAt < LOOK_MS ? had.fights + 1 : 0;
+        had.retookAt = at;
+        android.util.Log.i("HushMessenger", "ios_bars: Messenger reset the list's room (padding " + top + "/" + bottom
+            + "), gave the bars' " + had.grewTop + "/" + had.grewBottom + " back");
+        if (padding) {
+            if (top != had.padTop + had.grewTop) had.padTop = top;
+            if (bottom != had.padBottom + had.grewBottom) had.padBottom = bottom;
+            list.setPadding(list.getPaddingLeft(), had.padTop + had.grewTop, list.getPaddingRight(), had.padBottom + had.grewBottom);
+        }
+        if (moved) {
+            if (margins.topMargin != had.topMargin - had.grewTop) had.topMargin = margins.topMargin;
+            if (margins.bottomMargin != had.bottomMargin - had.grewBottom) had.bottomMargin = margins.bottomMargin;
+            margins.topMargin = had.topMargin - had.grewTop;
+            margins.bottomMargin = had.bottomMargin - had.grewBottom;
+            had.grown.setLayoutParams(margins);
         }
     }
 

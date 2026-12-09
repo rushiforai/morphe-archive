@@ -166,6 +166,20 @@ public final class DjAudioMixer {
         applyMultiplierToAll(1.0f);
     }
 
+    /**
+     * Smoothly modulates music gain during speech for dynamic sidechain breathing:
+     * lowers music to baseDuck while vocal energy is active, and lifts gently (+14%)
+     * during brief natural pauses between phrases. Safe no-op if not currently ducking.
+     */
+    public void applySidechainDuckLevel(float targetMultiplier) {
+        if (duckStartedMs == 0L) return;
+        float safeTarget = clamp(targetMultiplier, 0.08f, 0.85f);
+        // Exponential smoothing (alpha=0.35) prevents abrupt pumping/clicks
+        float smoothed = currentMultiplier + (safeTarget - currentMultiplier) * 0.35f;
+        currentMultiplier = smoothed;
+        applyMultiplierToAll(smoothed);
+    }
+
     public static float computeCosineRamp(float from, float to, float progress) {
         float t = clamp(progress, 0.0f, 1.0f);
         float eased = (float) (0.5 * (1.0 - Math.cos(Math.PI * t)));

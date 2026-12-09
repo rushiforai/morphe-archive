@@ -24,8 +24,7 @@ public final class GboardClipboardSettingsFeature
     private static final String FALLBACK_HEADER_BADGE = "Rambler Bangla";
     private static final String FALLBACK_ENTRY_TITLE = "Clipboard";
     private static final String FALLBACK_ENTRY_SUMMARY =
-            "Adjusts clipboard retention, item limits, preview lines, metadata labels, order"
-                    + " index, columns, and the phone-hosted Web Clipboard.";
+            "Retention, limits, layout columns & Web Clipboard.";
     private static final String FALLBACK_ERROR_TITLE = "Clipboard settings unavailable";
     private static final String FALLBACK_ERROR_SUMMARY =
             "The clipboard settings screen failed to load. Reopen Gboard settings and try"

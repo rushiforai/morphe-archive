@@ -1,9 +1,15 @@
 package app.zaxor.aurora;
 
 import android.content.Context;
+import android.os.Build;
+import android.os.LocaleList;
 import android.view.View;
 
+import java.text.Collator;
+import java.text.DateFormat;
 import java.text.Normalizer;
+import java.text.NumberFormat;
+import java.util.Date;
 import java.util.Locale;
 
 /**
@@ -38,6 +44,14 @@ public final class AuroraI18n {
         return canon != null ? canon : LANG_AUTO;
     }
 
+    /** Returns true when {@code raw} is {@code "auto"} or any verified Aurora locale code/alias. */
+    public static boolean isSupportedMode(String raw) {
+        if (raw == null) return false;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return false;
+        return LANG_AUTO.equalsIgnoreCase(trimmed) || AuroraGlobalStrings.canonicalize(trimmed) != null;
+    }
+
     /** Records the host app's active language mode so shared Aurora modals follow it automatically. */
     public static void syncActiveLanguageMode(String mode) {
         activeLanguageMode = normalizeMode(mode);
@@ -60,27 +74,49 @@ public final class AuroraI18n {
      * {@code zh-CN}/{@code zh-TW} and {@code pt-BR}/{@code pt-PT}), falling back to {@code en}.
      */
     public static String resolveSystemLanguage() {
-        Locale loc = Locale.getDefault();
-        if (loc == null) return LANG_EN;
+        if (Build.VERSION.SDK_INT >= 24) {
+            try {
+                LocaleList list = LocaleList.getDefault();
+                if (list != null) {
+                    for (int i = 0; i < list.size(); i++) {
+                        String hit = matchLocale(list.get(i));
+                        if (hit != null) return hit;
+                    }
+                }
+            } catch (Throwable ignored) { }
+        }
+        String hit = matchLocale(Locale.getDefault());
+        return hit != null ? hit : LANG_EN;
+    }
+
+    private static String matchLocale(Locale loc) {
+        if (loc == null) return null;
         String lang = loc.getLanguage();
-        if (lang == null || lang.isEmpty()) return LANG_EN;
+        if (lang == null || lang.isEmpty()) return null;
         String lowerLang = lang.toLowerCase(Locale.ROOT);
         String country = loc.getCountry() != null ? loc.getCountry().toLowerCase(Locale.ROOT) : "";
         String script = loc.getScript() != null ? loc.getScript().toLowerCase(Locale.ROOT) : "";
 
-        // Check script-qualified tag first (e.g. zh-Hant -> zh-TW, zh-Hans -> zh-CN).
+        // 1. Check script-qualified tag first (e.g. zh-Hant -> zh-TW, zh-Hans -> zh-CN).
         if (!script.isEmpty()) {
             String byScript = AuroraGlobalStrings.canonicalize(lowerLang + "-" + script);
             if (byScript != null) return byScript;
         }
-        // Check region-qualified tag next (e.g. pt-PT, pt-BR, zh-TW, zh-HK, zh-CN).
+        // 2. Check region-qualified tag next (e.g. pt-PT, pt-BR, zh-TW, zh-HK, zh-CN).
         if (!country.isEmpty()) {
             String byRegion = AuroraGlobalStrings.canonicalize(lowerLang + "-" + country);
             if (byRegion != null) return byRegion;
         }
-        // Fall back to base language (handles legacy ISO aliases in->id, iw->he, tl->fil, no->nb).
-        String byBase = AuroraGlobalStrings.canonicalize(lowerLang);
-        return byBase != null ? byBase : LANG_EN;
+        // 3. Check parent-locale chain from universal registry (e.g. es-419 -> es).
+        if (!country.isEmpty()) {
+            AuroraLocaleRegistry.GlobalLocaleEntry entry = AuroraLocaleRegistry.find(lowerLang + "-" + country);
+            if (entry != null && entry.parentLocale != null) {
+                String parentCanon = AuroraGlobalStrings.canonicalize(entry.parentLocale);
+                if (parentCanon != null) return parentCanon;
+            }
+        }
+        // 4. Fall back to base language (handles legacy ISO aliases in->id, iw->he, tl->fil, no->nb).
+        return AuroraGlobalStrings.canonicalize(lowerLang);
     }
 
     /**
@@ -117,9 +153,73 @@ public final class AuroraI18n {
         return LANG_TR.equals(resolveEffective(mode));
     }
 
-    /** Returns true when the resolved language uses Right-to-Left layout ({@code ar|fa|he|ur}). */
+    /** Returns true when the resolved language uses Right-to-Left layout (all RTL scripts + ar|fa|he|ur). */
     public static boolean isRtl(String mode) {
-        return AuroraGlobalStrings.isRtlCode(resolveEffective(mode));
+        String eff = resolveEffective(mode);
+        return AuroraGlobalStrings.isRtlCode(eff) || AuroraLocaleRegistry.isRtlLocale(eff);
+    }
+
+    /** Wraps mixed-direction text (URLs, brand names, version tags) in Unicode FSI/PDI isolation. */
+    public static String bidiIsolate(String text) {
+        return bidiIsolate(text, true);
+    }
+
+    /** Wraps mixed-direction text (URLs, brand names, version tags) in Unicode FSI/PDI isolation. */
+    public static String bidiIsolate(String text, boolean rtlContext) {
+        if (text == null || text.isEmpty()) return "";
+        if (!rtlContext) return text;
+        return "\u2068" + text + "\u2069";
+    }
+
+    public static Locale toLocaleForCode(String bcp47) {
+        if (bcp47 == null || bcp47.trim().isEmpty() || LANG_AUTO.equalsIgnoreCase(bcp47.trim())) {
+            return Locale.getDefault();
+        }
+        try {
+            return Locale.forLanguageTag(bcp47.trim().replace('_', '-'));
+        } catch (Throwable ignored) {
+            return Locale.US;
+        }
+    }
+
+    public static String formatNumber(String lang, long value) {
+        try {
+            return NumberFormat.getIntegerInstance(toLocaleForCode(resolveEffective(lang))).format(value);
+        } catch (Throwable ignored) {
+            return String.valueOf(value);
+        }
+    }
+
+    public static String formatPercent(String lang, double fraction) {
+        try {
+            return NumberFormat.getPercentInstance(toLocaleForCode(resolveEffective(lang))).format(fraction);
+        } catch (Throwable ignored) {
+            return Math.round(fraction * 100.0) + "%";
+        }
+    }
+
+    public static String formatDate(String lang, long epochMs) {
+        try {
+            DateFormat df = DateFormat.getDateInstance(DateFormat.MEDIUM, toLocaleForCode(resolveEffective(lang)));
+            return df.format(new Date(epochMs));
+        } catch (Throwable ignored) {
+            return String.valueOf(epochMs);
+        }
+    }
+
+    public static int compareLocaleAware(String lang, String a, String b) {
+        try {
+            Collator col = Collator.getInstance(toLocaleForCode(resolveEffective(lang)));
+            col.setStrength(Collator.PRIMARY);
+            return col.compare(a != null ? a : "", b != null ? b : "");
+        } catch (Throwable ignored) {
+            return (a != null ? a : "").compareToIgnoreCase(b != null ? b : "");
+        }
+    }
+
+    public static String normalizeNfc(String input) {
+        if (input == null) return "";
+        return Normalizer.normalize(input, Normalizer.Form.NFC);
     }
 
     /** Applies explicit RTL or LTR layout direction to an Aurora root view (API 17+ / Android 7–18). */
@@ -278,12 +378,20 @@ public final class AuroraI18n {
                     pre.append('\u0627'); // ا
                     break;
                 case '\u0649': // ى
+                case '\u06cc': // ی (Persian/Kurdish/Urdu/Pashto Yeh)
+                case '\u06d2': // ے (Urdu Barree Yeh)
+                case '\u06cd': // ۍ (Pashto Yeh)
                     pre.append('\u064a'); // ي
+                    break;
+                case '\u06a9': // ک (Persian/Kurdish/Urdu/Pashto Kaf)
+                case '\u06aa': // ڪ (Sindhi Swash Kaf)
+                    pre.append('\u0643'); // ك
                     break;
                 case '\u0629': // ة
                     pre.append('\u0647'); // ه
                     break;
                 case '\u0640': // tatweel
+                case '\u200c': // ZWNJ
                     break;
                 default:
                     pre.append(c);

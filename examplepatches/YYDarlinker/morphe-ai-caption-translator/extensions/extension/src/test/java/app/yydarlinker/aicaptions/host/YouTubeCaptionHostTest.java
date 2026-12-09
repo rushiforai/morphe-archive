@@ -301,28 +301,52 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     }
 
     @Test
-    public void selectingNativeSourceImmediatelyRestoresTheOfficialRowsWithoutModelRequests() {
+    public void directlySelectingTraditionalChineseStartsTheSourceOverlayWithoutTheModel() {
         install(true);
         regular(FIRST);
         NativeWindow window = new NativeWindow();
         Manager manager = new Manager(FIRST);
-        commitAuthoredTarget(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        Track primary = source(FIRST, "zh-Hant");
+        commit(manager, primary, Origin.PREFERRED_TRACK, 1);
+        window.assertMasked();
         awaitCaption(ORIGINAL);
         window.assertMasked();
-
-        commit(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 1);
-        window.assertRestored(Color.BLUE);
-        assertFalse(shows(ORIGINAL));
-        assertTrue(CaptionSession.matchesRequest(url(FIRST, "en") + "&fmt=srv3"));
-        assertFalse(CaptionSession.matchesRequest(url(FIRST, "en") + "&name=other"));
-        assertFalse(CaptionSession.matchesRequest(url(FIRST, "en") + "&kind=asr"));
-        assertFalse(CaptionSession.matchesRequest(url(FIRST, "es")));
-        AiCaptionHook.onTimedTextRequest(null, url(FIRST, "es"));
-        time(6500);
-        window.assertRestored(Color.BLUE);
-        assertFalse(CaptionActions.isVisibleActive());
-        assertEquals(1, sourceRequests.size());
+        assertEquals(List.of(primary.url), sourceRequests);
         assertEquals(0, provider.getRequestCount());
+    }
+
+    @Test
+    public void switchingFromChineseTranslationToTheNativeTargetRevokesTheHeldModelReply() throws Exception {
+        holdFirstModel = true;
+        install(true);
+        regular(FIRST);
+        NativeWindow window = new NativeWindow();
+        Manager manager = new Manager(FIRST);
+        Track simplified = source(FIRST, "zh-Hans");
+        Track traditional = source(FIRST, "zh-Hant");
+        Track autoTranslated = new Track("zh-Hant", "t.zh-Hant", simplified.url + "&tlang=zh-Hant");
+        commit(manager, autoTranslated, Origin.PREFERRED_TRACK, 1);
+        assertTrue(modelStarted.await(3, TimeUnit.SECONDS));
+        wasRequested("lang", "zh-Hans");
+        window.assertMasked();
+        int writes = window.alphaWrites;
+
+        commit(manager, traditional, Origin.PREFERRED_TRACK, 1);
+        window.assertMasked();
+        releaseModel.countDown();
+        awaitCaption(ORIGINAL);
+        idle(300);
+        assertTrue(shows(ORIGINAL));
+        assertFalse(shows(TRADITIONAL_CHINESE));
+        wasRequested("lang", "zh-Hant");
+        assertEquals(List.of("zh-Hant"), modelRequests);
+        assertEquals(1, provider.getRequestCount());
+        assertEquals(writes, window.alphaWrites);
+
+        commit(manager, translated(FIRST, "de"), Origin.PREFERRED_TRACK, 1);
+        awaitCaption(GERMAN);
+        window.assertMasked();
+        assertEquals(writes, window.alphaWrites);
     }
 
     @Test
@@ -485,16 +509,22 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         shorts(true, true);
         video(FIRST);
         type(NONE);
-        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.DEFAULT, 2);
+        NativeWindow window = new NativeWindow();
+        commit(new Manager(FIRST), source(FIRST, "en"), Origin.DEFAULT, 2);
         awaitCaption(ORIGINAL);
+        window.assertMasked();
+        int writes = window.alphaWrites;
         long started = ownerEpoch();
         CaptionUiGeometryFixture.shorts = false;
         AiCaptionHook.onPlayerType(NONE);
         frames();
         assertFalse(shows(ORIGINAL));
+        window.assertMasked();
         CaptionUiGeometryFixture.shorts = true;
         time(6500);
         awaitCaption(NEXT_CUE);
+        window.assertMasked();
+        assertEquals(writes, window.alphaWrites);
         assertEquals(started, ownerEpoch());
         assertEquals(1, sourceRequests.size());
     }
@@ -578,7 +608,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         shorts(true, true);
         video(FIRST);
         type(NONE);
-        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "zh-Hans"), Origin.DEFAULT, 2);
+        commit(new Manager(FIRST), source(FIRST, "zh-Hans"), Origin.DEFAULT, 2);
         awaitCaption(SHORTS_LINE);
         int width = CaptionOverlay.budget().width;
         float initialSize = caption().getTextSize();
@@ -593,14 +623,30 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     }
 
     @Test
-    public void reenableMasksNativeChildrenAndDualThroughRepeatedPagesAndGaps() {
+    public void reenableMasksNativeSourceThroughRepeatedPagesAndGaps() {
+        assertReenableMasksThroughPagesAndGaps(false, false);
+    }
+
+    @Test
+    public void reenableMasksAuthoredTargetThroughRepeatedPagesAndGaps() {
+        assertReenableMasksThroughPagesAndGaps(true, false);
+    }
+
+    @Test
+    public void reenableMasksModelTranslationThroughRepeatedPagesAndGaps() {
+        assertReenableMasksThroughPagesAndGaps(false, true);
+    }
+
+    private void assertReenableMasksThroughPagesAndGaps(boolean authoredTarget, boolean model) {
         twoCues = true;
         install(true);
         regular(FIRST);
         NativeWindow window = new NativeWindow();
         Manager manager = new Manager(FIRST);
-        commitAuthoredTarget(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
-        awaitCaption(ORIGINAL);
+        if (authoredTarget) commitAuthoredTarget(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        else commit(manager, model ? translated(FIRST, "fr") : source(FIRST, "en"), Origin.PREFERRED_TRACK, 1);
+        String caption = model ? FRENCH : ORIGINAL;
+        awaitCaption(caption);
         window.assertMasked();
 
         assertTrue(CaptionQuickToggle.setEngine(activity, false));
@@ -608,17 +654,17 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         window.dual.setBackgroundColor(Color.GREEN);
         assertTrue(CaptionQuickToggle.setEngine(activity, true));
         window.assertMasked();
-        awaitCaption(ORIGINAL);
+        awaitCaption(caption);
         int writes = window.alphaWrites;
         for (int i = 0; i < 3; i++) {
             time(5100);
-            assertFalse(shows(ORIGINAL));
+            assertFalse(shows(caption));
             window.assertMasked();
             time(6500);
-            awaitCaption(NEXT_CUE);
+            awaitCaption(model ? NEXT_FRENCH : NEXT_CUE);
             window.assertMasked();
             time(0);
-            awaitCaption(ORIGINAL);
+            awaitCaption(caption);
             window.assertMasked();
         }
         assertEquals(writes, window.alphaWrites);
@@ -627,14 +673,15 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         NativeCaptionBridge.onCommunityCaptionOwnership(true);
         try {
             window.assertRestored(Color.YELLOW);
-            assertFalse(shows(ORIGINAL));
-            time(6500);
+            assertFalse(shows(caption));
+            time(0);
             window.assertRestored(Color.YELLOW);
         } finally {
             NativeCaptionBridge.onCommunityCaptionOwnership(false);
         }
-        awaitCaption(NEXT_CUE);
+        awaitCaption(caption);
         window.assertMasked();
+        if (!model) assertTrue(modelRequests.isEmpty());
         assertTrue(CaptionQuickToggle.setEngine(activity, false));
         window.assertRestored(Color.YELLOW);
     }
@@ -682,6 +729,148 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         assertEquals(List.of("fr", "de"), modelRequests);
         window.assertMasked();
         assertEquals(writes, window.alphaWrites);
+    }
+
+    @Test
+    public void officialDualSourceCarrierAcceptsOnlyTheCommittedPrimaryCredentials() throws Exception {
+        holdFirstSource = rejectUnsignedSource = true;
+        install(true);
+        regular(FIRST);
+        NativeWindow window = new NativeWindow();
+        Manager manager = new Manager(FIRST);
+        String url = url(FIRST, "zh-Hant") + "&id=primary&name=authored";
+        Track primary = new Track("zh-Hant", ".zh-Hant", url);
+        Track carrier = source(FIRST, "en");
+        commit(manager, primary, Origin.PREFERRED_TRACK, 1);
+        assertTrue(sourceStarted.await(3, TimeUnit.SECONDS));
+        long revision = NativeCaptionBridge.selection().revision;
+        int writes = window.alphaWrites;
+
+        app.morphe.extension.youtube.patches.captions.CaptionTracks.replay(carrier,
+                new Track(primary.language, primary.id, url + "&sig=replay&fmt=srv3"));
+        try {
+            commit(manager, carrier, Origin.DEFAULT, 2);
+            assertEquals(revision, NativeCaptionBridge.selection().revision);
+            for (String secondary : List.of(carrier.url, url(FIRST, "zh-Hant") + "&id=secondary&name=authored",
+                    url + "&tlang=en", url + "&kind=asr", url + "&name=duplicate", url.replace(FIRST, SECOND))) {
+                assertFalse(CaptionSession.matchesRequest(secondary));
+                AiCaptionHook.onTimedTextRequest(null, secondary + "&pot=secondary");
+            }
+            AiCaptionHook.onTimedTextRequest(null, url + "&sig=replay&fmt=json3");
+            String signed = url + "&sig=native&pot=primary&fmt=json3";
+            AiCaptionHook.onTimedTextRequest(null, signed);
+            releaseSource.countDown();
+            awaitCaption(ORIGINAL);
+            assertEquals(List.of(url, signed), sourceRequests);
+            AiCaptionHook.onTimedTextRequest(null, signed + "&lsig=duplicate");
+        } finally {
+            app.morphe.extension.youtube.patches.captions.CaptionTracks.replay(null, null);
+        }
+        window.assertMasked();
+        assertEquals(writes, window.alphaWrites);
+        assertTrue(modelRequests.isEmpty());
+    }
+
+    @Test
+    public void communityReleaseAfterAVideoChangeCannotReviveTheOldNativeSource() {
+        install(true);
+        regular(FIRST);
+        NativeWindow window = new NativeWindow();
+        Track primary = source(FIRST, "zh-Hant");
+        commit(new Manager(FIRST), primary, Origin.PREFERRED_TRACK, 1);
+        awaitCaption(ORIGINAL);
+        NativeCaptionBridge.onCommunityCaptionOwnership(true);
+        try {
+            window.assertRestored(Color.BLUE);
+            regular(SECOND);
+            AiCaptionHook.onTimedTextRequest(null, primary.url + "&pot=old");
+            assertFalse(shows(ORIGINAL));
+        } finally {
+            NativeCaptionBridge.onCommunityCaptionOwnership(false);
+        }
+        frames();
+        assertFalse(shows(ORIGINAL));
+        window.assertRestored(Color.BLUE);
+        assertEquals(List.of(primary.url), sourceRequests);
+        commit(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 1);
+        awaitCaption(ORIGINAL);
+        window.assertMasked();
+        assertTrue(modelRequests.isEmpty());
+    }
+
+    @Test
+    public void retryableSourceFailureKeepsTheMaskUntilCuesArrive() {
+        retryFirstSource = true;
+        install(true);
+        regular(FIRST);
+        NativeWindow window = new NativeWindow();
+        commit(new Manager(FIRST), source(FIRST, "zh-Hant"), Origin.PREFERRED_TRACK, 1);
+        window.assertMasked();
+        int writes = window.alphaWrites;
+        awaitCaption(ORIGINAL);
+        window.assertMasked();
+        assertEquals(writes, window.alphaWrites);
+        assertEquals(2, sourceRequests.size());
+        assertTrue(modelRequests.isEmpty());
+    }
+
+    @Test
+    public void terminalSourceFailureAndOffRestoreTheLatestNativeAndDualFrame() {
+        rejectSource = true;
+        install(true);
+        regular(FIRST);
+        NativeWindow window = new NativeWindow();
+        Manager manager = new Manager(FIRST);
+        Track primary = source(FIRST, "zh-Hant");
+        commit(manager, primary, Origin.PREFERRED_TRACK, 1);
+        window.assertMasked();
+        window.dual.setBackgroundColor(Color.GREEN);
+        await(() -> !NativeCaptionBridge.suppressNativeDraw(), "terminal source fallback");
+        window.assertRestored(Color.GREEN);
+        assertFalse(shows(ORIGINAL));
+
+        rejectSource = false;
+        AiCaptionHook.onTimedTextRequest(null, primary.url + "&pot=refreshed");
+        awaitCaption(ORIGINAL);
+        window.assertMasked();
+        Track off = new Track("DISABLE_CAPTIONS_OPTION", "", "");
+        commit(manager, off, Origin.PREFERRED_TRACK, 1);
+        window.assertRestored(Color.GREEN);
+        assertFalse(shows(ORIGINAL));
+        commit(manager, primary, Origin.PREFERRED_TRACK, 1);
+        awaitCaption(ORIGINAL);
+        commit(manager, null, Origin.DEFAULT, 2);
+        window.assertRestored(Color.GREEN);
+        assertFalse(shows(ORIGINAL));
+        assertTrue(modelRequests.isEmpty());
+    }
+
+    @Test
+    public void oneSourceDrawFaultRetriesWithoutUnmaskingAndRepeatedFaultsRestoreNativeDraw() {
+        twoCues = true;
+        install(true);
+        regular(FIRST);
+        NativeWindow window = new NativeWindow();
+        commit(new Manager(FIRST), source(FIRST, "zh-Hant"), Origin.PREFERRED_TRACK, 1);
+        awaitCaption(ORIGINAL);
+        int writes = window.alphaWrites;
+        try {
+            CaptionUiGeometryFixture.renderFaults = 1;
+            time(6500);
+            awaitCaption(NEXT_CUE);
+            window.assertMasked();
+            assertEquals(writes, window.alphaWrites);
+
+            CaptionUiGeometryFixture.renderFaults = 10;
+            time(0);
+            await(() -> !NativeCaptionBridge.suppressNativeDraw(), "terminal draw fallback");
+            window.assertRestored(Color.BLUE);
+            assertFalse(shows(ORIGINAL));
+            assertTrue(CaptionUiGeometryFixture.renderFaults <= 8);
+        } finally {
+            CaptionUiGeometryFixture.renderFaults = 0;
+        }
+        assertTrue(modelRequests.isEmpty());
     }
 
     @Test
@@ -827,15 +1016,34 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     public void theNativePlayerCanExitAndReenterPipWithoutDroppingItsTrack() {
         install(true);
         regular(FIRST);
-        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        NativeWindow window = new NativeWindow();
+        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 1);
         awaitCaption(ORIGINAL);
         long epoch = ownerEpoch();
+        int writes = window.alphaWrites;
+        for (var surface : List.of(WATCH_WHILE_FULLSCREEN, WATCH_WHILE_MAXIMIZED)) {
+            type(HIDDEN);
+            frames();
+            assertFalse(shows(ORIGINAL));
+            window.assertMasked();
+            type(WATCH_WHILE_SLIDING_MAXIMIZED_FULLSCREEN);
+            frames();
+            window.assertMasked();
+            type(surface);
+            awaitCaption(ORIGINAL);
+            window.assertMasked();
+        }
+        assertEquals(writes, window.alphaWrites);
+
         type(WATCH_WHILE_PICTURE_IN_PICTURE);
         frames();
         assertFalse(shows(ORIGINAL));
+        window.assertRestored(Color.BLUE);
         type(WATCH_WHILE_FULLSCREEN);
+        window.assertMasked();
         awaitCaption(ORIGINAL);
         assertEquals(epoch, ownerEpoch());
         assertEquals(1, sourceRequests.size());
+        assertTrue(modelRequests.isEmpty());
     }
 }

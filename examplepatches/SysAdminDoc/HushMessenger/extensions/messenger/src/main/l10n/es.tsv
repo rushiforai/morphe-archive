@@ -23,6 +23,8 @@ gmscore_without_microg	GmsCore support está parcheado, pero microG-RE no está 
 open	Abrir
 open_messenger	Abrir Messenger
 back	Atrás
+page_up	Subir una página
+page_down	Bajar una página
 search_settings	Buscar en los ajustes
 show_as_list	Mostrar todos los ajustes en una lista
 show_by_category	Mostrar los ajustes por categoría
@@ -293,7 +295,7 @@ invisible_buttons_group_menu	Menús y paneles
 invisible_buttons_group_ours	Botones de HushMessenger
 invisible_buttons_group_other	Otros
 tab_bar_slide	Deslizar por la barra de pestañas
-tab_bar_slide_help	Desliza el dedo por la barra de pestañas de abajo y un resaltado lo sigue de pestaña en pestaña. Suelta para abrir la pestaña que queda debajo. Un toque funciona como antes, y esto funciona también con Deslizar entre pestañas apagado. Reinicia Messenger después de activarlo.
+tab_bar_slide_help	Desliza el dedo por la barra de pestañas de abajo y un resaltado lo sigue de pestaña en pestaña. Cada pestaña se abre en cuanto el resaltado llega a ella. Un toque funciona como antes, y esto funciona también con Deslizar entre pestañas apagado. Reinicia Messenger después de activarlo.
 tab_swipe_follow	La página sigue tu dedo
 tab_swipe_follow_help	Mientras deslizas entre pestañas, la página se mueve con tu dedo y, al soltarlo, la siguiente pestaña entra desde el lado. Un deslizamiento corto la devuelve a su sitio. La barra de pestañas se queda donde está.
 message_actions_hidden_label	%1$s (sin mostrar)
@@ -411,7 +413,9 @@ tab_icons_busy	Todavía se está copiando la anterior.
 tab_icons_timeout	La imagen tardó demasiado. Inténtalo de nuevo.
 tab_icons_tab_inbox	Chats
 tab_icons_tab_montage	Historias
-tab_icons_tab_people	Personas
+tab_icons_tab_people	Personas o Historias
+# context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
+tab_icons_tab_closefriends	Amigos (Instantáneas)
 tab_icons_tab_calls	Llamadas
 tab_icons_tab_metaai	Meta AI
 tab_icons_tab_jewel	Facebook
@@ -420,12 +424,15 @@ tab_icons_tab_mesetting	Tu perfil
 tab_icons_size	Tamaño de los iconos
 tab_icons_size_help	Tus imágenes y los iconos de contorno se dibujan a este tamaño. %1$s ocupa todo el espacio que Messenger da a un icono, y %2$s es más o menos como los iconos de Messenger. Reinicia Messenger para ver el cambio.
 tab_icons_size_picked	Iconos al %1$s cuando Messenger se reinicie
-own_chat_sounds_help	Enviando suena mientras sale tu mensaje, Enviado cuando ya llegó y Mensaje en la app cuando entra uno con Messenger abierto. Elige un archivo .ogg, .mp3, .m4a o .wav de hasta %1$d MB para cualquiera de ellos.
+own_chat_sounds_help	Enviando suena mientras sale tu mensaje, Enviado cuando ya llegó y Mensaje en la app cuando entra uno con Messenger abierto. Visto suena cuando alguien ve tu mensaje y Escribiendo cuando empieza a escribir, los dos solo en el chat que tienes abierto y solo cuando Messenger pondría el suyo. Elige un archivo .ogg, .mp3, .m4a o .wav de hasta %1$d MB para cualquiera de ellos, o Sin sonido para dejarlo en silencio. Todos suenan con el volumen de sonidos del sistema del teléfono, igual que los de Messenger.
 own_chat_sounds_sound_send	Enviando
 own_chat_sounds_sound_sent	Enviado
 own_chat_sounds_sound_in_app	Mensaje en la app
+own_chat_sounds_sound_seen	Visto
+own_chat_sounds_sound_typing	Escribiendo
 own_chat_sounds_choose	Elegir
 own_chat_sounds_remove	Quitar
+own_chat_sounds_silent	Sin sonido
 own_chat_sounds_stock	Sonido de Messenger
 own_chat_sounds_yours	Tu sonido
 own_chat_sounds_copying	Copiando...
@@ -438,6 +445,8 @@ own_chat_sounds_unreadable	No se pudo abrir ese archivo.
 own_chat_sounds_not_saved	No se pudo guardar el sonido.
 own_chat_sounds_busy	Todavía se está copiando el anterior.
 own_chat_sounds_timeout	El archivo tardó demasiado. Inténtalo de nuevo.
+own_chat_sounds_silenced	Ese sonido ya está apagado.
+own_chat_sounds_silence_failed	No se pudo apagar ese sonido.
 quiet_calls_chosen	Solo chats elegidos
 quiet_calls_chosen_help	Las llamadas de los chats que actives abajo entran en silencio. Todas las demás suenan como siempre.
 quiet_calls_recent_empty	Los chats que te llaman aparecen aquí, los más recientes primero.
@@ -791,6 +800,11 @@ message_log_media_delete	Eliminar
 message_log_media_deleted	Eliminado del registro.
 message_log_media_delete_failed	No se pudo eliminar. Inténtalo de nuevo.
 message_log_media_restore_failed	No se pudo recuperar.
+message_log_space	Las fotos, videos y mensajes de voz del registro ocupan %s MB.
+message_log_space_none	El registro no guarda fotos, videos ni mensajes de voz.
+message_log_space_delete	Eliminar archivos guardados
+message_log_space_freed	Se liberaron %s MB. Los mensajes se quedan.
+message_log_space_restored	Archivos guardados restaurados
 message_log_button	Botón en la parte superior de Chats
 message_log_button_help	Pone un reloj junto al botón de mensaje nuevo. Tócalo para abrir el registro.
 message_log_menu_row	Fila en la pestaña Menú
@@ -824,6 +838,14 @@ auto_reply_wait_60	Una vez por hora
 auto_reply_wait_picked	Respuesta automática: %1$s
 auto_reply_wait_help	Cada respuesta termina con una marca invisible, así que un mensaje que la lleva viene de otra respuesta automática y nunca se responde. Tampoco se responde un mensaje que llega en los 2 segundos siguientes a una respuesta, ni uno que repite el último mensaje respondido en ese chat. Un chat recibe como máximo 5 respuestas por minuto, así que dos teléfonos no pueden quedarse respondiéndose.
 auto_reply_full	Ese es el máximo de respuestas que guarda (%s)
+auto_reply_pick_title	Cuando coinciden varias respuestas
+auto_reply_pick_first	Primera coincidencia
+auto_reply_pick_turns	Por turnos
+auto_reply_pick_help	Primera coincidencia envía cada vez la que está más arriba en la lista. Por turnos le da a cada chat la siguiente respuesta que coincide después de la última que recibió, así la misma persona no recibe siempre las mismas palabras.
+auto_reply_hint_turns	Las respuestas se prueban de arriba abajo y cada chat recibe por turnos la siguiente que coincide.
+auto_reply_chats_title	Chats que responde
+auto_reply_chats_help	Si no hay ninguno activado, la respuesta automática contesta en todos los chats. Activa chats para responder solo en esos. Un chat de grupo también necesita Responder también en chats de grupo, en Editar respuestas.
+auto_reply_chats_empty	Un chat aparece aquí cuando envía un mensaje que alguna de tus respuestas contestaría.
 auto_reply_saved	Respuestas guardadas: %s
 auto_reply_saved_none	Sin respuestas guardadas, no se responde a nada
 auto_reply_picture	Imagen (opcional)
@@ -913,6 +935,10 @@ chat_jump_next	No hay nada ese día, así que este es el siguiente mensaje
 chat_jump_none	No hay mensajes ese día ni después
 chat_jump_no_dates	No se pueden leer las fechas de este chat
 chat_jump_no_list	No se encuentran los mensajes de este chat
+chat_jump_unread	El primer mensaje sin leer
+chat_jump_unread_seeking	Buscando el primer mensaje sin leer
+chat_jump_unread_found	Este es tu primer mensaje sin leer
+chat_jump_unread_none	No hay nada sin leer en este chat
 chat_page_buttons	Botones de página arriba y página abajo
 chat_page_buttons_help	Pone dos botones sobre la flecha que mueven el chat una pantalla hacia arriba o hacia abajo cada vez, para releer un chat largo sin deslizar una y otra vez.
 chat_page_up	Página arriba
@@ -977,7 +1003,7 @@ profile_menu_items.title	Ocultar elementos del menú de perfil
 profile_menu_items.description	Oculta los elementos que elijas del menú que aparece al tocar la foto de alguien junto a su mensaje en un chat. Toca una foto una vez y los elementos de ese menú aparecerán debajo de este interruptor para que los elijas.
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	Mostrar Eliminar contacto
-remove_contact.description	Vuelve a poner Eliminar contacto en el menú que aparece al mantener presionado a alguien en Personas, tus contactos o la búsqueda, para quienes no son tus amigos. Lo quita de tus contactos de Messenger sin bloquearlo.
+remove_contact.description	Vuelve a poner Eliminar contacto en el menú que aparece al mantener presionado un chat con una sola persona, o a alguien en la búsqueda o en la fila de personas sobre tus chats, para quienes no son tus amigos. Lo quita de tus contactos de Messenger sin bloquearlo.
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	Ocultar Personalizar
 hide_customize.description	Quita el botón Personalizar de la página de detalles que abres al tocar el nombre de un chat, en chats de grupo y en chats con una persona.
@@ -1168,7 +1194,7 @@ restricted_notify.description	Los chats con personas que restringiste te notific
 open_chat_sound.title	Sonido en el chat abierto
 open_chat_sound.description	Reproduce el sonido de mensaje de Messenger cuando llega un mensaje al chat que tienes abierto. Messenger ya lo hace con los me gusta y los stickers. Si el teléfono está en silencio o desactivas los sonidos en la app de Messenger, sigue sin sonar.
 own_chat_sounds.title	Tus propios sonidos de chat
-own_chat_sounds.description	Reproduce los archivos de sonido que elijas en lugar de los sonidos de Messenger al enviar un mensaje, cuando ya se entregó y cuando llega un mensaje nuevo con Messenger abierto. Elígelos abajo. Los que no cambies siguen siendo los de Messenger, y Messenger sigue decidiendo cuándo suena cada uno.
+own_chat_sounds.description	Reproduce los archivos de sonido que elijas en lugar de los sonidos de Messenger al enviar un mensaje, cuando ya se entregó, cuando llega un mensaje nuevo con Messenger abierto y cuando alguien ve tu mensaje o empieza a escribir en el chat que tienes abierto. Elígelos abajo o apaga cualquiera de ellos. Los que no cambies siguen siendo los de Messenger, y Messenger sigue decidiendo cuándo suena cada uno.
 passkey_login.title	Omitir inicio con llave de acceso
 passkey_login.description	Al iniciar sesión ya no se ofrece la llave de acceso de este teléfono, así que Facebook vuelve a pedirte que apruebes el inicio de sesión desde otro dispositivo en el que ya estés conectado, igual que con una cuenta sin llave de acceso. Un Messenger parcheado no puede pasar la comprobación de llaves de acceso de Facebook, y eso es lo que deja algunos inicios de sesión dando vueltas en la comprobación del navegador. Mientras está activado, Messenger tampoco puede usar una llave de acceso para sus copias de seguridad cifradas, así que déjalo desactivado salvo que un inicio de sesión se quede atascado. Mantén pulsado el icono de Messenger en la pantalla de inicio para llegar a estos ajustes sin iniciar sesión.
 recovery_code_row.title	Mostrar el código de 40 caracteres

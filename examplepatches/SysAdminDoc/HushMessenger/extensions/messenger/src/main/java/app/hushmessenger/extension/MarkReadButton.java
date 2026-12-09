@@ -97,6 +97,31 @@ public final class MarkReadButton {
         return true;
     }
 
+    static final String THREAD_KEY = "com.facebook.messaging.model.threadkey.ThreadKey";
+    /** Objects from these packages never hold a chat, so a sender's Context and the like aren't opened. */
+    private static final String[] PLATFORM = {"java.", "javax.", "android.", "androidx.", "kotlin.", "dalvik.", "com.android."};
+
+    /**
+     * The chat a reaction sender reacts in. The chat's reaction bar senders (588's 6FY and 6qg, 589's Mpg and P40) keep
+     * the chat in a holder of their own whose ThreadKey field is the key. Null when the sender holds no chat.
+     */
+    static Object threadOf(Object sender) throws IllegalAccessException {
+        Object key = StrangerSend.held(sender, THREAD_KEY);
+        if (key != null) return key;
+        for (Field field : StrangerSend.fields(sender.getClass())) {
+            Object holder = field.get(sender);
+            if (holder == null || platform(holder.getClass().getName())) continue;
+            key = StrangerSend.held(holder, THREAD_KEY);
+            if (key != null) return key;
+        }
+        return null;
+    }
+
+    private static boolean platform(String name) {
+        for (String prefix : PLATFORM) if (name.startsWith(prefix)) return true;
+        return false;
+    }
+
     /**
      * Messenger's older chat top bar calls this right before it shows its buttons, padded with nulls, of which it shows
      * the first three. The button goes where the chat details button sits, taking its place when the bar is full, since

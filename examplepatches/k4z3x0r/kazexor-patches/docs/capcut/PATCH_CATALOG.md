@@ -1,0 +1,61 @@
+# CapCut X0R (`com.lemon.lvoverseas`) — Patch Catalog (`20.5.0`)
+
+All **44** patches below are 100% non-root, zero-R8-hardcoded, `libluster.so` native-method safe, and strictly compliant with KazeXor anti-piracy and privacy boundaries.
+
+## 1. Settings & Hub (2)
+1. **Settings menu** (`default=true`) — Injects `CapCutSettingsActivity`, `zaxor-capcut://settings` deep link, Aurora X0R v3.5 Global Hub (53 languages + 4 RTL + 5-Mode Theme Studio + Unified Support Center).
+2. **Floating X0R quick-access pill** (`default=true`) — In-window draggable quick-launch pill (zero `SYSTEM_ALERT_WINDOW`).
+
+## 2. Editor Ergonomics & Display (13)
+3. **Keep screen on in editor** (`default=true`)
+4. **Export wake-lock & completion chime** (`default=true`)
+5. **Pre-export low-storage safety guard** (`default=true`)
+6. **Thermal throttling monitor during export** (`default=true`)
+7. **Accidental-exit editor back guard** (`default=true`)
+8. **Edit session timer & eye-rest reminder** (`default=false`)
+9. **Framing & social safe-zone grid overlay** (`default=false`)
+10. **AMOLED pure black editor canvas** (`default=true`)
+11. **Color-grading safe OLED night dimmer** (`default=true`)
+12. **120Hz / adaptive high refresh rate** (`default=true`)
+13. **Outdoor preview brightness boost** (`default=false`)
+14. **Editor orientation & landscape lock** (`default=false`)
+15. **Default startup tab (Projects / Edit)** (`default=false`)
+
+## 3. Clean UI & Accessibility (2)
+16. **Clean Home badges & red dots** (`default=false`)
+17. **Disable haptic feedback** (`default=false`)
+
+## 4. Audio & Playback Safety (5)
+18. **Headphone disconnect auto-pause** (`default=true`)
+19. **Auto-pause preview on app background** (`default=true`)
+20. **Bluetooth A2DP latency awareness badge** (`default=true`)
+21. **Studio ear-health volume safety guard** (`default=false`)
+22. **Audio preview loudness monitor** (`default=false`)
+
+## 5. Drafts, Notes & Storage Hygiene (8)
+23. **Safe local draft backup & export** (`default=true`)
+24. **On-device draft metadata inspector** (`default=true`)
+25. **Draft crash recovery notice** (`default=true`)
+26. **Local project notes & shot-list vault** (`default=true`)
+27. **Granular storage & cache cleaner** (`default=true`)
+28. **Prevent Gallery temp-cache pollution (.nomedia)** (`default=true`)
+29. **Remove extra language assets** (`default=false`)
+30. **Remove unused native ad crash library** (`default=false`)
+
+## 6. Privacy, Network & Security (11)
+31. **Block telemetry & trackers** (`default=true`)
+32. **Sanitize shared & copied links** (`default=true`)
+33. **Allow functional network hosts** (`default=true`)
+34. **Use alternate API endpoints (v2-boot)** (`default=false`)
+35. **VPN & proxy compatibility** (`default=false`)
+36. **Suppress cold-start & export login nags** (`default=false`)
+37. **Hide startup splash ads** (`default=false`)
+38. **Suppress forced update popups** (`default=false`)
+39. **Privacy Recents shield (FLAG_SECURE)** (`default=false`)
+40. **Biometric & PBKDF2 PIN App Lock** (`default=false`)
+41. **Global crash handler & redacted logs** (`default=true`)
+
+## 7. System & Coexistence (3)
+42. **Disable Play Store auto-updates** (`default=false`)
+43. **Change package name (Side-by-side install)** (`default=false`)
+44. **Custom launcher app name** (`default=false`)

@@ -47,10 +47,11 @@ public final class FeedFilter {
         boolean videos = PatchFamily.Capability.FEED_VIDEO_PINS.installed();
         boolean muting = PatchFamily.Capability.FEED_MUTED_WORDS.installed();
         boolean suggestions = PatchFamily.Capability.FEED_HOME_SUGGESTIONS.installed();
+        boolean blocking = PatchFamily.Capability.FEED_BLOCKED_PEOPLE.installed();
         if (ads) HookStatus.invoked(FamilyNames.HIDE_ADS);
         if (ai) HookStatus.invoked(FamilyNames.HIDE_AI_PINS);
         if (shopping) HookStatus.invoked(FamilyNames.HIDE_SHOPPING);
-        if (videos || muting || suggestions) HookStatus.invoked(FamilyNames.FILTER_FEED);
+        if (videos || muting || suggestions || blocking) HookStatus.invoked(FamilyNames.FILTER_FEED);
         if (items == null || items.isEmpty()) return items;
         ads = ads && Ads.active();
         // Hide pins that say they're AI rides the same hook as Hide AI-labeled pins, on its own switch.
@@ -64,7 +65,9 @@ public final class FeedFilter {
         boolean refine = suggestions && RefineSearch.active();
         suggestions = suggestions && HomeSuggestions.active();
         List<String> muted = muting ? MutedWords.phrases() : Collections.emptyList();
-        if (!ads && !ai && !aiWords && !shopping && !paidLinks && !videos && !suggestions && !refine && muted.isEmpty()) {
+        List<BlockedPeople.Match> people = people(muting, blocking, items);
+        if (!ads && !ai && !aiWords && !shopping && !paidLinks && !videos && !suggestions && !refine && muted.isEmpty()
+                && people.isEmpty()) {
             BoardDownloads.record(items);
             return items;
         }
@@ -81,7 +84,7 @@ public final class FeedFilter {
         String viewer = YourPins.viewer();
         ModuleItems.Verdict verdict = model -> {
             String family = family(model, hideAds, hideAi, hideAiWords, hideShopping, paidLinks, hideVideos, muted,
-                    hideSuggestions, hideRefine);
+                    people, hideSuggestions, hideRefine);
             if (family == null || FamilyNames.HIDE_ADS.equals(family)) return family;
             String yours = YourPins.why(model, viewer);
             if (yours == null) {
@@ -161,16 +164,38 @@ public final class FeedFilter {
     }
 
     /**
+     * Who a pin leaves for being from (#65): the people you've blocked while Hide pins from people
+     * you've blocked is on, and the accounts muted words' {@code @username} entries name. None on a
+     * page whose every pin one of them saved, which is their own profile or board, opened on
+     * purpose. Never throws.
+     */
+    static List<BlockedPeople.Match> people(boolean muting, boolean blocking, List<?> items) {
+        try {
+            List<BlockedPeople.Match> people = new ArrayList<>(2);
+            BlockedPeople.Match blocked = blocking ? BlockedPeople.match() : null;
+            if (blocked != null) people.add(blocked);
+            BlockedPeople.Match accounts = muting ? MutedWords.accounts() : null;
+            if (accounts != null) people.add(accounts);
+            if (people.isEmpty() || BlockedPeople.ownPage(items, people)) return Collections.emptyList();
+            return people;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.FILTER_FEED, "people read", t);
+            return Collections.emptyList();
+        }
+    }
+
+    /**
      * The first switch on that takes [item] out, in the order ads, AI label, AI words, shopping,
-     * Paid link, video, muted words, Home suggestions, Refine your search, or null to keep it. A pin
-     * that says it's AI is named {@link AiPins#SELF_DESCRIBED}, a Paid link one
-     * {@link Shopping#PAID_LINK}, a muted one {@link MutedWords#MUTED}, a
-     * suggestion row {@link HomeSuggestions#SUGGESTION} and a Refine your search list
-     * {@link RefineSearch#REFINE}, each counted apart.
+     * Paid link, video, muted words, who it's from, Home suggestions, Refine your search, or null to
+     * keep it. A pin that says it's AI is named {@link AiPins#SELF_DESCRIBED}, a Paid link one
+     * {@link Shopping#PAID_LINK}, a muted one {@link MutedWords#MUTED}, one from someone you've
+     * blocked {@link BlockedPeople#BLOCKED}, a suggestion row {@link HomeSuggestions#SUGGESTION} and
+     * a Refine your search list {@link RefineSearch#REFINE}, each counted apart.
      */
     private static String family(Object item, boolean ads, boolean ai, boolean aiWords, boolean shopping,
-                                 boolean paidLinks, boolean videos, List<String> muted, boolean suggestions,
-                                 boolean refine) {
+                                 boolean paidLinks, boolean videos, List<String> muted,
+                                 List<BlockedPeople.Match> people, boolean suggestions, boolean refine) {
+        String from;
         return ads && Ads.isAd(item) ? FamilyNames.HIDE_ADS
                 : ai && AiPins.isLabeled(item) ? FamilyNames.HIDE_AI_PINS
                 : aiWords && AiPins.saysItIsAi(item) ? AiPins.SELF_DESCRIBED
@@ -178,6 +203,7 @@ public final class FeedFilter {
                 : paidLinks && Shopping.hasPaidLink(item) ? Shopping.PAID_LINK
                 : videos && VideoPins.isVideo(item) ? FamilyNames.FILTER_FEED
                 : MutedWords.isMuted(item, muted) ? MutedWords.MUTED
+                : (from = BlockedPeople.family(item, people)) != null ? from
                 : suggestions && HomeSuggestions.isSuggestion(item) ? HomeSuggestions.SUGGESTION
                 : refine && RefineSearch.isRefine(item) ? RefineSearch.REFINE : null;
     }
@@ -188,6 +214,7 @@ public final class FeedFilter {
                 : Shopping.PAID_LINK.equals(family) ? FamilyNames.HIDE_SHOPPING
                 : MutedWords.MUTED.equals(family) || SavedPins.SAVED.equals(family) || SeenPins.SEEN.equals(family)
                     || HomeSuggestions.SUGGESTION.equals(family) || RefineSearch.REFINE.equals(family)
+                    || BlockedPeople.BLOCKED.equals(family)
                     ? FamilyNames.FILTER_FEED : family;
     }
 
@@ -199,6 +226,7 @@ public final class FeedFilter {
                 : family.equals(Shopping.PAID_LINK) ? "Paid link pin removed"
                 : family.equals(FamilyNames.FILTER_FEED) ? "video pin removed"
                 : family.equals(MutedWords.MUTED) ? "muted word pin removed"
+                : family.equals(BlockedPeople.BLOCKED) ? "blocked account pin removed"
                 : family.equals(SavedPins.SAVED) ? "saved pin removed"
                 : family.equals(SeenPins.SEEN) ? "seen pin removed"
                 : family.equals(HomeSuggestions.SUGGESTION) ? "Home suggestion removed"

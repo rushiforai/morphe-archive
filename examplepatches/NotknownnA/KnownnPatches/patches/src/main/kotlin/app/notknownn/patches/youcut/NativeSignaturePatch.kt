@@ -50,8 +50,7 @@ private val NOP = byteArrayOf(0x1F, 0x20, 0x03, 0xD5.toByte())
 @Suppress("unused")
 val youcutNativeSignaturePatch = patch(
     name = "Bypass native signature check",
-    description = "Disables the anti-tamper gate inside libisvideoengine.so that kills the app " +
-        "when the APK is re-signed.",
+    description = "Stops the app from closing itself after it is modified.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_YOUCUT)

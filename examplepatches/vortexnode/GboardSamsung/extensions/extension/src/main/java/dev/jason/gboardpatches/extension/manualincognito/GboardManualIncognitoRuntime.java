@@ -10,6 +10,7 @@ import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 
+import dev.jason.gboardpatches.extension.autofill.GboardAutofillRuntime;
 import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsRuntime;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardWhatsAppEnterRuntime;
 import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
@@ -43,6 +44,11 @@ public final class GboardManualIncognitoRuntime {
         GboardTextShortcutsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         GboardKeyEffectsRuntime.onInputSessionStarted(inputMethodService);
         GboardTypingStatsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
+        GboardAutofillRuntime.onInputSessionStarted(inputMethodService);
+        if (inputMethodService instanceof android.content.Context ctx) {
+            dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime
+                    .refreshLocalizedLabelsIfNeeded(ctx);
+        }
         STOCK_SESSION_RESTART_PENDING.set(false);
         latchInputSession(inputMethodService, editorInfo);
     }
@@ -52,6 +58,11 @@ public final class GboardManualIncognitoRuntime {
         GboardTextShortcutsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         GboardKeyEffectsRuntime.onInputSessionStarted(inputMethodService);
         GboardTypingStatsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
+        GboardAutofillRuntime.onInputSessionStarted(inputMethodService);
+        if (inputMethodService instanceof android.content.Context ctx) {
+            dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime
+                    .refreshLocalizedLabelsIfNeeded(ctx);
+        }
         maybeRestartStockInputSession(inputMethodService, editorInfo);
         latchInputSession(inputMethodService, editorInfo);
     }

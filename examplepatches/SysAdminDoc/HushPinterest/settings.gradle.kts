@@ -33,41 +33,37 @@ pluginManagement {
     }
 }
 
-// app.morphe:morphe-patches-gradle-plugin 1.3.4 brings kotlin-gradle-plugin 2.4.10 as a
-// runtimeElements dependency, and 2.4.10 is inside CVE-2026-53914 (GHSA-r937-wjx7-w2jp), a
-// deserialisation flaw in the Kotlin build cache. 2.4.20 is the first release outside it.
-// Nothing in this tree requests a Kotlin plugin by id, so pluginManagement's eachPlugin has
-// nothing to rewrite: the version has to be forced on the settings classpath itself. Take this
-// out when the plugin moves past 2.4.21 on its own; gradle/verification-metadata.xml is what
-// says which version actually resolved. It does not reach :patches:patcherProvidedClasspath,
-// where patcher 2.1.0 asks for kotlin-stdlib and kotlin-reflect 2.4.21 itself.
+// app.morphe:morphe-patches-gradle-plugin 2.2.0 brings AGP 9.5.3 and kotlin-gradle-plugin
+// 2.4.21, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp); 1.3.4 brought 2.4.10, inside it, which
+// is why this block used to hold every org.jetbrains.kotlin request at 2.4.21. With 2.2.0 the
+// classpath resolves kotlin-gradle-plugin, kotlin-stdlib and kotlin-reflect 2.4.21 by itself, so
+// the force went; gradle/verification-metadata.xml is what says which version actually resolved.
 //
-// The same classpath brings Bouncy Castle 1.79, by way of the patcher's 1.77 pin and the
-// Android build tools' own 1.79 request: 1.77 is inside all six advisories (CVE-2025-8916
-// 1.44 to 1.78, CVE-2026-5588 1.67 to 1.83, CVE-2025-14813, CVE-2026-0636 fixed in 1.84,
-// CVE-2026-8763, CVE-2026-13506 fixed in 1.85) and 1.79 is inside all but CVE-2025-8916.
+// The settings classpath brings Bouncy Castle 1.80.2, by way of the patcher's 1.77 pin and the
+// 1.80.2 that AGP 9.5.3's build tools (sdk-common 32.5.3, apkzlib and builder 9.5.3) ask for:
+// 1.77 is inside all seven advisories (CVE-2025-8916 1.44 to 1.78, CVE-2026-5588 1.67 to 1.83
+// apart from 1.80.2 and 1.81.1, CVE-2025-14813, CVE-2026-0636 fixed in 1.84, CVE-2026-8763,
+// CVE-2026-13506 fixed in 1.85, CVE-2026-97873 fixed in 1.86), and 1.80.2 is inside
+// CVE-2026-8763, CVE-2026-13506 and CVE-2026-97873.
 // :patches and :extensions:pinterest each force their own graphs to
 // the reviewed release, but neither reaches this one: a force on a project configuration cannot
 // touch the classpath the plugins themselves resolve on, and that classpath is where the
-// signing code actually runs. 1.86 is spelled out here rather than read from
+// signing code actually runs. 1.87 is spelled out here rather than read from
 // gradle/libs.versions.toml because the version catalog does not exist yet at this point in the
 // build; the catalog pins the same value and says why it is that one. Move both together.
 buildscript {
     configurations.all {
         resolutionStrategy.eachDependency {
-            if (requested.group == "org.jetbrains.kotlin") {
-                useVersion("2.4.21")
-            }
             if (requested.group == "org.bouncycastle") {
-                useVersion("1.86")
+                useVersion("1.87")
             }
             // The settings classpath resolves before the version catalog exists. Keep these
             // reviewed host-tool pins aligned with gradle/libs.versions.toml.
             if (requested.group == "com.google.guava" && requested.name == "guava") {
-                useVersion("33.7.2-jre")
+                useVersion("33.8.0-jre")
             }
             if (requested.group == "org.apache.commons" && requested.name == "commons-lang3") {
-                useVersion("3.21.0")
+                useVersion("3.22.0")
             }
             if (requested.group == "org.apache.httpcomponents" && requested.name == "httpclient") {
                 useVersion("4.5.14")
@@ -92,7 +88,7 @@ val allowMavenLocal = providers.gradleProperty("allowMavenLocal")
     .getOrElse(false)
 
 plugins {
-    id("app.morphe.patches") version "1.3.4"
+    id("app.morphe.patches") version "2.2.0"
 }
 
 settings {

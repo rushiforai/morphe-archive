@@ -1,0 +1,6 @@
+.local/
+**/.local/
+**/build/
+dist/
+.DS_Store
+bundles/

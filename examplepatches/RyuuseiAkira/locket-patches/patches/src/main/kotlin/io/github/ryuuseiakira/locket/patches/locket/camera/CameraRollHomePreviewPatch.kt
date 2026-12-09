@@ -26,8 +26,8 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
  */
 @Suppress("unused")
 val cameraRollHomePreviewPatch = patch(
-    name = "Camera roll home preview",
-    description = "Unlocks the live thumbnail preview of your latest Camera Roll photo on Locket's home camera screen. [Toggle in Settings: Restart]",
+    name = "Force camera roll home preview",
+    description = "Forces the live thumbnail preview of your latest Camera Roll photo on Locket's home camera screen even if Remote Config disables it for your account. [Toggle in Settings: Restart]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -39,7 +39,7 @@ val cameraRollHomePreviewPatch = patch(
         markFeatureAppliedInMainApplication(PatchFeatureId.CAMERA_ROLL_HOME_PREVIEW)
 
         queueBundleMutations(
-            "Camera roll home preview",
+            "Force camera roll home preview",
             HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidCameraRollHomePreviewEnabled",
                 configKey = "android_camera_roll_home_preview",

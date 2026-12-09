@@ -120,12 +120,16 @@ public final class FacebookHooks {
         return STOCK_FACEBOOK_PKG;
     }
 
-    /** Routes shared Meta permission literals to our coexisting namespace so stock Messenger/Lite stay installable. */
+    /** Routes shared Meta permission literals to our coexisting namespace (package-scoped on clones so clone & main Facebook coexist cleanly). */
     public static String renameSharedPermission(String literal) {
         if (literal == null) return null;
         if (PERM_APP_COMM.equals(literal) || PERM_RECEIVER_ACCESS.equals(literal) || PERM_APP_COMM_FMT.equals(literal)) {
             FacebookLogger.recordHit("meta_perm_renamed");
-            return RENAMED_META_PREFIX + literal.substring(ORIG_META_PREFIX.length());
+            String pkg = effectiveRunningPackage();
+            String prefix = (pkg != null && !pkg.isEmpty() && !STOCK_FACEBOOK_PKG.equals(pkg))
+                    ? ("app.zaxor." + pkg + ".")
+                    : RENAMED_META_PREFIX;
+            return prefix + literal.substring(ORIG_META_PREFIX.length());
         }
         return literal;
     }
@@ -176,6 +180,15 @@ public final class FacebookHooks {
                 || FacebookSettings.isFeatureActive(FacebookPatchFeature.HIDE_STORIES_TRAY)
                 || FacebookSettings.isFeatureActive(FacebookPatchFeature.HIDE_MEMORIES_CARDS)
                 || FacebookSettings.isFeatureActive(FacebookPatchFeature.HIDE_SEEN_POSTS)
+                || isWaveOActive("hide_ai_detected_posts")
+                || isWaveOActive("advanced_feed_filters")
+                || isWaveOActive("fb_focus_reading_mode")
+                || isWaveOActive("fb_spoiler_shield_mutes")
+                || isWaveOActive("fb_feed_focus_lenses")
+                || FacebookSettings.isFeatureActive(FacebookPatchFeature.FB_HIDE_MARKETPLACE_WATCH_BANNERS)
+                || FacebookSettings.isFeatureActive(FacebookPatchFeature.FB_HIDE_PYMK_GROUPS_SEARCH)
+                || FacebookSettings.isFeatureActive(FacebookPatchFeature.FB_HIDE_CREATE_STORY_REEL_CARDS)
+                || FacebookSettings.isFeatureActive(FacebookPatchFeature.FB_FEED_SCROLL_POSITION_BOOKMARK)
                 || (FacebookSettings.isFeatureActive(FacebookPatchFeature.HIDE_POSTS_BY_KEYWORDS)
                 && FacebookSettings.getParsedMutedKeywords().length > 0);
     }
@@ -261,6 +274,18 @@ public final class FacebookHooks {
                 return true;
             }
 
+            if (FacebookWaveOFeedMediaHooks.hideFeedUnitWaveO(feedUnitObj)) {
+                return true;
+            }
+
+            if (FacebookWaveOInnovationsHooks.hideFeedUnitByInnovations(feedUnitObj)) {
+                return true;
+            }
+
+            if (FacebookWaveVHooks.hideFeedUnitWaveV(feedUnitObj)) {
+                return true;
+            }
+
             if (FacebookSettings.isFeatureActive(FacebookPatchFeature.HIDE_POSTS_BY_KEYWORDS)) {
                 String[] keywords = FacebookSettings.getParsedMutedKeywords();
                 if (keywords.length > 0) {
@@ -273,6 +298,8 @@ public final class FacebookHooks {
                     }
                 }
             }
+
+            FacebookWaveVHooks.recordViewedFeedUnit(feedUnitObj);
         } catch (Throwable ignored) {}
         return false;
     }
@@ -419,12 +446,24 @@ public final class FacebookHooks {
     public static boolean redirectExternalBrowser(Activity activity, Intent intent) {
         if (activity == null || intent == null) return false;
         if (FacebookAppLock.isCurrentlyLocked()) return false;
-        if (!FacebookSettings.isFeatureActive(FacebookPatchFeature.OPEN_LINKS_EXTERNALLY)) return false;
+        boolean extOn = FacebookSettings.isFeatureActive(FacebookPatchFeature.OPEN_LINKS_EXTERNALLY);
+        boolean forensicsOn = isWaveOActive("fb_link_forensics_sheet");
+        boolean igCloneOn = isWaveOActive("fb_route_ig_links_to_clone");
+        if (!extOn && !forensicsOn && !igCloneOn) return false;
         try {
             Uri data = intent.getData();
             if (data == null) return false;
-            String cleaned = sanitizeUrlAlways(data.toString());
+            String raw = data.toString();
+            String cleaned = sanitizeUrlAlways(raw);
             if (!isSafeExternalUrl(cleaned)) return false;
+
+            if (forensicsOn && FacebookWaveOInnovationsHooks.showLinkForensicsSheet(activity, raw, cleaned)) {
+                return true;
+            }
+            if (igCloneOn && FacebookWaveOInnovationsHooks.maybeRouteInstagramLinkToClone(activity, cleaned)) {
+                return true;
+            }
+            if (!extOn) return false;
 
             Uri cleanUri = Uri.parse(cleaned);
             Intent ext = new Intent(Intent.ACTION_VIEW, cleanUri);
@@ -575,7 +614,8 @@ public final class FacebookHooks {
     public static void setWindowColorMode(Window window, int colorMode) {
         if (window == null) return;
         int mode = colorMode;
-        if (FacebookSettings.isFeatureActive(FacebookPatchFeature.DISABLE_HDR_BRIGHTNESS)
+        if ((FacebookSettings.isFeatureActive(FacebookPatchFeature.DISABLE_HDR_BRIGHTNESS)
+                || FacebookWaveOInnovationsHooks.isAdaptiveThrottleActive())
                 && mode == ActivityInfo.COLOR_MODE_HDR) {
             mode = ActivityInfo.COLOR_MODE_DEFAULT;
             FacebookLogger.recordHit("hdr_clamped");
@@ -586,7 +626,8 @@ public final class FacebookHooks {
     public static void setDesiredHdrHeadroom(Window window, float headroom) {
         if (window == null || Build.VERSION.SDK_INT < 34) return;
         float val = headroom;
-        if (FacebookSettings.isFeatureActive(FacebookPatchFeature.DISABLE_HDR_BRIGHTNESS) && val > 1.0f) {
+        if ((FacebookSettings.isFeatureActive(FacebookPatchFeature.DISABLE_HDR_BRIGHTNESS)
+                || FacebookWaveOInnovationsHooks.isAdaptiveThrottleActive()) && val > 1.0f) {
             val = 1.0f;
             FacebookLogger.recordHit("hdr_clamped");
         }
@@ -644,5 +685,10 @@ public final class FacebookHooks {
             }
         }
         return list;
+    }
+
+    private static boolean isWaveOActive(String id) {
+        FacebookPatchFeature f = FacebookPatchFeature.fromId(id);
+        return f != null && FacebookSettings.isFeatureActive(f);
     }
 }

@@ -38,8 +38,19 @@ class MoreImagesFixtureTest {
         step.opcode == Opcode.SGET && step.fieldRef()?.let { it.definingClass == TUMBLR_ARRAYS && it.name == IMAGE_LIMIT_MESSAGE } == true
     }
 
-    private fun context(build: java.io.File) =
-        PatchContexts.of(ExtensionDex.classes() + FixtureDex.classesWhere(build, { true }, ::readsTheMessage))
+    /** The classes the patch reads: the limits, the share screen and Tumblr's OkHttp, less [leftOut]. */
+    private fun context(build: java.io.File, leftOut: String? = null) =
+        PatchContexts.of(ExtensionDex.classes() + FixtureDex.classesWhere(build, { true }) { method ->
+            readsTheMessage(method) || method.definingClass.startsWith("Lokhttp3/") && method.definingClass != leftOut
+        })
+
+    private fun clientBuild(context: BytecodePatchContext): Method =
+        context.mutableClassDefBy(CLIENT_BUILDER).methods.single { it.name == "build" && it.parameterTypes.isEmpty() }
+
+    private fun Instruction.installsTheSplit(self: Int): Boolean =
+        opcode == Opcode.INVOKE_STATIC && methodRef()?.let {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == UPLOAD_SPLIT_HOOK
+        } == true && (this as FiveRegisterInstruction).registerCount == 1 && registerC == self
 
     private fun opcodes(method: Method): List<Opcode> = method.instructionList().map { it.opcode }.filter { it != Opcode.NOP }
 
@@ -58,6 +69,7 @@ class MoreImagesFixtureTest {
             assertEquals("${build.name}: Tumblr's image limit", 10, plan.stock)
             val limits = opcodes(plan.limits)
             val share = opcodes(plan.share)
+            val client = opcodes(clientBuild(context))
 
             moreImagesPerPostPatch.execute(context)
 
@@ -83,7 +95,28 @@ class MoreImagesFixtureTest {
             assertEquals("getParcelableArrayListExtra", sharing[plan.readAt + 2].methodRef()?.name)
             assertEquals("${build.name}: the share screen keeps every step of its own",
                 share, opcodes(plan.share).toMutableList().apply { removeAt(plan.readAt + 1); removeAt(plan.readAt) })
+
+            // #21: the upload split goes in front of every OkHttp client's interceptors.
+            val patched = clientBuild(context)
+            val self = patched.implementation!!.registerCount - 1
+            assertTrue("${build.name}: OkHttpClient.Builder.build() hands itself to the upload split first",
+                patched.instructionList().first().installsTheSplit(self))
+            assertEquals("${build.name}: OkHttpClient.Builder.build() keeps every step of its own", client, opcodes(patched).drop(1))
             assertFlags(context, 1)
+        }
+    }
+
+    @Test fun `a build whose OkHttp lacks what the upload split calls refuses before any edit`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build, leftOut = "Lokhttp3/MultipartBody\$Builder;")
+            val plan = context.resolveImageLimits()
+            val limits = opcodes(plan.limits)
+            val client = opcodes(clientBuild(context))
+            val refused = assertThrows(PatchException::class.java) { moreImagesPerPostPatch.execute(context) }
+            assertTrue(refused.message, refused.message.orEmpty().contains("Lokhttp3/MultipartBody\$Builder;-><init>(Ljava/lang/String;)V"))
+            assertEquals(limits, opcodes(plan.limits))
+            assertEquals(client, opcodes(clientBuild(context)))
+            assertFlags(context, 0)
         }
     }
 

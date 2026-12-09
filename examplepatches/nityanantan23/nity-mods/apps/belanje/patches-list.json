@@ -1,0 +1,230 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "0.2.0-beta.5",
+  "patches": [
+    {
+      "name": "Bill split QR controls",
+      "description": "Add the saved QR shortcut to Bill Splits; keep WhatsApp sharing unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aizztech.belanje",
+          "name": "Belanje",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 151,
+                "ARMEABI_V7A": 151,
+                "X86_64": 151,
+                "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Business premium flags",
+      "description": "Enable the Business plan locally. Server permissions and quotas still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aizztech.belanje",
+          "name": "Belanje",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 151,
+                "ARMEABI_V7A": 151,
+                "X86_64": 151,
+                "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "DuitNow QR storage",
+      "description": "Upload, preview, change and remove a saved DuitNow QR image.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aizztech.belanje",
+          "name": "Belanje",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 151,
+                "ARMEABI_V7A": 151,
+                "X86_64": 151,
+                "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Nity Mods menu",
+      "description": "Add the Nity Mods section to More. Shared dependency for the optional feature patches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aizztech.belanje",
+          "name": "Belanje",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 151,
+                "ARMEABI_V7A": 151,
+                "X86_64": 151,
+                "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Payment reminder QR",
+      "description": "Add QR controls and optional saved-QR attachment to payment reminders.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aizztech.belanje",
+          "name": "Belanje",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 151,
+                "ARMEABI_V7A": 151,
+                "X86_64": 151,
+                "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Personal premium flags",
+      "description": "Enable the Personal plan locally. Server permissions and quotas still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aizztech.belanje",
+          "name": "Belanje",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 151,
+                "ARMEABI_V7A": 151,
+                "X86_64": 151,
+                "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove local plan limits",
+      "description": "Remove local usePlanLimit caps. Backend quotas still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aizztech.belanje",
+          "name": "Belanje",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 151,
+                "ARMEABI_V7A": 151,
+                "X86_64": 151,
+                "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

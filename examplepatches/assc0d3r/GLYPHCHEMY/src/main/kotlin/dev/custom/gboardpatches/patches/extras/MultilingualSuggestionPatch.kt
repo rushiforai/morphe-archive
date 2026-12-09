@@ -29,7 +29,7 @@ val multilingualSuggestionPatch = bytecodePatch(
             )
         )
     )
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
 
     execute {
         val holderClass = mutableClassDefByOrNull(CANDIDATE_HOLDER_CLASS)

@@ -37,6 +37,15 @@ public final class PhotosSettings {
     public static final String KEY_PIN_LOCKOUT_BOOT = "photos_pin_lockout_boot";
     public static final String KEY_PIN_LOCKOUT_WALL_MS = "photos_pin_lockout_wall_ms";
     public static final String KEY_PIN_LOCKOUT_DUR_MS = "photos_pin_lockout_dur_ms";
+    public static final String KEY_FLOATING_TAB_BAR_STYLE = "photos_floating_tab_bar_style";
+    public static final String KEY_AI_MODELS_BYPASS_MODE = "photos_ai_models_bypass_mode";
+    public static final String KEY_BRANDING_STYLE = "photos_branding_style";
+    public static final String KEY_SPOOF_PROFILE = "photos_spoof_profile";
+    public static final String KEY_VIEWER_ORIENTATION = "photos_viewer_orientation"; // 0=Auto, 1=Portrait, 2=Landscape, 3=SensorLandscape
+    public static final String KEY_VIDEO_LOUDNESS_MB = "photos_video_loudness_mb"; // 0..800 mB
+    public static final String KEY_SESSION_REMINDER_MIN = "photos_session_reminder_min"; // 15..180 min
+    public static final String KEY_ORIENTATION_MODE = "photos_orientation_mode";
+    public static final String KEY_FONT_SCALE_PCT = "photos_font_scale_pct";
 
     // Security keys strictly excluded from JSON export/import & preserved across reset/profiles.
     private static final Set<String> NON_EXPORTABLE_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -50,7 +59,8 @@ public final class PhotosSettings {
             KEY_PIN_LOCKOUT_WALL_MS,
             KEY_PIN_LOCKOUT_DUR_MS,
             "feat_" + PhotosPatchFeature.BIOMETRIC_APP_LOCK.id,
-            "feat_" + PhotosPatchFeature.PRIVACY_RECENTS_SHIELD.id
+            "feat_" + PhotosPatchFeature.PRIVACY_RECENTS_SHIELD.id,
+            PhotosNotesVault.KEY_NOTES_JSON
     )));
 
     private static final Set<String> EXPORTABLE_BOOL_KEYS;
@@ -58,10 +68,23 @@ public final class PhotosSettings {
             KEY_VIEWER_BRIGHTNESS_PCT,
             KEY_DIMMER_INTENSITY_PCT,
             KEY_PILL_X,
-            KEY_PILL_Y
+            KEY_PILL_Y,
+            KEY_VIEWER_ORIENTATION,
+            KEY_VIDEO_LOUDNESS_MB,
+            KEY_SESSION_REMINDER_MIN,
+            KEY_FONT_SCALE_PCT,
+            PhotosSessionGuard.KEY_REMINDER_MIN
     )));
     private static final Set<String> EXPORTABLE_STRING_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            KEY_LANGUAGE
+            KEY_LANGUAGE,
+            KEY_FLOATING_TAB_BAR_STYLE,
+            KEY_AI_MODELS_BYPASS_MODE,
+            KEY_BRANDING_STYLE,
+            KEY_SPOOF_PROFILE,
+            KEY_ORIENTATION_MODE,
+            PhotosTimelineFilter.KEY_MODE,
+            PhotosTimelineFilter.KEY_FOLDERS,
+            PhotosPhenotypeManager.KEY_PRESET
     )));
 
     static {
@@ -99,12 +122,50 @@ public final class PhotosSettings {
         }
     }
 
+    private static volatile Context appContext;
+
     public static void init(Context context) {
-        if (context == null || prefs != null) return;
+        if (context == null) return;
+        Context app = context.getApplicationContext();
+        appContext = app != null ? app : context;
+        if (prefs != null) return;
         try {
-            Context app = context.getApplicationContext();
-            prefs = (app != null ? app : context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         } catch (Throwable ignored) {
+        }
+    }
+
+    public static String getOrientationMode() {
+        SharedPreferences sp = prefs;
+        String val = sp != null ? sp.getString(KEY_ORIENTATION_MODE, "auto") : "auto";
+        if (val == null) return "auto";
+        String n = val.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("portrait".equals(n) || "landscape".equals(n) || "sensor_landscape".equals(n)) return n;
+        return "auto";
+    }
+
+    public static void setOrientationMode(String mode) {
+        String n = "auto";
+        if (mode != null) {
+            String s = mode.trim().toLowerCase(java.util.Locale.ROOT);
+            if ("portrait".equals(s) || "landscape".equals(s) || "sensor_landscape".equals(s)) n = s;
+        }
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putString(KEY_ORIENTATION_MODE, n).apply();
+        }
+    }
+
+    public static int getFontScalePct() {
+        SharedPreferences sp = prefs;
+        int raw = sp != null ? sp.getInt(KEY_FONT_SCALE_PCT, 100) : 100;
+        return clamp(raw, 85, 130);
+    }
+
+    public static void setFontScalePct(int pct) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_FONT_SCALE_PCT, clamp(pct, 85, 130)).apply();
         }
     }
 
@@ -288,6 +349,119 @@ public final class PhotosSettings {
         }
     }
 
+    public static String getFloatingTabBarStyle() {
+        SharedPreferences sp = prefs;
+        String def = BUILD_DEFAULTS.getOrDefault(KEY_FLOATING_TAB_BAR_STYLE, "stock");
+        String val = sp != null ? sp.getString(KEY_FLOATING_TAB_BAR_STYLE, def) : def;
+        if (val == null) return "stock";
+        String norm = val.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("compact".equals(norm) || "minimal".equals(norm)) return norm;
+        return "stock";
+    }
+
+    public static void setFloatingTabBarStyle(String style) {
+        String norm = "stock";
+        if (style != null) {
+            String s = style.trim().toLowerCase(java.util.Locale.ROOT);
+            if ("compact".equals(s) || "minimal".equals(s)) norm = s;
+        }
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putString(KEY_FLOATING_TAB_BAR_STYLE, norm).apply();
+        }
+    }
+
+    public static String getAiModelsBypassMode() {
+        SharedPreferences sp = prefs;
+        String def = BUILD_DEFAULTS.getOrDefault(KEY_AI_MODELS_BYPASS_MODE, "auto_seed");
+        String val = sp != null ? sp.getString(KEY_AI_MODELS_BYPASS_MODE, def) : def;
+        if (val == null) return "auto_seed";
+        String norm = val.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("bypass_mdd_wait".equals(norm) || "stock".equals(norm)) return norm;
+        return "auto_seed";
+    }
+
+    public static void setAiModelsBypassMode(String mode) {
+        String norm = "auto_seed";
+        if (mode != null) {
+            String s = mode.trim().toLowerCase(java.util.Locale.ROOT);
+            if ("bypass_mdd_wait".equals(s) || "stock".equals(s)) norm = s;
+        }
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putString(KEY_AI_MODELS_BYPASS_MODE, norm).apply();
+        }
+    }
+
+    public static String getBrandingStyle() {
+        SharedPreferences sp = prefs;
+        String def = BUILD_DEFAULTS.getOrDefault(KEY_BRANDING_STYLE, "stock");
+        String val = sp != null ? sp.getString(KEY_BRANDING_STYLE, def) : def;
+        return val != null ? val.trim().toLowerCase(java.util.Locale.ROOT) : "stock";
+    }
+
+    public static String getSpoofProfile() {
+        SharedPreferences sp = prefs;
+        String def = BUILD_DEFAULTS.getOrDefault(KEY_SPOOF_PROFILE, "auto");
+        String val = sp != null ? sp.getString(KEY_SPOOF_PROFILE, def) : def;
+        if (val == null) return "auto";
+        String norm = val.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("pixel_xl".equals(norm) || "pixel_5".equals(norm) || "pixel_9_pro_xl".equals(norm)) {
+            return norm;
+        }
+        return "auto";
+    }
+
+    public static void setSpoofProfile(String profile) {
+        String norm = "auto";
+        if (profile != null) {
+            String s = profile.trim().toLowerCase(java.util.Locale.ROOT);
+            if ("pixel_xl".equals(s) || "pixel_5".equals(s) || "pixel_9_pro_xl".equals(s)) {
+                norm = s;
+            }
+        }
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putString(KEY_SPOOF_PROFILE, norm).apply();
+        }
+    }
+
+    public static int getViewerOrientationMode() {
+        SharedPreferences sp = prefs;
+        return clamp(sp != null ? sp.getInt(KEY_VIEWER_ORIENTATION, 0) : 0, 0, 3);
+    }
+
+    public static void setViewerOrientationMode(int mode) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_VIEWER_ORIENTATION, clamp(mode, 0, 3)).apply();
+        }
+    }
+
+    public static int getVideoLoudnessMb() {
+        SharedPreferences sp = prefs;
+        return clamp(sp != null ? sp.getInt(KEY_VIDEO_LOUDNESS_MB, 300) : 300, 0, 800);
+    }
+
+    public static void setVideoLoudnessMb(int mb) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_VIDEO_LOUDNESS_MB, clamp(mb, 0, 800)).apply();
+        }
+    }
+
+    public static int getSessionReminderMinutes() {
+        SharedPreferences sp = prefs;
+        return clamp(sp != null ? sp.getInt(KEY_SESSION_REMINDER_MIN, 45) : 45, 15, 180);
+    }
+
+    public static void setSessionReminderMinutes(int mins) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_SESSION_REMINDER_MIN, clamp(mins, 15, 180)).apply();
+        }
+    }
+
     public static SharedPreferences rawPrefs() {
         return prefs;
     }
@@ -456,6 +630,11 @@ public final class PhotosSettings {
                             if (KEY_VIEWER_BRIGHTNESS_PCT.equals(k)) n = clamp(n, 40, 100);
                             else if (KEY_DIMMER_INTENSITY_PCT.equals(k)) n = clamp(n, 0, 65);
                             else if (KEY_PILL_X.equals(k) || KEY_PILL_Y.equals(k)) n = clamp(n, 0, 10000);
+                            else if (KEY_VIEWER_ORIENTATION.equals(k)) n = clamp(n, 0, 3);
+                            else if (KEY_VIDEO_LOUDNESS_MB.equals(k)) n = clamp(n, 0, 800);
+                            else if (KEY_SESSION_REMINDER_MIN.equals(k)) n = clamp(n, 15, 180);
+                            else if (KEY_FONT_SCALE_PCT.equals(k)) n = clamp(n, 85, 130);
+                            else if (PhotosSessionGuard.KEY_REMINDER_MIN.equals(k)) n = clamp(n, 5, 180);
                             ed.putInt(k, n);
                         }
                     }
@@ -471,10 +650,45 @@ public final class PhotosSettings {
                         if (val instanceof String) {
                             String sv = (String) val;
                             if (KEY_LANGUAGE.equals(k)) {
-                                String nl = sv.trim().toLowerCase(java.util.Locale.ROOT);
-                                if ("auto".equals(nl) || "vi".equals(nl) || "tr".equals(nl) || "en".equals(nl)) {
+                                if (app.zaxor.aurora.AuroraI18n.isSupportedMode(sv)) {
+                                    String nl = app.zaxor.aurora.AuroraI18n.normalizeMode(sv);
                                     ed.putString(k, nl);
                                     app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(nl);
+                                    if (appContext != null) {
+                                        app.zaxor.aurora.AuroraConfig.setLanguageMode(appContext, nl);
+                                    }
+                                }
+                            } else if (KEY_FLOATING_TAB_BAR_STYLE.equals(k)) {
+                                String ns = sv.trim().toLowerCase(java.util.Locale.ROOT);
+                                if ("stock".equals(ns) || "compact".equals(ns) || "minimal".equals(ns)) {
+                                    ed.putString(k, ns);
+                                }
+                            } else if (KEY_AI_MODELS_BYPASS_MODE.equals(k)) {
+                                String nm = sv.trim().toLowerCase(java.util.Locale.ROOT);
+                                if ("auto_seed".equals(nm) || "bypass_mdd_wait".equals(nm) || "stock".equals(nm)) {
+                                    ed.putString(k, nm);
+                                }
+                            } else if (KEY_BRANDING_STYLE.equals(k)) {
+                                ed.putString(k, sv.trim().toLowerCase(java.util.Locale.ROOT));
+                            } else if (KEY_SPOOF_PROFILE.equals(k)) {
+                                String np = sv.trim().toLowerCase(java.util.Locale.ROOT);
+                                if ("auto".equals(np) || "pixel_xl".equals(np)
+                                        || "pixel_5".equals(np) || "pixel_9_pro_xl".equals(np)) {
+                                    ed.putString(k, np);
+                                }
+                            } else if (PhotosTimelineFilter.KEY_MODE.equals(k)) {
+                                String fm = sv.trim().toLowerCase(java.util.Locale.ROOT);
+                                ed.putString(k, PhotosTimelineFilter.MODE_ALLOWLIST.equals(fm)
+                                        ? PhotosTimelineFilter.MODE_ALLOWLIST
+                                        : PhotosTimelineFilter.MODE_BLOCKLIST);
+                            } else if (PhotosTimelineFilter.KEY_FOLDERS.equals(k)) {
+                                ed.putString(k, sv.trim());
+                            } else if (PhotosPhenotypeManager.KEY_PRESET.equals(k)) {
+                                ed.putString(k, PhotosPhenotypeManager.normalizePreset(sv));
+                            } else if (KEY_ORIENTATION_MODE.equals(k)) {
+                                String om = sv.trim().toLowerCase(java.util.Locale.ROOT);
+                                if ("auto".equals(om) || "portrait".equals(om) || "landscape".equals(om) || "sensor_landscape".equals(om)) {
+                                    ed.putString(k, om);
                                 }
                             }
                         }
@@ -494,6 +708,9 @@ public final class PhotosSettings {
         APPLIED_FEATURES.clear();
         BUILD_DEFAULTS.clear();
         lastProfileUndoSnapshot = null;
+        PhotosPhenotypeManager.resetForTesting();
+        PhotosToolkit.resetForTesting();
+        PhotosSessionGuard.resetForTesting();
     }
 
     private static int clamp(int v, int min, int max) {

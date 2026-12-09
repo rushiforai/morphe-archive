@@ -889,7 +889,7 @@
           }
         },
         {
-          "title": "Stop the analytics upload alarm",
+          "title": "Skip the upload wake-up",
           "when": {
             "op": "any",
             "patches": [
@@ -926,6 +926,15 @@
         },
         {
           "title": "Let Instagram close after account checks",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
+        },
+        {
+          "title": "Stop Instagram's background helpers",
           "when": {
             "op": "any",
             "patches": [

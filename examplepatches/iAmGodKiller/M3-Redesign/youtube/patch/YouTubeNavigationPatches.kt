@@ -5,9 +5,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
-import app.morphe.patcher.patch.resourceXml
-import app.morphe.patcher.patch.resourceXmlOrNull
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
@@ -16,12 +13,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val ADD_ON_PREFERENCES_FILE_PATH = "morphe_addon_prefs.xml"
-
-private const val GLASS_BLUR_PREFERENCE_TAG =
-    "app.morphe.extension.youtube.patches.fullscreen.YouTubeGlassBlurPreference"
-
 private const val GLASS_BLUR_PREFERENCE_KEY = "morphe_yt_glass_blur_radius"
+private const val SCROLL_TOOLBAR_PREFERENCE_KEY = "morphe_yt_scroll_toolbar_entry"
+private const val LIBRARY_ICON_PREFERENCE_KEY = "morphe_yt_library_icon_entry"
 
 private object YtFrostedGlassClassFingerprint : Fingerprint(
     filters = listOf(
@@ -54,7 +48,21 @@ val scrollAwayHomeToolbarPatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE_ANY)
     extendWith("extensions/ytfullscreen.mpe")
 
+    execute {
+        registerYouTubeAddonPreference(
+            targetScreenKey = "morphe_navigation_screen",
+            preferenceKey = SCROLL_TOOLBAR_PREFERENCE_KEY,
+            title = "Scroll away home toolbar"
+        )
+    }
+
     finalize {
+        injectYouTubeAddonPreferenceIntoPrefs(
+            targetScreenKeys = arrayOf("morphe_navigation_screen", "morphe_nav_bar_screen"),
+            preferenceKey = SCROLL_TOOLBAR_PREFERENCE_KEY,
+            title = "Scroll away home toolbar"
+        )
+
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()
             it.method.addInstruction(
@@ -71,13 +79,27 @@ val scrollAwayHomeToolbarPatch = patch(
 @Suppress("unused")
 val swapProfileWithLibraryPatch = patch(
     name = "Swap profile photo with Library icon",
-    description = "Replaces the channel profile photo on the You tab in YouTube's navigation bar with a clean vector person icon (outlined when unselected, solid filled when selected) that adapts to dark and light themes.",
+    description = "Replaces the channel profile photo on the You tab in YouTube's navigation bar with a clean vector icon (outlined when unselected, solid filled when selected) that adapts to dark and light themes.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_ANY)
     extendWith("extensions/ytfullscreen.mpe")
 
+    execute {
+        registerYouTubeAddonPreference(
+            targetScreenKey = "morphe_navigation_screen",
+            preferenceKey = LIBRARY_ICON_PREFERENCE_KEY,
+            title = "Library tab icon"
+        )
+    }
+
     finalize {
+        injectYouTubeAddonPreferenceIntoPrefs(
+            targetScreenKeys = arrayOf("morphe_navigation_screen", "morphe_nav_bar_screen"),
+            preferenceKey = LIBRARY_ICON_PREFERENCE_KEY,
+            title = "Library tab icon"
+        )
+
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()
             it.method.addInstruction(
@@ -95,36 +117,27 @@ val swapProfileWithLibraryPatch = patch(
 @Suppress("unused")
 val glassNavBarBlurPatch = patch(
     name = "Glass navigation bar blur",
-    description = "Adds an adjustable blur strength slider inside Morphe Navigation settings to customize or disable the blur of YouTube's glass navigation bar.",
+    description = "Adds an adjustable blur strength slider and clean-edge toggle inside Morphe's Glass navigation bar settings to customize or disable the blur of YouTube's glass navigation bar.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_ANY)
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
-        val addOnFile = resourceFile(ADD_ON_PREFERENCES_FILE_PATH)
-        if (!addOnFile.exists()) {
-            addOnFile.writeText(
-                """
-                <?xml version="1.0" encoding="utf-8"?>
-                <morphe-add-on-preferences xmlns:android="http://schemas.android.com/apk/res/android">
-                </morphe-add-on-preferences>
-                """.trimIndent()
-            )
-        }
-
-        resourceXml(ADD_ON_PREFERENCES_FILE_PATH).use { xml ->
-            xml.root.appendChild("screen") {
-                appendChild(GLASS_BLUR_PREFERENCE_TAG) {
-                    setAttribute("android:key", GLASS_BLUR_PREFERENCE_KEY)
-                    setAttribute("android:title", "Glass navigation bar blur")
-                    setAttribute("android:selectable", "true")
-                }
-            }
-        }
+        registerYouTubeAddonPreference(
+            targetScreenKey = "morphe_navigation_bar_glass_screen",
+            preferenceKey = GLASS_BLUR_PREFERENCE_KEY,
+            title = "Glass navigation bar blur",
+            preferenceTag = YOUTUBE_GLASS_BLUR_PREFERENCE_TAG
+        )
     }
 
     finalize {
+        injectYouTubeGlassBlurPreferenceIntoPrefs(
+            preferenceKey = GLASS_BLUR_PREFERENCE_KEY,
+            title = "Glass navigation bar blur"
+        )
+
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()
             it.method.addInstruction(
@@ -186,37 +199,6 @@ val glassNavBarBlurPatch = patch(
                         "$EXTENSION_CLASS->onFrostedGlassDraw(Ljava/lang/Object;)V"
                 )
             }
-        }
-
-        // Add the "Glass navigation bar blur" slider preference into Morphe Settings -> Navigation
-        // right alongside official Morphe's glass navigation bar options.
-        var injectedIntoPrefs = false
-        arrayOf(
-            "res/xml/morphe_prefs.xml",
-            "res/xml/morphe_prefs_icons.xml",
-            "res/xml/morphe_prefs_icons_bold.xml"
-        ).forEach { prefPath ->
-            resourceXmlOrNull(prefPath)?.use { xml ->
-                val rootNode = xml.elements("PreferenceScreen").firstOrNull() ?: return@use
-                injectedIntoPrefs = true
-                if (rootNode.findByKey(GLASS_BLUR_PREFERENCE_KEY) != null) {
-                    return@use
-                }
-                val targetGroup = rootNode.findParentOfKey("morphe_navigation_bar_glass_opacity")
-                    ?: rootNode.findParentOfKey("morphe_navigation_bar_glass")
-                    ?: rootNode
-
-                targetGroup.appendChild(GLASS_BLUR_PREFERENCE_TAG) {
-                    setAttribute("android:key", GLASS_BLUR_PREFERENCE_KEY)
-                    setAttribute("android:title", "Glass navigation bar blur")
-                    setAttribute("android:selectable", "true")
-                }
-            }
-        }
-
-        val addOnFile = resourceFile(ADD_ON_PREFERENCES_FILE_PATH)
-        if (injectedIntoPrefs && addOnFile.exists()) {
-            addOnFile.delete()
         }
     }
 }

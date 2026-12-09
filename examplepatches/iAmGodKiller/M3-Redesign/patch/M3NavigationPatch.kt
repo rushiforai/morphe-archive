@@ -1,6 +1,5 @@
 package app.morphe.patches.music.layout.miniplayer.m3navigation
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
@@ -31,17 +30,6 @@ val m3NavigationPatch = patch(
 
     execute {
         if (is_9_39_or_greater) {
-            listOf(
-                "res/layout/watch_while_layout.xml",
-                "res/layout/watch_while_layout_deferred.xml"
-            ).forEach { path ->
-                resourceXml(path).use { layout ->
-                    val root = layout.root
-                    root.attributeNames.filter { it.endsWith(":floatingMiniPlayerHorizontalMargin") }
-                        .forEach { root.setAttribute(it, "@dimen/item_large_spacing") }
-                }
-            }
-
             M3FloatingMiniplayerFeatureFlagFingerprint.matchAll().forEach {
                 it.method.insertLiteralOverride(
                     it.instructionMatches.first().index,
@@ -93,18 +81,6 @@ val m3NavigationPatch = patch(
             }
         }
 
-        M3MiniPlayerConstructorFingerprint.let {
-            it.clearMatch()
-            it.method.apply {
-                val findViewByIdIndex = it.instructionMatches[1].index
-                val parentViewRegister = getInstruction<FiveRegisterInstruction>(findViewByIdIndex).registerC
-
-                addInstruction(
-                    findViewByIdIndex,
-                    "invoke-static { v$parentViewRegister }, " +
-                        "$EXTENSION_CLASS->onMiniPlayerCreated(Landroid/view/View;)V"
-                )
-            }
-        }
+        hookMusicPlayerAttach(EXTENSION_CLASS, "onMiniPlayerCreated")
     }
 }

@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a reproducible patch or app issue.
+title: "bug: "
+body:
+  - type: markdown
+    attributes:
+      value: "Search existing issues first. Redact private order details, phone numbers, addresses and tokens from logs and screenshots."
+  - type: input
+    attributes:
+      label: Blinkit version and build
+      placeholder: 18.44.0 / 280180440
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Patch release and Morphe Manager version
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Device and Android version
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Selected patches
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce and expected result
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Actual result and relevant redacted logs
+    validations:
+      required: true

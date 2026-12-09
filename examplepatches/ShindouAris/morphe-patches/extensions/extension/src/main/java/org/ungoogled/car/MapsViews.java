@@ -4,6 +4,7 @@ import android.graphics.Rect;
 import android.os.Binder;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import java.lang.ref.Reference;
 import java.lang.reflect.Field;
@@ -55,6 +56,65 @@ final class MapsViews {
             }
         }
         return null;
+    }
+
+    /** Rows from the native autocomplete panel behind the Android Auto keyboard. */
+    static List<SearchResult> searchResults(View root, int limit) {
+        if (root == null || limit <= 0) return Collections.emptyList();
+        int id = root.getResources().getIdentifier("destination_input_keyboard_search_results_view",
+                "id", root.getContext().getPackageName());
+        if (id == 0) return Collections.emptyList();
+        View panel = root.findViewById(id);
+        if (panel == null || !panel.isShown()) return Collections.emptyList();
+        List<SearchResult> results = new ArrayList<>();
+        if (panel instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) panel;
+            for (int i = 0; i < group.getChildCount() && results.size() < limit; i++) {
+                collectSearchResults(group.getChildAt(i), limit, results);
+            }
+        }
+        return results;
+    }
+
+    private static void collectSearchResults(View view, int limit, List<SearchResult> results) {
+        if (!view.isShown() || results.size() >= limit) return;
+        if (view.isEnabled() && view.hasOnClickListeners()) {
+            List<String> labels = new ArrayList<>(3);
+            searchLabels(view, labels);
+            if (!labels.isEmpty()) {
+                results.add(new SearchResult(view, labels));
+                return;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount() && results.size() < limit; i++) {
+                collectSearchResults(group.getChildAt(i), limit, results);
+            }
+        }
+    }
+
+    private static void searchLabels(View view, List<String> labels) {
+        if (!view.isShown() || labels.size() >= 3) return;
+        if (view instanceof TextView) {
+            String text = ((TextView) view).getText().toString().trim();
+            if (!text.isEmpty() && !labels.contains(text)) labels.add(text);
+        } else if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount() && labels.size() < 3; i++) {
+                searchLabels(group.getChildAt(i), labels);
+            }
+        }
+    }
+
+    static final class SearchResult {
+        final View view;
+        final List<String> labels;
+
+        SearchResult(View view, List<String> labels) {
+            this.view = view;
+            this.labels = labels;
+        }
     }
 
     /** The cards on screen. */

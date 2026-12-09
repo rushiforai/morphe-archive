@@ -15,6 +15,6 @@ object Constants {
         description = "The phone app. The package name says androidtv, but this is the phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x000000,
-        targets = listOf(AppTarget(version = "3.0.0", description = "Phone build"))
+        targets = listOf(AppTarget(version = "3.0.0"))
     )
 }

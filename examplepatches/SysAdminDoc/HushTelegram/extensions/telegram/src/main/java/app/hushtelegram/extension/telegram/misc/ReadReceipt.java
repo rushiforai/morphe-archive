@@ -91,9 +91,9 @@ public final class ReadReceipt {
                 : L10n.t(context, "Couldn't send the read receipt. Try again."));
     }
 
-    /** Telegram's own MessagesController, reached by reflection. */
-    private static final class Bridge implements Telegram {
-        private static Object controller(int account) throws ReflectiveOperationException {
+    /** Telegram's own MessagesController, reached by reflection. {@link OpenedMark} places its chats the same way. */
+    static final class Bridge implements Telegram {
+        static Object controller(int account) throws ReflectiveOperationException {
             Class<?> controllers = Class.forName("org.telegram.messenger.MessagesController", true, ReadReceipt.class.getClassLoader());
             Object controller = HostNames.method(controllers, "getInstance", int.class).invoke(null, account);
             if (controller == null) throw new IllegalStateException("no messages controller");
@@ -102,11 +102,11 @@ public final class ReadReceipt {
 
         /** The chat behind a group or channel [dialog], null when this phone doesn't have it. */
         @Nullable
-        private static Object chat(Object controller, long dialog) throws ReflectiveOperationException {
+        static Object chat(Object controller, long dialog) throws ReflectiveOperationException {
             return HostNames.method(controller.getClass(), "getChat", Long.class).invoke(controller, Long.valueOf(-dialog));
         }
 
-        private static boolean channel(Object chat) throws ReflectiveOperationException {
+        static boolean channel(Object chat) throws ReflectiveOperationException {
             Class<?> chats = Class.forName("org.telegram.messenger.ChatObject", true, ReadReceipt.class.getClassLoader());
             Class<?> type = Class.forName("org.telegram.tgnet.TLRPC$Chat", true, ReadReceipt.class.getClassLoader());
             return Boolean.TRUE.equals(HostNames.method(chats, "isChannel", type).invoke(null, chat));

@@ -20,7 +20,14 @@ plugins {
     id("app.morphe.patches") version "2.1.1"
 }
 
-// No extension module: the in-app "Forsigh Settings" menu was removed before release, so the bundle
-// ships patches only. Its sources, plus the Waze stubs they needed, are kept in ../parked/ - outside
-// the build, so they are neither compiled nor packaged. If a runtime-toggle screen is ever built, the
-// right surface is Waze's own boolean-config toggle section, not a custom row.
+settings {
+    extensions {
+        defaultNamespace = "io.github.forsigh.waze.extension"
+
+        // Must resolve to an absolute path, otherwise extensions in subfolders
+        // fail to find the proguard config.
+        proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())
+    }
+}
+
+// The old in-app "Forsigh Settings" menu stays parked in ../parked/ (neither compiled nor packaged).

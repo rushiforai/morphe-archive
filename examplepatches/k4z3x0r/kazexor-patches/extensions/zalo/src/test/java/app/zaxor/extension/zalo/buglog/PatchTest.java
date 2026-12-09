@@ -149,6 +149,19 @@ public class PatchTest {
         assertEquals(Patch.CHAT_FOCUS_READER, Patch.ownerOf("app.zaxor.extension.zalo.ui.ChatFocusReader", "attachChat"));
         assertEquals(Patch.GOOGLE_MAPS_VIA_MICROG, Patch.ownerOf("app.zaxor.extension.zalo.backup.MapsMicroG", "getMapsContext"));
         assertEquals(Patch.GOOGLE_MAPS_VIA_MICROG, Patch.ownerOf("app.zaxor.extension.zalo.backup.MapsLocationSource", "install"));
+
+        // Verify every WaveVZaloSuite feature public static method maps to its owning Wave V Patch (never Patch.CORE).
+        String waveVClass = app.zaxor.extension.zalo.chat.WaveVZaloSuite.class.getName();
+        for (Method m : app.zaxor.extension.zalo.chat.WaveVZaloSuite.class.getDeclaredMethods()) {
+            if (Modifier.isPublic(m.getModifiers()) && Modifier.isStatic(m.getModifiers())
+                    && !"install".equals(m.getName())) {
+                Patch owner = Patch.ownerOf(waveVClass, m.getName());
+                assertNotNull("missing owner for WaveVZaloSuite#" + m.getName(), owner);
+                assertTrue("WaveVZaloSuite#" + m.getName() + " fell back to CORE", owner != Patch.CORE);
+            }
+        }
+        assertEquals(Patch.AUTO_SAVE_CHAT_DRAFTS, Patch.ownerOf(waveVClass, "resolveDraftConversationKey"));
+        assertEquals(Patch.CLEAN_TEXT_QUICK_COPY, Patch.ownerOf(waveVClass, "isSensitiveClipboardText"));
     }
 
     @Test

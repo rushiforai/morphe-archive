@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+*.apk
+*.apkm
+*.apks
+*.dex
+*.mpe
+*.jks
+*.keystore
+*.bks
+*.p12
+*.pfx
+/.idea/
+/.vscode/

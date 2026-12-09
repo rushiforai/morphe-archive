@@ -118,10 +118,12 @@ internal object VideoUploadRewriter {
         val fn = matchedFuncs.single()
         val code = doc.copySlice(fn.codeOffset, fn.codeSize)
 
+        require(doc.isIdentifier(allId)) {
+            "Property 'All' (id=$allId) must be StringKind::Identifier."
+        }
         var matchCount = 0
-        var patchRelOff = -1
-        var patchWidth = 0
-        var patchReg = -1
+        var matchedGetPc = -1
+        var matchedGet: GetByIdMatch? = null
 
         var pos = 0
         while (pos < code.size) {
@@ -134,28 +136,69 @@ internal object VideoUploadRewriter {
                     val put = HbcDecoder.decodePutById(code, p3)
                     if (put != null && put.valReg == g2.dstReg && put.stringId == mediaTypesId) {
                         matchCount++
-                        patchRelOff = g2.idOffset
-                        patchWidth = g2.idWidth
-                        patchReg = g2.dstReg
+                        matchedGetPc = p2
+                        matchedGet = g2
                     }
                 }
             }
             pos += HbcOpcodes.stepInstruction(code, pos, code.size)
         }
 
-        require(matchCount == 1) {
+        require(matchCount == 1 && matchedGetPc >= 0 && matchedGet != null) {
             "Expected 1 MediaTypeOptions.Images -> mediaTypes site in fn#${fn.index}, found $matchCount."
         }
-        val absOff = fn.codeOffset + patchRelOff
-        doc.writeStringIdOperand(absOff, patchWidth, allId, "All")
 
-        return AppliedSite(
+        val fitsInPlace = (matchedGet.idWidth == 1 && allId <= 0xff) ||
+            (matchedGet.idWidth == 2 && allId <= 0xffff) ||
+            matchedGet.idWidth == 4
+        if (fitsInPlace) {
+            val patchedCode = code.copyOf()
+            when (matchedGet.idWidth) {
+                1 -> patchedCode[matchedGet.idOffset] = allId.toByte()
+                2 -> HbcOpcodes.writeU16Le(patchedCode, matchedGet.idOffset, allId)
+                4 -> HbcOpcodes.writeU32Le(patchedCode, matchedGet.idOffset, allId.toLong() and 0xffffffffL)
+            }
+            HbcValidator.validateFunction(
+                doc = doc,
+                code = patchedCode,
+                frameSize = fn.frameSize,
+                highestReadCacheIndex = fn.highestReadCacheIndex,
+                exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
+                highestWriteCacheIndex = fn.highestWriteCacheIndex,
+            )
+            val absOff = fn.codeOffset + matchedGet.idOffset
+            doc.writeStringIdOperand(absOff, matchedGet.idWidth, allId, "All")
+            return AppliedSite(
+                label = "EnableCameraRollVideoUpload:MediaTypeOptions.All",
+                functionIndex = fn.index,
+                patchOffset = absOff,
+                byteCount = matchedGet.idWidth,
+                register = matchedGet.dstReg,
+            )
+        }
+
+        val longGet = ByteArray(8)
+        longGet[0] = HbcOpcodes.OP_GET_BY_ID_LONG
+        longGet[1] = matchedGet.dstReg.toByte()
+        longGet[2] = matchedGet.objReg.toByte()
+        longGet[3] = matchedGet.cacheIdx.toByte()
+        HbcOpcodes.writeU32Le(longGet, 4, allId.toLong() and 0xffffffffL)
+        val outcome = HbcRelocator.replaceInstructionAndAdjustJumps(
+            origCode = code,
+            replaceOff = matchedGetPc,
+            replacementBlock = longGet,
             label = "EnableCameraRollVideoUpload:MediaTypeOptions.All",
-            functionIndex = fn.index,
-            patchOffset = absOff,
-            byteCount = patchWidth,
-            register = patchReg,
         )
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = fn,
+            newCode = outcome.code,
+            newFrameSize = fn.frameSize,
+            newHighestReadCacheIndex = fn.highestReadCacheIndex,
+            siteLabel = "EnableCameraRollVideoUpload:MediaTypeOptions.All",
+            exceptionHandlerMap = outcome.origToNewPc,
+            exceptionHandlerEndMap = outcome.origEndToNewPc,
+        ).sites.single()
     }
 
     private fun patchOpenCameraRollGenerator(
@@ -392,6 +435,7 @@ internal object VideoUploadRewriter {
             newHighestReadCacheIndex = maxOf(updatedHighestReadCache, asm.highestReadCacheIndex),
             siteLabel = "EnableCameraRollVideoUpload:MaxFileSizeRuntime",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         )
         val relocSite = reloc.sites.single()
         val relocatedTagOff = relocSite.patchOffset + insertion.origToNewPc.getValue(replaceStart)
@@ -444,16 +488,14 @@ internal object VideoUploadRewriter {
 
         val baseCache = maxOf(onSuccessFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 192)
+        val lblOrig = asm.createLabel("onSuccessOrig")
 
-        // 1. If param1.fileType !== "video", jump straight to original onSuccess body.
+        // 1. If !param1 || param1.fileType !== "video", jump straight to original onSuccess body.
         asm.loadParam(1, 1)
+        asm.jmpFalse(1, lblOrig)
         asm.getById(2, 1, fileTypeId)
         asm.loadConstString(3, videoStrId)
-        val jmpNotVideoOff = asm.pc
-        asm.emitByte(OP_JSTRICT_NOT_EQUAL_LONG)
-        asm.emitI32Le(0)
-        asm.emitByte(2)
-        asm.emitByte(3)
+        asm.jStrictNotEqual(2, 3, lblOrig)
 
         // 2. Trigger original captureButtonRef.current?.startLoading() and MEDIA_PROCESSING stage.
         asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, blocks.undefThisReg)
@@ -476,18 +518,18 @@ internal object VideoUploadRewriter {
         asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 0)
         asm.ret(0)
 
-        // 4. Original onSuccess bytecode verbatim.
+        // 4. Reset clobbered stub regs before falling through to original onSuccess bytecode.
+        asm.bind(lblOrig)
+        val resetLimit = minOf(4, onSuccessFn.frameSize)
+        for (r in 1 until resetLimit) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
         val origStartOff = asm.pc
         asm.emitRaw(origCode)
 
         val newCode = asm.finish()
-        HbcOpcodes.writeU32Le(newCode, jmpNotVideoOff + 1, (origStartOff - jmpNotVideoOff).toLong() and 0xffffffffL)
-
         val maxLocalReg = HbcDecoder.maxUsedLocalRegister(newCode)
         val newFrameSize = maxOf(onSuccessFn.frameSize, maxLocalReg + 12, 16)
-        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
-            "Relocated onSuccess frameSize ($newFrameSize) exceeds SmallFuncHeader max ($MAX_SMALL_FRAME_SIZE)."
-        }
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -496,6 +538,7 @@ internal object VideoUploadRewriter {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(onSuccessFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "EnableCameraRollVideoUpload:HomeOnSuccess",
+            exceptionHandlerDelta = origStartOff,
         )
     }
 

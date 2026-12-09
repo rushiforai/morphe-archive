@@ -9,6 +9,8 @@ package semicoloncolonel.mobilestream.patches.shared.pairip
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.InstallerType
+import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -60,6 +62,15 @@ val disablePairipLicenseCheckPatch = bytecodePatch(
         Nfg.COMPATIBILITY,
         Moviebase.COMPATIBILITY,
     )
+
+    // A root mount keeps the stock package name and Google's signature, so it
+    // has no use for this patch. Every re-signed install needs it to start.
+    availability { installer, _ ->
+        when (installer) {
+            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
+            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.REQUIRED
+        }
+    }
 
     execute {
         // Some versions drop Pairip licensing (Moviebase 7.7.1 has no

@@ -39,6 +39,7 @@ val newAlertIconsPatch = bytecodePatch(
     category("Experimental")
 
     execute {
+    markPresent("new-alert-icons")
         val key = "CONFIG_VALUE_ALERTS_NEW_ALERT_ICONS_ENABLED"
         Overrides.nativeBooleans[key] = true
         Overrides.owners.getOrPut("New alert icons") { mutableSetOf() } += key

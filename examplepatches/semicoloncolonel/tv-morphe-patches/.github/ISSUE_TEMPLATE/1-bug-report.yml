@@ -12,21 +12,21 @@ body:
 
         Required fields are marked with an asterisk. A report that is incomplete, or that does not show what is wrong and how to reproduce it, may be closed without a fix.
 
-        **Security problem?** Please do not report it here. Report it privately, as the [security policy](https://github.com/semicoloncolonel/tv-morphe-patches/blob/main/SECURITY.md) describes. The troubleshooting steps do not apply.
+        **Security problem?** Please do not report it here. Report it privately, as the [security policy](https://github.com/semicoloncolonel/tv-stream-patches/blob/main/SECURITY.md) describes. The troubleshooting steps do not apply.
 
-        **Using a dev pre-release?** Please comment on the app's open issue labeled [testing on dev](https://github.com/semicoloncolonel/tv-morphe-patches/issues?q=is%3Aissue+is%3Aopen+label%3A%22testing+on+dev%22) instead of opening a report here. Open a report only for a critical problem, such as a patched app that will not install or open.
+        **Using a dev pre-release?** Please comment on the app's open issue labeled [testing on dev](https://github.com/semicoloncolonel/tv-stream-patches/issues?q=is%3Aissue+is%3Aopen+label%3A%22testing+on+dev%22) instead of opening a report here. Open a report only for a critical problem, such as a patched app that will not install or open.
   - type: checkboxes
     id: before
     attributes:
       label: Before you submit
       options:
-        - label: "I read the [Known issues](https://github.com/semicoloncolonel/tv-morphe-patches/blob/main/docs/known-issues.md)."
+        - label: "I read the [Known issues](https://github.com/semicoloncolonel/tv-stream-patches/blob/main/docs/known-issues.md)."
           required: true
-        - label: "I searched the [open and closed issues](https://github.com/semicoloncolonel/tv-morphe-patches/issues?q=is%3Aissue) and did not find this problem."
+        - label: "I searched the [open and closed issues](https://github.com/semicoloncolonel/tv-stream-patches/issues?q=is%3Aissue) and did not find this problem."
           required: true
         - label: "I understand that the patches do not currently remove paywalls or unlock paid content."
           required: true
-        - label: "If I patched Hulu, I followed [Installing Hulu on Android TV](https://github.com/semicoloncolonel/tv-morphe-patches/blob/main/docs/apps.md#installing-hulu-on-android-tv), including patching the full APKM bundle and installing the patched file as a single `.apk`."
+        - label: "If I patched Hulu, I followed [Installing Hulu on Android TV](https://github.com/semicoloncolonel/tv-stream-patches/blob/main/docs/apps.md#installing-hulu-on-android-tv), including patching the full APKM bundle and installing the patched file as a single `.apk`."
           required: true
   - type: checkboxes
     id: troubleshooting
@@ -36,7 +36,7 @@ body:
       options:
         - label: "I updated the patches in Morphe Manager and patched the app again with the latest release."
           required: true
-        - label: "The app version and version code match [Supported apps](https://github.com/semicoloncolonel/tv-morphe-patches/blob/main/docs/apps.md), and the APK came from a source the FAQ recommends."
+        - label: "The app version and version code match [Supported apps](https://github.com/semicoloncolonel/tv-stream-patches/blob/main/docs/apps.md), and the APK came from a source the FAQ recommends."
           required: true
         - label: "I uninstalled the patched app, installed a fresh copy of the app, and patched it again."
           required: true

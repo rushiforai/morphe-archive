@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.photos.settings.photosSettingsMenuPatch
 import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_CLEAN_AI
@@ -487,6 +488,101 @@ val photosRemoveTelemetryPatch = patch(
                     }
                 }
             }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Auto-download AI models (MDD / Gemini Nano / Magic Eraser bypass)
+// ---------------------------------------------------------------------------
+private val photosAiModelsBypassOption = stringOption(
+    key = "aiModelsBypassMode",
+    default = "auto_seed",
+    values = mapOf(
+        "Auto-Seed AI Models" to "auto_seed",
+        "Bypass MDD Wait (Manual Control)" to "bypass_mdd_wait",
+        "Stock On-Demand" to "stock",
+    ),
+    title = "AI model download mode",
+    description = "Auto-seeds Gemini Nano, Magic Eraser and MDD editing models or bypasses Play Store MDD wait.",
+    required = true,
+) { it in setOf("auto_seed", "bypass_mdd_wait", "stock") }
+
+@Suppress("unused")
+val photosAutoDownloadAiModelsPatch = patch(
+    name = "Auto-download AI models",
+    description = "Auto-seeds Gemini Nano, Magic Eraser, and MDD editing models so on-device AI tools work without Play Store MDD waits (toggleable in Photos X0R).",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_CLEAN_AI)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+    photosAiModelsBypassOption()
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.AUTO_DOWNLOAD_AI_MODELS)
+        applyPhotosDefault("photos_ai_models_bypass_mode", photosAiModelsBypassOption.value ?: "auto_seed")
+
+        val anchors = photosMethodsUsing(setOf("MobileDataDownload", "FileGroupStatus"))
+        val mddReady = (anchors["MobileDataDownload"].orEmpty() + anchors["FileGroupStatus"].orEmpty())
+            .filter { it.method.returnType == "Z" && it.method.parameterTypes.isEmpty() }
+            .distinctBy { it.type to it.method.name }
+        for (hit in mddReady.take(4)) {
+            val mut = photosMutable(hit)
+            if (mut.photosLocalRegisterCount() < 1) continue
+            val orig = mut.getInstruction(0)
+            mut.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $HOOKS_CLASS->shouldBypassMddWait()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_photos_stock_mdd
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+                ExternalLabel("zaxor_photos_stock_mdd", orig),
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 7. Restore Made for You & creation downloads
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosRestoreMadeForYouPatch = patch(
+    name = "Restore Made for You & creation downloads",
+    description = "Restores the Made for You carousel in the Create tab and enables local saving of Creations and Stories without cloud upload.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_CLEAN_AI)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.RESTORE_MADE_FOR_YOU)
+
+        val anchors = photosMethodsUsing(setOf("made_for_you", "story_download"))
+        val getters = (anchors["made_for_you"].orEmpty() + anchors["story_download"].orEmpty())
+            .filter { it.method.returnType == "Z" && it.method.parameterTypes.isEmpty() }
+            .distinctBy { it.type to it.method.name }
+        for (hit in getters.take(4)) {
+            val mut = photosMutable(hit)
+            if (mut.photosLocalRegisterCount() < 1) continue
+            val orig = mut.getInstruction(0)
+            mut.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $HOOKS_CLASS->shouldRestoreMadeForYou()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_photos_stock_mfy
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+                ExternalLabel("zaxor_photos_stock_mfy", orig),
+            )
         }
     }
 }

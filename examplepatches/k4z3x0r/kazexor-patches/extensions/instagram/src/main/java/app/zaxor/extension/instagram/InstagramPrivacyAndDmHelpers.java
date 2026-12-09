@@ -383,6 +383,20 @@ public final class InstagramPrivacyAndDmHelpers {
                 }
             }
             if (!isMine) {
+                if (visualMedia(message) == null && InstagramSettings.isActive(InstagramPatchFeature.SAVE_DELETED_DM_MESSAGES)) {
+                    String sender = senderId(message);
+                    String msgDump = message.toString();
+                    if (msgDump != null && !msgDump.isEmpty()) {
+                        String low = msgDump.toLowerCase(Locale.ROOT);
+                        boolean ephemeral = low.contains("view_once") || low.contains("vanish") || low.contains("ephemeral");
+                        InstagramWaveTSupersetHelpers.archiveIncomingDmMessage(
+                                InstagramWaveODmProfileHelpers.getActiveThreadKey(),
+                                "dm_" + Integer.toHexString(msgDump.hashCode()),
+                                sender != null ? sender : "dm",
+                                msgDump,
+                                ephemeral);
+                    }
+                }
                 return;
             }
             restoreIfKept(visualMedia(message));
@@ -906,6 +920,10 @@ public final class InstagramPrivacyAndDmHelpers {
                 return null;
             }
             String normalized = ls + current.substring(s.length());
+            String phishingWarn = InstagramWaveTInnovationsHelpers.inspectLinkSafety(normalized);
+            if (phishingWarn != null) {
+                InstagramLogger.info("DM phishing shield flagged external link (" + phishingWarn + ")");
+            }
             if (!isInternalMetaDomain(lh)
                     && InstagramSettings.isActive(InstagramPatchFeature.SANITIZE_SHARE_LINKS)) {
                 return sanitizeSingleUrl(normalized, true, false);
@@ -1239,20 +1257,35 @@ public final class InstagramPrivacyAndDmHelpers {
 
     /**
      * Filters Direct Inbox section enum array inside InboxViewModelGenerator.calculateAndApplyDiffUpdate,
-     * removing the "TRAY" (Notes tray) enum entry cleanly when HIDE_NOTES_TRAY is active.
+     * removing "TRAY" (Notes tray) when HIDE_NOTES_TRAY is active and "SEARCH_BAR" (inbox/Meta AI search)
+     * when HIDE_INBOX_SEARCH_AND_COMPOSE is active.
      */
     public static Object[] filterInboxSections(Object[] sections) {
-        if (sections == null || sections.length == 0
-                || !InstagramSettings.isActive(InstagramPatchFeature.HIDE_NOTES_TRAY)) {
+        if (sections == null || sections.length == 0) {
+            return sections;
+        }
+        boolean hideNotes = InstagramSettings.isActive(InstagramPatchFeature.HIDE_NOTES_TRAY);
+        boolean hideSearch = InstagramSettings.isActive(InstagramPatchFeature.HIDE_INBOX_SEARCH_AND_COMPOSE);
+        boolean hideHiddenReq = InstagramWaveTSupersetHelpers.shouldHideHiddenRequestsRow();
+        boolean hideFriendMap = InstagramSettings.isActive(InstagramPatchFeature.HIDE_FRIEND_MAP);
+        boolean hideAiAgents = InstagramSettings.isActive(InstagramPatchFeature.BLOCK_AI_STUDIO_CHARACTERS);
+        if (!hideNotes && !hideSearch && !hideHiddenReq && !hideFriendMap && !hideAiAgents) {
             return sections;
         }
         try {
             List<Object> kept = new ArrayList<>(sections.length);
             boolean removed = false;
             for (Object sec : sections) {
-                if (sec instanceof Enum && "TRAY".equals(((Enum<?>) sec).name())) {
-                    removed = true;
-                    continue;
+                if (sec instanceof Enum) {
+                    String name = ((Enum<?>) sec).name();
+                    if ((hideNotes && "TRAY".equals(name))
+                            || (hideSearch && "SEARCH_BAR".equals(name))
+                            || (hideHiddenReq && ("HIDDEN_REQUESTS".equals(name) || "SPAM".equals(name) || "PENDING_SPAM".equals(name)))
+                            || (hideFriendMap && name.contains("FRIEND_MAP"))
+                            || (hideAiAgents && (name.contains("AI_AGENT") || name.contains("AI_STUDIO")))) {
+                        removed = true;
+                        continue;
+                    }
                 }
                 kept.add(sec);
             }

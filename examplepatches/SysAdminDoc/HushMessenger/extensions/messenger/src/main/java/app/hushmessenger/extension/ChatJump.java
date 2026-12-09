@@ -113,8 +113,40 @@ public final class ChatJump {
     /** The arrow on each chat on screen, so one chat only ever gets one. Only touched on the main thread. */
     private static final Map<View, Arrow> arrows = new IdentityHashMap<>();
     static Jump running;
+    /** What a {@link Target} gets for the first message you hadn't read when the chat opened (#312). */
+    static final long UNREAD = -1;
+    /**
+     * Where the open chat had been read up to as it opened, from Messenger's own message list, or 0 until it says. The
+     * list is rebuilt for the chat on screen, so the newest answer is that chat's.
+     */
+    static volatile long readUpTo;
+    private static volatile boolean readLogged;
 
     private ChatJump() { }
+
+    /**
+     * Messenger's message list for a chat hands over, each time it's built, where the account had read the chat up to
+     * when it opened, before Messenger marks it read (#312). The list is rebuilt on every change, so this only keeps the
+     * number. Never throws.
+     */
+    public static void readState(long readAt) {
+        try {
+            if (!Settings.wouldUse(KEY)) return;
+            readUpTo = readAt;
+            if (!readLogged && readAt >= EARLIEST) {
+                readLogged = true;
+                android.util.Log.i("HushMessenger", "chat_jump: Messenger said where this chat was read up to");
+            }
+        } catch (Throwable error) {
+            Settings.hookFailedPrivately(KEY, "Can't keep where the chat was read up to", error);
+        }
+    }
+
+    /** Where the open chat was read up to, or 0 when Messenger hasn't said or never had a read point for it. */
+    static long unreadFrom() {
+        long at = readUpTo;
+        return at >= EARLIEST ? at : 0;
+    }
 
     /** The chat fragment's view is ready. Watches its window for a long press on the chat's name. Never throws. */
     public static void chatShown(Object fragment, View view) {
@@ -300,10 +332,21 @@ public final class ChatJump {
         Arrow arrow = arrows.get(chat);
         if (arrow != null && arrow.holds(x, y)) return 0;
         View list = listIn(chat);
-        if (list == null || !contains(list, x, y)) return 0;
+        if (list == null || !contains(list, x, y) || !amongMessages(list, y)) return 0;
         View row = rowAt(list, x, y);
         if (row == null || listens(row)) return 0;
         return times(Collections.singletonList(row), System.currentTimeMillis(), new HashMap<>())[0];
+    }
+
+    /**
+     * Whether a touch at screen height [y] lands where [list] shows its messages, inside its padding. With `Translucent
+     * chat bars` on, the list runs on under the chat's top bar and the message box and pads itself by their height, so
+     * a date row can sit right under the place you type: a tap meant for the message box opened the day picker (#315).
+     */
+    static boolean amongMessages(View list, int y) {
+        int[] at = new int[2];
+        list.getLocationOnScreen(at);
+        return y >= at[1] + list.getPaddingTop() && y < at[1] + list.getHeight() - list.getPaddingBottom();
     }
 
     /** The row of [list] under (x, y), topmost first, or null. */
@@ -340,16 +383,23 @@ public final class ChatJump {
         return (long) view.getWidth() * view.getHeight();
     }
 
-    /** Starts a jump in [chat], stopping one already going. */
+    /** Starts a jump in [chat], stopping one already going. [day] is 0, a day's midnight or {@link #UNREAD}. */
     static void start(View chat, long day) {
         Jump old = running;
         if (old != null) old.stop(Outcome.CANCELLED);
+        boolean unread = day == UNREAD;
+        long read = unread ? unreadFrom() : 0;
+        if (unread && read == 0) {
+            Toast.makeText(chat.getContext(), new SettingsText(chat.getContext()).get("chat_jump_unread_none"), Toast.LENGTH_SHORT).show();
+            return;
+        }
         View list = listIn(chat);
         if (list == null) {
             Toast.makeText(chat.getContext(), new SettingsText(chat.getContext()).get("chat_jump_no_list"), Toast.LENGTH_SHORT).show();
             return;
         }
-        Jump jump = new Jump(chat, new Loader(new ListSource(list), day));
+        // Anything sent after the read point is unread, whatever day it came.
+        Jump jump = new Jump(chat, unread ? new Loader(new ListSource(list), read + 1, true) : new Loader(new ListSource(list), day));
         running = jump;
         try {
             jump.start();
@@ -360,14 +410,22 @@ public final class ChatJump {
         }
     }
 
-    /** Asks where to go, then for the day when it's a date. */
+    /**
+     * Asks where to go, then for the day when it's a date. The first unread message is offered once Messenger has said
+     * where the open chat was read up to.
+     */
     private static void choose(Context context, Target target) {
         SettingsText text = new SettingsText(context);
+        boolean unread = unreadFrom() > 0;
+        CharSequence[] places = unread
+            ? new CharSequence[]{text.get("chat_jump_first"), text.get("chat_jump_unread"), text.get("chat_jump_date")}
+            : new CharSequence[]{text.get("chat_jump_first"), text.get("chat_jump_date")};
         showOverChat(new AlertDialog.Builder(context, MaterialYouTheme.chatDialogTheme())
             .setTitle(text.get("chat_jump_title"))
-            .setItems(new CharSequence[]{text.get("chat_jump_first"), text.get("chat_jump_date")}, (dialog, which) -> {
+            .setItems(places, (dialog, which) -> {
                 try {
                     if (which == 0) target.jump(0);
+                    else if (unread && which == 1) target.jump(UNREAD);
                     else picker.pick(context, 0, target);
                 } catch (Throwable error) {
                     Settings.hookFailed(KEY, "Can't start the jump", error);
@@ -437,24 +495,35 @@ public final class ChatJump {
     /**
      * Pages a chat back one look at a time. Toward the first message it scrolls until the list is at the top and its
      * count has stopped growing. Toward a day it scrolls back until a message older than the day shows, then steps
-     * forward to the first message on or after it.
+     * forward to the first message on or after it. Toward the first unread message [day] is the moment after the read
+     * point, and any message from then on is the one.
      */
     static final class Loader {
         final Source source;
         final long day;
         final long dayEnd;
+        final boolean unread;
         boolean seeking;
         private boolean sawDate;
         private int looks, stalls, seeks;
         private int lastCount = Integer.MIN_VALUE;
 
         Loader(Source source, long day) {
+            this(source, day, false);
+        }
+
+        Loader(Source source, long day, boolean unread) {
             this.source = source;
             this.day = day;
-            Calendar next = Calendar.getInstance();
-            next.setTimeInMillis(day);
-            next.add(Calendar.DAY_OF_MONTH, 1);
-            this.dayEnd = next.getTimeInMillis();
+            this.unread = unread;
+            if (unread) {
+                this.dayEnd = Long.MAX_VALUE;
+            } else {
+                Calendar next = Calendar.getInstance();
+                next.setTimeInMillis(day);
+                next.add(Calendar.DAY_OF_MONTH, 1);
+                this.dayEnd = next.getTimeInMillis();
+            }
         }
 
         /** The last count the list gave, or -1. */
@@ -808,7 +877,7 @@ public final class ChatJump {
             bar.hide();
             if (running == this) running = null;
             refreshArrow(chat);
-            String said = said(outcome);
+            String said = said(outcome, loader.unread);
             if (said != null) Toast.makeText(chat.getContext(), new SettingsText(chat.getContext()).get(said), Toast.LENGTH_SHORT).show();
         }
 
@@ -821,12 +890,12 @@ public final class ChatJump {
             return done;
         }
 
-        static String said(Outcome outcome) {
+        static String said(Outcome outcome, boolean unread) {
             switch (outcome) {
                 case START: return "chat_jump_start";
-                case FOUND: return "chat_jump_found";
+                case FOUND: return unread ? "chat_jump_unread_found" : "chat_jump_found";
                 case NEXT_DAY: return "chat_jump_next";
-                case NOTHING_AFTER: return "chat_jump_none";
+                case NOTHING_AFTER: return unread ? "chat_jump_unread_none" : "chat_jump_none";
                 case NO_DATES: return "chat_jump_no_dates";
                 default: return null;
             }
@@ -1158,7 +1227,7 @@ public final class ChatJump {
             if (status == null) return;
             SettingsText text = new SettingsText(chat.getContext());
             int count = jump.loader.count();
-            status.setText(jump.loader.seeking ? text.get("chat_jump_seeking")
+            status.setText(jump.loader.seeking ? text.get(jump.loader.unread ? "chat_jump_unread_seeking" : "chat_jump_seeking")
                 : count > 0 ? text.get("chat_jump_loading", count) : text.get("chat_jump_loading_plain"));
         }
 

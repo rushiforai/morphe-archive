@@ -9,11 +9,15 @@ import android.graphics.Paint;
 import android.view.View;
 
 import java.lang.reflect.Field;
+import java.util.WeakHashMap;
 
 import app.zaxor.extension.soundcloud.SoundCloudSettings;
+import app.zaxor.extension.soundcloud.SoundCloudWaveVController;
 
 @SuppressWarnings("unused")
 public final class SoundCloudWaveformColor {
+
+    private static final WeakHashMap<View, int[]> SAVED_WAVEFORM_ORIG = new WeakHashMap<>();
 
     public static final int[] PRESET_COLORS = {
             0xFFFF5500, // SoundCloud Orange
@@ -41,10 +45,32 @@ public final class SoundCloudWaveformColor {
 
     /** Injection point at WaveformView.onSizeChanged. */
     public static void recolour(View waveform) {
-        if (waveform == null || !SoundCloudSettings.isActive("custom_waveform_color")) return;
-        int accent = SoundCloudSettings.getWaveformAccentColor();
-        int reflection = (accent == 0xFFFF5500) ? 0xFFFFBF99 : blend(accent, 0xFFFFFFFF, 0.55f);
+        if (waveform == null) return;
+        boolean hcActive = SoundCloudWaveVController.isHighContrastWaveformActive();
+        boolean customActive = SoundCloudSettings.isActive("custom_waveform_color");
+        if (!hcActive && !customActive) {
+            int[] orig;
+            synchronized (SAVED_WAVEFORM_ORIG) {
+                orig = SAVED_WAVEFORM_ORIG.remove(waveform);
+            }
+            if (orig != null && orig.length == 2) {
+                tryPaintField(waveform, "x", orig[0]);
+                tryPaintField(waveform, "y", orig[1]);
+            }
+            return;
+        }
+        int baseAccent = SoundCloudSettings.getWaveformAccentColor();
+        int baseRefl = (baseAccent == 0xFFFF5500) ? 0xFFFFBF99 : blend(baseAccent, 0xFFFFFFFF, 0.55f);
+        int accent = hcActive ? SoundCloudWaveVController.resolvePlayedWaveformColor(baseAccent) : baseAccent;
+        int reflection = hcActive ? SoundCloudWaveVController.resolveReflectionWaveformColor(baseRefl) : baseRefl;
         try {
+            synchronized (SAVED_WAVEFORM_ORIG) {
+                if (!SAVED_WAVEFORM_ORIG.containsKey(waveform)) {
+                    int origX = readPaintColor(waveform, "x", 0xFFFF5500);
+                    int origY = readPaintColor(waveform, "y", 0xFFFFBF99);
+                    SAVED_WAVEFORM_ORIG.put(waveform, new int[]{origX, origY});
+                }
+            }
             // SoundCloud 2026.12 shrunk field names x/y for played above/below waveform paints,
             // with fallback scan by Paint color #FF5500 / #FFBF99 across releases.
             boolean updated = tryPaintField(waveform, "x", accent) & tryPaintField(waveform, "y", reflection);
@@ -60,6 +86,18 @@ public final class SoundCloudWaveformColor {
                 }
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static int readPaintColor(View waveform, String name, int fallback) {
+        try {
+            Field f = waveform.getClass().getDeclaredField(name);
+            if (f.getType() != Paint.class) return fallback;
+            f.setAccessible(true);
+            Paint p = (Paint) f.get(waveform);
+            return p != null ? p.getColor() : fallback;
+        } catch (Throwable ignored) {
+            return fallback;
         }
     }
 

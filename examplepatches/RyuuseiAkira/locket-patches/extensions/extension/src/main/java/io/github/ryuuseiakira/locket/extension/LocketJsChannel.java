@@ -138,10 +138,9 @@ public final class LocketJsChannel {
                 mGetJsModule = cReactCtx.getMethod("getJSModule", Class.class);
                 cDeviceEventEmitter = cEmitter;
                 mEmit = cEmitter.getMethod("emit", String.class, Object.class);
+                reflectionInitialized = true;
             } catch (Exception ex) {
                 LocketPatchesLogger.warn("JsChannel", "RN DeviceEventEmitter reflection init failed: " + ex.getMessage());
-            } finally {
-                reflectionInitialized = true;
             }
         }
     }

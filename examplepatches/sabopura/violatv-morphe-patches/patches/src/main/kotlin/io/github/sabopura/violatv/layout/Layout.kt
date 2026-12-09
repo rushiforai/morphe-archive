@@ -201,6 +201,37 @@ val layoutPatch = bytecodePatch(name = Group.INTERFACE.patchName, description = 
             bridge(Ext(BITS, "eligibility"), "$type-><init>(${types.joinToString("")})V")
             hook(makerOf(type), Hook.ReplaceReturn(Ext(BITS, "header")))
         }
+        // Follow above the chat is drawn by the same Compose chat header from ButtonsEligibilityState.followState
+        // (ChannelFollowState, whose canFollow controls whether Follow shows). Uses hideBitsHeader's hook without
+        // adding any target to it (T2); its bridges are read from ChannelFollowState's toString and constructor.
+        applyFeature(Registry.hideChatFollow) {
+            usesSharedHooks(Registry.hideBitsHeader.id)
+            val eligibility = find(chatHeaderEligibility)
+            val followType = eligibility.fieldAfter("ButtonsEligibilityState(followState=").substringAfter(':')
+            val followClass = classDefBy(followType)
+            val toString = followClass.methods.singleOrNull { it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;" }
+                ?: throw PatchException("the chat header's follow state has no toString")
+            val followFields = listOf("ChannelFollowState(canFollow=", ", isFollowing=", ", channelNotificationsEnabled=", ", notificationsSettingsState=", ", channelId=")
+                .map { fieldAfter(toString, it, ::classDefByOrNull) }
+            val followTypes = followFields.map { it.substringAfter(':') }
+            if (followTypes[0] != "Z" || followTypes[1] != "Z" || followTypes[2] != "Z") {
+                throw PatchException("the chat header's follow state lost its switches")
+            }
+            val constructor = followClass.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == followTypes }
+                ?: throw PatchException("the chat header's follow state is not made from what it prints")
+            val code = constructor.implementation ?: throw PatchException("the chat header's follow state has no constructor code")
+            val first = code.registerCount - followTypes.size
+            val stored = code.instructions.filter { it.opcode.name.startsWith("iput") }.associate { put ->
+                val reference = (put as ReferenceInstruction).reference as FieldReference
+                "${reference.definingClass}->${reference.name}:${reference.type}" to (put as TwoRegisterInstruction).registerA - first
+            }
+            if (followFields.indices.any { stored[followFields[it]] != it }) {
+                throw PatchException("the chat header's follow state stores its parameters elsewhere")
+            }
+            listOf("canFollowOf", "isFollowingOf", "notificationsOf", "notificationsStateOf", "channelIdOf")
+                .zip(followFields).forEach { (stub, field) -> bridge(Ext(BITS, stub), field) }
+            bridge(Ext(BITS, "followState"), "$followType-><init>(${followTypes.joinToString("")})V")
+        }
         // The paid promotion banner under the player is a view, hidden from the app's start by its resource name.
         applyFeature(Registry.hidePaidPromotion) { startWithApp() }
         // The same words among a stream's or video's details are drawn when its model says it is sponsored. Each model

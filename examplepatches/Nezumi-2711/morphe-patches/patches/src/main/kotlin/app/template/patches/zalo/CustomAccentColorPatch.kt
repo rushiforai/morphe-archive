@@ -875,7 +875,7 @@ private fun hookLiteralSites() {
         registerTouched(PatchId.CUSTOM_ACCENT_COLOR, fingerprint.method)
     }
 
-    // Call notification title: the Custom app icon color wins over the accent.
+    // Call notification title: the Custom app icon and name patch's icon color wins over the accent.
     val notification = CallNotificationTitleFingerprint.method
     val notificationCall = CallNotificationTitleFingerprint.instructionMatches[2]
     val notificationRegister = notificationCall.getInstruction<FiveRegisterInstruction>().registerC

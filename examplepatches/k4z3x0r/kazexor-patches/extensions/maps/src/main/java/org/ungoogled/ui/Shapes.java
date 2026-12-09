@@ -220,7 +220,21 @@ public final class Shapes {
 
     public static void setHideAdsEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_HIDE_ADS, on).commit();
-        HIDE_ADS = on && hideAdsPatched();
+        HIDE_ADS = !app.zaxor.extension.maps.ZaxorMapsPrefs.isMasterPaused() && on && hideAdsPatched();
+    }
+
+    /** Refreshes all Hide Ads & Clutter volatile mirrors immediately from persisted preferences + Master Pause. */
+    public static void refreshHideFlags(Context c) {
+        if (c == null) return;
+        try {
+            boolean paused = app.zaxor.extension.maps.ZaxorMapsPrefs.isMasterPaused();
+            HIDE_ADS = !paused && hideAdsEnabled(c);
+            HIDE_EXPLORE = !paused && hideExploreEnabled(c);
+            HIDE_TABS = !paused && hideTabsEnabled(c);
+            HIDE_DIRECTORY = !paused && hideDirectoryEnabled(c);
+            HIDE_AI = !paused && hideAiEnabled(c);
+            HIDE_SCREENSHOT_SHARE = !paused && hideScreenshotShareEnabled(c);
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -234,6 +248,7 @@ public final class Shapes {
     public static void processStart(Context c) {
         try {
             app.zaxor.extension.maps.ZaxorMapsPrefs.refresh(c);
+            refreshHideFlags(c);
             app.zaxor.extension.maps.MapsWindowSecurity.installLifecycle(c);
             if (microgPatched()) MicroG.processStart(c);
             AppLanguage.processStart(c);
@@ -257,7 +272,7 @@ public final class Shapes {
 
     public static void setHideExploreEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_HIDE_EXPLORE, on).commit();
-        HIDE_EXPLORE = on && hideExplorePatched();
+        HIDE_EXPLORE = !app.zaxor.extension.maps.ZaxorMapsPrefs.isMasterPaused() && on && hideExplorePatched();
     }
 
     public static boolean hideTabsEnabled(Context c) {
@@ -268,7 +283,7 @@ public final class Shapes {
 
     public static void setHideTabsEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_HIDE_TABS, on).commit();
-        HIDE_TABS = on && hideTabsPatched();
+        HIDE_TABS = !app.zaxor.extension.maps.ZaxorMapsPrefs.isMasterPaused() && on && hideTabsPatched();
     }
 
     // ---- Hide suggestions (the directory carousel) ---------------------------
@@ -283,7 +298,7 @@ public final class Shapes {
 
     public static void setHideDirectoryEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_HIDE_DIRECTORY, on).commit();
-        HIDE_DIRECTORY = on && hideDirectoryPatched();
+        HIDE_DIRECTORY = !app.zaxor.extension.maps.ZaxorMapsPrefs.isMasterPaused() && on && hideDirectoryPatched();
     }
 
     // ---- Hide AI ---------------------------------------------------------------
@@ -308,7 +323,7 @@ public final class Shapes {
 
     public static void setHideAiEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_HIDE_AI, on).commit();
-        HIDE_AI = on && hideAiPatched();
+        HIDE_AI = !app.zaxor.extension.maps.ZaxorMapsPrefs.isMasterPaused() && on && hideAiPatched();
     }
 
     public static final String KEY_HIDE_SCREENSHOT_SHARE = "hide_screenshot_share";

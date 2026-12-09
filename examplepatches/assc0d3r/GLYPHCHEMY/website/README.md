@@ -79,6 +79,10 @@ npm run lint     # Runs TypeScript type-checking (tsc --noEmit)
 npm run build    # Builds production bundle into dist/
 ```
 
+## Deployment
+
+The **Website** GitHub Actions workflow type-checks and builds the app with `npm ci`, then deploys `dist/` to GitHub Pages. It runs after pushes to `main` that change `website/**`, `patches-list.json`, or the workflow itself, and can also be started manually with **Run workflow**. The Vite base path is `/GLYPHCHEMY/` so JavaScript, CSS, and images resolve below the project Pages URL.
+
 ## License
 
 See [LICENSE](./LICENSE) and [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md).

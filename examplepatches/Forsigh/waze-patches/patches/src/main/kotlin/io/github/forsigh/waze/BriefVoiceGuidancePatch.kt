@@ -19,6 +19,7 @@ val briefVoiceGuidancePatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("brief-voice-guidance")
         recordBoolean(
                 "brv", true,
                 "CONFIG_VALUE_BRIEF_VOICE_GUIDANCE_MODE_ENABLED",

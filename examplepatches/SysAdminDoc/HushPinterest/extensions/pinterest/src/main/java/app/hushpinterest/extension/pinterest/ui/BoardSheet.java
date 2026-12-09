@@ -24,23 +24,26 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 import app.hushpinterest.extension.shared.settings.StringSetting;
 
 /**
- * How far Expand board list opens the Save to sheet (#33): the whole screen, or just tall enough
- * for your boards and Profile, never past the screen.
+ * How far Expand board list opens the Save to sheet (#33, #48): the whole screen, just tall enough
+ * for your boards and Profile, never past the screen, or where Pinterest opens it.
  *
  * <p>The list sheet people with more than three boards get sits in a box as tall as the sheet, and
  * the sheet already fills the screen when it's all the way up. Both sizes make the box the screen's
  * height so the sheet sits at the bottom whatever its height. Full screen then makes the sheet the
  * box's height. Fit your boards makes it as tall as the header plus every row the list holds, Create
  * board's space included, each time the list lays out. It only grows while the sheet is open, so
- * typing in the search box doesn't make it jump around.
+ * typing in the search box doesn't make it jump around, except to drop a guess the list made
+ * before it held every row (see {@link Fitter}). Pinterest's own height leaves the sheet
+ * alone, for people who want the switch's other rows without the taller sheet.
  */
 public final class BoardSheet {
     private BoardSheet() {}
 
-    public static final String FULL = "full";
+    public static final String OWN = "own";
     public static final String FIT = "fit";
-    /** Every size, in the order the choice lists them. */
-    public static final String[] SIZES = {FULL, FIT};
+    public static final String FULL = "full";
+    /** Every size, in the order the choice lists them, shortest first. */
+    public static final String[] SIZES = {OWN, FIT, FULL};
 
     /** The size Expand board list opens the sheet at. Full screen, the switch's old behavior, until another is picked. */
     public static final StringSetting SIZE = new StringSetting("hushpinterest_expand_board_list_size", FULL, false, false);
@@ -63,7 +66,7 @@ public final class BoardSheet {
     public static String size() {
         try {
             String saved = Utils.settingsReady() ? SIZE.get() : FULL;
-            return FIT.equals(saved) ? FIT : FULL;
+            return OWN.equals(saved) || FIT.equals(saved) ? saved : FULL;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "sheet size read", failure);
             return FULL;
@@ -174,12 +177,20 @@ public final class BoardSheet {
         view.setLayoutParams(params);
     }
 
-    /** Keeps one sheet as tall as its rows, up to the box it sits in. */
+    /**
+     * Keeps one sheet as tall as its rows, up to the box it sits in. Until the list holds every row,
+     * its scroll range is an estimate (the rows it laid out times how many there are), and with rows
+     * of mixed heights it can run past the real one, as far as the whole screen (#48). So the layout
+     * right after the sheet grew, once the list holds every row, takes the rows' real height even
+     * when it's lower. Any other time the sheet only grows.
+     */
     static final class Fitter implements View.OnLayoutChangeListener, Runnable {
         private final View sheet;
         private final View box;
         /** The tallest the rows have needed while this sheet was open. */
         private int tallest;
+        /** Whether the last run made the sheet taller, so this layout shows rows the list only estimated before. */
+        private boolean grew;
         private boolean posted;
 
         Fitter(View sheet, View box) {
@@ -200,14 +211,25 @@ public final class BoardSheet {
         public void run() {
             posted = false;
             try {
-                tallest = Math.max(tallest, needed(sheet));
+                int need = needed(sheet);
+                boolean exact = grew && holdsEveryRow(sheet);
+                grew = false;
+                if (need > 0) tallest = exact ? need : Math.max(tallest, need);
                 if (tallest <= 0) return;
                 int room = box.getHeight() - box.getPaddingTop() - box.getPaddingBottom() - margins(sheet);
                 if (room <= 0) return;
-                height(sheet, Math.min(tallest, room));
+                int height = Math.min(tallest, room);
+                grew = height > sheet.getHeight();
+                height(sheet, height);
             } catch (RuntimeException failure) {
                 HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "list sheet fit", failure);
             }
+        }
+
+        /** Whether the sheet's list shows every row, with nothing to scroll either way, so its range is measured. */
+        private static boolean holdsEveryRow(View sheet) {
+            View list = list(sheet);
+            return list != null && !list.canScrollVertically(1) && !list.canScrollVertically(-1);
         }
 
         private static int margins(View view) {

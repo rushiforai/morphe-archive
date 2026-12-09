@@ -11,8 +11,9 @@ internal val grokCompatibility = Compatibility(
     appIconColor = 0x000000,
     targets = listOf(
         AppTarget(
-            version = "1.2.59-release.00",
-            versionCode = 11259200,
+            version = "1.2.62-release.00",
+            versionCode = 11262200,
+            minSdk = 29,
         ),
     ),
 )

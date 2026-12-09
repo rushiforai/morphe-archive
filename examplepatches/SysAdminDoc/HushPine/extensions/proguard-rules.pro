@@ -1,14 +1,13 @@
 -dontobfuscate
 -dontoptimize
 -keepattributes *
-# From AGP 9.2 the wildcard above no longer matches the RuntimeInvisible attributes, so it would
-# quietly stop keeping them once the Morphe settings plugin brings that AGP in. Naming them
-# alongside it changes nothing today and keeps them when the wildcard stops covering them.
+# From AGP 9.2 the wildcard above no longer matches the RuntimeInvisible attributes. The Morphe
+# settings plugin 2.2.0 brings AGP 9.5.3, so the two lines below are what keep them now.
 #
-# Measured on 2026-09-07: with and without these three lines the R8 output is byte for byte the
-# same, so nothing changes until the AGP that needs them arrives. Replacing the wildcard outright
-# was tried and put back, because nothing here can run the resulting DEX to show what a named
-# list would have dropped.
+# Measured on 2026-09-07, under the AGP 9.1.0 that plugin 2.0.0 brought: with and without these
+# lines the R8 output was byte for byte the same. Replacing the wildcard outright was tried and
+# put back, because nothing here can run the resulting DEX to show what a named list would have
+# dropped.
 -keepattributes RuntimeInvisibleAnnotations,RuntimeInvisibleParameterAnnotations
 -keepattributes RuntimeInvisibleTypeAnnotations
 # Extension classes are called from injected target bytecode and by reflection.

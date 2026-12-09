@@ -85,10 +85,33 @@ Credits:
   Fox One comes from hoo-dles' universal patch of the same name.
   Source: https://github.com/hoo-dles/morphe-patches
 
+- Morphe and ApkSignatureKillerEx, "Spoof signature", GPL-3.0
+  This project's universal "Spoof signature" patch and its SpoofSignature
+  extension class adapt Morphe's Reddit "Spoof signature" patch. The runtime
+  technique (replacing PackageInfo.CREATOR so every unmarshalled PackageInfo
+  for the app's own package carries the original signing certificate) is from
+  ApkSignatureKillerEx by L-JINBIN (Apache-2.0), which in turn takes it from
+  MT Manager's bin.mt.signature.KillerApplication. Unlike Morphe's patch, this
+  one captures the original package name and certificate from the input APK at
+  build time instead of hard-coding them, so it applies to any app.
+  Source: https://github.com/MorpheApp/morphe-patches
+  Original: https://github.com/L-JINBIN/ApkSignatureKillerEx
+
+- sjshb57 (sjshb57/Pairip-Patches), GPL-3.0
+  The general approach of removing Pairip's VM calls from the bytecode, which
+  the FreeDrama and Zedge "Disable Pairip VM" patches follow.
+  Source: https://github.com/sjshb57/Pairip-Patches
+
 - kondratjev
   The Pairip license-check approach, together with hoo-dles, that this
   project's "Disable Pairip license check" patches use.
   Source: https://github.com/kondratjev
+
+- hluwa (frida-dexdump), GPL-3.0
+  The tool used to dump the classes Pairip's VM generates at runtime from the
+  original apps' memory, which the FreeDrama and Zedge restore files are built
+  from.
+  Source: https://github.com/hluwa/frida-dexdump
 
 - And64InlineHook (Rprop/And64InlineHook), MIT
   The inline hooking library inside libnfkill.so, the native library of the

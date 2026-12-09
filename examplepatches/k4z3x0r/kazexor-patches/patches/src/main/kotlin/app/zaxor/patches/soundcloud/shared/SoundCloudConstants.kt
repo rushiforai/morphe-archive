@@ -56,6 +56,7 @@ object SoundCloudConstants {
     const val AUDIO_DEVICE_PROFILE_CLASS = "${EXTENSION_PREFIX}audio/SoundCloudDeviceAudioProfile;"
     const val PLAYER_EXTRAS_CLASS = "${EXTENSION_PREFIX}ui/SoundCloudPlayerExtras;"
     const val APP_LOCK_CLASS = "${EXTENSION_PREFIX}SoundCloudAppLock;"
+    const val WAVE_V_CLASS = "${EXTENSION_PREFIX}SoundCloudWaveVController;"
     const val SETTINGS_ACTIVITY_NAME = "app.zaxor.extension.soundcloud.SoundCloudSettingsActivity"
 
     /** Verified SoundCloud publisher SHA-256 certificate across 2026.08.26 – 2026.12.03 releases. */
@@ -164,4 +165,11 @@ internal object SoundCloudFeatureId {
     const val FOCUS_POMODORO_TIMER = "focus_pomodoro_timer"
     const val FILTER_HOME_SECTIONS = "filter_home_sections"
     const val HIDE_UPLOAD_AND_BELL_ICONS = "hide_upload_and_bell_icons"
+
+    // Wave V Original Non-Root Innovations (5)
+    const val SC_SLEEP_TIMER_FADEOUT = "sc_sleep_timer_fadeout"
+    const val SC_METERED_ARTWORK_GUARD = "sc_metered_artwork_guard"
+    const val SC_LOCAL_QUEUE_SNAPSHOT = "sc_local_queue_snapshot"
+    const val SC_HIGH_CONTRAST_WAVEFORM = "sc_high_contrast_waveform"
+    const val SC_BT_AUTO_RESUME_GUARD = "sc_bt_auto_resume_guard"
 }

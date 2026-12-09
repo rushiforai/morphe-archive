@@ -15,9 +15,9 @@ internal val gboardKeyEffectsLifecyclePatch = bytecodePatch(
 
     execute {
         findMutableMethodOrThrow(GboardKeyEffectsTargets.onStartInput)
-            .applyEntryLifecycleDelegate(RuntimeCallId.KEY_EFFECTS_RUNTIME_ON_INPUT_SESSION_STARTED)
+            .applyEntryLifecycleDelegate(RuntimeCallId.KEY_EFFECTS_RUNTIME_ON_INPUT_SESSION_STARTED, "p1")
         findMutableMethodOrThrow(GboardKeyEffectsTargets.onStartInputView)
-            .applyEntryLifecycleDelegate(RuntimeCallId.KEY_EFFECTS_RUNTIME_ON_INPUT_SESSION_STARTED)
+            .applyEntryLifecycleDelegate(RuntimeCallId.KEY_EFFECTS_RUNTIME_ON_INPUT_SESSION_STARTED, "p1")
     }
 }
 

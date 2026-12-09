@@ -444,3 +444,61 @@ val icebreakerTemplatesPatch = patch(
         markTinderFeatureApplied(TinderFeatureId.ICEBREAKER_TEMPLATES)
     }
 }
+
+// ---------------------------------------------------------------------------
+// 10. Pass Confirm Guard (Original X0R — Opt-In)
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val passUnmatchConfirmGuardPatch = patch(
+    name = "Confirm before Pass tap",
+    description = "Prompts a quick confirmation before dispatching a Pass button tap on the swipe deck to prevent accidental left-swipes.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_TINDER)
+    category(CATEGORY_SWIPE)
+    dependsOn(tinderSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markTinderFeatureApplied(TinderFeatureId.PASS_UNMATCH_CONFIRM_GUARD)
+        ensureTinderGamepadListenerHooked()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 11. Mindful Swipe Session Break Timer (Original X0R — Opt-In)
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val swipeSessionBreakTimerPatch = patch(
+    name = "Swipe session break timer",
+    description = "Tracks active browsing time locally and surfaces a gentle eye-rest & mindful break reminder after your chosen interval (10–120 min).",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_TINDER)
+    category(CATEGORY_SWIPE)
+    dependsOn(tinderSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markTinderFeatureApplied(TinderFeatureId.SWIPE_SESSION_BREAK_TIMER)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 12. Profile Bio & Prompt Copy Shortcut (Original X0R)
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val profileBioCopyShortcutPatch = patch(
+    name = "Profile bio & prompt copy shortcut",
+    description = "Adds a 1-tap Profile Bio Copy tool in Tinder X0R to extract visible profile card bio text cleanly to your clipboard without private APIs.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_TINDER)
+    category(CATEGORY_SWIPE)
+    dependsOn(tinderSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markTinderFeatureApplied(TinderFeatureId.PROFILE_BIO_COPY_SHORTCUT)
+    }
+}

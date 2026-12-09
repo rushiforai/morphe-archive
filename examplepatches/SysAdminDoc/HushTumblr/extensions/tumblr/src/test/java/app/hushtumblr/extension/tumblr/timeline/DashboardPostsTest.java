@@ -33,6 +33,7 @@ import app.hushtumblr.extension.shared.settings.HushTumblrPause;
 import app.hushtumblr.extension.shared.settings.PauseForTests;
 import app.hushtumblr.extension.tumblr.rootmute.HushAccountIdentity;
 import app.hushtumblr.extension.tumblr.rootmute.HushDashboardTimeline;
+import app.hushtumblr.extension.tumblr.rootmute.HushFeedTimeline;
 import app.hushtumblr.extension.tumblr.rootmute.MatureAccountsForTests;
 import app.hushtumblr.extension.tumblr.rootmute.RootPostMutes;
 import app.hushtumblr.extension.tumblr.settings.FamilyNames;
@@ -44,8 +45,9 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
  * Hide liked posts, Hide your own reblogs and Hide reblogs of your posts act on a dashboard
  * screen's pages only, and Hide followed blogs in For you on its For you tab's. A post you open, your review queue, a Blaze list and the audio player load
  * the dashboard's response too, so parsing it keeps every post. The community and text switches
- * of Hide suggested communities and Hide text posts act on the dashboard alone as well, leaving a
- * community's own page and the Communities tab whole.
+ * of Hide suggested communities and Hide text posts act on the dashboard as well, leaving a
+ * community's own page and the Communities tab whole. The two community post switches also reach
+ * Explore, a tag's page and a search's results.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -80,7 +82,7 @@ public class DashboardPostsTest {
 
     /** The dashboard, or its tab held by the dashboard host. */
     private static final HushDashboardTimeline DASHBOARD = () -> true;
-    /** Explore or Communities: the dashboard's tab class under another host. */
+    /** The dashboard's tab class under another host, Explore's included, as a screen that isn't a feed. */
     private static final HushDashboardTimeline OTHER_TAB = () -> false;
 
     // The models a card's wrapper holds, as the bridge patches make them.
@@ -238,8 +240,8 @@ public class DashboardPostsTest {
     }
 
     /**
-     * A community's own page, the Communities tab, Explore and every other screen keep community
-     * and text posts. Parsing never takes them out, even from the dashboard's own response.
+     * A community's own page, the Communities tab and every other screen that isn't a feed keep
+     * community and text posts. Parsing never takes them out, even from the dashboard's own response.
      */
     @Test
     public void communityAndTextPostsStayEverywhereButTheDashboard() {
@@ -248,7 +250,7 @@ public class DashboardPostsTest {
         Settings.TEXT_POSTS_ONLY_FOLLOWED.save(true);
         Settings.HIDE_COMMUNITY_TEXT_POSTS.save(true);
         List<Object> page = Arrays.asList(TEXT, JOINED_PHOTO, UNJOINED_TEXT);
-        assertSame("a community's page, the Communities tab or Explore", page, shown(OTHER_TAB, page));
+        assertSame("a community's page or the Communities tab", page, shown(OTHER_TAB, page));
         assertSame("a permalink or any other screen", page, shown(new Object(), page));
         assertSame("no screen", page, shown(null, page));
         List<Object> parsed = Arrays.asList(TimelineItems.postWith(new TextBlock("hello")),
@@ -260,6 +262,54 @@ public class DashboardPostsTest {
         assertSame("an unknown page", parsed, TimelineFilter.filter(parsed));
     }
 
+    /**
+     * Hide community posts and Hide posts from communities you haven't joined also clear community
+     * posts out of Explore, a tag's page and a search's results. Every other switch here leaves those
+     * feeds whole, and the Communities tab and a community's own page keep everything.
+     */
+    @Test
+    public void theCommunityPostSwitchesReachExploreTagsAndSearch() {
+        Object explore = new Screen(false, true), communities = new Screen(false, false);
+        List<Object> page = Arrays.asList(TEXT, JOINED_PHOTO, UNJOINED_TEXT, LIKED, YOUR_REBLOG, FOLLOWED, UNJOINED_PHOTO);
+        assertSame("nothing on", page, shown(explore, page));
+        Settings.HIDE_UNJOINED_COMMUNITY_POSTS.save(true);
+        assertEquals(Arrays.asList(TEXT, JOINED_PHOTO, LIKED, YOUR_REBLOG, FOLLOWED), shown(explore, page));
+        Settings.HIDE_COMMUNITY_POSTS.save(true);
+        HookStatus.clear();
+        assertEquals(Arrays.asList(TEXT, LIKED, YOUR_REBLOG, FOLLOWED), shown(explore, page));
+        assertTrue(String.join(" | ", HookStatus.report()),
+                reportOf(FamilyNames.HIDE_SUGGESTED_COMMUNITIES).contains("community post removed 3"));
+        assertSame("the Communities tab or a community's page", page, shown(communities, page));
+        assertSame("a permalink or any other screen", page, shown(new Object(), page));
+
+        Settings.HIDE_LIKED_POSTS.save(true);
+        Settings.HIDE_OWN_REBLOGS.save(true);
+        Settings.HIDE_REBLOGS_OF_YOURS.save(true);
+        Settings.HIDE_FOLLOWED_IN_FOR_YOU.save(true);
+        Settings.TEXT_POSTS_ONLY_FOLLOWED.save(true);
+        Settings.HIDE_COMMUNITY_TEXT_POSTS.save(true);
+        assertEquals("the other switches stay on the dashboard",
+                Arrays.asList(TEXT, LIKED, YOUR_REBLOG, FOLLOWED), shown(explore, page));
+        Settings.HIDE_COMMUNITY_POSTS.save(false);
+        Settings.HIDE_UNJOINED_COMMUNITY_POSTS.save(false);
+        assertSame("with both community switches off a feed keeps its page", page, shown(explore, page));
+        assertSame(page, shown(communities, page));
+    }
+
+    /** A screen built from the dashboard's tab class, which answers for itself where it is. */
+    private static final class Screen implements HushDashboardTimeline, HushFeedTimeline {
+        private final boolean dashboard, feed;
+
+        Screen(boolean dashboard, boolean feed) {
+            this.dashboard = dashboard;
+            this.feed = feed;
+        }
+
+        @Override public boolean hushDashboard() { return dashboard; }
+
+        @Override public boolean hushFeed() { return feed; }
+    }
+
     /** Without their patches in the build, or while paused, the community and text switches take nothing out. */
     @Test
     public void theCommunityAndTextSwitchesNeedTheirPatchesAndStopWhilePaused() {
@@ -269,6 +319,7 @@ public class DashboardPostsTest {
         PatchFamilyForTests.capabilities(EnumSet.complementOf(EnumSet.of(
                 PatchFamily.Capability.SUGGESTED_COMMUNITY_CARDS, PatchFamily.Capability.TEXT_POSTS)));
         assertSame("without either patch", page, shown(DASHBOARD, page));
+        assertSame("Explore without either patch", page, shown(new Screen(false, true), page));
         PatchFamilyForTests.capabilities(EnumSet.complementOf(EnumSet.of(PatchFamily.Capability.TEXT_POSTS)));
         assertEquals("community posts only", Arrays.asList(PHOTO, TEXT), shown(DASHBOARD, page));
         PatchFamilyForTests.capabilities(EnumSet.complementOf(EnumSet.of(PatchFamily.Capability.SUGGESTED_COMMUNITY_CARDS)));
@@ -278,6 +329,7 @@ public class DashboardPostsTest {
         PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
         try {
             assertSame("paused", page, shown(DASHBOARD, page));
+            assertSame("Explore, paused", page, shown(new Screen(false, true), page));
         } finally {
             PauseForTests.resume();
         }
@@ -439,7 +491,8 @@ public class DashboardPostsTest {
         Settings.HIDE_OWN_REBLOGS.save(true);
         List<Object> page = Arrays.asList(TEXT, LIKED, YOUR_REBLOG);
         assertSame("a permalink or any other screen", page, shown(new Object(), page));
-        assertSame("Explore or Communities", page, shown(OTHER_TAB, page));
+        assertSame("a community's page or the Communities tab", page, shown(OTHER_TAB, page));
+        assertSame("Explore, a tag or a search", page, shown(new Screen(false, true), page));
         assertSame("no screen", page, shown(null, page));
         List<Object> parsed = Arrays.asList(TimelineItems.postWith(new TextBlock("hello")),
                 TimelineItems.likedPostWith(new TextBlock("liked already")),
@@ -540,7 +593,8 @@ public class DashboardPostsTest {
         Settings.HIDE_REBLOGS_OF_YOURS.save(true);
         List<Object> page = Arrays.asList(TEXT, REBLOGGED_FROM_YOU, YOUR_POST_REBLOGGED);
         assertSame("your blog, a permalink or any other screen", page, shown(new Object(), page));
-        assertSame("Explore or Communities", page, shown(OTHER_TAB, page));
+        assertSame("a community's page or the Communities tab", page, shown(OTHER_TAB, page));
+        assertSame("Explore, a tag or a search", page, shown(new Screen(false, true), page));
         assertSame("no screen", page, shown(null, page));
         List<Object> parsed = Arrays.asList(TimelineItems.postWith(new TextBlock("hello")),
                 TimelineItems.reblogFromBlogs("me", "me", false));

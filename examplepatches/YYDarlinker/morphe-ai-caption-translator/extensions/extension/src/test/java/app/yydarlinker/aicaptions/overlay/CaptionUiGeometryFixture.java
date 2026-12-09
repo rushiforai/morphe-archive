@@ -27,6 +27,7 @@ import org.robolectric.annotation.*;
 public class CaptionUiGeometryFixture {
   public static Rect bounds;
   public static boolean shorts;
+  public static int renderFaults;
   Activity a;
 
   @Implements(CaptionSurface.class)
@@ -48,6 +49,10 @@ public class CaptionUiGeometryFixture {
 
     @Implementation
     public static Rect currentVideoBounds(View h) {
+      if (renderFaults > 0) {
+        renderFaults--;
+        throw new IllegalStateException("fixture render fault");
+      }
       return bounds == null ? null : new Rect(bounds);
     }
   }

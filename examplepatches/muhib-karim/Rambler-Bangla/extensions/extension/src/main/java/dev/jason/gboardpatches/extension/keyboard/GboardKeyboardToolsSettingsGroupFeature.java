@@ -56,7 +56,8 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                                         new GboardLongPressQuickActionsSettingsFeature(context),
                                         new GboardEditingAccessPointsSettingsFeature(context),
                                         new GboardShiftDeleteSettingsFeature(context),
-                                        new GboardTranslateAndSpellCheckSettingsFeature(context))),
+                                        new GboardTranslateAndSpellCheckSettingsFeature(context),
+                                        new GboardPerAppAutocorrectSettingsFeature(context))),
                         new GboardFeatureGroup.SubSection(
                                 GboardSettingsText.get(context,
                                         R.string.gboard_patches_subgroup_utilities_feedback),

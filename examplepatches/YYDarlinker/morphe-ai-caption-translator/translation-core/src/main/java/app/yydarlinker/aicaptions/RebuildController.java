@@ -531,6 +531,21 @@ public final class RebuildController {
         if (TranslationRuntime.settings(c).enabled) activate(c, url, original, show);
     }
 
+    /** The host has matched the native request to the currently committed source track. */
+    public static void refreshSourceRequest(String url) {
+        Session s = active;
+        if (!current(s) || !s.sourceOnly) return;
+        synchronized (s) {
+            if (!current(s) || s.source != null || url.equals(s.url)) return;
+            s.url = url;
+            s.terminal = false;
+            s.status = "";
+            s.sourceRetry = 0;
+        }
+        TranslationRuntime.sessionDisplayChanged();
+        kick(s);
+    }
+
     public static boolean activate(Context c, String url, boolean original, boolean show) {
         if (c == null || !CaptionUrls.isTimedText(url)) return false;
         TranslationSettings cfg = TranslationRuntime.settings(c);
@@ -903,13 +918,15 @@ public final class RebuildController {
 
     private static void load(Session s) {
         Job control;
+        String url;
         synchronized (s) {
             if (!current(s) || s.sourceJob == null) return;
             control = s.sourceJob;
+            url = s.url;
         }
         try {
             TranslationSourceAccess.Source raw =
-                    TranslationSourceAccess.load(s.context, s.url, !s.sourceOnly, control);
+                    TranslationSourceAccess.load(s.context, url, !s.sourceOnly, control);
             if (!current(s)) return;
             long availablePosition = position(s);
             synchronized (s) {
@@ -995,6 +1012,8 @@ public final class RebuildController {
                 if (!current(s) || s.sourceJob != control) return;
                 s.loading = false;
                 s.sourceJob = null;
+                // Let the next kick use the newer native credentials without publishing this failure.
+                if (s.sourceOnly && !url.equals(s.url)) return;
                 s.sourceFailures++;
                 s.terminal = !f.retryable;
                 s.sourceRetry =
@@ -1922,6 +1941,20 @@ public final class RebuildController {
                     @Override
                     public void onApplied() {
                         if (isValid()) s.appliedRenderRevision = revision;
+                    }
+
+                    @Override
+                    public boolean sourceOnly() { return s.sourceOnly; }
+
+                    @Override
+                    public boolean onDisplayFault(boolean terminal) {
+                        synchronized (s) {
+                            if (!isValid()) return false;
+                            s.renderSubmission++;
+                            s.appliedRenderRevision = -1;
+                            s.terminal |= terminal;
+                            return true;
+                        }
                     }
                 };
         if (status) TranslationOutput.showStatus(text, guard);

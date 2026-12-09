@@ -77,7 +77,7 @@ public final class GboardTextShortcutsAccessPointContribution {
             active.builderTokenMethod.invoke(builder, TOKEN);
             active.builderIconField.set(builder, createShortcutIcon(safeContext));
             active.builderLabelTextField.set(
-                    builder, GboardSettingsText.get(safeContext, R.string.gboard_text_shortcuts_title));
+                    builder, dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime.resolveKeyboardTileLabel(safeContext, R.string.gboard_text_shortcuts_title));
             active.builderRunnableMethod.invoke(builder, new OpenAction(safeContext));
             Object descriptor = active.builderBuildMethod.invoke(builder);
             active.controllerRegisterMethod.invoke(controller, descriptor, false);

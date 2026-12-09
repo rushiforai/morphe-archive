@@ -17,6 +17,7 @@ import android.widget.RadioGroup;
 import androidx.recyclerview.widget.RecyclerView;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +40,8 @@ public class StoryRowSizeTest {
     /** The chat list, which can be scrolled away from its top. */
     static final class Chats extends RecyclerView {
         boolean scrolledDown;
+        /** Rows on their way out: each stays where it was while the row after it is laid out in its place. */
+        final Set<View> leaving = new HashSet<>();
 
         Chats(Context context) {
             super(context);
@@ -46,6 +49,20 @@ public class StoryRowSizeTest {
 
         @Override public boolean canScrollVertically(int direction) {
             return direction < 0 && scrolledDown;
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            int y = getPaddingTop();
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i);
+                child.layout(0, y, child.getMeasuredWidth(), y + child.getMeasuredHeight());
+                if (!leaving.contains(child)) y += child.getMeasuredHeight();
+            }
+        }
+
+        /** Puts [row] back at [index] the way a scrolling list does, with no layout asked for. */
+        void scrollBackIn(View row, int index) {
+            addViewInLayout(row, index, row.getLayoutParams(), true);
         }
     }
 
@@ -272,6 +289,59 @@ public class StoryRowSizeTest {
         chats.addView(trayRow, 0, new ViewGroup.LayoutParams(-1, ROW));
         settle();
         assertSized(StoryRowSize.STANDARD);
+    }
+
+    @Test public void theRowScrolledBackInIsSizedBeforeItsFrameIsDrawn() {
+        on();
+        open();
+        StoryRowSize.resumed(activity);
+        settle();
+        assertSized(StoryRowSize.STANDARD);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300));
+        chats.scrolledDown = true;
+        chats.removeView(trayRow);
+        StoryRowSize.scrolled(screen());
+        assertEquals("put back while it's off screen", 1f, tray.getScaleX(), 0f);
+        // One frame later the scroll turns round. A list scrolling a row back in lays it out by itself, and only the
+        // scroll says so.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
+        chats.scrolledDown = false;
+        chats.scrollBackIn(trayRow, 0);
+        StoryRowSize.scrolled(screen());
+        assertEquals("sized before the frame it's back in is drawn", 0.9f, tray.getScaleX(), 0f);
+        settle();
+        assertSized(StoryRowSize.STANDARD);
+        assertTrue(Settings.hookErrors.toString(), Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void aRowBoundAgainIsSizedWhileTheOneItReplacesFadesOut() {
+        on();
+        open();
+        StoryRowSize.resumed(activity);
+        settle();
+        assertSized(StoryRowSize.STANDARD);
+        // Messenger binds the stories again into a new row, laid out in the old one's place while that one fades out.
+        FrameLayout freshRow = new FrameLayout(activity);
+        FrameLayout freshHolder = new FrameLayout(activity);
+        freshHolder.setPadding(EDGE, 0, EDGE, 0);
+        Tray fresh = new Tray(activity);
+        freshHolder.addView(fresh, new FrameLayout.LayoutParams(-1, ROW));
+        freshRow.addView(freshHolder, new FrameLayout.LayoutParams(-1, ROW));
+        chats.leaving.add(trayRow);
+        chats.addView(freshRow, chats.indexOfChild(trayRow) + 1, new ViewGroup.LayoutParams(-1, ROW));
+        settle();
+        assertEquals("the new row shows at the picked size", 0.9f, fresh.getScaleX(), 0f);
+        int wide = Math.round((freshHolder.getWidth() - 2 * EDGE) / 0.9f);
+        assertEquals("laid out wider", wide, fresh.getWidth());
+        assertEquals("the old one keeps its size while it fades out", 0.9f, tray.getScaleX(), 0f);
+        chats.leaving.remove(trayRow);
+        chats.removeView(trayRow);
+        settle();
+        assertEquals("the old one goes back once it's gone", 1f, tray.getScaleX(), 0f);
+        assertEquals(EDGE, holder.getPaddingRight());
+        assertEquals(0.9f, fresh.getScaleX(), 0f);
+        assertEquals(wide, fresh.getWidth());
+        assertTrue(Settings.hookErrors.toString(), Settings.hookErrors.isEmpty());
     }
 
     @Test public void offTheTopASidewaysListIsntTakenForTheRow() {

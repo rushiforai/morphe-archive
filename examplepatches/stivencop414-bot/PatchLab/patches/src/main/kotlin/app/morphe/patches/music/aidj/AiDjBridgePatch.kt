@@ -50,10 +50,14 @@ val aiDjBridgePatch = patch(
             val idx = match.instructionMatches.first().index
             val call = match.method.instructions[idx] as? FiveRegisterInstruction
                 ?: throw PatchException("Unexpected MediaSession.setMetadata call format")
+            val sessionReg = call.registerC
             val metaReg = call.registerD
             match.method.addInstructions(
                 idx + 1,
-                "invoke-static/range { v$metaReg .. v$metaReg }, $PATCHLAB_MUSIC_AIDJ_DESCRIPTOR->onMetadataChanged(Landroid/media/MediaMetadata;)V",
+                """
+                    invoke-static/range { v$sessionReg .. v$sessionReg }, $PATCHLAB_MUSIC_AIDJ_DESCRIPTOR->onMediaSessionBound(Landroid/media/session/MediaSession;)V
+                    invoke-static/range { v$metaReg .. v$metaReg }, $PATCHLAB_MUSIC_AIDJ_DESCRIPTOR->onMetadataChanged(Landroid/media/MediaMetadata;)V
+                """.trimIndent(),
             )
         }
 
@@ -61,10 +65,14 @@ val aiDjBridgePatch = patch(
             val idx = match.instructionMatches.first().index
             val call = match.method.instructions[idx] as? FiveRegisterInstruction
                 ?: throw PatchException("Unexpected MediaSession.setPlaybackState call format")
+            val sessionReg = call.registerC
             val stateReg = call.registerD
             match.method.addInstructions(
                 idx + 1,
-                "invoke-static/range { v$stateReg .. v$stateReg }, $PATCHLAB_MUSIC_AIDJ_DESCRIPTOR->onPlaybackStateChanged(Landroid/media/session/PlaybackState;)V",
+                """
+                    invoke-static/range { v$sessionReg .. v$sessionReg }, $PATCHLAB_MUSIC_AIDJ_DESCRIPTOR->onMediaSessionBound(Landroid/media/session/MediaSession;)V
+                    invoke-static/range { v$stateReg .. v$stateReg }, $PATCHLAB_MUSIC_AIDJ_DESCRIPTOR->onPlaybackStateChanged(Landroid/media/session/PlaybackState;)V
+                """.trimIndent(),
             )
         }
     }

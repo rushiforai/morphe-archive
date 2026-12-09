@@ -12,13 +12,11 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.provider.DocumentsContract;
 
 import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -225,13 +223,13 @@ public final class Narration {
 
     private void load(String folderUri, List<EppyBook.FileItem> files, BookText text, List<int[]> skipped, ReadAlong ra,
                       List<Clip> out, int[] counts, String[] voice) throws Exception {
-        Map<String, Object> top = children(folderUri, null);
+        Map<String, Object> top = SpeechSync.children(app, folderUri, null);
         for (EppyBook.FileItem f : files) {
             if (f.name == null) continue;
             int dot = f.name.lastIndexOf('.');
             Object dir = top.get((dot > 0 ? f.name.substring(0, dot) : f.name) + ".narration");
             if (dir == null) continue;
-            Map<String, Object> inside = children(folderUri, dir);
+            Map<String, Object> inside = SpeechSync.children(app, folderUri, dir);
             Object index = inside.get("index.json");
             FileTranscript ft = Transcriber.get(app).transcript(folderUri, f.name);
             if (index == null || ft == null || f.start < 0) {
@@ -258,29 +256,6 @@ public final class Narration {
             EppyDiag.log("narration", f.name + ": " + playable + " of " + fp.published + " Filled passages can play ("
                     + fp.fills.size() + " match the text and transcript, " + skipped.size() + " skipped passages)");
         }
-    }
-
-    /** Names in the book folder (or a subfolder of it) to a File or a document Uri. */
-    private Map<String, Object> children(String folderUri, Object sub) {
-        Map<String, Object> out = new HashMap<>();
-        Uri folder = Uri.parse(folderUri);
-        if ("file".equals(folder.getScheme()) || folderUri.startsWith("/")) {
-            File dir = sub instanceof File ? (File) sub : new File(folder.getPath() != null ? folder.getPath() : folderUri);
-            File[] fs = dir.listFiles();
-            if (fs != null) for (File f : fs) out.put(f.getName(), f);
-            return out;
-        }
-        // The book folder is a document inside the library's tree: list it, not the tree's root (as Transcriber does).
-        String parent = DocumentsContract.getDocumentId(sub instanceof Uri ? (Uri) sub : folder);
-        Uri list = DocumentsContract.buildChildDocumentsUriUsingTree(folder, parent);
-        try (android.database.Cursor cur = app.getContentResolver().query(list, new String[]{
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
-            while (cur != null && cur.moveToNext()) {
-                String name = cur.getString(1);
-                if (name != null) out.put(name, DocumentsContract.buildDocumentUriUsingTree(folder, cur.getString(0)));
-            }
-        }
-        return out;
     }
 
     private static Uri uriOf(Object o) {

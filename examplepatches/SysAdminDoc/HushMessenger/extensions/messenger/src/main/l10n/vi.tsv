@@ -23,6 +23,8 @@ gmscore_without_microg	Bản này đã vá GmsCore support, nhưng microG-RE ch�
 open	Mở
 open_messenger	Mở Messenger
 back	Quay lại
+page_up	Lên một trang
+page_down	Xuống một trang
 search_settings	Tìm kiếm cài đặt
 show_as_list	Hiện mọi cài đặt dạng danh sách
 show_by_category	Hiện cài đặt theo danh mục
@@ -293,7 +295,7 @@ invisible_buttons_group_menu	Menu và bảng
 invisible_buttons_group_ours	Nút của HushMessenger
 invisible_buttons_group_other	Khác
 tab_bar_slide	Trượt dọc thanh tab
-tab_bar_slide_help	Trượt ngón tay dọc thanh tab ở dưới cùng và một vùng sáng sẽ đi theo từ tab này sang tab khác. Nhấc tay để mở tab ở bên dưới. Chạm vẫn hoạt động như trước, và tính năng này vẫn chạy khi Vuốt để chuyển tab đang tắt. Khởi động lại Messenger sau khi bật.
+tab_bar_slide_help	Trượt ngón tay dọc thanh tab ở dưới cùng và một vùng sáng sẽ đi theo từ tab này sang tab khác. Mỗi tab sẽ mở ngay khi vùng sáng đến đó. Chạm vẫn hoạt động như trước, và tính năng này vẫn chạy khi Vuốt để chuyển tab đang tắt. Khởi động lại Messenger sau khi bật.
 tab_swipe_follow	Trang di chuyển theo ngón tay
 tab_swipe_follow_help	Khi bạn vuốt giữa các tab, trang di chuyển theo ngón tay, và khi bạn nhấc tay, tab kế tiếp trượt vào từ bên cạnh. Vuốt ngắn thì trang trở lại chỗ cũ. Thanh tab vẫn ở nguyên chỗ.
 message_actions_hidden_label	%1$s (đã ẩn)
@@ -411,7 +413,9 @@ tab_icons_busy	Vẫn đang sao chép ảnh trước.
 tab_icons_timeout	Ảnh mất quá lâu. Vui lòng thử lại.
 tab_icons_tab_inbox	Đoạn chat
 tab_icons_tab_montage	Tin
-tab_icons_tab_people	Mọi người
+tab_icons_tab_people	Mọi người hoặc Tin
+# context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
+tab_icons_tab_closefriends	Bạn bè (Instants)
 tab_icons_tab_calls	Cuộc gọi
 tab_icons_tab_metaai	Meta AI
 tab_icons_tab_jewel	Facebook
@@ -420,12 +424,15 @@ tab_icons_tab_mesetting	Trang cá nhân của bạn
 tab_icons_size	Cỡ biểu tượng
 tab_icons_size_help	Ảnh của bạn và biểu tượng nét đều được vẽ theo cỡ này. %1$s lấp đầy chỗ Messenger dành cho một biểu tượng, còn %2$s gần bằng biểu tượng gốc của Messenger. Có hiệu lực sau khi khởi động lại Messenger.
 tab_icons_size_picked	Biểu tượng ở %1$s sau khi Messenger khởi động lại
-own_chat_sounds_help	Đang gửi phát khi tin nhắn của bạn đang đi, Đã gửi khi tin đã tới nơi, và Tin nhắn trong ứng dụng khi có tin đến lúc Messenger đang mở. Chọn một tệp .ogg, .mp3, .m4a hoặc .wav tối đa %1$d MB cho bất kỳ âm thanh nào.
+own_chat_sounds_help	Đang gửi phát khi tin nhắn của bạn đang đi, Đã gửi khi tin đã tới nơi, và Tin nhắn trong ứng dụng khi có tin đến lúc Messenger đang mở. Đã xem phát khi ai đó xem tin nhắn của bạn và Đang nhập khi họ bắt đầu nhập, cả hai chỉ trong đoạn chat bạn đang mở và chỉ khi Messenger sẽ phát âm thanh của nó. Chọn một tệp .ogg, .mp3, .m4a hoặc .wav tối đa %1$d MB cho bất kỳ âm thanh nào, hoặc Tắt tiếng để giữ im lặng. Tất cả đều phát theo âm lượng hệ thống của điện thoại, giống âm thanh của Messenger.
 own_chat_sounds_sound_send	Đang gửi
 own_chat_sounds_sound_sent	Đã gửi
 own_chat_sounds_sound_in_app	Tin nhắn trong ứng dụng
+own_chat_sounds_sound_seen	Đã xem
+own_chat_sounds_sound_typing	Đang nhập
 own_chat_sounds_choose	Chọn
 own_chat_sounds_remove	Bỏ
+own_chat_sounds_silent	Tắt tiếng
 own_chat_sounds_stock	Âm thanh của Messenger
 own_chat_sounds_yours	Âm thanh của bạn
 own_chat_sounds_copying	Đang sao chép...
@@ -438,6 +445,8 @@ own_chat_sounds_unreadable	Không mở được tệp đó.
 own_chat_sounds_not_saved	Không lưu được âm thanh.
 own_chat_sounds_busy	Vẫn đang sao chép tệp trước.
 own_chat_sounds_timeout	Tệp mất quá lâu. Vui lòng thử lại.
+own_chat_sounds_silenced	Đã tắt âm thanh đó.
+own_chat_sounds_silence_failed	Không tắt được âm thanh đó.
 quiet_calls_chosen	Chỉ những cuộc trò chuyện đã chọn
 quiet_calls_chosen_help	Cuộc gọi từ những cuộc trò chuyện bạn bật bên dưới sẽ đến trong im lặng. Các cuộc gọi khác vẫn đổ chuông như bình thường.
 quiet_calls_recent_empty	Những cuộc trò chuyện gọi cho bạn sẽ hiện ở đây, mới nhất ở trên cùng.
@@ -791,6 +800,11 @@ message_log_media_delete	Xóa
 message_log_media_deleted	Đã xóa khỏi nhật ký.
 message_log_media_delete_failed	Không xóa được. Hãy thử lại.
 message_log_media_restore_failed	Không khôi phục được.
+message_log_space	Ảnh, video và tin nhắn thoại trong nhật ký chiếm %s MB.
+message_log_space_none	Nhật ký không giữ ảnh, video hay tin nhắn thoại nào.
+message_log_space_delete	Xóa tệp đã giữ
+message_log_space_freed	Đã giải phóng %s MB. Tin nhắn vẫn còn.
+message_log_space_restored	Đã khôi phục tệp đã giữ
 message_log_button	Nút ở đầu Đoạn chat
 message_log_button_help	Thêm một đồng hồ cạnh nút tin nhắn mới. Chạm vào để mở nhật ký.
 message_log_menu_row	Mục trong tab 'Menu'
@@ -824,6 +838,14 @@ auto_reply_wait_60	Mỗi giờ một lần
 auto_reply_wait_picked	Phản hồi tự động: %1$s
 auto_reply_wait_help	Mỗi phản hồi kết thúc bằng một dấu vô hình, nên tin nhắn mang dấu đó đến từ một phản hồi tự động khác và không bao giờ được trả lời. Tin nhắn đến trong vòng 2 giây sau một phản hồi, hoặc lặp lại tin nhắn vừa được trả lời trong phòng chat đó, cũng không được trả lời. Mỗi phòng chat nhận tối đa 5 phản hồi mỗi phút, nên hai điện thoại không thể trả lời nhau mãi.
 auto_reply_full	Đã đạt giới hạn phản hồi có thể lưu (%s phản hồi)
+auto_reply_pick_title	Khi có nhiều phản hồi khớp
+auto_reply_pick_first	Phản hồi khớp đầu tiên
+auto_reply_pick_turns	Lần lượt
+auto_reply_pick_help	Phản hồi khớp đầu tiên luôn gửi phản hồi cao nhất trong danh sách. Lần lượt gửi cho mỗi phòng chat phản hồi khớp tiếp theo sau phản hồi mà phòng đó nhận lần trước, để cùng một người không nhận mãi những lời giống nhau.
+auto_reply_hint_turns	So khớp các quy tắc phản hồi theo thứ tự từ trên xuống dưới, mỗi phòng chat lần lượt nhận phản hồi khớp tiếp theo.
+auto_reply_chats_title	Phòng chat được phản hồi
+auto_reply_chats_help	Khi không bật phòng chat nào, phản hồi tự động trả lời mọi phòng chat. Bật các phòng chat để chỉ trả lời những phòng đó. Phòng chat nhóm còn cần bật Cũng phản hồi phòng chat nhóm trong Chỉnh sửa phản hồi.
+auto_reply_chats_empty	Một phòng chat xuất hiện ở đây sau khi gửi tin nhắn mà một trong các phản hồi của bạn sẽ trả lời.
 auto_reply_saved	Đã lưu phản hồi: %s
 auto_reply_saved_none	Chưa lưu phản hồi nào nên sẽ không trả lời
 auto_reply_picture	Hình ảnh (tùy chọn)
@@ -913,6 +935,10 @@ chat_jump_next	Ngày đó không có tin nhắn, đây là tin nhắn tiếp the
 chat_jump_none	Không có tin nhắn nào từ ngày đó trở đi
 chat_jump_no_dates	Không đọc được ngày trong đoạn chat này
 chat_jump_no_list	Không tìm thấy tin nhắn của đoạn chat này
+chat_jump_unread	Tin nhắn chưa đọc đầu tiên
+chat_jump_unread_seeking	Đang tìm tin nhắn chưa đọc đầu tiên
+chat_jump_unread_found	Đây là tin nhắn chưa đọc đầu tiên của bạn
+chat_jump_unread_none	Không có tin nhắn chưa đọc trong đoạn chat này
 chat_page_buttons	Nút lên một trang và xuống một trang
 chat_page_buttons_help	Thêm hai nút phía trên mũi tên để cuộn đoạn chat lên hoặc xuống mỗi lần một màn hình, giúp đọc lại đoạn chat dài mà không phải vuốt đi vuốt lại.
 chat_page_up	Lên một trang
@@ -977,7 +1003,7 @@ profile_menu_items.title	Ẩn mục trong menu hồ sơ
 profile_menu_items.description	Ẩn các mục bạn chọn khỏi menu hiện ra khi bấm vào ảnh của ai đó cạnh tin nhắn của họ trong đoạn chat. Bấm vào một ảnh một lần, các mục của menu đó sẽ hiện dưới công tắc này để bạn chọn.
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	Hiện mục Xóa liên hệ
-remove_contact.description	Thêm lại mục Xóa liên hệ vào menu hiện ra khi bạn nhấn giữ một người trong tab 'Liên hệ', danh bạ hoặc tìm kiếm, với những người không phải bạn bè của bạn. Mục này xóa họ khỏi danh bạ Messenger của bạn mà không chặn họ.
+remove_contact.description	Thêm lại mục Xóa liên hệ vào menu hiện ra khi bạn nhấn giữ một đoạn chat với một người, hoặc một người trong tìm kiếm hay hàng người phía trên các đoạn chat, với những người không phải bạn bè của bạn. Mục này xóa họ khỏi danh bạ Messenger của bạn mà không chặn họ.
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	Ẩn nút Tùy chỉnh
 hide_customize.description	Bỏ nút Tùy chỉnh khỏi trang chi tiết mở ra khi bạn chạm vào tên đoạn chat, ở cả nhóm chat lẫn đoạn chat với một người.
@@ -1168,7 +1194,7 @@ restricted_notify.description	Phòng chat với những người bạn đã hạ
 open_chat_sound.title	Âm thanh trong đoạn chat đang mở
 open_chat_sound.description	Phát âm thanh tin nhắn trong ứng dụng của Messenger khi có tin nhắn đến trong đoạn chat bạn đang mở. Messenger vốn đã làm vậy với lượt thích và nhãn dán. Nếu điện thoại đang ở chế độ im lặng hoặc bạn đã tắt âm thanh trong ứng dụng của Messenger thì vẫn không có tiếng.
 own_chat_sounds.title	Âm thanh chat của riêng bạn
-own_chat_sounds.description	Phát các tệp âm thanh bạn chọn thay cho âm thanh của Messenger khi bạn gửi tin nhắn, khi tin đã được gửi tới và khi có tin nhắn mới lúc Messenger đang mở. Chọn chúng ở bên dưới. Âm thanh nào bạn không đổi thì vẫn là của Messenger, và Messenger vẫn quyết định khi nào phát từng âm thanh.
+own_chat_sounds.description	Phát các tệp âm thanh bạn chọn thay cho âm thanh của Messenger khi bạn gửi tin nhắn, khi tin đã được gửi tới, khi có tin nhắn mới lúc Messenger đang mở, và khi ai đó xem tin nhắn của bạn hoặc bắt đầu nhập trong đoạn chat bạn đang mở. Chọn chúng ở bên dưới hoặc tắt bất kỳ âm thanh nào. Âm thanh nào bạn không đổi thì vẫn là của Messenger, và Messenger vẫn quyết định khi nào phát từng âm thanh.
 passkey_login.title	Bỏ qua đăng nhập bằng mã khóa
 passkey_login.description	Khi đăng nhập, mã khóa trên điện thoại này không còn được đưa ra nữa, nên Facebook quay lại cách yêu cầu bạn phê duyệt lần đăng nhập từ một thiết bị khác mà bạn đang đăng nhập, giống như với tài khoản không có mã khóa. Messenger đã vá không thể vượt qua bước kiểm tra mã khóa của Facebook, và đó là lý do một số lần đăng nhập cứ quay vòng ở bước kiểm tra bằng trình duyệt. Khi bật, Messenger cũng không dùng được mã khóa cho bản sao lưu được mã hóa, vì vậy hãy để tắt trừ khi một lần đăng nhập bị kẹt. Nhấn giữ biểu tượng Messenger trên màn hình chính để mở phần cài đặt này mà không cần đăng nhập.
 recovery_code_row.title	Hiện tùy chọn mã 40 ký tự

@@ -13,7 +13,7 @@ import org.w3c.dom.Element
 
 internal const val MOZKEY_SETTINGS_ACTIVITY_CLASS = "dev.mozkey.bridge.SettingsActivity"
 internal const val MOZKEY_SETTINGS_ENTRY_KEY = "mozkey_settings"
-private const val MOZKEY_SETTINGS_TITLE = "Mozkey 設定"
+private const val MOZKEY_SETTINGS_TITLE = "日本語入力"
 private const val HEADER_PREFERENCE_TAG =
     "com.google.android.libraries.inputmethod.settings.widget.HeaderPreference"
 private const val ICON_RESOURCE_PATH = "panta/drawable/mozkey_settings_icon.xml"

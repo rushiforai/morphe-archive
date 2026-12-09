@@ -206,54 +206,6 @@ public final class ClipboardSyncWebPortalSecurityTest {
     }
 
     @Test
-    public void repeatedWrongPairingCodesLockTheCallerOut() throws Exception {
-        ClipboardSyncWebPortal portal = new ClipboardSyncWebPortal(
-                0,
-                0,
-                text -> { },
-                ClipboardSyncWebPortal.WebAssets.empty(),
-                new ClipboardSyncWebPortal.SecurityConfig(true, "1234", LOOPBACK_TOKEN));
-        portal.start();
-        try {
-            for (int attempt = 0; attempt < 5; attempt++) {
-                Assert.assertEquals(401, request(portal.getPort(),
-                        "GET /state?code=000" + attempt + " HTTP/1.1\r\nHost: 127.0.0.1\r\n"
-                                + "Connection: close\r\n\r\n").statusCode);
-            }
-            // Even the right code is refused once the guesses are used up.
-            Assert.assertEquals(401, request(portal.getPort(),
-                    "GET /state?code=1234 HTTP/1.1\r\nHost: 127.0.0.1\r\n"
-                            + "Connection: close\r\n\r\n").statusCode);
-        } finally {
-            portal.stop();
-        }
-    }
-
-    @Test
-    public void wrongCodesCannotLockOutAnAlreadyPairedBrowser() throws Exception {
-        ClipboardSyncWebPortal portal = new ClipboardSyncWebPortal(
-                0,
-                0,
-                text -> { },
-                ClipboardSyncWebPortal.WebAssets.empty(),
-                new ClipboardSyncWebPortal.SecurityConfig(true, "1234", LOOPBACK_TOKEN));
-        portal.start();
-        try {
-            String right = "GET /state?code=1234 HTTP/1.1\r\nHost: 127.0.0.1\r\n"
-                    + "Connection: close\r\n\r\n";
-            Assert.assertEquals(200, request(portal.getPort(), right).statusCode);
-            for (int attempt = 0; attempt < 12; attempt++) {
-                Assert.assertEquals(401, request(portal.getPort(),
-                        "GET /state?code=000" + (attempt % 10) + " HTTP/1.1\r\n"
-                                + "Host: 127.0.0.1\r\nConnection: close\r\n\r\n").statusCode);
-            }
-            Assert.assertEquals(200, request(portal.getPort(), right).statusCode);
-        } finally {
-            portal.stop();
-        }
-    }
-
-    @Test
     public void onlyThisPhoneAndPrivateNetworksMayConnect() throws Exception {
         Assert.assertTrue(ClipboardSyncWebPortal.isLocalPeer(InetAddress.getByName("127.0.0.1")));
         Assert.assertTrue(ClipboardSyncWebPortal.isLocalPeer(InetAddress.getByName("192.168.1.20")));

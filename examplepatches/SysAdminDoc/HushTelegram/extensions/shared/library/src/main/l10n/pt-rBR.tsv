@@ -540,6 +540,10 @@ Keep self-destructing secret chat messages	Manter mensagens temporárias de chat
 Messages, photos and videos in secret chats stay on this phone when their self-destruct timer runs out. The other person's copy still disappears on their own timer, and they aren't told.	Mensagens, fotos e vídeos em chats secretos ficam neste celular quando o cronômetro de autodestruição acaba. A cópia da outra pessoa ainda some no cronômetro dela, e ela não fica sabendo.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps self-destructing secret chat messages.
 self-destructing secret chat messages	as mensagens temporárias de chats secretos
+# context: added to the summary of Keep self-destructing secret chat messages when the patched app can also hold what the other person deletes in a secret chat (#120). "Marked deleted" means the deleted label next to the time, the same as Keep deleted messages shows.
+With Keep deleted messages on, a message the other person deletes in a secret chat stays too, marked deleted.	Com Manter mensagens apagadas ligado, uma mensagem que a outra pessoa apaga em um chat secreto também fica, marcada como apagada.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps secret chat messages the other person deletes.
+secret chat messages the other person deletes	as mensagens de chats secretos que a outra pessoa apaga
 # context: a sixth switch under Keep deleted messages (#71). Turned on, a group or channel that removes you or bans you stays in the chat list with the messages this phone already saved, and opens read-only. Same removed and banned terms Telegram uses for a member an admin takes out.
 Keep chats you're removed from	Manter chats dos quais você é removido
 # context: that switch's summary. "Let it go" means deleting the kept chat from the chat list removes it for good, from the list and from this phone.
@@ -1365,6 +1369,20 @@ Wherever links are cleaned, the ClearURLs rule list picks which tags go. It know
 # context: Switch under Links (#142). A redirect link is a tracker's address that only forwards you to the real page, like Google's /url?q= links.
 Skip redirect links	Pular links de redirecionamento
 Wherever links are cleaned, a link that only bounces you through a tracker, like Google's or YouTube's, becomes the address it leads to.	Onde quer que os links sejam limpos, um link que só faz você passar por um rastreador, como o do Google ou do YouTube, vira o endereço para onde ele leva.
+# context: Rows and messages under Links (#142) for a rules file picked from the phone. ClearURLs is the name of an open-source project and its list of tracking tags; keep the name. data.min.json is a file name; keep it. A site is a website the list has rules for; a pattern is one of its rules.
+ClearURLs rules file	Arquivo de regras do ClearURLs
+Using the built-in list. Tap to pick a ClearURLs rules file, like data.min.json, from this phone.	Usando a lista integrada. Toque para escolher um arquivo de regras do ClearURLs, como data.min.json, deste celular.
+Using your file. Sites: %1$d. Tap to pick another.	Usando seu arquivo. Sites: %1$d. Toque para escolher outro.
+Using your file. Sites: %1$d, patterns skipped: %2$d. Tap to pick another.	Usando seu arquivo. Sites: %1$d, padrões ignorados: %2$d. Toque para escolher outro.
+Use the built-in list	Usar a lista integrada
+Forgets your rules file and goes back to the list built into this app.	Esquece seu arquivo de regras e volta para a lista integrada a este app.
+Rules file loaded. Sites: %1$d	Arquivo de regras carregado. Sites: %1$d
+Rules file loaded. Sites: %1$d, patterns skipped: %2$d	Arquivo carregado. Sites: %1$d, padrões ignorados: %2$d
+That file isn't a ClearURLs rules list.	Esse arquivo não é uma lista de regras do ClearURLs.
+That rules file is too large.	Esse arquivo de regras é grande demais.
+Couldn't load the rules file. Try again.	Não foi possível carregar o arquivo de regras. Tente de novo.
+Back to the built-in list.	De volta à lista integrada.
+Couldn't remove the rules file. Try again.	Não foi possível remover o arquivo de regras. Tente de novo.
 # context: Third switch under Faster downloads on the Playback page (#53). An upload is sending a file to Telegram; pieces are the chunks it is cut into.
 Faster uploads	Envios mais rápidos
 Uploads keep four times as many pieces on their way at once. Telegram's servers still decide how fast an account can send. The next upload picks this up.	Os envios mantêm quatro vezes mais partes a caminho ao mesmo tempo. Os servidores do Telegram ainda decidem a velocidade de envio de uma conta. O próximo envio já usa isso.
@@ -1768,8 +1786,12 @@ Forwarding rules	Regras de encaminhamento
 No rules yet.	Nenhuma regra ainda.
 %1$s to %2$s	%1$s para %2$s
 %1$s to %2$s, media only	%1$s para %2$s, só mídia
+%1$s to %2$s, without sender name	%1$s para %2$s, sem o nome do remetente
+%1$s to %2$s, without sender name or caption	%1$s para %2$s, sem o nome do remetente e sem legenda
+%1$s to %2$s, media only, without sender name	%1$s para %2$s, só mídia, sem o nome do remetente
+%1$s to %2$s, media only, without sender name or caption	%1$s para %2$s, só mídia, sem o nome do remetente e sem legenda
 Add rule	Adicionar regra
-Tap a rule to remove it	Toque em uma regra para removê-la
+Tap a rule to change or remove it	Toque em uma regra para alterá-la ou removê-la
 Couldn't save the rules. Try again in a moment.	As regras não foram salvas. Tente de novo em instantes.
 Rule removed	Regra removida
 A rule needs two chats.	Uma regra precisa de duas conversas.
@@ -2664,8 +2686,16 @@ Large	Grande
 Larger	Maior
 # context: The Sticker panel size row's summary. %1$s is the size picked: Telegram's size, Large or Larger.
 %1$s. A bigger size shows fewer, bigger stickers in the sticker panel and its search. A chat picks this up the next time you open it.	%1$s. Um tamanho maior mostra menos figurinhas, só que maiores, no painel de figurinhas e na busca dele. Uma conversa aplica isso na próxima vez que você abrir.
+# context: Look and feel page row title and its dialog's title, under Change sticker size. It picks how many stickers the sticker panel's Recently Used section (key RecentStickers) shows: Telegram's 20, 50, 100 or 200.
+Recent stickers to keep	Quantidade de figurinhas usadas recentemente
+# context: A choice in the Recent stickers to keep dialog and the row's summary: the count Telegram ships with. %1$s is the number 20.
+Telegram's %1$s	%1$s, como no Telegram
+# context: The Recent stickers to keep row's summary. %1$s is the count picked: Telegram's 20, 50, 100 or 200. Recently Used is Telegram's own label for that sticker panel section (key RecentStickers).
+%1$s. The sticker panel's Recently Used section shows up to this many stickers you've sent. Telegram's servers keep their own limit, and any past it stay on this phone only, where a refresh can drop them.	%1$s. A seção Usados Recentemente do painel de figurinhas mostra até esta quantidade de figurinhas que você enviou. Os servidores do Telegram têm o próprio limite, e as que passarem dele ficam só neste celular, onde uma atualização pode removê-las.
 # context: Lowercase noun phrase in a status line. It names the part of Change sticker size that sets how big stickers show in the sticker panel.
 sticker size in the sticker panel	tamanho das figurinhas no painel de figurinhas
+# context: Lowercase noun phrase in a status line. It names the part of Change sticker size that sets how many stickers the sticker panel's Recently Used section (key RecentStickers) shows.
+how many recent stickers the panel shows	quantas figurinhas usadas recentemente o painel mostra
 # context: Switch title under Save downloaded files, shown only in a patched Plus Messenger (#125). It brings back Plus Messenger's own storage folder rows, which Plus's Play build hides.
 Plus's own storage folder settings	Configurações de pasta de armazenamento do próprio Plus
 # context: Summary under that switch. Plus Settings, Use external main folder, Use Telegram data path and Move Files Now are Plus Messenger's own labels, which Plus shows in English only: keep them in English. Shared Media is Telegram's applied label for this language (translations.telegram.org key SharedMedia). Internal storage and Android/data are folder places: translate Internal storage as Android's Files app does, keep Android/data as it is. All files access is Android's name for the special app access page.
@@ -2780,3 +2810,47 @@ Sticker pack %1$s	Pacote de stickers %1$s
 GIF %1$s	GIF %1$s
 # context: Line in that dialog for a hidden photo, video or file. %1$s is its file name, or its ID
 Media %1$s	Mídia %1$s
+# context: Item in a message's long-press menu (#120) on view-once or timed media that Keep view-once and timed media holds. It tells the sender this one photo or video was opened
+Mark as opened	Marcar como aberto
+# context: Shown once that opened mark has gone out
+Marked as opened.	Marcado como aberto.
+# context: Double tap skip length (#160). A row on the Playback page under Keep videos muted on volume keys, and the single-choice dialog it opens. Telegram skips a playing video 10 seconds back or ahead when you double-tap its left or right side; this row picks 3, 5, 10 or 30 seconds. In the summary, %1$s is one of the choice labels, like "5 seconds". The choice labels also show in the settings import preview.
+Double tap skips	O toque duplo pula
+Double-tapping the left or right side of a playing video skips back or ahead %1$s.	Tocar duas vezes no lado esquerdo ou direito de um vídeo em reprodução volta ou avança %1$s.
+10 seconds, like Telegram	10 segundos, como no Telegram
+%1$d second	%1$d segundo
+%1$d seconds	%1$d segundos
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that sets how far a double tap skips
+double tap skip length	a duração do pulo com toque duplo
+# context: View Thread in every group (#161). A switch on the Conversations page under Add Repeat to the message menu. View Thread is Telegram's own row in a message's long-press menu that opens the reply thread the message belongs to; use the applied translation of Telegram's label (key ViewThread on translations.telegram.org, "View Thread"). A linked channel is the channel a group is attached to as its discussion group.
+Add View Thread to replies in every group	Adicionar Ver Tópico às respostas em todos os grupos
+In a group with no linked channel, Telegram only opens a reply thread from its first message. This puts Telegram's own View Thread in the menu of every reply as well, opening that same thread.	Em um grupo sem canal vinculado, o Telegram só abre um tópico de respostas pela primeira mensagem dele. Isso coloca o Ver Tópico do próprio Telegram também no menu de cada resposta, abrindo o mesmo tópico.
+# context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Add Repeat to the message menu that offers Telegram's View Thread (key ViewThread) on every reply in a group that has no linked channel
+View Thread in groups without a linked channel	Ver Tópico em grupos sem canal vinculado
+# context: Floating Search and Media buttons in a chat (#161). Two switches on the Conversations page under Add Repeat to the message menu. Each adds a small round button on the right edge of a chat, just above the message field; Search opens Telegram's search inside that chat, Media opens the screen listing the chat's shared photos, videos and files.
+Floating Search button in chats	Botão flutuante de busca nas conversas
+A small round button on the right, just above the message field, that opens Telegram's search in the open chat. It sits above Telegram's own round buttons and steps aside while you type, select messages or search.	Um pequeno botão redondo à direita, logo acima do campo de mensagem, que abre a busca do Telegram na conversa aberta. Ele fica acima dos botões redondos do próprio Telegram e sai do caminho enquanto você digita, seleciona mensagens ou pesquisa.
+Floating Media button in chats	Botão flutuante de mídia nas conversas
+A small round button above the message field that opens Telegram's shared media screen for the open chat. It sits with the Search button and steps aside while you type, select messages or search.	Um pequeno botão redondo acima do campo de mensagem que abre a tela de mídia compartilhada do Telegram para a conversa aberta. Ele fica junto ao botão de busca e sai do caminho enquanto você digita, seleciona mensagens ou pesquisa.
+# context: Spoken labels (accessibility content descriptions) of the two floating buttons in a chat (#161): the first opens a search inside the open chat, the second its shared photos, videos and files.
+Search this chat	Buscar nesta conversa
+This chat's media	Mídia desta conversa
+# context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Add Repeat to the message menu that adds the floating Search and Media buttons in chats
+floating Search and Media buttons in chats	botões flutuantes de busca e mídia nas conversas
+# context: Switch under Free proxies on the Chat list page (#163), with its summary. While Android says Telegram's network is a VPN, HushTelegram turns Telegram's own Use proxy off, then back on with the same proxy once the VPN is gone. "Proxy" is the server Telegram connects through, as on Telegram's proxy screen
+Turn off the proxy while a VPN is on	Desligar o proxy enquanto uma VPN estiver ativa
+While Telegram's connection goes through a VPN, the proxy in use is turned off, and the same proxy comes back on once the VPN is gone. If you change the proxy yourself in between, it stays the way you left it.	Enquanto a conexão do Telegram passar por uma VPN, o proxy em uso é desligado, e o mesmo proxy volta a ser ligado assim que a VPN sai. Se você mudar o proxy por conta própria nesse meio-tempo, ele fica do jeito que você deixou.
+# context: Switch under Free proxies on the Chat list page (#163), with its summary. It adds a button to Telegram's own proxy screen (Settings > Data and Storage > Proxy) that checks every saved proxy again. The button's text is the next row, Check all now: use the same words for it in all three places
+Check all now on the proxy screen	Botão Verificar todos agora na tela de proxies
+Telegram's proxy screen gets a Check all now button. A tap has Telegram check every saved proxy again, even ones it checked in the last 2 minutes.	A tela de proxies do Telegram ganha um botão Verificar todos agora. Um toque faz o Telegram verificar de novo cada proxy salvo, até os que ele verificou nos últimos 2 minutos.
+# context: Text of the button on Telegram's proxy screen (#163), its spoken label (accessibility content description), and its text while the check runs. Keep the button text short, it sits under the proxy list
+Check all now	Verificar todos agora
+Check all proxies now	Verificar todos os proxies agora
+Checking proxies	Verificando proxies
+# context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Check all now button that Free proxies adds to Telegram's proxy screen
+Check all now button	o botão Verificar todos agora
+# context: Chat list page switch title, under Always show Downloads button (#147), with its summary. When on, the search field at the top of the chat list stays put while the list scrolls, and the folder tabs under it stay too. The story bar is the one in Hide Stories' summary; use the same words for it
+Keep the search field showing	Manter o campo de busca visível
+The search field at the top of the chat list stays in place while you scroll, and so do the folder tabs under it. The story bar still folds away as you scroll.	O campo de busca no topo da lista de conversas fica no lugar enquanto você rola, assim como as abas de pastas logo abaixo. A barra de stories continua se recolhendo quando você rola.
+# context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Hide Contacts tab that keeps the chat list's search field showing while the list scrolls
+keeping the search field showing	o campo de busca sempre visível

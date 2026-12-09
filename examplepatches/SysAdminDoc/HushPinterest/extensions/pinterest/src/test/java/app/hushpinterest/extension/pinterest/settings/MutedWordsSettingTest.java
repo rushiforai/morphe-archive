@@ -87,6 +87,29 @@ public class MutedWordsSettingTest {
         assertEquals("a repeat past the limit isn't one more that didn't fit", 5, many.overLimit);
     }
 
+    /**
+     * An accented letter typed as one code point or as a letter and a mark is one entry, kept the
+     * way it was typed first, and counts as one letter toward the length limit. Korean typed as jamo
+     * is the same word as its syllables. Accents still count: "ai" and "aí" are two entries.
+     */
+    @Test
+    public void twoEncodingsOfOneWordAreOneEntryKeptAsTyped() {
+        String acute = String.valueOf((char) 0x0301);
+        String composed = "caf" + (char) 0x00E9;
+        String decomposed = "cafe" + acute;
+        String syllables = new String(new int[]{0xCF00, 0xC774, 0xD06C}, 0, 3);
+        String jamo = new String(new int[]{0x110F, 0x1166, 0x110B, 0x1175, 0x110F, 0x1173}, 0, 6);
+        MutedWordsSetting.Cleaned cleaned = MutedWordsSetting.clean(
+                decomposed + "\n" + composed + "\n" + jamo + "\n" + syllables + "\nai\na" + (char) 0x00ED);
+        assertEquals(Arrays.asList(decomposed, jamo, "ai", "a" + (char) 0x00ED), cleaned.entries);
+        assertEquals(0, cleaned.tooLong);
+
+        String marked = run("e" + acute, MutedWordsSetting.MAX_LENGTH);
+        assertEquals("40 accented letters fit however they're typed", Arrays.asList(marked),
+                MutedWordsSetting.clean(marked).entries);
+        assertEquals(1, MutedWordsSetting.clean(run("e" + acute, MutedWordsSetting.MAX_LENGTH + 1)).tooLong);
+    }
+
     @Test
     public void cleaningWhatWasCleanedChangesNothing() {
         for (String typed : new String[]{"", " , \n", "cake, Cake, pie", "a\r\nb\rc", run("x,", 70)}) {

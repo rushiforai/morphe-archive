@@ -100,6 +100,9 @@ class ExtensionHostsTest {
         val ALLOWED_HOSTS = setOf(
             "github.com", "ko-fi.com", "gitlab.com", "www.gnu.org", "www.tiktok.com", "music.youtube.com",
             "git.iem.at", "central.sonatype.com", "support.tiktok.com",
+            // The phone itself: where Stop analytics and tracking points Orbu's uploads and the
+            // DNS resolver lookup, so nothing leaves it.
+            "localhost",
         )
         /**
          * The media transport (the client, and the connection it pins to a checked address), and

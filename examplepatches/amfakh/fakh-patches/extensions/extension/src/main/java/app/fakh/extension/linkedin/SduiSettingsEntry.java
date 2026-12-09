@@ -5,6 +5,11 @@
 
 package app.fakh.extension.linkedin;
 
+import android.content.Context;
+import android.net.Uri;
+
+import app.fakh.extension.shared.HostedScreens;
+
 import java.util.List;
 
 /**
@@ -12,8 +17,8 @@ import java.util.List;
  * categoryMenu component with one row per category.
  *
  * The Notifications row is copied with its label and icon changed and its action replaced by a navigate to
- * URL action for {@link #URL}, which SettingsActivity handles. LinkedIn starts external URLs with
- * an ACTION_VIEW intent, so no click hook is needed.
+ * URL action for {@link #URL}, which SettingsActivity handles. {@link #openLink} takes it over from LinkedIn's
+ * navigator, so no click hook is needed.
  */
 @SuppressWarnings("unused")
 public final class SduiSettingsEntry {
@@ -36,6 +41,18 @@ public final class SduiSettingsEntry {
     private static final int URL_NAVIGATION_TYPE_EXTERNAL = 1;
 
     private SduiSettingsEntry() {
+    }
+
+    /**
+     * Opens the patch's own links by class and returns true, since a mount install keeps the stock manifest and so has
+     * no intent filter for them. LinkedIn handles every other link.
+     */
+    public static boolean openLink(Context context, Uri link) {
+        if (!PostMenu.SCHEME.equals(link.getScheme())) return false;
+        context.startActivity(HostedScreens.intent(context,
+                PostMenu.HOST.equals(link.getHost()) ? PostActionActivity.class : SettingsActivity.class)
+                .setData(link));
+        return true;
     }
 
     /** Called with every SDUI component before it is transformed; returns it, or a copy with the row added. */

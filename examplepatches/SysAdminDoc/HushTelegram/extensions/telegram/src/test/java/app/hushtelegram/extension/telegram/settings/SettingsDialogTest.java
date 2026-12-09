@@ -30,6 +30,8 @@ import android.view.ViewGroup;
 import app.hushtelegram.extension.shared.SettingsContextRule;
 import app.hushtelegram.extension.telegram.misc.MainTabs;
 import app.hushtelegram.extension.telegram.misc.MainTabsForTests;
+import app.hushtelegram.extension.telegram.misc.PinnedSearch;
+import app.hushtelegram.extension.telegram.misc.PinnedSearchForTests;
 import app.hushtelegram.extension.telegram.misc.TranslateBar;
 import app.hushtelegram.extension.telegram.misc.TranslateBarForTests;
 
@@ -155,6 +157,25 @@ public class SettingsDialogTest {
         } finally {
             MainTabsForTests.restore();
             Settings.HIDE_DOWNLOADS_BUTTON.resetToDefault();
+        }
+    }
+
+    @Test
+    public void closingTheSettingsHasTheChatListMoveItsTopBarAgain() {
+        Object chats = new Object();
+        List<Object> moved = new ArrayList<>();
+        PinnedSearchForTests.scrollWith((screen, offset) -> moved.add(screen));
+        try {
+            PinnedSearch.offset(0, chats, -100f);
+            SettingsDialog dialog = show(controller.get());
+            Settings.KEEP_SEARCH_FIELD.save(true);
+            assertEquals("nothing moves while the settings are open", List.of(), moved);
+            dialog.getDialog().dismiss();
+            ShadowLooper.idleMainLooper();
+            assertEquals(List.of(chats), moved);
+        } finally {
+            PinnedSearchForTests.restore();
+            Settings.KEEP_SEARCH_FIELD.resetToDefault();
         }
     }
 

@@ -287,6 +287,7 @@ public final class RamblerTextPipeline {
     /** Clears cached foreground {@link EditorInfo} when the keyboard hides to prevent stale reuse. */
     public static void clearActiveEditorInfo() {
         activeEditorInfo = null;
+        RamblerVoiceCommandRuntime.onEditorFieldChanged(null);
     }
 
     /**
@@ -319,6 +320,7 @@ public final class RamblerTextPipeline {
 
     static void clearForTesting() {
         activeEditorInfo = null;
+        RamblerVoiceCommandRuntime.resetForTesting();
         cachedExtClass = null;
         cachedExtContextField = null;
         cachedImeEntryOwnerClass = null;
@@ -370,8 +372,9 @@ public final class RamblerTextPipeline {
             RamblerFlagRuntime.onActivePackageChanged(ctx, pkg);
             syncActiveGboardKeyboard(agenticExtension);
             syncUserDictionaryWordsOnceAsync(ctx);
-            // Settle any in-flight auto-learn span when the field changes (opt-in, fail-closed).
+            // Settle any in-flight auto-learn span and scope voice command undo stack to this field.
             RamblerLearnedFixesTracker.onFieldChanged(ctx, editorInfo);
+            RamblerVoiceCommandRuntime.onEditorFieldChanged(editorInfo);
         } catch (Throwable throwable) {
             logWarningSafely("onExtensionActivate hook failed", throwable);
         }
@@ -896,6 +899,25 @@ public final class RamblerTextPipeline {
             }
             boolean textChangedByBangla = !text.equals(textBeforeBangla);
 
+            // 2.5. True InputConnection-backed standalone voice commands (EN & Bangla).
+            //      Runs right after Bangla script conversion so both rawText and Bangla-normalized
+            //      text are available for exact whole-utterance matching.
+            if (productivityOn
+                    && ctx != null
+                    && RamblerEnhancementsSettings.readVoiceControlCommandsEnabled(ctx)) {
+                RamblerVoiceCommandRuntime.CommandResult cmd =
+                        RamblerVoiceCommandRuntime.tryExecuteStandaloneCommand(
+                                ctx,
+                                RamblerVoiceOrbRuntime.getActiveInputMethodService(),
+                                pcn,
+                                editorInfo,
+                                rawText,
+                                text);
+                if (cmd != null && cmd.handled) {
+                    return "";
+                }
+            }
+
             if (!productivityOn || ctx == null) {
                 if (banglaOn && banglaEnabled && !text.isEmpty()) {
                     boolean spokenOn = ctx == null || readSpokenEditCommandsEnabled(ctx);
@@ -926,6 +948,10 @@ public final class RamblerTextPipeline {
                     banglaOn && banglaEnabled,
                     true,
                     preCheckedDirectAction && !textChangedByBangla);
+
+            if (result.text != null && !result.text.trim().isEmpty()) {
+                RamblerVoiceCommandRuntime.recordDictationCommit(editorInfo, result.text);
+            }
 
             RamblerDictationStats.onDictationCommitted(ctx, result.text);
 
@@ -985,6 +1011,15 @@ public final class RamblerTextPipeline {
         }
         if ((editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
             return true;
+        }
+        String privateOpts = editorInfo.privateImeOptions;
+        if (privateOpts != null && !privateOpts.isEmpty()) {
+            String lowerOpts = privateOpts.toLowerCase(Locale.ROOT);
+            if (lowerOpts.contains("otp")
+                    || lowerOpts.contains("pin")
+                    || lowerOpts.contains("password")) {
+                return true;
+            }
         }
         int inputType = editorInfo.inputType;
         int cls = inputType & InputType.TYPE_MASK_CLASS;
@@ -1913,9 +1948,12 @@ public final class RamblerTextPipeline {
     }
 
     /**
-     * Strips a single trailing sentence-ending ASCII period (".") or Bengali dari ("\u0964") while
-     * preserving ellipses ("..."), abbreviations ("e.g.", "U.S.", "Dr.", "etc."), standalone dari
-     * marks, and any trailing whitespace outside the sentence.
+     * Strips a single trailing sentence-ending period ({@code .}, Bengali/Devanagari danda
+     * {@code ।}, CJK {@code 。} / {@code ．} / {@code ｡}, or Urdu full stop {@code ۔}) while
+     * preserving ellipses ({@code "..."} / {@code "…"} / {@code "……"}), repeated or standalone
+     * period marks ({@code ".."}, {@code "。。"}, {@code "।।"}, {@code "."}, {@code "।"}),
+     * ASCII dotted abbreviations ({@code "e.g."}, {@code "U.S."}, {@code "Dr."}, {@code "etc."}),
+     * and any trailing whitespace outside the sentence.
      */
     public static String stripTrailingPeriod(String text) {
         if (text == null || text.isEmpty()) {
@@ -1929,24 +1967,31 @@ public final class RamblerTextPipeline {
             return text;
         }
         char last = text.charAt(end - 1);
-        if (last == '\u0964') {
-            if (end == 1 || text.charAt(end - 2) == '\u0964' || text.charAt(end - 2) == '\u0965') {
-                return text;
-            }
-            return text.substring(0, end - 1) + text.substring(end);
-        }
-        if (last != '.') {
+        if (!isTrailingPeriodChar(last)) {
             return text;
         }
-        // Preserve ellipses (".." or "...") and standalone "."
-        if (end == 1 || text.charAt(end - 2) == '.') {
+        // Preserve ellipses ("..", "...", "。。", "।।", double danda "॥") and standalone marks
+        if (end == 1) {
+            return text;
+        }
+        char prev = text.charAt(end - 2);
+        if (isTrailingPeriodChar(prev) || (last == '\u0964' && prev == '\u0965')) {
             return text;
         }
         String core = text.substring(0, end);
-        if (DOTTED_ABBREVIATION.matcher(core).find()) {
+        if (last == '.' && DOTTED_ABBREVIATION.matcher(core).find()) {
             return text;
         }
         return core.substring(0, end - 1) + text.substring(end);
+    }
+
+    private static boolean isTrailingPeriodChar(char ch) {
+        return ch == '.'
+                || ch == '\u3002' // Ideographic full stop (Chinese / Japanese: 。)
+                || ch == '\uFF0E' // Fullwidth full stop (．)
+                || ch == '\uFF61' // Halfwidth ideographic full stop (｡)
+                || ch == '\u0964' // Bengali / Devanagari danda (।)
+                || ch == '\u06D4'; // Arabic / Urdu full stop (۔)
     }
 
     // ---- Snippets persistence (CE-only; never written to DE storage) ----
@@ -2029,6 +2074,23 @@ public final class RamblerTextPipeline {
     }
 
     // ---- Reflection helpers for EditorInfo & performEditorAction ----
+
+    static boolean dispatchVoiceCommandImeAction(Object pcn, int imeAction) {
+        if (pcn == null || imeAction == 0) {
+            return false;
+        }
+        ActionDispatcher override = actionDispatcherOverrideForTesting;
+        if (override != null) {
+            override.dispatch(pcn, imeAction);
+            return true;
+        }
+        ensurePcnMethods(pcn.getClass());
+        if (cachedPcnPerformActionMethod == null) {
+            return false;
+        }
+        dispatchImeAction(pcn, imeAction);
+        return true;
+    }
 
     private static void dispatchImeAction(Object pcn, int imeAction) {
         ActionDispatcher override = actionDispatcherOverrideForTesting;

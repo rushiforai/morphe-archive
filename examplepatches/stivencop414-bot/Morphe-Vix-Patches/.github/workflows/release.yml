@@ -39,6 +39,7 @@ jobs:
         run: |
           bash extensions/obsidian/build_extensions.sh
           bash extensions/ai-dj/build_extensions.sh
+          bash extensions/youtube/build_extensions.sh
 
       # Semantic release runs its own Gradle build command.
       # Only the main branch will generate a release as specified by .releaserc

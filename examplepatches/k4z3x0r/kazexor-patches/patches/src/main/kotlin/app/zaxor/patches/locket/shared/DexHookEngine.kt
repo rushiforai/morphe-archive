@@ -10,6 +10,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
+import app.zaxor.patches.shared.isParamIntact
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -235,6 +236,10 @@ internal object PatchFeatureId {
     const val MOMENT_SEARCH_VAULT = "moment_search_vault"
     const val WIDGET_PRO_ENCRYPTED_BACKUP = "widget_pro_encrypted_backup"
     const val KEEP_REACTION_ANIMATIONS = "keep_reaction_animations"
+    const val KEEP_HOLIDAY_CAPTIONS = "keep_holiday_captions"
+    const val WIDGET_BATTERY_THROTTLE = "widget_battery_throttle"
+    const val OFFLINE_CAPTION_MUSIC_HISTORY = "offline_caption_music_history"
+    const val HIGH_CONTRAST_CAMERA_HUD = "high_contrast_camera_hud"
 }
 
 /** Option IDs matching `LocketPatchOption.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
@@ -1000,16 +1005,14 @@ internal fun ensureHybridPreviewViewTracked() {
         val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
         ref != null && ref.definingClass == LOCKET_CAMERA_PRO_CLASS && ref.name == "onPreviewViewCreated"
     }
-    if (alreadyTracked) {
+    if (alreadyTracked || !initMethod.isParamIntact(0)) {
         return
     }
-    val retIdx = initMethod.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-    if (retIdx < 0) {
-        return
-    }
-    initMethod.addInstructions(
-        retIdx,
+    app.zaxor.patches.shared.insertSafeReturnVoidHook(
+        initMethod,
         "invoke-static/range { p0 .. p0 }, $LOCKET_CAMERA_PRO_CLASS->onPreviewViewCreated(Ljava/lang/Object;)V",
+        "Locket/HybridPreviewViewCtor",
+        0,
     )
 }
 

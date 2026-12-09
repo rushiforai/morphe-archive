@@ -52,6 +52,7 @@ internal const val COMMENTS_HOOK = "$AMOLED_BLACK->comments(Landroid/view/View;)
 internal const val PIN_MENU_HOOK = "$AMOLED_BLACK->pinMenu(Landroid/view/View;)V"
 internal const val PIN_MENU_CARD_HOOK = "$AMOLED_BLACK->pinMenuCard(Landroid/view/View;)V"
 internal const val SAVE_SHEET_HOOK = "$AMOLED_BLACK->saveSheet(Landroid/view/View;)V"
+internal const val LIST_SAVE_SHEET_HOOK = "$AMOLED_BLACK->listSaveSheet(Landroid/view/View;)V"
 internal const val SHEET_HOOK = "$AMOLED_BLACK->gestaltSheet(Landroid/view/View;)V"
 internal const val MENU_HOOK = "$AMOLED_BLACK->legoModal(Landroid/view/View;)V"
 internal const val BOARD_TOOL_BAR_HOOK = "$AMOLED_BLACK->boardToolBar(Landroid/view/View;)V"
@@ -103,9 +104,14 @@ internal data class GlassWash(val draw: Method, val index: Int, val view: Int, v
  * so the theme is left alone and only the bar's own drawables are recolored as it draws. The
  * comments sheet and a pin's menu carry the same color, and each is handed to the extension by the
  * method that builds it, as is each See more and See less card in that menu. The Save to sheet
- * is handed over as its fragment starts laying it out. The bar, the comments sheet, the menu and
- * the Save to sheet are found apart, so a build that lacks one keeps the others. The menu's sheet
- * and its cards go together, under one switch.
+ * is handed over as its fragment starts laying it out, and the list Save to sheet some accounts
+ * get, with its sibling for picking a board's section, as each fragment's onCreateView answers its
+ * view (#48). The bar, the comments sheet, the menu and the Save to sheet are found apart, so a
+ * build that lacks one keeps the others. The menu's sheet and its cards go together, under one
+ * switch, as do the grid and list Save to sheets.
+ *
+ * Transparent status bar needs no bytecode of its own: the extension already watches each
+ * activity as it starts, and clears the status bar's color there while the switch is on (#56).
  *
  * The other sheets are handed over where Pinterest sets each Gestalt sheet up and where each of its
  * lego menus is built, under a switch of their own, and the drawer a pin's chevron slides up joins
@@ -125,7 +131,8 @@ val amoledBlackPatch = bytecodePatch(
         "and sheets, the buttons over boards and profiles, Pinterest's pop-up messages, its gray buttons and the strip " +
         "behind the gesture bar can go black too, each with its own switch. " +
         "Light mode stays as it is. Another switch lets pages show through behind the gesture bar, the way Pinterest " +
-        "already does for some accounts. Starts off. Turn them on in HushPinterest settings > Interface.",
+        "already does for some accounts, and one more does the same behind the status bar. Starts off. Turn them on " +
+        "in HushPinterest settings > Interface.",
 ) {
     category("Theme")
     dependsOn(settingsPatch, pinterestExtensionPatch)
@@ -144,11 +151,12 @@ val amoledBlackPatch = bytecodePatch(
         requireStatusMethod("blackSettingsCard")
         requireStatusMethod("blackSearchBubbles")
         requireStatusMethod("transparentGestureBar")
+        requireStatusMethod("transparentStatusBar")
         var sheets = false
         var boards = false
-        val surfaces = listOf("bottom bar", "comments screen", "pin menu", "Save to sheet", "sheets", "menus",
-            "pin details", "board tool bar", "profile filters", "board header", "toasts", "button styling", "search guides",
-            "settings card", "search bubbles", "gesture bar")
+        val surfaces = listOf("bottom bar", "comments screen", "pin menu", "Save to sheet", "list Save to sheet", "sheets",
+            "menus", "pin details", "board tool bar", "profile filters", "board header", "toasts", "button styling",
+            "search guides", "settings card", "search bubbles", "gesture bar")
         handleTargets(PATCH, "surfaces", surfaces) { surface ->
             try {
                 when (surface) {
@@ -247,6 +255,24 @@ val amoledBlackPatch = bytecodePatch(
                         mutable(boardPickerViewCreated(PATCH)).addInstructions(0, "invoke-static/range { p1 .. p1 }, $SAVE_SHEET_HOOK")
                         enableCapability("blackSaveSheet")
                     }
+                    "list Save to sheet" -> {
+                        // The Save to sheet some accounts get as a list, and the sheet for picking one of
+                        // a board's sections, are fragments of their own (#48). Each hands its whole view
+                        // over as its onCreateView answers it, in front of every return. Both are found
+                        // before either changes.
+                        val views = listOf(legacyBoardSheetView(PATCH), sectionPickerView(PATCH))
+                        for (view in views) {
+                            val body = view.instructions()
+                            val returns = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }
+                            if (returns.isEmpty()) throw PatchException("$PATCH: ${view.definingClass} never answers its view")
+                            val method = mutable(view)
+                            for (at in returns.sortedDescending()) {
+                                val answer = (body[at] as OneRegisterInstruction).registerA
+                                method.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v$answer .. v$answer }, $LIST_SAVE_SHEET_HOOK")
+                            }
+                        }
+                        enableCapability("blackSaveSheet")
+                    }
                     else -> {
                         // The sheet and its cards are one surface: both are found before either changes.
                         val sheet = pinMenuSheet()
@@ -263,6 +289,9 @@ val amoledBlackPatch = bytecodePatch(
         }
         if (sheets) enableCapability("blackSheets")
         if (boards) enableCapability("blackBoards")
+        // The status bar needs no bytecode: the extension watches each window as its activity
+        // starts, which AMOLED black's own start-up already does (#56).
+        enableCapability("transparentStatusBar")
         enableStatus("amoledBlack")
     }
 }

@@ -95,7 +95,8 @@ public final class MessageMenu {
         boolean save = on(Settings.MESSAGE_MENU_SAVE_PROTECTED);
         boolean again = on(Settings.MESSAGE_MENU_FORWARD_COPY) && sending();
         boolean tools = MessageMenuTools.any();
-        if (!repeat && !copy && !details && !quick && !history && !text && !save && !again && !tools || icons == null || items == null || options == null) return;
+        boolean kept = KeepTimedMedia.on();
+        if (!repeat && !copy && !details && !quick && !history && !text && !save && !again && !tools && !kept || icons == null || items == null || options == null) return;
         try {
             Object message = selected(chat);
             if (message == null) return;
@@ -106,7 +107,7 @@ public final class MessageMenu {
             copy = copy && forwardable && photo(message) && downloaded(message) != null;
             quick = quick && forwardable && quickable(chat, message);
             text = text && restricted(message) && !copyable(chat, message).isEmpty();
-            save = save && (restricted(message) || secretSaving(message) || timedSaving(message))
+            save = (save && (restricted(message) || secretSaving(message) || timedSaving(message)) || keptSaving(message))
                     && (downloaded(message) != null || sealedCopy(message) != null);
             again = again && restricted(message) && (!copyable(chat, message).isEmpty() || media(message));
             offer(icons, items, options, repeat, copy, details, quick, text, save, again, forwardOption());
@@ -129,12 +130,12 @@ public final class MessageMenu {
                     : option == SAVE_DOWNLOAD ? Settings.MESSAGE_MENU_SAVE_PROTECTED
                     : option == FORWARD_COPY ? Settings.MESSAGE_MENU_FORWARD_COPY
                     : MessageMenuTools.owns(option) ? MessageMenuTools.setting(option) : Settings.MESSAGE_MENU_QUICK_FORWARD;
-            if (!on(setting) && !(option == DETAILS && KeepEdits.on())) return;
+            if (!on(setting) && !(option == DETAILS && KeepEdits.on()) && !(option == SAVE_DOWNLOAD && KeepTimedMedia.on())) return;
             context = Utils.getContext();
             Context host = activity(chat);
             if (host != null) context = host;
             Object message = selected(chat);
-            if (message == null) {
+            if (message == null || option == SAVE_DOWNLOAD && !on(setting) && !keptSaving(message)) {
                 feedback(context, failureMessage(context, option));
                 return;
             }
@@ -628,9 +629,17 @@ public final class MessageMenu {
                 && (!secret(dialog(message)) || on(Settings.SAVE_SECRET_CHATS));
     }
 
+    /**
+     * Whether Save to Downloads fits view-once or timed media that Keep view-once and timed media
+     * keeps on this phone (#120): outside secret chats, with no other switch needed.
+     */
+    private static boolean keptSaving(Object message) {
+        return KeepTimedMedia.on() && SaveDownloads.timedMedia(message) && !secret(dialog(message));
+    }
+
     /** The encrypted file Telegram keeps of view-once or timed media, when that can be saved and is there. */
     private static File sealedCopy(Object message) {
-        if (!timedSaving(message)) return null;
+        if (!timedSaving(message) && !keptSaving(message)) return null;
         File plain = photoFile(message);
         if (plain == null) return null;
         File sealed = new File(plain.getPath() + SaveDownloads.ENCRYPTED);

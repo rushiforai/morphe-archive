@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T16:54:49Z",
+  "scriptsEvaluated": 32,
+  "scripts": [
+    {
+      "script": "Adlm",
+      "scriptName": "Adlam",
+      "api24To38Supported": false,
+      "notes": "Noto Sans Adlam requires Android 11+ (API 30+) or bundled font fallback"
+    },
+    {
+      "script": "Arab",
+      "scriptName": "Arabic",
+      "api24To38Supported": true,
+      "notes": "Noto Naskh Arabic / Droid Arabic Naskh built into Android 7-18"
+    },
+    {
+      "script": "Armn",
+      "scriptName": "Armenian",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Armenian built into Android 7-18"
+    },
+    {
+      "script": "Beng",
+      "scriptName": "Bangla",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Bengali built into Android 7-18"
+    },
+    {
+      "script": "Cans",
+      "scriptName": "Unified Canadian Aboriginal Syllabics",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Canadian Aboriginal built into Android 7-18"
+    },
+    {
+      "script": "Cher",
+      "scriptName": "Cherokee",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Cherokee built into Android 7-18"
+    },
+    {
+      "script": "Cyrl",
+      "scriptName": "Cyrillic",
+      "api24To38Supported": true,
+      "notes": "System Roboto / Noto Sans covers Cyrillic on Android 7-18"
+    },
+    {
+      "script": "Deva",
+      "scriptName": "Devanagari",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Devanagari built into Android 7-18"
+    },
+    {
+      "script": "Ethi",
+      "scriptName": "Ethiopic",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Ethiopic built into Android 7-18"
+    },
+    {
+      "script": "Geor",
+      "scriptName": "Georgian",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Georgian built into Android 7-18"
+    },
+    {
+      "script": "Grek",
+      "scriptName": "Greek",
+      "api24To38Supported": true,
+      "notes": "System Roboto / Noto Sans covers Greek on Android 7-18"
+    },
+    {
+      "script": "Gujr",
+      "scriptName": "Gujarati",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Gujarati built into Android 7-18"
+    },
+    {
+      "script": "Guru",
+      "scriptName": "Gurmukhi",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Gurmukhi built into Android 7-18"
+    },
+    {
+      "script": "Hans",
+      "scriptName": "Simplified",
+      "api24To38Supported": true,
+      "notes": "Noto Sans CJK SC built into Android 7-18"
+    },
+    {
+      "script": "Hant",
+      "scriptName": "Traditional",
+      "api24To38Supported": true,
+      "notes": "Noto Sans CJK TC built into Android 7-18"
+    },
+    {
+      "script": "Hebr",
+      "scriptName": "Hebrew",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Hebrew built into Android 7-18"
+    },
+    {
+      "script": "Jpan",
+      "scriptName": "Japanese",
+      "api24To38Supported": true,
+      "notes": "Noto Sans CJK JP built into Android 7-18"
+    },
+    {
+      "script": "Khmr",
+      "scriptName": "Khmer",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Khmer built into Android 7-18"
+    },
+    {
+      "script": "Knda",
+      "scriptName": "Kannada",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Kannada built into Android 7-18"
+    },
+    {
+      "script": "Kore",
+      "scriptName": "Korean",
+      "api24To38Supported": true,
+      "notes": "Noto Sans CJK KR built into Android 7-18"
+    },
+    {
+      "script": "Laoo",
+      "scriptName": "Lao",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Lao built into Android 7-18"
+    },
+    {
+      "script": "Latn",
+      "scriptName": "Latin",
+      "api24To38Supported": true,
+      "notes": "System Roboto / Noto Sans covers Latin + Extended on Android 7-18"
+    },
+    {
+      "script": "Mlym",
+      "scriptName": "Malayalam",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Malayalam built into Android 7-18"
+    },
+    {
+      "script": "Mong",
+      "scriptName": "Mongolian",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Mongolian built into Android 8+ (vertical shaping fallback)"
+    },
+    {
+      "script": "Mymr",
+      "scriptName": "Myanmar",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Myanmar built into Android 7-18 (Unicode 5.1+ Zawgyi-free)"
+    },
+    {
+      "script": "Nkoo",
+      "scriptName": "N’Ko",
+      "api24To38Supported": true,
+      "notes": "Noto Sans NKo built into Android 8+ (RTL shaping)"
+    },
+    {
+      "script": "Sinh",
+      "scriptName": "Sinhala",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Sinhala built into Android 7-18"
+    },
+    {
+      "script": "Taml",
+      "scriptName": "Tamil",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Tamil built into Android 7-18"
+    },
+    {
+      "script": "Telu",
+      "scriptName": "Telugu",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Telugu built into Android 7-18"
+    },
+    {
+      "script": "Tfng",
+      "scriptName": "Tifinagh",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Tifinagh built into Android 8+"
+    },
+    {
+      "script": "Thai",
+      "scriptName": "Thai",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Thai built into Android 7-18"
+    },
+    {
+      "script": "Tibt",
+      "scriptName": "Tibetan",
+      "api24To38Supported": true,
+      "notes": "Noto Sans Tibetan built into Android 8+ (fallback check on API 24-25)"
+    }
+  ]
+}

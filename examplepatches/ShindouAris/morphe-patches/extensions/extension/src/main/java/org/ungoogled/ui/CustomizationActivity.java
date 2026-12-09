@@ -1,14 +1,17 @@
 package org.ungoogled.ui;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -68,6 +71,8 @@ public final class CustomizationActivity extends Activity {
     private boolean dark, black;
     private TextView proxySub;
     private TextView playingMediaSub;
+    private TextView autoLocationSub;
+    private Switch overspeedBorder;
     private static final int SAVE_DEBUG_LOG = 1;
     private static final String DEBUG_LOG_FILE = "debug_log_file";
     private File pendingDebugLog;
@@ -82,6 +87,8 @@ public final class CustomizationActivity extends Activity {
         refreshAccess();   // back from Waze Mod's or xADAS' screen: the answer may have changed
         if (proxySub != null) proxySub.setText(proxySummary());
         if (playingMediaSub != null) playingMediaSub.setText(playingMediaSummary(Screens.declared(this, MediaListener.class)));
+        if (autoLocationSub != null) autoLocationSub.setText(autoLocationSummary());
+        if (overspeedBorder != null) overspeedBorder.setChecked(OverlaySettings.overspeedBorder(this));
     }
 
     private int bg() { return black ? 0xFF000000 : dark ? BG_D : BG; }
@@ -308,6 +315,11 @@ public final class CustomizationActivity extends Activity {
 
     /** Android Auto: the Waze Mod overlay over Maps' car UI. The car screen follows these at once. */
     private void buildAutoPage(LinearLayout body) {
+        LinearLayout locationRow = rowBase("Background location for Android Auto", autoLocationSummary());
+        autoLocationSub = (TextView) ((LinearLayout) locationRow.getChildAt(0)).getChildAt(1);
+        locationRow.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", getPackageName(), null))));
+        body.addView(locationRow);
         buildWazeSourceRows(body);
 
         // xADAS (Pro): the distance to the vehicle ahead. xADAS asks the user itself once Maps connects.
@@ -369,6 +381,18 @@ public final class CustomizationActivity extends Activity {
         ignoreSafeZone.setChecked(OverlaySettings.ignoreSpeedometerSafeZone(this));
         ignoreSafeZone.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setIgnoreSpeedometerSafeZone(this, enabled));
         body.addView(toggleRow("Ignore speedometer SafeZone", "Allows the speedometer to cover cards and buttons", ignoreSafeZone));
+
+        overspeedBorder = new Switch(this);
+        overspeedBorder.setChecked(OverlaySettings.overspeedBorder(this));
+        overspeedBorder.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setOverspeedBorder(this, enabled));
+        body.addView(toggleRow("Flash red border when speeding", null, overspeedBorder));
+    }
+
+    private String autoLocationSummary() {
+        boolean precise = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean background = checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        return Vi.t(precise && background ? "Allowed"
+                : "In Android settings, open Permissions > Location. Choose Allow all the time and enable precise location.");
     }
 
     private void buildPhoneSpeedPage(LinearLayout body) {

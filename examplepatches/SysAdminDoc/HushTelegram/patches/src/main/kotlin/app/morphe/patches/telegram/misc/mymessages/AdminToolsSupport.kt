@@ -35,6 +35,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val ADMIN_TOOLS = "$EXTENSION_PACKAGE/misc/AdminTools;"
+/** AdminTools.ITEM: the extension's Admin tools number in the chat's menu at the top. */
+internal const val ADMIN_TOOLS_ITEM = -66
 private const val ADMIN_OBJECT = "Ljava/lang/Object;"
 private const val ADMIN_ACTIVITY = "Landroid/app/Activity;"
 private const val ADMIN_BUNDLE = "Landroid/os/Bundle;"

@@ -259,6 +259,7 @@ val skipSignInPatch = bytecodePatch(
     category("Privacy & Updates")
 
     execute {
+    markPresent("skip-sign-in")
         val screensToSkip = listOf(
             "welcome carousel" to resolveAnchor(
                 "welcome carousel", WelcomeStateFingerprint, WelcomeStateV2Fingerprint,

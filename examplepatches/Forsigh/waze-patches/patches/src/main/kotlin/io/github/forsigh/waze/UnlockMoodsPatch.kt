@@ -217,6 +217,7 @@ val unlockMoodsPatch = bytecodePatch(
 
     dependsOn(skinRefreshPatch)
     execute {
+    markPresent("unlock-driver-moods")
         val canSet = resolveAnchor(
             "mood eligibility", MoodEligibilityFingerprint, MoodEligibilityV2Fingerprint,
             MoodEligibilityV3Fingerprint,

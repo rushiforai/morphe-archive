@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavinhoque33, 2026-12-08.
  * Written by lavinhoque33, 2026-12-04.
  */
 package app.morphe.extension.youtube.patches.components;
@@ -44,7 +45,8 @@ import app.morphe.extension.youtube.settings.Settings;
  * <p>
  * The buffers and the filter bar below are synthetic: they hold the icon names and the chip id of Morphe's
  * logs, and follow the field numbers the filter reads, but they are not captured buffers of an account
- * that shows members only videos.
+ * that shows members only videos. The Videos tab tests (issue 150) use the identifier, the paths and the
+ * strings logged by YouTube 21.45.90 for a channel that has members only videos.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 28)
@@ -58,11 +60,48 @@ public class MembersOnlyVideosFilterTest {
     private static final String ROOT = "|CellType|";
     private static final String FIRST_CONTAINER = "|CellType|ContainerType|";
 
+    /** The card of the channel Videos tab of YouTube 21.45.90. */
+    private static final String VIDEOS_TAB_CARD = "compact_video.eml-fe|f96fafc624e4567f";
+
     private static final byte[] BADGE_BUFFER = ascii("\n\030yt_fill_experimental_star_circle_24");
     private static final byte[] LEGACY_BADGE_BUFFER = ascii("\n\031yt_fill_memberships_black_24");
     private static final byte[] LIVE_BUFFER = ascii("\n\025yt_outline_live_black_24");
     private static final byte[] MEMBERS_PLAYLIST_BUFFER = ascii("\n\042VLUUMOexampleChannelPlaylistId");
     private static final byte[] PUBLIC_PLAYLIST_BUFFER = ascii("\n\042VLPLexampleChannelPlaylistId");
+
+    /*
+     * Strings of the Videos tab of @LinusTechTips in YouTube 21.45.90, as the debug log prints them. The log
+     * replaces the bytes between the strings with a separator, so the fixtures keep only the strings.
+     */
+
+    /** The root of a members only card: the whole card, with the icon of the badge in its metadata. */
+    private static final byte[] VIDEOS_TAB_MEMBERS_ROOT = ascii(
+            "Extras - AMD Upgrade Luke - 35 minutes, 12 seconds - Go to channel - Linus Tech Tips, Verified"
+                    + " - 7 days ago - Members only - play video\" eml.cvr( UCXuqSBlHAE6Xw-yeJA0Tunw"
+                    + " faMlEnwYx6Y Play on different device metadata.eml-fe|dc226b50c5f22c30*"
+                    + " 7d ago Members only :)yt_fill_experimental_star_circle_black_36H Members only8"
+                    + " theme|aea40b40ac2fb307 capabilities|fd6ff4e752d0606c");
+
+    /** The first container of a members only card: the thumbnail and the metadata with the badge. */
+    private static final byte[] VIDEOS_TAB_MEMBERS_FIRST_CONTAINER = ascii(
+            "!thumbnail.eml-fe|499a07cbbac43984* https://i.ytimg.com/vi/faMlEnwYx6Y/hqdefault.jpg"
+                    + " metadata.eml-fe|dc226b50c5f22c30* Members only :)"
+                    + "yt_fill_experimental_star_circle_black_36H Members only8");
+
+    /** The metadata of the card that holds the badge: a part of the card, not a card. */
+    private static final byte[] VIDEOS_TAB_MEMBERS_BADGE_CONTAINER = ascii(
+            " metadata.eml-fe|dc226b50c5f22c30* Members only :)yt_fill_experimental_star_circle_black_36H"
+                    + " Members only8 theme|aea40b40ac2fb307 capabilities|fd6ff4e752d0606c");
+
+    /** The root and the first container of a public card of the same list. */
+    private static final byte[] VIDEOS_TAB_PUBLIC_ROOT = ascii(
+            "The World's First 4K Monitor Was INSANE - 17 minutes, 52 seconds - Go to channel - Linus Tech Tips,"
+                    + " Verified - 1.5 million views - 23 hours ago - play video\" eml.cvr( UCXuqSBlHAE6Xw-yeJA0Tunw"
+                    + " SiIsHbsI_oY Play on different device Action menu0 theme|aea40b40ac2fb307"
+                    + " capabilities|fd6ff4e752d0606c");
+    private static final byte[] VIDEOS_TAB_PUBLIC_FIRST_CONTAINER = ascii(
+            "!thumbnail.eml-fe|499a07cbbac43984* https://i.ytimg.com/vi/SiIsHbsI_oY/hqdefault.jpg"
+                    + " metadata.eml-fe|dc226b50c5f22c30* 1.5M views 23 hours ago theme|aea40b40ac2fb307");
     private static final Buffer UNEXPECTED_ENCODE = () -> {
         throw new AssertionError("This component should not need its buffer encoded");
     };
@@ -106,6 +145,35 @@ public class MembersOnlyVideosFilterTest {
         for (String id : List.of(LOCKUP_ID, COMPACT_VIDEO_ID, GRID_VIDEO_ID, FEED_VIDEO_ID)) {
             assertTrue(id, isFiltered(id, id + ROOT, () -> BADGE_BUFFER));
         }
+    }
+
+    @Test
+    public void hidesTheMembersOnlyCardOfTheVideosTabAndKeepsThePublicCard() {
+        assertTrue(isFiltered(VIDEOS_TAB_CARD, VIDEOS_TAB_CARD + FIRST_CONTAINER,
+                () -> VIDEOS_TAB_MEMBERS_FIRST_CONTAINER));
+        assertTrue(isFiltered(VIDEOS_TAB_CARD, VIDEOS_TAB_CARD + ROOT, () -> VIDEOS_TAB_MEMBERS_ROOT));
+
+        assertFalse(isFiltered(VIDEOS_TAB_CARD, VIDEOS_TAB_CARD + FIRST_CONTAINER,
+                () -> VIDEOS_TAB_PUBLIC_FIRST_CONTAINER));
+        assertFalse(isFiltered(VIDEOS_TAB_CARD, VIDEOS_TAB_CARD + ROOT, () -> VIDEOS_TAB_PUBLIC_ROOT));
+    }
+
+    @Test
+    public void keepsTheBadgeContainersThatAreDeeperThanTheFirstContainerOfTheVideosTabCard() {
+        // The metadata that holds the badge is two and three containers deep. Hiding it would leave the
+        // thumbnail and the rest of the card in the list.
+        assertFalse(isFiltered(VIDEOS_TAB_CARD, VIDEOS_TAB_CARD + FIRST_CONTAINER + "ContainerType|",
+                () -> VIDEOS_TAB_MEMBERS_BADGE_CONTAINER));
+        assertFalse(isFiltered(VIDEOS_TAB_CARD, VIDEOS_TAB_CARD + FIRST_CONTAINER + "ContainerType|ContainerType|",
+                () -> VIDEOS_TAB_MEMBERS_BADGE_CONTAINER));
+    }
+
+    @Test
+    public void keepsTheMembersOnlyCardsOfTheVideosTabWhileTheSwitchIsOff() {
+        Settings.HIDE_MEMBERS_ONLY_VIDEOS.save(false);
+
+        assertFalse(isFiltered(VIDEOS_TAB_CARD, VIDEOS_TAB_CARD + ROOT, UNEXPECTED_ENCODE));
+        assertFalse(isFiltered(VIDEOS_TAB_CARD, VIDEOS_TAB_CARD + FIRST_CONTAINER, UNEXPECTED_ENCODE));
     }
 
     @Test

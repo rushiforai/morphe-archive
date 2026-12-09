@@ -11,6 +11,9 @@ object Constants {
         description = "The Xinhua News app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xD22630,
-        targets = listOf(AppTarget("5.4.2", versionCode = 432, isExperimental = true))
+        targets = listOf(
+            AppTarget("5.4.3", versionCode = 433, isExperimental = true),
+            AppTarget("5.4.2", versionCode = 432, isExperimental = true),
+        )
     )
 }

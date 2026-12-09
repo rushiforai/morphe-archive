@@ -69,6 +69,7 @@ internal class GboardFieldTarget(
     classType: String,
     val name: String,
     val type: String,
+    val isStatic: Boolean = false,
 ) {
     private val owner = classType
     val reference: String = "$owner->$name:$type"

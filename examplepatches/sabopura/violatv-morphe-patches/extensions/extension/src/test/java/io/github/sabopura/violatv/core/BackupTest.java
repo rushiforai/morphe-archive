@@ -119,9 +119,11 @@ public class BackupTest {
     }
 
     @Test
-    public void undoAfterAResetBringsBackTheProxyAddressButNoFileCarriesIt() throws Exception {
+    public void undoAfterAResetBringsBackTheProxyAddressAndTheDeeplKeyButNoFileCarriesThem() throws Exception {
         String proxy = Features.LIST_KEYS[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS];
+        String deepl = Features.LIST_KEYS[Features.LIST_CHAT_TRANSLATE_DEEPL_KEY];
         stored.values.put(proxy, "https://proxy.example/{url}?token=secret");
+        stored.values.put(deepl, "key-secret:fx");
         stored.values.put(Features.KEYS[Features.DANMAKU_CHAT], true);
         String before = Backup.current(context);
         assertFalse(before.contains("secret"));
@@ -130,8 +132,9 @@ public class BackupTest {
         // Undo: the snapshot of a moment ago comes back whole.
         Backup.restore(context, before);
         assertEquals("https://proxy.example/{url}?token=secret", stored.values.get(proxy));
+        assertEquals("key-secret:fx", stored.values.get(deepl));
         assertTrue(Settings.switched(Features.DANMAKU_CHAT));
-        // A file saved holds neither it nor the mark; one read from a file (another phone's mark) brings back nothing.
+        // A file saved holds neither them nor the mark; one read from a file (another phone's mark) brings back nothing.
         ByteArrayOutputStream written = new ByteArrayOutputStream();
         when(resolver.openOutputStream(file)).thenReturn(written);
         assertTrue(Backup.save(context, file));
@@ -147,8 +150,8 @@ public class BackupTest {
     }
 
     @Test
-    public void theKeptProxyGoesOnceUndoIsUsedTheSettingsCloseOrAMinuteWentBy() throws Exception {
-        // It stayed in memory until the app ended, after "Reset everything" was meant to wipe it (QA 1.1.0, Q13b).
+    public void theKeptProxyAndKeyGoOnceUndoIsUsedTheSettingsCloseOrAMinuteWentBy() throws Exception {
+        // They stayed in memory until the app ended, after "Reset everything" was meant to wipe them (QA 1.1.0, Q13b).
         java.util.List<Runnable> later = new java.util.ArrayList<>();
         java.util.function.BiConsumer<Runnable, Long> was = Backup.later;
         Backup.later = (work, millis) -> {
@@ -157,8 +160,8 @@ public class BackupTest {
         };
         try {
             Backup.SECRETS.clear();
-            String proxy = Features.LIST_KEYS[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS];
-            stored.values.put(proxy, "https://proxy.example/{url}?token=secret");
+            String deepl = Features.LIST_KEYS[Features.LIST_CHAT_TRANSLATE_DEEPL_KEY];
+            stored.values.put(deepl, "key-secret:fx");
             String before = Backup.current(context);
             Backup.restore(context, before);
             assertTrue("Undo used: gone", Backup.SECRETS.isEmpty());

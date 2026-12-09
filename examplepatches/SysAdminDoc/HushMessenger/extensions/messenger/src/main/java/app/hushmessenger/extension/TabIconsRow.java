@@ -88,7 +88,7 @@ final class TabIconsRow {
         page.updateRestartRow();
         if (list == null) return;
         list.removeAllViews();
-        for (String key : TabIcons.SHOWN) addRow(key);
+        for (String key : TabIcons.rows(page)) addRow(key);
         if (focusTag == null) return;
         View used = list.findViewWithTag(focusTag);
         if (used != null && used.isEnabled() && used.getVisibility() == View.VISIBLE)

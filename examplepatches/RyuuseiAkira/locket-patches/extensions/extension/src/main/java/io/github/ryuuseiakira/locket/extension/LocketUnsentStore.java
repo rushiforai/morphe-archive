@@ -44,6 +44,7 @@ public final class LocketUnsentStore {
     static final int MAX_PER_CONVERSATION = 60;
     static final int MAX_TOTAL_ENTRIES = 500;
     static final long DEFAULT_ROLLING_WINDOW_MS = 7L * 24L * 3_600_000L;
+    private static final long MAX_STORE_FILE_BYTES = 8L * 1024L * 1024L;
     private static final String FILE_NAME = "locket_patches_unsent_dm.json";
     private static final String BADGE_PREFIX = "[unsent] ";
 
@@ -300,17 +301,24 @@ public final class LocketUnsentStore {
     }
 
     public static void clearAll() {
+        final File file;
+        final long gen;
         synchronized (LOCK) {
+            gen = PERSIST_GEN.incrementAndGet();
             CONVERSATIONS.clear();
             loaded = true;
-            File file = storeFile();
-            if (file != null) {
-                File tmp = new File(file.getParentFile(), FILE_NAME + ".tmp");
-                if (tmp.exists() && !tmp.delete()) {
-                    LocketPatchesLogger.warn("AntiUnsend", "Failed to delete temp vault file");
-                }
-                if (file.exists() && !file.delete()) {
-                    LocketPatchesLogger.warn("AntiUnsend", "Failed to delete vault file");
+            file = storeFile();
+        }
+        if (file != null) {
+            synchronized (IO_LOCK) {
+                if (gen == PERSIST_GEN.get()) {
+                    File tmp = new File(file.getParentFile(), FILE_NAME + ".tmp");
+                    if (tmp.exists() && !tmp.delete()) {
+                        LocketPatchesLogger.warn("AntiUnsend", "Failed to delete temp vault file");
+                    }
+                    if (file.exists() && !file.delete()) {
+                        LocketPatchesLogger.warn("AntiUnsend", "Failed to delete vault file");
+                    }
                 }
             }
         }
@@ -335,51 +343,98 @@ public final class LocketUnsentStore {
         if (file == null || !file.isFile()) {
             return;
         }
-        String text = readFileUtf8(file);
+        String text;
+        synchronized (IO_LOCK) {
+            text = readFileUtf8(file);
+        }
         if (text == null || text.isEmpty()) {
             return;
         }
         try {
-            JSONObject root = new JSONObject(text);
-            JSONObject convsObj = root.optJSONObject("conversations");
-            if (convsObj == null) {
-                return;
-            }
-            Iterator<String> keys = convsObj.keys();
-            while (keys.hasNext()) {
-                String convUid = keys.next();
-                JSONArray arr = convsObj.optJSONArray(convUid);
-                if (arr == null || arr.length() == 0) {
-                    continue;
-                }
-                List<Entry> list = new ArrayList<>(arr.length());
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject item = arr.optJSONObject(i);
-                    if (item == null) {
-                        continue;
-                    }
-                    JSONObject msg = item.optJSONObject("m");
-                    if (msg == null) {
-                        continue;
-                    }
-                    String uid = extractMessageUid(msg);
-                    if (uid.isEmpty()) {
-                        continue;
-                    }
-                    JSONObject clean = sanitizeMessage(msg, uid);
-                    boolean unsent = item.optBoolean("u", false);
-                    long ts = item.optLong("t", 0L);
-                    long createdAt = clean.optLong("createdAt", 0L);
-                    list.add(new Entry(uid, clean, unsent, ts, createdAt));
-                }
-                if (!list.isEmpty()) {
-                    CONVERSATIONS.put(convUid, list);
-                }
-            }
+            parseAndCapVaultJson(text, CONVERSATIONS);
         } catch (JSONException e) {
             LocketPatchesLogger.warn("AntiUnsend", "Corrupt vault JSON; resetting: " + e.getMessage());
             CONVERSATIONS.clear();
         }
+    }
+
+    private static void parseAndCapVaultJson(String text, Map<String, List<Entry>> target) throws JSONException {
+        target.clear();
+        JSONObject root = new JSONObject(text);
+        JSONObject convsObj = root.optJSONObject("conversations");
+        if (convsObj == null) {
+            return;
+        }
+        Iterator<String> keys = convsObj.keys();
+        while (keys.hasNext()) {
+            String convUid = keys.next();
+            if (convUid == null || convUid.trim().isEmpty()) {
+                continue;
+            }
+            JSONArray arr = convsObj.optJSONArray(convUid);
+            if (arr == null || arr.length() == 0) {
+                continue;
+            }
+            List<Entry> list = new ArrayList<>(Math.min(arr.length(), MAX_PER_CONVERSATION));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item == null) {
+                    continue;
+                }
+                JSONObject msg = item.optJSONObject("m");
+                if (msg == null) {
+                    continue;
+                }
+                String uid = extractMessageUid(msg);
+                if (uid.isEmpty()) {
+                    continue;
+                }
+                JSONObject clean = sanitizeMessage(msg, uid);
+                boolean unsent = item.optBoolean("u", false);
+                long ts = item.optLong("t", 0L);
+                long createdAt = clean.optLong("createdAt", 0L);
+                list.add(new Entry(uid, clean, unsent, ts, createdAt));
+            }
+            if (list.size() > MAX_PER_CONVERSATION) {
+                sortPriorityNewestFirst(list);
+                list = new ArrayList<>(list.subList(0, MAX_PER_CONVERSATION));
+            }
+            if (!list.isEmpty()) {
+                target.put(convUid, list);
+            }
+        }
+        enforceGlobalCap(target);
+    }
+
+    private static boolean enforceGlobalCap(Map<String, List<Entry>> map) {
+        int total = 0;
+        for (List<Entry> list : map.values()) {
+            total += list.size();
+        }
+        if (total <= MAX_TOTAL_ENTRIES) {
+            return false;
+        }
+        boolean changed = false;
+        List<Object[]> flat = new ArrayList<>(total);
+        for (Map.Entry<String, List<Entry>> me : map.entrySet()) {
+            for (Entry e : me.getValue()) {
+                flat.add(new Object[]{me.getKey(), e});
+            }
+        }
+        Collections.sort(flat, (a, b) -> comparePriority((Entry) a[1], (Entry) b[1]));
+        int toDrop = total - MAX_TOTAL_ENTRIES;
+        for (int i = flat.size() - 1; i >= 0 && toDrop > 0; i--, toDrop--) {
+            String convUid = (String) flat.get(i)[0];
+            Entry drop = (Entry) flat.get(i)[1];
+            List<Entry> list = map.get(convUid);
+            if (list != null && list.remove(drop)) {
+                changed = true;
+                if (list.isEmpty()) {
+                    map.remove(convUid);
+                }
+            }
+        }
+        return changed;
     }
 
     private static boolean upsertMessageLocked(
@@ -506,30 +561,8 @@ public final class LocketUnsentStore {
         }
 
         // Enforce global cap across all conversations (confirmed unsent entries survive over non-unsent cache).
-        int total = 0;
-        for (List<Entry> list : CONVERSATIONS.values()) {
-            total += list.size();
-        }
-        if (total > MAX_TOTAL_ENTRIES) {
-            List<Object[]> flat = new ArrayList<>(total);
-            for (Map.Entry<String, List<Entry>> me : CONVERSATIONS.entrySet()) {
-                for (Entry e : me.getValue()) {
-                    flat.add(new Object[]{me.getKey(), e});
-                }
-            }
-            Collections.sort(flat, (a, b) -> comparePriority((Entry) a[1], (Entry) b[1]));
-            int toDrop = total - MAX_TOTAL_ENTRIES;
-            for (int i = flat.size() - 1; i >= 0 && toDrop > 0; i--, toDrop--) {
-                String convUid = (String) flat.get(i)[0];
-                Entry drop = (Entry) flat.get(i)[1];
-                List<Entry> list = CONVERSATIONS.get(convUid);
-                if (list != null && list.remove(drop)) {
-                    changed = true;
-                    if (list.isEmpty()) {
-                        CONVERSATIONS.remove(convUid);
-                    }
-                }
-            }
+        if (enforceGlobalCap(CONVERSATIONS)) {
+            changed = true;
         }
         return changed;
     }
@@ -671,22 +704,40 @@ public final class LocketUnsentStore {
         }
     }
 
-    /** Atomically replaces the on-disk 1-on-1 unsent vault from a validated backup snapshot. */
+    /** Atomically replaces the on-disk 1-on-1 unsent vault from a validated, sanitized backup snapshot. */
     public static void importRawVaultJson(String rawJson) {
         if (rawJson == null || rawJson.trim().isEmpty()) {
             return;
         }
+        Map<String, List<Entry>> parsed = new LinkedHashMap<>();
+        try {
+            parseAndCapVaultJson(rawJson, parsed);
+        } catch (JSONException e) {
+            LocketPatchesLogger.warn("AntiUnsend", "Rejected malformed vault JSON on import: " + e.getMessage());
+            return;
+        }
+        final File target;
+        final String sanitizedJson;
+        final boolean empty;
         synchronized (LOCK) {
             PERSIST_GEN.incrementAndGet();
-            File target = storeFile();
-            if (target != null) {
-                synchronized (IO_LOCK) {
-                    writeAtomicUtf8Locked(target, rawJson);
+            CONVERSATIONS.clear();
+            CONVERSATIONS.putAll(parsed);
+            loaded = true;
+            target = storeFile();
+            empty = CONVERSATIONS.isEmpty();
+            sanitizedJson = empty ? null : serializeLocked(MODE_VAULT);
+        }
+        if (target != null) {
+            synchronized (IO_LOCK) {
+                if (empty) {
+                    if (target.exists() && !target.delete()) {
+                        LocketPatchesLogger.warn("AntiUnsend", "Failed to remove empty vault file on import");
+                    }
+                } else {
+                    writeAtomicUtf8Locked(target, sanitizedJson);
                 }
             }
-            loaded = false;
-            CONVERSATIONS.clear();
-            ensureLoadedLocked();
         }
     }
 
@@ -756,11 +807,21 @@ public final class LocketUnsentStore {
     }
 
     private static String readFileUtf8(File file) {
+        if (file == null || file.length() > MAX_STORE_FILE_BYTES) {
+            LocketPatchesLogger.warn("AntiUnsend", "Vault file exceeded 8 MiB safety cap");
+            return null;
+        }
         try (FileInputStream fis = new FileInputStream(file);
              ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             byte[] buf = new byte[4096];
+            int total = 0;
             int n;
             while ((n = fis.read(buf)) >= 0) {
+                total += n;
+                if (total > MAX_STORE_FILE_BYTES) {
+                    LocketPatchesLogger.warn("AntiUnsend", "Vault file stream exceeded 8 MiB safety cap");
+                    return null;
+                }
                 baos.write(buf, 0, n);
             }
             return new String(baos.toByteArray(), StandardCharsets.UTF_8);

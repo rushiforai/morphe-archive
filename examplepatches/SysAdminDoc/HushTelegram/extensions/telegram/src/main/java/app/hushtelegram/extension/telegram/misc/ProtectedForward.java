@@ -17,8 +17,10 @@ import java.io.File;
 import java.lang.reflect.Proxy;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -35,10 +37,13 @@ import java.util.function.ObjIntConsumer;
  *
  * <p>A photo, video or file goes out by reference first (#84): the send names the photo or document
  * Telegram's server already holds, the way Telegram's own copy to a secret chat does, so nothing is
- * downloaded or uploaded again, captions keep their formatting, and an album stays one album. When
- * the server turns that down for the file itself, that message and the rest of the forward go the
- * download route instead: the file from the phone, downloaded first when it isn't there yet. Text
- * goes out as new text.
+ * downloaded or uploaded again, captions keep their formatting, and an album stays one album. A file
+ * reference gone stale on the phone is fetched fresh and the send asked again. When the server turns
+ * the file down, only that message goes the download route: the file from the phone, downloaded first
+ * when it isn't there yet. Telegram's server refuses a protected chat's files by reference
+ * (CHAT_FORWARDS_RESTRICTED), so after one refusal that chat's other messages in the forward skip the
+ * ask, and their downloads start a few ahead. A short flood wait is sat out; a long one ends the
+ * forward. Text goes out as new text.
  */
 public final class ProtectedForward {
     private ProtectedForward() {}
@@ -104,6 +109,15 @@ public final class ProtectedForward {
          * them, {@link #UNANSWERED}, or else the server's error.
          */
         String sendByReference(int account, long dialog, List<Object> messages) throws InterruptedException;
+
+        /** The chat the message was posted in, as Telegram's dialog id, 0 when it can't be told. */
+        long source(Object message);
+
+        /**
+         * Asks the server for the messages again and puts their fresh file references on their photos
+         * and documents. False when that didn't work.
+         */
+        boolean refresh(int account, List<Object> messages) throws InterruptedException;
     }
 
     static Telegram telegram = new Telegram() {
@@ -163,6 +177,14 @@ public final class ProtectedForward {
         @Override public String sendByReference(int account, long dialog, List<Object> messages) throws InterruptedException {
             return byReference() ? Reference.send(account, dialog, messages) : null;
         }
+
+        @Override public long source(Object message) {
+            return byReference() ? Reference.source(owner(message)) : 0;
+        }
+
+        @Override public boolean refresh(int account, List<Object> messages) throws InterruptedException {
+            return byReference() && Reference.refresh(account, messages);
+        }
     };
 
     /**
@@ -203,8 +225,23 @@ public final class ProtectedForward {
         AccountGuard.POWERED_OFF_TEXT, AccountGuard.RECEIVE_ONLY_TEXT,
     };
 
-    /** Errors that ask to wait before sending again. */
+    /** Errors that ask to wait before sending again, each ending in the seconds to wait. */
     private static final String[] WAITS = { "FLOOD_WAIT_", "FLOOD_PREMIUM_WAIT_", "SLOWMODE_WAIT_" };
+
+    /** The longest wait a forward sits out before asking again. A longer one ends the forward there. */
+    static final int LONGEST_WAIT_S = 30;
+
+    /** Times one message waits and asks again before the forward ends. */
+    static final int MAX_WAITS = 3;
+
+    /** How long a second of the server's wait lasts. Tests shorten it. */
+    static long secondMs = 1000;
+
+    /** What the server answers when the chat the file came from doesn't allow forwarding. */
+    static final String FORWARDS_RESTRICTED = "CHAT_FORWARDS_RESTRICTED";
+
+    /** Messages ahead whose downloads start early once their chat's files have to be downloaded. */
+    static final int LOOK_AHEAD = 3;
 
     /**
      * Called first in Telegram's forward with the messages and the chat they go to. Sends the ones
@@ -264,8 +301,10 @@ public final class ProtectedForward {
         boolean loadFailed;
         boolean refused;
         boolean tooFast;
-        /** The server turned a send by reference down for the file itself, so the rest download. */
-        boolean downloadOnly;
+        /** A long wait ended the forward: nothing after it goes. */
+        boolean stopped;
+        /** Chats whose files the server refused by reference. Their other messages skip the ask. */
+        final Set<Long> refusingChats = new HashSet<>();
 
         Progress(Context context) {
             this.context = context;
@@ -275,15 +314,17 @@ public final class ProtectedForward {
     private static void sendAll(int account, long dialog, List<Copy> copies) {
         Context context = Utils.getContext();
         Progress progress = new Progress(context);
-        for (List<Copy> group : groups(copies)) {
+        List<List<Copy>> groups = groups(copies);
+        for (int index = 0; index < groups.size() && !progress.stopped; index++) {
+            List<Copy> group = groups.get(index);
             try {
-                if (sentByReference(progress, account, dialog, group)) continue;
+                if (sentByReference(progress, account, dialog, groups, index)) continue;
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();
                 return;
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward by reference", failure);
-                progress.downloadOnly = true;
+                Logger.printInfo(() -> "Protected forward downloads " + what(group) + ": the send by reference failed");
             }
             for (Copy copy : group) {
                 try {
@@ -326,38 +367,147 @@ public final class ProtectedForward {
     }
 
     /**
-     * Sends the group's photos and files by reference. True when that settled it: sent, or turned
-     * down for a reason no other way of sending gets past. False leaves it to the download route.
+     * Sends the group at [index]'s photos and files by reference. True when that settled it: sent, or
+     * turned down for a reason no other way of sending gets past. False leaves that group alone to the
+     * download route; the next group asks again.
      */
-    private static boolean sentByReference(Progress progress, int account, long dialog, List<Copy> group) throws InterruptedException {
-        if (progress.downloadOnly || group.get(0).kind == Kind.TEXT) return false;
+    private static boolean sentByReference(Progress progress, int account, long dialog, List<List<Copy>> groups, int index)
+            throws InterruptedException {
+        List<Copy> group = groups.get(index);
+        if (group.get(0).kind == Kind.TEXT) return false;
+        long source = telegram.source(group.get(0).message);
+        if (source != 0 && progress.refusingChats.contains(source)) {
+            startEarly(groups, index, source);
+            fellBack(group, "its chat refused it earlier", "its chat's files were refused by reference earlier in this forward");
+            return false;
+        }
         List<Object> messages = new ArrayList<>(group.size());
         for (Copy copy : group) messages.add(copy.message);
-        String answer = telegram.sendByReference(account, dialog, messages);
-        if (answer == null) return false;
-        if (answer.isEmpty()) {
-            HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media sent by reference");
-            return true;
+        boolean refreshed = false;
+        int waits = 0;
+        while (true) {
+            String answer = telegram.sendByReference(account, dialog, messages);
+            if (answer == null) {
+                Logger.printInfo(() -> "Protected forward downloads " + what(group) + ": it can't go by reference here");
+                return false;
+            }
+            if (answer.isEmpty()) {
+                HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media sent by reference");
+                return true;
+            }
+            if (answer.equals(UNANSWERED)) {
+                // It may still arrive, so it isn't sent a second time.
+                HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media send unanswered");
+                return true;
+            }
+            String reason = reason(answer);
+            long wait = waitSeconds(answer);
+            if (wait >= 0) {
+                if (wait <= LONGEST_WAIT_S && waits++ < MAX_WAITS) {
+                    Logger.printInfo(() -> "Protected forward waits before asking again: the server answered " + reason);
+                    Thread.sleep(wait * secondMs);
+                    continue;
+                }
+                // Every later send would get the same answer, so the forward ends here.
+                progress.tooFast = true;
+                progress.stopped = true;
+                HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward ended by a long wait");
+                Logger.printInfo(() -> "Protected forward ends: the server answered " + reason);
+                return true;
+            }
+            if (startsWithAny(answer, CHAT_REFUSALS)) {
+                progress.refused = true;
+                return true;
+            }
+            if (!refreshed && staleReference(answer)) {
+                refreshed = true;
+                if (telegram.refresh(account, messages)) {
+                    HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media file reference refreshed");
+                    continue;
+                }
+                fellBack(group, "the server answered " + label(answer), "the server answered " + reason + " and fresh file references didn't come");
+                return false;
+            }
+            if (answer.startsWith(FORWARDS_RESTRICTED) && source != 0) {
+                progress.refusingChats.add(source);
+                startEarly(groups, index, source);
+            }
+            fellBack(group, "the server answered " + label(answer), "the server answered " + reason);
+            return false;
         }
-        if (answer.equals(UNANSWERED)) {
-            // It may still arrive, so it isn't sent a second time.
-            HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media send unanswered");
-            return true;
+    }
+
+    /** Notes why the group goes the download route: [count] for the hook report, [why] for the log. */
+    private static void fellBack(List<Copy> group, String count, String why) {
+        HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media downloaded, " + count);
+        Logger.printInfo(() -> "Protected forward downloads " + what(group) + ": " + why);
+    }
+
+    /** What the group holds, for the log: never a chat, message or file id. */
+    static String what(List<Copy> group) {
+        if (group.size() > 1) return "an album of " + group.size();
+        switch (group.get(0).kind) {
+            case PHOTO: return "a photo";
+            case VIDEO: return "a video";
+            case FILE: return "a file";
+            default: return "a text";
         }
-        if (startsWithAny(answer, WAITS)) {
-            progress.tooFast = true;
-            return true;
+    }
+
+    /**
+     * Starts the downloads of the next few messages from the chat that has to go the download route,
+     * so each is there or on its way when its turn comes. The group's first message is left to
+     * {@link #fetch}, which starts it now.
+     */
+    private static void startEarly(List<List<Copy>> groups, int index, long source) {
+        int started = 0;
+        boolean first = true;
+        for (int at = index; at < groups.size() && started < LOOK_AHEAD; at++) {
+            for (Copy copy : groups.get(at)) {
+                if (first) {
+                    first = false;
+                    continue;
+                }
+                if (started >= LOOK_AHEAD) break;
+                if (copy.kind == Kind.TEXT || telegram.source(copy.message) != source) continue;
+                if (telegram.file(copy.message) != null || telegram.loading(copy.message)) continue;
+                if (telegram.load(copy.message)) started++;
+            }
         }
-        if (startsWithAny(answer, CHAT_REFUSALS)) {
-            progress.refused = true;
-            return true;
+    }
+
+    /** The server's error as it goes in the log: its leading capitals, digits and underscores, kept short. */
+    static String reason(String answer) {
+        int end = 0;
+        while (end < answer.length() && end < 64) {
+            char c = answer.charAt(end);
+            if ((c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '_') break;
+            end++;
         }
-        // The server won't take this file by reference (a protected chat's media, a stale file
-        // reference): it and the rest of this forward go the download route.
-        progress.downloadOnly = true;
-        HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media downloaded after a refusal by reference");
-        Logger.printInfo(() -> "Protected media refused by reference: " + answer);
-        return false;
+        return end == 0 ? "UNKNOWN" : answer.substring(0, end);
+    }
+
+    /** The error as one hook report line counts it: digits (a wait, an album place) folded to N. */
+    static String label(String answer) {
+        return reason(answer).replaceAll("[0-9]+", "N");
+    }
+
+    /** The seconds a wait error asks for, past the longest wait when it doesn't say, or -1 for another error. */
+    static long waitSeconds(String answer) {
+        for (String prefix : WAITS) {
+            if (!answer.startsWith(prefix)) continue;
+            try {
+                return Math.max(0, Long.parseLong(answer.substring(prefix.length())));
+            } catch (NumberFormatException unreadable) {
+                return Long.MAX_VALUE / 1000;
+            }
+        }
+        return -1;
+    }
+
+    /** Whether the server turned the file down for a file reference gone stale on the phone. */
+    static boolean staleReference(String answer) {
+        return answer.startsWith("FILE_REFERENCE_") || answer.startsWith("FILEREF_");
     }
 
     private static boolean startsWithAny(String text, String[] prefixes) {
@@ -462,6 +612,129 @@ public final class ProtectedForward {
             } catch (ReflectiveOperationException | RuntimeException unreadable) {
                 return 0;
             }
+        }
+
+        /** The TLRPC.Message's chat as Telegram's dialog id (a channel or group below zero), 0 when unreadable. */
+        static long source(Object owner) {
+            if (owner == null) return 0;
+            try {
+                Object peer = get(owner, "peer_id");
+                if (peer == null) return 0;
+                long channel = peer.getClass().getField("channel_id").getLong(peer);
+                if (channel != 0) return -channel;
+                long chat = peer.getClass().getField("chat_id").getLong(peer);
+                if (chat != 0) return -chat;
+                return peer.getClass().getField("user_id").getLong(peer);
+            } catch (ReflectiveOperationException | RuntimeException unreadable) {
+                return 0;
+            }
+        }
+
+        /** {@link Telegram#refresh} with Telegram's classes, the way Telegram's own FileRefController asks. */
+        static boolean refresh(int account, List<Object> messages) throws InterruptedException {
+            List<Object> owners = new ArrayList<>(messages.size());
+            Object request;
+            try {
+                for (Object message : messages) {
+                    Object owner = owner(message);
+                    if (owner == null) return false;
+                    owners.add(owner);
+                }
+                long channel = channel(owners.get(0));
+                for (Object owner : owners) {
+                    if (channel(owner) != channel) return false;
+                }
+                Object peer = null;
+                if (channel != 0) {
+                    peer = inputPeer(account, -channel);
+                    if (peer == null) return false;
+                }
+                request = refreshRequest(peer, owners);
+            } catch (ReflectiveOperationException | RuntimeException unfit) {
+                HookStatus.threw(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media refresh request", unfit);
+                return false;
+            }
+            Answer answer = post(account, request);
+            if (answer == null || !"".equals(answer.await())) return false;
+            try {
+                return applyFresh(owners, answer.response);
+            } catch (ReflectiveOperationException | RuntimeException unfit) {
+                HookStatus.threw(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media refresh", unfit);
+                return false;
+            }
+        }
+
+        /** The channel the TLRPC.Message was posted in, 0 when it wasn't a channel or supergroup. */
+        private static long channel(Object owner) throws ReflectiveOperationException {
+            Object peer = get(owner, "peer_id");
+            return peer == null ? 0 : peer.getClass().getField("channel_id").getLong(peer);
+        }
+
+        /**
+         * The request for the owners (TLRPC.Messages) again: channels.getMessages when [channel] is
+         * their channel's InputPeer, messages.getMessages when it's null.
+         */
+        static Object refreshRequest(Object channel, List<?> owners) throws ReflectiveOperationException {
+            ClassLoader loader = owners.get(0).getClass().getClassLoader();
+            Object request;
+            if (channel != null) {
+                request = make(loader, "TL_channels_getMessages");
+                Object input = make(loader, "TL_inputChannel");
+                input.getClass().getField("channel_id").setLong(input, channel.getClass().getField("channel_id").getLong(channel));
+                input.getClass().getField("access_hash").setLong(input, hash(channel));
+                set(request, "channel", input);
+            } else {
+                request = make(loader, "TL_messages_getMessages");
+            }
+            @SuppressWarnings("unchecked")
+            List<Object> ids = (List<Object>) get(request, "id");
+            if (ids == null) {
+                ids = new ArrayList<>();
+                set(request, "id", ids);
+            }
+            for (Object owner : owners) ids.add(owner.getClass().getField("id").getInt(owner));
+            return request;
+        }
+
+        /**
+         * Puts the file references of the server's fresh copies (a messages.Messages) on the owners'
+         * photos and documents, as Telegram's FileRefController does. False when one of them didn't
+         * come back with the same file.
+         */
+        static boolean applyFresh(List<?> owners, Object response) throws ReflectiveOperationException {
+            if (response == null) return false;
+            List<?> fresh = (List<?>) get(response, "messages");
+            if (fresh == null) return false;
+            for (Object owner : owners) {
+                int id = owner.getClass().getField("id").getInt(owner);
+                Object match = null;
+                for (Object message : fresh) {
+                    if (message != null && message.getClass().getField("id").getInt(message) == id) {
+                        match = message;
+                        break;
+                    }
+                }
+                if (match == null || !freshReference(owner, match)) return false;
+            }
+            return true;
+        }
+
+        /** Copies the fresh message's file reference onto the owner's photo or document when it's the same file. */
+        private static boolean freshReference(Object owner, Object fresh) throws ReflectiveOperationException {
+            Object media = get(owner, "media");
+            Object freshMedia = get(fresh, "media");
+            if (media == null || freshMedia == null) return false;
+            for (String field : new String[] {"photo", "document"}) {
+                Object file = get(media, field);
+                Object freshFile = get(freshMedia, field);
+                if (file == null || freshFile == null) continue;
+                if (file.getClass().getField("id").getLong(file) != freshFile.getClass().getField("id").getLong(freshFile)) return false;
+                byte[] reference = (byte[]) get(freshFile, "file_reference");
+                if (reference == null || reference.length == 0) return false;
+                set(file, "file_reference", reference);
+                return true;
+            }
+            return false;
         }
 
         /** {@link Telegram#sendByReference} with Telegram's classes. */
@@ -594,6 +867,12 @@ public final class ProtectedForward {
          * the connection can't be reached, so nothing went out.
          */
         static String exchange(int account, Object request) throws InterruptedException {
+            Answer answer = post(account, request);
+            return answer == null ? null : answer.await();
+        }
+
+        /** Sends the request on the account's connection. Null when the connection can't be reached, so nothing went out. */
+        static Answer post(int account, Object request) {
             Answer answer = new Answer(account);
             try {
                 ClassLoader loader = request.getClass().getClassLoader();
@@ -602,18 +881,20 @@ public final class ProtectedForward {
                 Class<?> delegate = Class.forName("org.telegram.tgnet.RequestDelegate", true, loader);
                 Object manager = connections.getMethod("getInstance", int.class).invoke(null, account);
                 connections.getMethod("sendRequest", object, delegate).invoke(manager, request, answer.delegate(delegate));
+                return answer;
             } catch (ReflectiveOperationException | RuntimeException unfit) {
                 HookStatus.threw(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media send", unfit);
                 return null;
             }
-            return answer.await();
         }
 
-        /** One send's RequestDelegate: the server's answer, its updates handed to Telegram first. */
+        /** One request's RequestDelegate: the server's answer, its updates handed to Telegram first. */
         static final class Answer {
             private final int account;
             private final CountDownLatch done = new CountDownLatch(1);
             private volatile String result;
+            /** What the server sent back when it took the request. */
+            volatile Object response;
 
             Answer(int account) {
                 this.account = account;
@@ -641,6 +922,7 @@ public final class ProtectedForward {
                         result = text instanceof String && !((String) text).isEmpty() ? (String) text : "UNKNOWN";
                         return;
                     }
+                    this.response = response;
                     // Telegram's own send hands its answer to processUpdates the same way.
                     if (response != null && Class.forName(TLRPC + "Updates", true, response.getClass().getClassLoader()).isInstance(response)) {
                         shown.accept(response, account);

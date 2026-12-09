@@ -459,6 +459,27 @@
       ]
     },
     {
+      "feature_id": "autofill_toolbar_button",
+      "public_patch_name": "Autofill Toolbar Button",
+      "feature_marker": "dev.jason.gboardpatches.feature.autofill_toolbar_button",
+      "target_family_ids": [],
+      "migration_scope": "version-neutral-extension",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/autofill/GboardAutofillToolbarFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "autofill_toolbar_button.resources",
+          "anchor_family_id": "resource_only",
+          "phase": "resource",
+          "order": 226,
+          "required_bindings": [],
+          "runtime_calls": []
+        }
+      ]
+    },
+    {
       "feature_id": "backup_restore",
       "public_patch_name": "Backup & Restore",
       "feature_marker": "dev.jason.gboardpatches.feature.backup_restore",

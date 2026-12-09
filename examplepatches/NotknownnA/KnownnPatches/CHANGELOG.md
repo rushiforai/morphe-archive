@@ -1,3 +1,78 @@
+## [1.6.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.5.0...v1.6.0) (2026-12-08)
+
+### ✨ New Features
+
+* **accuweather:** add AccuWeather patches ([5f1e681](https://github.com/NotknownnA/KnownnPatches/commit/5f1e68120ad20a44a1f257a79fe1246f93fa7a6f))
+* release AccuWeather patches ([38b8aec](https://github.com/NotknownnA/KnownnPatches/commit/38b8aec5d3816685581c332a553109883af52ec7))
+
+### 🐛 Bug Fixes
+
+* **accuweather:** read the first invoke register via registerC ([041a9be](https://github.com/NotknownnA/KnownnPatches/commit/041a9be05db40d3748d45055b2f328dac1d53c6d))
+* **accuweather:** resolve remaining patch compile errors ([b2c7587](https://github.com/NotknownnA/KnownnPatches/commit/b2c75874eb2525950d9e2ea8827037ac81828b75))
+* **accuweather:** use Morphe addMethod API correctly ([1ab9ddc](https://github.com/NotknownnA/KnownnPatches/commit/1ab9ddc4a134f0fd92925f6316f081b3c3c60eea))
+
+## [1.6.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* **accuweather:** add AccuWeather patches ([5f1e681](https://github.com/NotknownnA/KnownnPatches/commit/5f1e68120ad20a44a1f257a79fe1246f93fa7a6f))
+
+### 🐛 Bug Fixes
+
+* **accuweather:** read the first invoke register via registerC ([041a9be](https://github.com/NotknownnA/KnownnPatches/commit/041a9be05db40d3748d45055b2f328dac1d53c6d))
+* **accuweather:** resolve remaining patch compile errors ([b2c7587](https://github.com/NotknownnA/KnownnPatches/commit/b2c75874eb2525950d9e2ea8827037ac81828b75))
+* **accuweather:** use Morphe addMethod API correctly ([1ab9ddc](https://github.com/NotknownnA/KnownnPatches/commit/1ab9ddc4a134f0fd92925f6316f081b3c3c60eea))
+
+## [1.5.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.4.0...v1.5.0) (2026-12-08)
+
+### ✨ New Features
+
+* **oktransport:** add KnownnPatches backup patch ([a6b214f](https://github.com/NotknownnA/KnownnPatches/commit/a6b214fb413720c7997e6668d2e259a5b93396ef))
+* release Madrid Transit backup and patch description polish ([f094868](https://github.com/NotknownnA/KnownnPatches/commit/f09486815df7f788bfdc874692aa5b79965e17ad))
+
+### 🐛 Bug Fixes
+
+* **oktransport:** back up all app data, not just whitelisted keys ([c55095a](https://github.com/NotknownnA/KnownnPatches/commit/c55095a5575cd5d11048ceb687fb83d209076d00))
+* **oktransport:** make the backup section native-looking and language-aware ([630ee91](https://github.com/NotknownnA/KnownnPatches/commit/630ee91fc4f4fe25748c77848db58c6dbf28c670))
+* **patches:** simplify YouCut and OK Transport patch descriptions ([0b7193f](https://github.com/NotknownnA/KnownnPatches/commit/0b7193fe488569697e454bd80c91b9da0f39edab))
+
+## [1.5.0-dev.4](https://github.com/NotknownnA/KnownnPatches/compare/v1.5.0-dev.3...v1.5.0-dev.4) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **oktransport:** back up all app data, not just whitelisted keys ([c55095a](https://github.com/NotknownnA/KnownnPatches/commit/c55095a5575cd5d11048ceb687fb83d209076d00))
+
+## [1.5.0-dev.3](https://github.com/NotknownnA/KnownnPatches/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **patches:** simplify YouCut and OK Transport patch descriptions ([0b7193f](https://github.com/NotknownnA/KnownnPatches/commit/0b7193fe488569697e454bd80c91b9da0f39edab))
+
+## [1.5.0-dev.2](https://github.com/NotknownnA/KnownnPatches/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **oktransport:** make the backup section native-looking and language-aware ([630ee91](https://github.com/NotknownnA/KnownnPatches/commit/630ee91fc4f4fe25748c77848db58c6dbf28c670))
+
+## [1.5.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.4.0...v1.5.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* **oktransport:** add KnownnPatches backup patch ([a6b214f](https://github.com/NotknownnA/KnownnPatches/commit/a6b214fb413720c7997e6668d2e259a5b93396ef))
+
+## [1.4.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.3.0...v1.4.0) (2026-12-08)
+
+### ✨ New Features
+
+* add Madrid Transit Planner patches ([5021a8e](https://github.com/NotknownnA/KnownnPatches/commit/5021a8ef36ebb13454cc8cdbb744dc74226cc6a3))
+* release Madrid Transit Planner patches ([79ea840](https://github.com/NotknownnA/KnownnPatches/commit/79ea8400fac07ad1577beceae70da111d1c1097a))
+
+## [1.4.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* add Madrid Transit Planner patches ([5021a8e](https://github.com/NotknownnA/KnownnPatches/commit/5021a8ef36ebb13454cc8cdbb744dc74226cc6a3))
+
 ## [1.3.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.2.2...v1.3.0) (2026-12-07)
 
 ### ✨ New Features

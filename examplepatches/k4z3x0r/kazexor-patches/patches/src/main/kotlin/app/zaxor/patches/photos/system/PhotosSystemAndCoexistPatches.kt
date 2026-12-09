@@ -3,6 +3,8 @@
 
 package app.zaxor.patches.photos.system
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -22,7 +24,9 @@ import app.zaxor.patches.photos.shared.PhotosConstants.GOOGLE_PHOTOS_LEGACY_SHA1
 import app.zaxor.patches.photos.shared.PhotosConstants.HOOKS_CLASS
 import app.zaxor.patches.photos.shared.PhotosConstants.PACKAGE_NAME
 import app.zaxor.patches.photos.shared.PhotosFeatureId
+import app.zaxor.patches.photos.shared.applyPhotosDefault
 import app.zaxor.patches.photos.shared.currentPhotosState
+import app.zaxor.patches.photos.shared.isPhotosSubtypeOf
 import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
 import app.zaxor.patches.photos.shared.photosContainsIntLiteral
 import app.zaxor.patches.photos.shared.photosEl
@@ -35,7 +39,9 @@ import app.zaxor.patches.photos.shared.photosMutable
 import app.zaxor.patches.photos.shared.photosStringRef
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -498,7 +504,7 @@ val photosChangePackageNamePatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 5. Custom App Name (Opt-In)
+// 5. Custom App Name & Branding Style (Opt-In)
 // ---------------------------------------------------------------------------
 private val photosAppNameOption = stringOption(
     key = "appName",
@@ -508,10 +514,26 @@ private val photosAppNameOption = stringOption(
     required = true,
 ) { !it.isNullOrBlank() && it.length <= 40 }
 
+private val photosBrandingStyleOption = stringOption(
+    key = "brandingStyle",
+    default = "stock",
+    values = mapOf(
+        "Stock Pinwheel" to "stock",
+        "Violet Pinwheel" to "violet",
+        "Teal Pinwheel" to "teal",
+        "Indigo Pinwheel" to "indigo",
+        "Slate Pinwheel" to "slate",
+        "Hand-Drawn Style" to "hand_drawn",
+    ),
+    title = "Custom branding style",
+    description = "Optional custom branding style (violet / teal / indigo / slate pinwheel, hand-drawn style).",
+    required = true,
+) { it in setOf("stock", "violet", "teal", "indigo", "slate", "hand_drawn") }
+
 @Suppress("unused")
 val photosCustomAppNamePatch = patch(
     name = "Custom app name",
-    description = "Changes Google Photos' launcher display label in AndroidManifest.xml (default: Photos X0R).",
+    description = "Customizes Google Photos' launcher display label (default: Photos X0R) and optional branding style (violet / teal / indigo / slate / hand-drawn).",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -519,9 +541,11 @@ val photosCustomAppNamePatch = patch(
     dependsOn(photosSettingsMenuPatch)
     extendWith(EXTENSION_FILE)
     photosAppNameOption()
+    photosBrandingStyleOption()
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.CUSTOM_APP_NAME)
+        applyPhotosDefault("photos_branding_style", photosBrandingStyleOption.value ?: "stock")
         val label = (photosAppNameOption.value ?: DEFAULT_APP_LABEL).trim()
         val stockLabels = setOf("@string/photos_launchericon_label", "@string/photos_theme_google_photos")
         document("AndroidManifest.xml").use { manifest ->
@@ -574,5 +598,263 @@ val photosCrashHandlerLogsPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.CRASH_HANDLER_LOGS)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 8. Google Photos Toolkit (Native Media Toolkit, WebView Bridge & Batch Export Queue)
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosToolkitPatch = patch(
+    name = "Google Photos toolkit",
+    description = "Enables the Native Media Toolkit, local WebView Toolkit bridge, and resumable Batch Export Queue inside Photos X0R.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_SYSTEM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.PHOTOS_TOOLKIT)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 9. Phenotype Flag Manager (Curated Presets & Startup Flag Overrides)
+// ---------------------------------------------------------------------------
+private val photosPhenotypePresetOption = stringOption(
+    key = "phenotypePreset",
+    default = "none",
+    values = mapOf(
+        "None (Manual)" to "none",
+        "Ultra Pixel (HDR & RAW)" to "ultra_pixel",
+        "Modern UI (Floating Bar & Carousel)" to "modern_ui",
+        "Pro Editor (Tone & Depth)" to "editor",
+    ),
+    title = "Initial Phenotype preset",
+    description = "Curated feature flag preset applied automatically on startup (also switchable live in Photos X0R).",
+    required = true,
+) { it in setOf("none", "ultra_pixel", "modern_ui", "editor") }
+
+@Suppress("unused")
+val photosPhenotypeFlagManagerPatch = patch(
+    name = "Phenotype flag manager",
+    description = "Enables the in-app Phenotype Flag Manager, curated feature flag presets (Ultra Pixel, Modern UI, Editor), and automatic curated flag overrides on startup.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_SYSTEM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+    photosPhenotypePresetOption()
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.PHENOTYPE_FLAG_MANAGER)
+        applyPhotosDefault("photos_phenotype_preset", photosPhenotypePresetOption.value ?: "none")
+
+        // Hook PhenotypeFlag.get() / boolean flag accessors when present in target APK.
+        val flagAnchors = photosMethodsUsing(setOf("PhenotypeFlag"))
+        val boolGetters = flagAnchors["PhenotypeFlag"].orEmpty()
+            .filter {
+                it.method.returnType == "Z" &&
+                    it.method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Z")
+            }
+            .distinctBy { it.type to it.method.name }
+        for (hit in boolGetters.take(4)) {
+            val mut = photosMutable(hit)
+            if (mut.photosLocalRegisterCount() < 1) continue
+            val isStatic = AccessFlags.STATIC.isSet(mut.accessFlags)
+            val keyReg = if (isStatic) "p0" else "p1"
+            val defReg = if (isStatic) "p1" else "p2"
+            mut.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { $keyReg, $defReg }, $HOOKS_CLASS->filterPhenotypeBool(Ljava/lang/String;Z)Z
+                    move-result $defReg
+                """.trimIndent(),
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 10. Spoof features (Pixel XL / Pixel 5 / Pixel 9 Pro XL / Auto)
+// ---------------------------------------------------------------------------
+private val photosSpoofProfileOption = stringOption(
+    key = "spoofProfile",
+    default = "auto",
+    values = mapOf(
+        "Auto (Pixel XL Unlimited Original)" to "auto",
+        "Pixel XL (Unlimited Original Quality)" to "pixel_xl",
+        "Pixel 5 (Unlimited Storage Saver)" to "pixel_5",
+        "Pixel 9 Pro XL (Latest Pixel Features)" to "pixel_9_pro_xl",
+    ),
+    title = "Pixel spoof profile",
+    description = "Device profile spoofed for Google Photos backup & Pixel features (also switchable live in Photos X0R).",
+    required = true,
+) { it in setOf("auto", "pixel_xl", "pixel_5", "pixel_9_pro_xl") }
+
+private val SPOOFED_BUILD_FIELD_HELPERS = mapOf(
+    "MANUFACTURER" to "spoofBuildManufacturer",
+    "BRAND" to "spoofBuildBrand",
+    "MODEL" to "spoofBuildModel",
+    "DEVICE" to "spoofBuildDevice",
+    "PRODUCT" to "spoofBuildProduct",
+    "FINGERPRINT" to "spoofBuildFingerprint",
+)
+
+@Suppress("unused")
+val photosSpoofFeaturesPatch = patch(
+    name = "Spoof features",
+    description = "Spoofs a Pixel XL / Pixel 5 / Auto device identity and system features for unlimited Google Photos backup, working standalone with Auto profile selection.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_SYSTEM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+    photosSpoofProfileOption()
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.SPOOF_FEATURES)
+        applyPhotosDefault("photos_spoof_profile", photosSpoofProfileOption.value ?: "auto")
+
+        // 10a. Hook PackageManager.hasSystemFeature(String) & (String, int)
+        val pmClasses = mutableListOf<String>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            val hit = cls.methods.any { m ->
+                m.implementation?.instructions?.any { insn ->
+                    if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@any false
+                    val r = insn.photosMethodRef() ?: return@any false
+                    r.name == "hasSystemFeature" && r.returnType == "Z" &&
+                        isPhotosSubtypeOf(r.definingClass, "Landroid/content/pm/PackageManager;")
+                } == true
+            }
+            if (hit) pmClasses += cls.type
+        }
+        for (clsType in pmClasses) {
+            val mutCls = mutableClassDefBy(clsType)
+            for (m in mutCls.methods) {
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                for (i in insns.indices.reversed()) {
+                    val insn = insns[i]
+                    if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+                    val r = insn.photosMethodRef() ?: continue
+                    if (r.name != "hasSystemFeature" || r.returnType != "Z") continue
+                    if (!isPhotosSubtypeOf(r.definingClass, "Landroid/content/pm/PackageManager;")) continue
+                    val params = r.parameterTypes.map(CharSequence::toString)
+                    val sig = when (params) {
+                        listOf("Ljava/lang/String;") ->
+                            "$HOOKS_CLASS->filterHasSystemFeature(Landroid/content/pm/PackageManager;Ljava/lang/String;)Z"
+                        listOf("Ljava/lang/String;", "I") ->
+                            "$HOOKS_CLASS->filterHasSystemFeature(Landroid/content/pm/PackageManager;Ljava/lang/String;I)Z"
+                        else -> null
+                    } ?: continue
+                    val op = if (insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) "invoke-static/range" else "invoke-static"
+                    val regs = when (insn) {
+                        is FiveRegisterInstruction -> {
+                            val list = listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
+                                .take(insn.registerCount)
+                            "{ ${list.joinToString(", ") { "v$it" }} }"
+                        }
+                        is RegisterRangeInstruction -> {
+                            val start = insn.startRegister
+                            "{ v$start .. v${start + insn.registerCount - 1} }"
+                        }
+                        else -> continue
+                    }
+                    m.replaceInstruction(i, "$op $regs, $sig")
+                }
+            }
+        }
+
+        // 10b. Hook android.os.Build field reads (MANUFACTURER, BRAND, MODEL, DEVICE, PRODUCT, FINGERPRINT)
+        val buildClasses = mutableListOf<String>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            val hit = cls.methods.any { m ->
+                m.implementation?.instructions?.any { insn ->
+                    if (insn.opcode != Opcode.SGET_OBJECT) return@any false
+                    val f = insn.photosFieldRef() ?: return@any false
+                    f.definingClass == "Landroid/os/Build;" && f.name in SPOOFED_BUILD_FIELD_HELPERS
+                } == true
+            }
+            if (hit) buildClasses += cls.type
+        }
+        for (clsType in buildClasses) {
+            val mutCls = mutableClassDefBy(clsType)
+            for (m in mutCls.methods) {
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                for (i in insns.indices.reversed()) {
+                    val insn = insns[i]
+                    if (insn.opcode != Opcode.SGET_OBJECT) continue
+                    val f = insn.photosFieldRef() ?: continue
+                    if (f.definingClass != "Landroid/os/Build;") continue
+                    val helper = SPOOFED_BUILD_FIELD_HELPERS[f.name] ?: continue
+                    val reg = (insn as? OneRegisterInstruction)?.registerA ?: continue
+                    // Zero-scratch 1-arg call: never clobbers live local registers (fixes ART VerifyError in aab.r / bxiy.a)
+                    m.addInstructions(
+                        i + 1,
+                        """
+                            invoke-static/range { v$reg .. v$reg }, $HOOKS_CLASS->$helper(Ljava/lang/String;)Ljava/lang/String;
+                            move-result-object v$reg
+                        """.trimIndent(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 11-13. Wave P Headphone Auto-Pause, Metered Backup Reminder & Thermal Governor
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosHeadphoneAutopausePatch = patch(
+    name = "Headphone disconnect auto-pause",
+    description = "Listens for ACTION_AUDIO_BECOMING_NOISY (API 33+ RECEIVER_NOT_EXPORTED) and pauses video playback cleanly when headphones disconnect.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_SYSTEM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.HEADPHONE_AUTOPAUSE)
+    }
+}
+
+@Suppress("unused")
+val photosMeteredBackupReminderPatch = patch(
+    name = "Metered cellular backup reminder",
+    description = "Detects active metered cellular connections on startup and surfaces a once-per-session reminder so large video backups never unexpectedly burn mobile data.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_SYSTEM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.METERED_BACKUP_REMINDER)
+    }
+}
+
+@Suppress("unused")
+val photosThermalBatteryGovernorPatch = patch(
+    name = "Thermal & low-battery refresh governor",
+    description = "Automatically steps down 120Hz display negotiation to system default when thermal status reaches moderate+ (API 29+) or unplugged battery drops to 15%.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_SYSTEM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.THERMAL_BATTERY_GOVERNOR)
     }
 }

@@ -38,10 +38,43 @@ public final class FacebookSettings {
     public static final String KEY_PIN_LOCKOUT_WALL_MS = "facebook_pin_lockout_wall_ms";
     public static final String KEY_PIN_LOCKOUT_DUR_MS = "facebook_pin_lockout_dur_ms";
     public static final String KEY_MUTED_KEYWORDS = "facebook_muted_keywords";
+    public static final String KEY_ALLOW_KEYWORDS = "facebook_allow_keywords";
+    public static final String KEY_BLOCKED_SOURCES = "facebook_blocked_sources";
+    public static final String KEY_BOOKMARK_VAULT_JSON = "facebook_bookmark_vault_json";
+    public static final String KEY_CACHE_BUDGET_MB = "facebook_cache_budget_mb";
+    public static final String KEY_CHAT_BG_HEX = "facebook_chat_bg_hex";
+    public static final String KEY_CHAT_BG_HEX_END = "facebook_chat_bg_hex_end";
+    public static final String KEY_CHOSEN_START_TAB = "facebook_chosen_start_tab";
+    public static final String KEY_CUSTOM_ACCENT_HEX = "facebook_custom_accent_hex";
+    public static final String KEY_DEFAULT_COMMENT_ORDER = "facebook_default_comment_order";
+    public static final String KEY_DEFAULT_VIDEO_QUALITY = "facebook_default_video_quality";
+    public static final String KEY_DOOMSCROLL_MAX_MIN = "facebook_doomscroll_max_min";
+    public static final String KEY_DOOMSCROLL_MAX_REELS = "facebook_doomscroll_max_reels";
+    public static final String KEY_FEED_LENS = "facebook_feed_lens";
+    public static final String KEY_FOLD_TEXT_LINES = "facebook_fold_text_lines";
+    public static final String KEY_FRIENDS_DIFF_JSON = "facebook_friends_diff_json";
+    public static final String KEY_FRIENDS_SNAPSHOT_JSON = "facebook_friends_snapshot_json";
+    public static final String KEY_HIDDEN_TABS = "facebook_hidden_tabs";
+    public static final String KEY_HOME_HEADER_TEXT = "facebook_home_header_text";
+    public static final String KEY_LAUNCHER_ICON_ALIAS = "facebook_launcher_icon_alias";
+    public static final String KEY_QUIET_END_HOUR = "facebook_quiet_end_hour";
+    public static final String KEY_QUIET_START_HOUR = "facebook_quiet_start_hour";
+    public static final String KEY_REEL_HOLD_SPEED_PCT = "facebook_reel_hold_speed_pct";
+    public static final String KEY_REEL_LAST_SPEED_PCT = "facebook_reel_last_speed_pct";
+    public static final String KEY_SLEEP_TIMER_MIN = "facebook_sleep_timer_min";
+    public static final String KEY_SPOILER_RULES = "facebook_spoiler_rules";
+    public static final String KEY_TAB_BAR_POSITION = "facebook_tab_bar_position";
+    public static final String KEY_VIP_AUTHORS = "facebook_vip_authors";
+    public static final String KEY_MEDIA_CDN_QUALITY = "facebook_media_cdn_quality";
+    public static final String KEY_STORY_HOLD_DELAY_MS = "facebook_story_hold_delay_ms";
+    public static final String KEY_STORY_TAP_MARGIN_PCT = "facebook_story_tap_margin_pct";
+    public static final String KEY_FEED_BOOKMARK_STORY_ID = "facebook_feed_bookmark_story_id";
+    public static final String KEY_FEED_BOOKMARK_EXCERPT = "facebook_feed_bookmark_excerpt";
+    public static final String KEY_FEED_BOOKMARK_TS_MS = "facebook_feed_bookmark_ts_ms";
     public static final String BUILD_KEY_CLONE_PACKAGE = "clone_package";
 
-    private static final int MAX_BACKUP_JSON_CHARS = 65_536;
-    private static final int MAX_BACKUP_KEYS = 256;
+    private static final int MAX_BACKUP_JSON_CHARS = 131_072;
+    private static final int MAX_BACKUP_KEYS = 512;
 
     private static final Set<String> NON_EXPORTABLE_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             KEY_MASTER_PAUSE,
@@ -54,6 +87,11 @@ public final class FacebookSettings {
             KEY_PIN_LOCKOUT_BOOT_COUNT,
             KEY_PIN_LOCKOUT_WALL_MS,
             KEY_PIN_LOCKOUT_DUR_MS,
+            KEY_FRIENDS_SNAPSHOT_JSON,
+            KEY_FRIENDS_DIFF_JSON,
+            KEY_FEED_BOOKMARK_STORY_ID,
+            KEY_FEED_BOOKMARK_EXCERPT,
+            KEY_FEED_BOOKMARK_TS_MS,
             "feat_" + FacebookPatchFeature.BIOMETRIC_APP_LOCK.id
     )));
 
@@ -61,11 +99,38 @@ public final class FacebookSettings {
     private static final Set<String> EXPORTABLE_INT_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             KEY_DIMMER_INTENSITY_PCT,
             KEY_PILL_X,
-            KEY_PILL_Y
+            KEY_PILL_Y,
+            KEY_REEL_HOLD_SPEED_PCT,
+            KEY_REEL_LAST_SPEED_PCT,
+            KEY_FOLD_TEXT_LINES,
+            KEY_DOOMSCROLL_MAX_MIN,
+            KEY_DOOMSCROLL_MAX_REELS,
+            KEY_CACHE_BUDGET_MB,
+            KEY_QUIET_START_HOUR,
+            KEY_QUIET_END_HOUR,
+            KEY_SLEEP_TIMER_MIN,
+            KEY_STORY_HOLD_DELAY_MS,
+            KEY_STORY_TAP_MARGIN_PCT
     )));
     private static final Set<String> EXPORTABLE_STRING_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             KEY_LANGUAGE,
-            KEY_MUTED_KEYWORDS
+            KEY_MUTED_KEYWORDS,
+            KEY_DEFAULT_VIDEO_QUALITY,
+            KEY_DEFAULT_COMMENT_ORDER,
+            KEY_CHOSEN_START_TAB,
+            KEY_HIDDEN_TABS,
+            KEY_CUSTOM_ACCENT_HEX,
+            KEY_HOME_HEADER_TEXT,
+            KEY_CHAT_BG_HEX,
+            KEY_CHAT_BG_HEX_END,
+            KEY_FEED_LENS,
+            KEY_VIP_AUTHORS,
+            KEY_BLOCKED_SOURCES,
+            KEY_ALLOW_KEYWORDS,
+            KEY_SPOILER_RULES,
+            KEY_LAUNCHER_ICON_ALIAS,
+            KEY_TAB_BAR_POSITION,
+            KEY_MEDIA_CDN_QUALITY
     )));
 
     private static final Set<String> APPLIED_FEATURES = Collections.newSetFromMap(new ConcurrentHashMap<>());
@@ -95,11 +160,15 @@ public final class FacebookSettings {
         if (k != null && v != null) setBuildDefault(k, v);
     }
 
+    private static volatile Context appContext;
+
     public static void init(Context context) {
-        if (context == null || prefs != null) return;
+        if (context == null) return;
+        Context app = context.getApplicationContext();
+        appContext = app != null ? app : context;
+        if (prefs != null) return;
         try {
-            Context app = context.getApplicationContext();
-            prefs = (app != null ? app : context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         } catch (Throwable ignored) {}
     }
 
@@ -168,7 +237,12 @@ public final class FacebookSettings {
     public static void setFeatureToggledOn(FacebookPatchFeature feature, boolean enabled) {
         if (feature == null || feature.buildTimeOnly) return;
         SharedPreferences sp = prefs;
-        if (sp != null) sp.edit().putBoolean("feat_" + feature.id, enabled).apply();
+        String key = "feat_" + feature.id;
+        if (sp != null) {
+            sp.edit().putBoolean(key, enabled).apply();
+        } else {
+            BUILD_DEFAULTS.put(key, enabled ? "true" : "false");
+        }
     }
 
     public static boolean isFeatureActive(FacebookPatchFeature feature) {
@@ -176,7 +250,13 @@ public final class FacebookSettings {
         if (feature.buildTimeOnly) return true;
         boolean securityExempt = feature == FacebookPatchFeature.BIOMETRIC_APP_LOCK;
         if (!securityExempt && (isMasterPaused() || FacebookLogger.isSafeModeActive())) return false;
-        return isFeatureToggledOn(feature);
+        if (isFeatureToggledOn(feature)) return true;
+        if (feature != FacebookPatchFeature.FB_QUIET_HOURS_SCHEDULER
+                && isApplied(FacebookPatchFeature.FB_QUIET_HOURS_SCHEDULER)
+                && isFeatureToggledOn(FacebookPatchFeature.FB_QUIET_HOURS_SCHEDULER)) {
+            return FacebookWaveOInnovationsHooks.isElevatedByQuietHours(feature);
+        }
+        return false;
     }
 
     public static boolean isMasterPaused() {
@@ -408,10 +488,13 @@ public final class FacebookSettings {
                 } else if (EXPORTABLE_STRING_KEYS.contains(k) && v instanceof String) {
                     String sv = (String) v;
                     if (KEY_LANGUAGE.equals(k)) {
-                        String nl = sv.trim().toLowerCase(java.util.Locale.ROOT);
-                        if (!("auto".equals(nl) || "vi".equals(nl) || "tr".equals(nl) || "en".equals(nl))) continue;
+                        if (!app.zaxor.aurora.AuroraI18n.isSupportedMode(sv)) continue;
+                        String nl = app.zaxor.aurora.AuroraI18n.normalizeMode(sv);
                         sv = nl;
                         app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(nl);
+                        if (appContext != null) {
+                            app.zaxor.aurora.AuroraConfig.setLanguageMode(appContext, nl);
+                        }
                     }
                     if (KEY_MUTED_KEYWORDS.equals(k) && sv.length() > 512) sv = sv.substring(0, 512);
                     ed.putString(k, sv);
@@ -430,5 +513,66 @@ public final class FacebookSettings {
         BUILD_DEFAULTS.clear();
         prefs = null;
         lastProfileUndoSnapshot = null;
+    }
+
+    public static String getStringSetting(String key, String fallback) {
+        if (key == null) return fallback;
+        SharedPreferences sp = prefs;
+        if (sp == null) {
+            String bd = BUILD_DEFAULTS.get(key);
+            return bd != null ? bd : fallback;
+        }
+        String val = sp.getString(key, fallback);
+        return val != null ? val : fallback;
+    }
+
+    public static void setStringSetting(String key, String value, int maxLen) {
+        if (key == null) return;
+        SharedPreferences sp = prefs;
+        if (sp == null) {
+            if (value == null) {
+                BUILD_DEFAULTS.remove(key);
+            } else {
+                String clean = maxLen > 0 && value.length() > maxLen ? value.substring(0, maxLen) : value;
+                BUILD_DEFAULTS.put(key, clean);
+            }
+            return;
+        }
+        if (value == null) {
+            sp.edit().remove(key).apply();
+            return;
+        }
+        String clean = maxLen > 0 && value.length() > maxLen ? value.substring(0, maxLen) : value;
+        sp.edit().putString(key, clean).apply();
+    }
+
+    public static int getIntSetting(String key, int fallback, int min, int max) {
+        if (key == null) return fallback;
+        SharedPreferences sp = prefs;
+        int raw = fallback;
+        if (sp != null) {
+            raw = sp.getInt(key, fallback);
+        } else {
+            String bd = BUILD_DEFAULTS.get(key);
+            if (bd != null) {
+                try {
+                    raw = Integer.parseInt(bd.trim());
+                } catch (Throwable ignored) {
+                    raw = fallback;
+                }
+            }
+        }
+        return Math.max(min, Math.min(max, raw));
+    }
+
+    public static void setIntSetting(String key, int value, int min, int max) {
+        if (key == null) return;
+        int clamped = Math.max(min, Math.min(max, value));
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(key, clamped).apply();
+        } else {
+            BUILD_DEFAULTS.put(key, String.valueOf(clamped));
+        }
     }
 }

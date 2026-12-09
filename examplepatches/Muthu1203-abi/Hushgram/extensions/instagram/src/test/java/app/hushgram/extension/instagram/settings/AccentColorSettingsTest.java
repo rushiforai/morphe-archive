@@ -49,7 +49,7 @@ public class AccentColorSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -60,7 +60,7 @@ public class AccentColorSettingsTest {
         Settings.ACCENT_CUSTOM.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -85,13 +85,22 @@ public class AccentColorSettingsTest {
         String[] keys = new String[layout.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = layout.getPreference(i).getKey();
         assertEquals(Arrays.asList(Settings.ACCENT_COLOR.key, Settings.ACCENT_HUE.key, Settings.ACCENT_CUSTOM.key, Settings.ACCENT_BADGES.key, Settings.ACCENT_ICONS.key,
-                Settings.ACCENT_TEXT.key, Settings.ACCENT_SUBTEXT.key, Settings.ACCENT_REELS.key, Settings.ACCENT_PILLS.key, Settings.ACCENT_RINGS.key, Settings.ACCENT_RINGS_SOLID.key,
+                Settings.ACCENT_TEXT.key, Settings.ACCENT_SUBTEXT.key, Settings.ACCENT_REELS.key, Settings.ACCENT_REEL_TEXT.key, Settings.ACCENT_PILLS.key, Settings.ACCENT_RINGS.key, Settings.ACCENT_RINGS_SOLID.key,
                 Settings.ACCENT_BACKGROUNDS.key, Settings.CLASSIC_COLORS.key, LayoutCategory.PURE_BLACK_HINT_ROW), Arrays.asList(keys));
         SwitchPreference reels = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.ACCENT_REELS.key);
         assertEquals("Reel buttons in the accent color", reels.getTitle().toString());
         assertEquals("The buttons beside a reel and their counts take the color you picked instead of white. Restart "
                 + "Instagram to see the change.", reels.getSummary().toString());
         assertFalse("starts off", reels.isChecked());
+        // #1005: a reel's name and caption, under the accent's switch, off to start, and kept in a backup.
+        SwitchPreference reelText = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.ACCENT_REEL_TEXT.key);
+        assertEquals("Reel names and captions in the accent color", reelText.getTitle().toString());
+        assertEquals("The author's name and the caption on a reel take the color you picked instead of white. Pick "
+                + "Custom above for any color. Restart Instagram to see the change.", reelText.getSummary().toString());
+        assertFalse("reel text starts off", reelText.isChecked());
+        assertTrue("takes a restart", Settings.ACCENT_REEL_TEXT.rebootApp);
+        assertEquals("under the accent's switch", Settings.ACCENT_COLOR, Settings.ACCENT_REEL_TEXT.getParentSettings().get(0));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.ACCENT_REEL_TEXT.key));
         // #187: text under Icons in the accent color, and Saved's filters, each off to start.
         SwitchPreference text = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.ACCENT_TEXT.key);
         assertEquals("Text in the accent color", text.getTitle().toString());
@@ -131,13 +140,13 @@ public class AccentColorSettingsTest {
         for (int i = 0; i < keys.length; i++) keys[i] = layout.getPreference(i).getKey();
         assertEquals(Arrays.asList(Settings.REMOVE_BOTTOM_SPACE.key, Settings.NOTO_EMOJI.key, Settings.EMOJI_FONT.key, Settings.ACCENT_COLOR.key,
                 Settings.ACCENT_HUE.key, Settings.ACCENT_CUSTOM.key, Settings.ACCENT_BADGES.key, Settings.ACCENT_ICONS.key, Settings.ACCENT_TEXT.key, Settings.ACCENT_SUBTEXT.key,
-                Settings.ACCENT_REELS.key, Settings.ACCENT_PILLS.key, Settings.ACCENT_RINGS.key, Settings.ACCENT_RINGS_SOLID.key,
+                Settings.ACCENT_REELS.key, Settings.ACCENT_REEL_TEXT.key, Settings.ACCENT_PILLS.key, Settings.ACCENT_RINGS.key, Settings.ACCENT_RINGS_SOLID.key,
                 Settings.ACCENT_BACKGROUNDS.key, Settings.CLASSIC_COLORS.key, LayoutCategory.PURE_BLACK_HINT_ROW),
                 Arrays.asList(keys));
         assertFalse(row.isChecked());
         assertFalse(Settings.ACCENT_COLOR.get());
         assertEquals(Arrays.asList(Settings.ACCENT_COLOR, Settings.ACCENT_BADGES, Settings.ACCENT_ICONS, Settings.ACCENT_TEXT, Settings.ACCENT_SUBTEXT, Settings.ACCENT_REELS,
-                Settings.ACCENT_PILLS, Settings.ACCENT_RINGS, Settings.ACCENT_RINGS_SOLID, Settings.ACCENT_BACKGROUNDS, Settings.CLASSIC_COLORS),
+                Settings.ACCENT_REEL_TEXT, Settings.ACCENT_PILLS, Settings.ACCENT_RINGS, Settings.ACCENT_RINGS_SOLID, Settings.ACCENT_BACKGROUNDS, Settings.CLASSIC_COLORS),
                 PatchFamily.ACCENT_COLOR.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.ACCENT_TEXT.key));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.ACCENT_SUBTEXT.key));
@@ -245,5 +254,36 @@ public class AccentColorSettingsTest {
         assertTrue(ConfigurationBackup.textAllowed(Settings.ACCENT_CUSTOM, "#4A6B82"));
         assertFalse(ConfigurationBackup.textAllowed(Settings.ACCENT_CUSTOM, "#4a6b82"));
         assertFalse(ConfigurationBackup.textAllowed(Settings.ACCENT_CUSTOM, "teal"));
+    }
+
+    /**
+     * A typed Custom color can be taken back: saving the field blank leaves none typed, as at the
+     * start, and Color keeps its pick.
+     */
+    @Test public void aBlankCustomColorClearsTheColorTyped() throws Exception {
+        Settings.ACCENT_COLOR.save(true);
+        open(EnumSet.of(PatchFamily.ACCENT_COLOR));
+        HushgramPreferenceFragment.AccentCustomRow row = (HushgramPreferenceFragment.AccentCustomRow)
+                page.getPreferenceScreen().findPreference(Settings.ACCENT_CUSTOM.key);
+        row.showDialog(null);
+        android.app.AlertDialog dialog = (android.app.AlertDialog) row.getDialog();
+        android.widget.EditText field = row.getEditText();
+        field.setText("#4A6B82");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("#4A6B82", Settings.ACCENT_CUSTOM.savedValue());
+        assertEquals(AccentHue.CUSTOM, Settings.ACCENT_HUE.savedValue());
+
+        row.showDialog(null);
+        dialog = (android.app.AlertDialog) row.getDialog();
+        field = row.getEditText();
+        field.setText("");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertNull("a blank field is no mistake", field.getError());
+        assertFalse("a blank field saves", dialog.isShowing());
+        assertEquals("", Settings.ACCENT_CUSTOM.savedValue());
+        assertEquals("None yet. Custom stays Instagram's blue until you type one.", String.valueOf(row.getSummary()));
+        assertEquals("Color keeps its pick", AccentHue.CUSTOM, Settings.ACCENT_HUE.savedValue());
     }
 }

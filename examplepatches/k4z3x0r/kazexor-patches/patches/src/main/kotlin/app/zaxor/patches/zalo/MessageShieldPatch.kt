@@ -39,7 +39,7 @@ val messageShieldPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -68,6 +68,12 @@ val messageShieldPatch = patch(
             it.opcode == Opcode.INVOKE_SUPER || it.opcode == Opcode.INVOKE_SUPER_RANGE
         }
         check(superIdx >= 0) { "ChatView.onViewCreated missing invoke-super" }
+        // Verify p1 is never written before invoke-super (where it holds the root View).
+        val p1Regs = app.zaxor.patches.shared.parameterRegistersFor(chatView, 1)
+        val p1ClobberedBeforeSuper = chatInsns.take(superIdx + 1).any { ins ->
+            ins is OneRegisterInstruction && ins.opcode.setsRegister() && ins.registerA in p1Regs
+        }
+        check(!p1ClobberedBeforeSuper) { "ChatView.onViewCreated clobbers p1 before invoke-super" }
         // Inject right after invoke-super while p1 still holds the root View (later overwritten in ChatView.I5).
         chatView.addInstruction(
             superIdx + 1,

@@ -2353,10 +2353,12 @@ once-call Lapp/hushgram/extension/instagram/feed/HeaderLine;->kinds(Ljava/util/L
 # elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/HeaderLine;->reelLine(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;ZZ)V calling static Lapp/hushgram/extension/instagram/feed/HeaderLine;->reelLine(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; class-holding LX/*;->*:Z
 # Hide AI labels under names (#787) has the caption's translation pill builder (0Al0's A0R on 457's
-# 386314341, the one method loading both Meta AI pill names) ask HeaderLine.dropsPill(kind) right
-# before it switches on the pill kind's ordinal, a yes going to its empty pill. Left out, captions
-# keep offering Translate with AI with the switch on; twice or elsewhere, it isn't the hook the patch wrote.
-once-call Lapp/hushgram/extension/instagram/feed/HeaderLine;->dropsPill(Ljava/lang/Object;)Z in instance (*)L*; pooled holding translate_with_meta_ai_pill translated_with_meta_ai_pill
+# 386314341, the one method of two objects loading both Meta AI pill names; a render of one object,
+# 05Pc.A0p there, asks a string pool for both names and reads an ordinal too) ask
+# HeaderLine.dropsPill(kind) right before it switches on the pill kind's ordinal, a yes going to its
+# empty pill. Left out, captions keep offering Translate with AI with the switch on; twice or
+# elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/HeaderLine;->dropsPill(Ljava/lang/Object;)Z in instance (LX/*;LX/*;)LX/*; pooled holding translate_with_meta_ai_pill translated_with_meta_ai_pill
 # Watch again in the feed (#568) hands the end card controller's in-place replay flag to
 # WatchAgain.inFeed in its constructor, right before it's stored (05Wa's A07 on 454's 386014758,
 # the class that loads continue_watching). Left out, Watch again keeps opening Reels; twice or
@@ -3429,14 +3431,16 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landr
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;JJ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (Landroid/animation/Animator;LX/*;LX/*;JJZZ)LX/*; calling instance LX/*;-><init>(Landroid/animation/Animator;Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;JJ)LX/*; calling instance LX/*;-><init>(Landroid/animation/Animator;Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b57
-# A reel's author name and its caption are each built as text by the one method loading its tag: the
-# name's render (0Izs.A0p on 386314341) and the caption's builder (0Iqv.A02). Each passes the color
-# its theme resolved as the first int of the static text call (02Di.A00), and the caption's second
-# look, behind a server test, writes that color into its text style (03Sh.A0B). Accent color hands
-# each to AccentTheme.reelText right before the call or the write. Left out, Reel names and captions
-# in the accent color leaves them white (#1005). ReelTextFixtureTest checks every build.
+# A reel's author name and its caption are each built as text by the methods loading its tag: the
+# name's render (0Izs.A0p on 386314341) and the caption's two builders (0Iqv.A02, and 0Txr.A00, which
+# takes one more object ahead of the text). Each passes the color its theme resolved as the first int
+# of the static text call (02Di.A00 or A0A), and 0Iqv.A02's second look, behind a server test, writes
+# that color into its text style (03Sh.A0B). Accent color hands each to AccentTheme.reelText right
+# before the call or the write. Left out, Reel names and captions in the accent color leaves them
+# white (#1005). ReelTextFixtureTest checks every build.
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelText(I)I in instance (LX/*;)LX/*; pooled holding clips_author_info_username_component
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelText(I)I in instance (Landroid/text/TextUtils$TruncateAt;LX/*;Ljava/lang/CharSequence;Lkotlin/jvm/functions/Function1;*)LX/*; sites 2 pooled holding clips_user_caption_text_component
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelText(I)I in (Landroid/text/TextUtils$TruncateAt;LX/*;LX/*;Ljava/lang/CharSequence;Lkotlin/jvm/functions/Function1;*)LX/*; pooled holding clips_user_caption_text_component
 # The default secondary button (Edit profile, Share profile, Following) takes its fill from one
 # button-styles class (03ow on 456's 386214574), which loads the filled color in its int answer for a
 # context and a style (A0C) and the _filled_light color in the static method it calls on a dark screen
@@ -5245,6 +5249,12 @@ once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->keepsTabBarTh
 # the main window, where a floating pill had Instagram answered 0. Left out, the gallery button and
 # the mode picker sit under the navigation bar.
 once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->cameraNavBarHeight(I)I in instance (Landroid/content/Context;ZZ)V holding Lcom/instagram/creation/capture/quickcapture/aspectratioutil/targetviewsizeprovider/NineSixteenLayoutConfigImpl;-><init>(IIIZZIII)V
+# The camera's status bar (#1087), under Full screen Reels and Home and Glass tab bar: the same
+# constructor reads the status bar's height Instagram keeps once and asks
+# FullScreenBars.cameraStatusBarHeight about it right before it builds itself from it. Over Home with
+# See-through status bar, or a Full screen switch hiding the bar, Instagram had been answered 0. Left
+# out, the story editor for a gallery photo is drawn a status bar's height too high.
+once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->cameraStatusBarHeight(I)I in instance (Landroid/content/Context;ZZ)V holding Lcom/instagram/creation/capture/quickcapture/aspectratioutil/targetviewsizeprovider/NineSixteenLayoutConfigImpl;-><init>(IIIZZIII)V
 # Fill the screen (#288), under Full screen Reels: Instagram's reel crop decision (0Fc2.A02 on 456's
 # 386214574, the one method loading the flag below) asks ReelFill.fill with the viewer's source and
 # the crop percentage right after multiplying it by 100, and returns true (fill) on a yes. Left out, reels close
@@ -5353,10 +5363,12 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->fixedStrip(I)Z 
 once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->strip(D)D in instance (Landroid/view/View;Lcom/instagram/feed/media/Media;L*;L*;L*;)V class-holding FeedMediaTapHandlerV2-softError
 # Keep 2x after you let go: the press entry tells FeedHoldSpeed.pressed the feed's 2x flag before it
 # resets the speed (07kE.A01 on 454's 386014758), and the release (02g8.A09) asks FeedHoldSpeed.lifted
-# before its own reset, whose yes skips it (#552). Left out, a lift always puts the speed back, or a
-# kept flag Instagram cleared reads as kept; twice or elsewhere, they aren't the hooks the patch wrote.
+# before its own reset, whose yes skips it (#552). The lift also hands it the feed item the press stored
+# on the controller (06nF.A01 on 457's arm64), so a lift on another video than a kept one that left
+# still bound is a first lift. Left out, a lift always puts the speed back, or a kept flag Instagram
+# cleared reads as kept; twice or elsewhere, they aren't the hooks the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->pressed(Ljava/util/concurrent/atomic/AtomicBoolean;)V in instance (Landroid/view/View;Lcom/instagram/feed/media/Media;L*;L*;L*;)V class-holding FeedMediaTapHandlerV2-softError
-once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->lifted(Ljava/util/concurrent/atomic/AtomicBoolean;)Z in instance (Lcom/instagram/feed/media/Media;L*;L*;Z)V class-holding FeedMediaTapHandlerV2-softError
+once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->lifted(Ljava/util/concurrent/atomic/AtomicBoolean;Ljava/lang/Object;)Z in instance (Lcom/instagram/feed/media/Media;L*;L*;Z)V class-holding FeedMediaTapHandlerV2-softError
 # Keep the name while you hold: once the press entry has the video at 2x, it asks FeedHoldSpeed.keepsLook
 # right before handing the post its hold state (0024.A0S with 003K.A03 on 456's 386214574), whose yes
 # hands it the resting state instead (#552). Left out, the name over the video still goes away while
@@ -5553,13 +5565,15 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryEmoji;->drawing(Ljava/l
 # StoryFonts.stickerText right after. The newer mention maker (0TeU.A08) and the hashtag maker
 # (0TPy.A01) hand over each text drawable their builder (0TII.A01) answers, and the hashtag maker its
 # four styled ones too. The location pill (0Gif) and the newer mention styles (0Gov) set a paint's
-# Typeface in their constructors, and StoryFonts.stickerFace swaps it first. StoryFontsHookTest counts
-# them in the four 457 builds. Left out, that sticker keeps Instagram's font; elsewhere, it isn't the
-# hook the patch wrote.
+# Typeface in their constructors, and StoryFonts.stickerFace swaps it first. The highlight sticker
+# (0H7U) has the pill's shape, setTypeface and PorterDuffXfermode too and isn't hooked, so the pill's
+# rule also holds the Locale it reads. StoryFontsHookTest counts them in the four 457 builds and
+# checks each rule picks its constructor alone. Left out, that sticker keeps Instagram's font;
+# elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;)LX/*; sites 4 pooled holding mention_sticker_gradient
 once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/String;)LX/*; sites 2 pooled holding mention_sticker_refresh_default
 once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;FI)LX/*; sites 6 pooled holding hashtag_sticker_subtle
-once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;[IIIII)V holding Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; Landroid/graphics/PorterDuffXfermode;-><init>(Landroid/graphics/PorterDuff$Mode;)V
+once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;[IIIII)V holding Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; Landroid/graphics/PorterDuffXfermode;-><init>(Landroid/graphics/PorterDuff$Mode;)V Landroid/content/res/Configuration;->locale:Ljava/util/Locale;
 once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Lcom/instagram/user/model/User;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;I)V sites 2 holding Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; Landroid/graphics/SweepGradient;-><init>(FF[I[F)V
 # iOS look for shared posts (#968). The story composer's sizing method (0TYA.A01 on 457's 386314341,
 # the static one holding its Media width error) loads 0.8, a feed post card's share of the story's

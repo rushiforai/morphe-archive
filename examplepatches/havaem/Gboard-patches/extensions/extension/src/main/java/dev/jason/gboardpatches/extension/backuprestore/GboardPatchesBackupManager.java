@@ -63,7 +63,9 @@ public final class GboardPatchesBackupManager {
     static final Set<String> DEVICE_ONLY_KEYS = Set.of(
             LanFtpPreferences.PREF_KEY_PASSWORD,
             WebClipboardPreferences.PREF_KEY_PAIRING_CODE,
-            WebClipboardPreferences.PREF_KEY_LOOPBACK_INGRESS_TOKEN);
+            WebClipboardPreferences.PREF_KEY_LOOPBACK_INGRESS_TOKEN,
+            // IP addresses blocked on this phone; meaningless (and private) anywhere else.
+            WebClipboardPreferences.PREF_KEY_PAIRING_BLOCK_HISTORY);
 
     /**
      * Script storage is backed up, except entries whose name looks like a secret (the AI

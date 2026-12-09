@@ -147,6 +147,9 @@ public final class L10n {
      * 1, and a language with more forms than English (Polish, Russian, Arabic) keeps its extra
      * forms as rows keyed {@code other + "|" + category}, where the category is the CLDR name
      * ("few", "many", "zero", "two"). A table with no such row falls back to its other form.
+     * Where a language's "one" takes counts other than 1 (Russian 21, 31, 101), a row keyed
+     * {@code other + "|one"} carries the count for them, since the one form's row may name 1 in
+     * words ("one pin").
      */
     public static String quantity(Context context, long count, String one, String other) {
         return quantity(context, count, one, other, new Object[]{count});
@@ -166,18 +169,23 @@ public final class L10n {
         String category = pluralCategory(context, count);
         String english = "one".equals(category) ? one : other;
         String row = pseudo(tags.get(0)) ? pseudolocalize(tags.get(0), english)
-                : pluralRow(category, one, other, tableFor(tags).translations);
+                : pluralRow(category, count, one, other, tableFor(tags).translations);
         return format(context, row, english, args);
     }
 
     /**
      * The row a category takes: the one form's translation for "one", a {@code |category} row
      * for a form English does not have, and the other form's translation for everything else.
-     * English itself when the table has no row. Kept apart from the phone so a table with more
-     * forms than any shipped language can be checked without one.
+     * A count past 1 that the language still calls "one" takes the {@code |one} row when the
+     * table has it. English itself when the table has no row. Kept apart from the phone so a
+     * table with more forms than any shipped language can be checked without one.
      */
-    static String pluralRow(String category, String one, String other, Map<String, String> table) {
+    static String pluralRow(String category, long count, String one, String other, Map<String, String> table) {
         if ("one".equals(category)) {
+            if (count != 1 && table != null) {
+                String counted = table.get(other + "|one");
+                if (counted != null && !counted.isEmpty()) return counted;
+            }
             return rowOrKey(table, one);
         }
         if (!"other".equals(category) && table != null) {

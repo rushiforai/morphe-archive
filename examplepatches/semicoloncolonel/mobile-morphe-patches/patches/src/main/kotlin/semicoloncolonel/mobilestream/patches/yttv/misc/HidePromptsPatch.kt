@@ -106,9 +106,8 @@ val hidePromptsPatch = bytecodePatch(
                 val constructor = instructions[constructorIndex] as RegisterRangeInstruction
                 // (name, ordinal, key, preference, default) after the receiver.
                 val defaultRegister = constructor.startRegister + 5
-                val original = (0 until constructorIndex).reversed().map { instructions[it] }.first {
-                    it.opcode == Opcode.SGET_OBJECT && (it as OneRegisterInstruction).registerA == defaultRegister
-                }.let { (it as ReferenceInstruction).reference as FieldReference }
+                val original = instructions.defaultField(constructorIndex, defaultRegister)
+                    ?: throw PatchException("No default value found for $name")
 
                 addInstruction(
                     constructorIndex + 1,
@@ -125,6 +124,25 @@ val hidePromptsPatch = bytecodePatch(
             }
         }
     }
+}
+
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+// The static field last loaded into a register before an index. Newer builds
+// share one Boolean.FALSE between entries and copy it with move-object, so
+// moves are followed back to the register they copy.
+private fun List<Instruction>.defaultField(before: Int, register: Int): FieldReference? {
+    var target = register
+    for (index in (0 until before).reversed()) {
+        val instruction = this[index]
+        when {
+            instruction.opcode == Opcode.SGET_OBJECT && (instruction as OneRegisterInstruction).registerA == target ->
+                return (instruction as ReferenceInstruction).reference as FieldReference
+            instruction.opcode in OBJECT_MOVES && (instruction as TwoRegisterInstruction).registerA == target ->
+                target = (instruction as TwoRegisterInstruction).registerB
+        }
+    }
+    return null
 }
 
 // A const of a promo case number whose next instruction compares with it.

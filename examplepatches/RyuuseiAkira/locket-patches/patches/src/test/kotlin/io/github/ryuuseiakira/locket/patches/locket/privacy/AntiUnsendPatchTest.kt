@@ -29,7 +29,7 @@ class AntiUnsendPatchTest {
 
     @Test
     fun `AntiUnsend rewrites all 7 DM vault and Group SQLite sites and composes with ExactTimestamps in both orders`() {
-        val bundle = HbcTestFixtures.readRealBundleIfAvailable() ?: return
+        val bundle = HbcTestFixtures.requireRealBundle()
         val expectedSuffixes = setOf(
             "authSync",
             "dmClosure#0",

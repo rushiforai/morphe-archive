@@ -263,6 +263,70 @@ internal class HermesBundle(private val bytes: ByteArray) {
         for (i in 0 until 4) bytes[at + 5 + i] = ((offset ushr (8 * i)) and 0xFF).toByte()
     }
 
+    /** The first "GetById <dst> <obj> <cache> <id>" of string [id] in [f], or null. */
+    private fun Function.getByIdSite(id: Int): Int? {
+        val lo = id and 0xFF
+        val hi = (id ushr 8) and 0xFF
+        return (offset..offset + size - 6).firstOrNull {
+            u8(it) == 0x45 && u8(it + 4) == lo && u8(it + 5) == hi
+        }
+    }
+
+    /**
+     * In the one function that reads every property in [using] and [component]
+     * with GetById (a list's renderItem: it switches on an item's type and
+     * returns the component for each type), makes the branch that renders
+     * [component] return null, so that item renders nothing and takes no layout
+     * space. The dispatch is a chain of GetById <reg>, <enum>.<TYPE>;
+     * JStrictEqualLong <off32>, ... , not the LoadConstString chain
+     * [dropTypeBranch] reads, so the type is found by the component its branch
+     * renders rather than by a type string. [using] names other components the
+     * same renderItem returns, enough to pin it; a GetById of the property, not
+     * a bare byte match, so a coincidental operand elsewhere does not count.
+     *
+     * The branch whose body loads [component] (GetById ..., <reg>."[component]")
+     * is the ad branch; its entry, the JStrictEqualLong's 32-bit jump target,
+     * is overwritten with "LoadConstNull rN; Ret rN", where rN is the register
+     * that branch returns (read from the Ret that ends it). Bytecode version
+     * 98 or 99, where LoadConstNull is 0x94, Ret is 0x76, GetById is 0x45, and
+     * JStrictEqualLong is 0xD5.
+     */
+    fun nullRenderBranch(using: List<String>, component: String) {
+        if (version != 98 && version != 99) {
+            throw PatchException("Expected Hermes bytecode version 98 or 99, found $version")
+        }
+        val id = stringId(component)
+        val usingIds = using.map { stringId(it) }
+        val matches = functions.filter { function ->
+            function.getByIdSite(id) != null && usingIds.all { function.getByIdSite(it) != null }
+        }
+        val function = matches.singleOrNull()
+            ?: throw PatchException("Hermes renderItem of \"$component\" using $using: expected 1, found ${matches.size}")
+        val start = function.offset
+        val last = function.offset + function.size
+        val renderSite = function.getByIdSite(id)
+            ?: throw PatchException("Hermes render branch for \"$component\": not found")
+        fun nextRet(from: Int) = (from..last - 2).firstOrNull { u8(it) == 0x76 }
+        // JStrictEqualLong <off32>, rA, rB: D5 <4 bytes> rA rB. Its target is the
+        // branch entry; the ad branch is the one whose body holds renderSite.
+        val targets = (start..last - 11)
+            .filter { u8(it) == 0xD5 }
+            .map { it + u32(it + 1) }
+            .filter { it in start until last }
+            .filter { target ->
+                val ret = nextRet(target)
+                ret != null && target <= renderSite && renderSite < ret
+            }
+            .distinct()
+        val target = targets.singleOrNull()
+            ?: throw PatchException("Hermes render branch for \"$component\": expected 1 dispatch branch, found ${targets.size}")
+        val retReg = u8(nextRet(target)!! + 1)
+        bytes[target] = 0x94.toByte()
+        bytes[target + 1] = retReg.toByte()
+        bytes[target + 2] = 0x76.toByte()
+        bytes[target + 3] = retReg.toByte()
+    }
+
     /**
      * Makes the one function named [name] return [value] at once: its first
      * four bytes become "LoadConst<value> r0; Ret r0". The function must have
@@ -355,6 +419,66 @@ internal class HermesBundle(private val bytes: ByteArray) {
             ?: throw PatchException("Hermes tab \"$tab\" in $function: expected 1 hidden-tab shape, found ${hrefShapes.size}")
         for (i in 0 until 4) bytes[at + 2 + i] = ((hrefShape ushr (8 * i)) and 0xFF).toByte()
         byteArrayOf(0x93.toByte(), label.toByte(), 0x93.toByte(), label.toByte()).copyInto(bytes, put)
+    }
+
+    /**
+     * Hides the button of the React Navigation bottom tab [tab] in the one
+     * function named [function] that loads every string in [using] (the
+     * component that lists the Tab.Screen elements), while its route stays
+     * registered, so other screens can still navigate to it. Bytecode version
+     * 96 only.
+     *
+     * Each screen's options get a label closure:
+     *
+     *   CreateClosure  rX, rEnv, <tabBarLabel>     64 rX rEnv <fid u16>
+     *   PutNewOwnById  rO, rX, "tabBarLabel"       40 rO rX <id u16>
+     *
+     * The closure becomes one of a function in the same component that only
+     * returns null (LoadConstNull r0; Ret r0), and it is stored as
+     * tabBarButton, so the tab bar renders nothing for the tab. The tab's
+     * label closure is the one that loads [tab]. When the screen already sets
+     * tabBarButton, that store becomes the tabBarLabel store, so each key is
+     * still stored once.
+     */
+    fun hideTabButton(function: String, using: List<String>, tab: String) {
+        if (version != 96) throw PatchException("Expected Hermes bytecode version 96, found $version")
+        val target = single(function, using)
+        val start = target.offset
+        val end = target.offset + target.size
+        val labelKey = stringId("tabBarLabel")
+        val buttonKey = stringId("tabBarButton")
+        val tabId = stringId(tab)
+        fun u16(at: Int) = u8(at) or (u8(at + 1) shl 8)
+        fun closure(at: Int) = functions.getOrNull(u16(at + 3))
+        fun isClosure(at: Int) = u8(at) == 0x64 && closure(at) != null
+
+        val labels = (start..end - 10).filter { at ->
+            isClosure(at) && u8(at + 5) == 0x40 && u8(at + 7) == u8(at + 1) && u16(at + 8) == labelKey
+        }
+        val site = labels.filter { closure(it)!!.name == "tabBarLabel" && closure(it)!!.mentions(tabId) }.singleOrNull()
+            ?: throw PatchException("Hermes tab \"$tab\" in $function: expected 1 tabBarLabel closure")
+        // Closures stored right away, as headerRight: () => null is.
+        val stored = (start..end - 10).filter { at -> isClosure(at) && u8(at + 5) == 0x40 && u8(at + 7) == u8(at + 1) }
+        val nullFunctions = stored.map { u16(it + 3) }.distinct().filter { id ->
+            val f = functions[id]
+            f.size == 4 && u8(f.offset) == 0x77 && u8(f.offset + 1) == 0 && u8(f.offset + 2) == 0x5C && u8(f.offset + 3) == 0
+        }
+        val nullFunction = nullFunctions.firstOrNull()
+            ?: throw PatchException("Hermes tab \"$tab\" in $function: no null-returning closure found")
+
+        // A tabBarButton the screen already sets, after the previous label.
+        val options = u8(site + 6)
+        val from = labels.filter { it < site }.maxOrNull() ?: start
+        (from until site).firstOrNull { at ->
+            u8(at) == 0x40 && u8(at + 1) == options && u16(at + 3) == buttonKey
+        }?.let { at ->
+            bytes[at + 3] = (labelKey and 0xFF).toByte()
+            bytes[at + 4] = (labelKey ushr 8).toByte()
+        }
+        bytes[site + 3] = (nullFunction and 0xFF).toByte()
+        bytes[site + 4] = (nullFunction ushr 8).toByte()
+        bytes[site + 8] = (buttonKey and 0xFF).toByte()
+        bytes[site + 9] = (buttonKey ushr 8).toByte()
     }
 
     private fun patch(function: Function, name: String, value: Value) {

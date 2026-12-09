@@ -93,12 +93,12 @@ class GboardWebClipboardRuntimePreservationTest {
     }
 
     private companion object {
-        // Fork security hardening: pairing rate limit, private-network peers, request caps and
-        // a per-phone HTTPS key (5.0.3-dev.1).
+        // Upstream pairing guard plus fork hardening: private-network peers, request caps and a
+        // per-phone HTTPS key (5.0.3-dev.2).
         const val RUNTIME_JAVA_SHA256 =
-            "BD2074B5497AD62207240ACD828059AB1C5DC78481F61B1291D4A3167B15494F"
+            "FF4F015A93D92FB43934B52625BF8ECACFC45374F068C0EA0C0CFABF30F66F14"
         const val PORTAL_ASSETS_SHA256 =
-            "3147017DAFD4EAD595D833C0746A0E0636ACD0CFC55990AF0663E8C9830146A0"
+            "3E0D5A02228001FB03C6C2B3B8AF23E44AD769CBD09CB13BD52FF6F15BFF0BC8"
         const val RESOURCE_SHA256 =
             "DE0AEBDC3D5D36AC06CEA66334E5528CAF8319122680F59761FAC4423E3C49F2"
         const val NON_CAPTURE_PATCHES_SHA256 =

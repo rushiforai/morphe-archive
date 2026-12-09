@@ -52,6 +52,7 @@ public final class SelectorDexFixture {
     private static final String ICONS = "Lcom/tumblr/compose/ds/icons/outline/FixtureIcons;";
     private static final String ICON_RECEIVER = "Lcom/tumblr/compose/ds/icons/outline/FixtureReceiver;";
     private static final String ROW_HOOKS = BASE + "settings/SettingsHubRow;";
+    private static final String ENTRY = BASE + "settings/SettingsEntry;";
     private static final String TAGS = "Lcom/tumblr/ui/widget/PostCardWrappedTags;";
     private static final String TV = "Lcom/tumblr/videohub/view/VideoHubPostCardText;";
     private static final String TAG_MODEL = "Lcom/tumblr/rumblr/model/blog/TagV2;";
@@ -62,6 +63,7 @@ public final class SelectorDexFixture {
     private static final String DARK_COLORS = FIXTURE + "DarkColors;", BLUE_COLORS = FIXTURE + "BlueColors;", NIGHT = FIXTURE + "Night;";
     private static final String CONFIGURATION = "Landroid/content/res/Configuration;";
     private static final String STORE_FLAGS = FIXTURE + "StoreFlags;";
+    private static final String HEADER_HOOKS = UI + "BlogHeaderImages;";
     private static final List<String> CASES = new ArrayList<>();
 
     private static ImmutableMethodReference ref(String owner, String name, String result, String... parameters) {
@@ -204,6 +206,30 @@ public final class SelectorDexFixture {
                 method(ROW_HOOKS, "titleOf", "I", true, 2, body(typed(Opcode.CHECK_CAST, 1, ROW),
                         invoke(Opcode.INVOKE_VIRTUAL, ref(ROW, fault.equals("row-wrong-title") ? "hashCode" : "title", "I"), 1),
                         moved(0, false), returned(0, false)), OBJECT)));
+    }
+
+    /**
+     * The bottom bar's long press: one listener for every tab, whose onLongClick names Explore's
+     * search source. Patched, the settings entry is asked first thing with the pressed view, and
+     * a true answer is returned before Tumblr's own code runs.
+     */
+    private static void homeTab(Map<String, ClassDef> classes, boolean patched, String fault) {
+        String press = FIXTURE + "TabPress;";
+        List<Instruction> click = body(literal(0, "explore_tab_long_press"), staticCall(FIXTURE + "Search;", "open", "V", new String[]{STRING}, 0),
+                constant(0, 1), returned(0, false));
+        if (patched) click.addAll(fault.equals("home-late") ? 2 : 0,
+                guard(ENTRY, "onTabLongPress", new String[]{VIEW}, 0, body(returned(0, false)), fault.equals("home-wrong-view") ? 1 : 2));
+        classes.put(press, new ImmutableClassDef(press, AccessFlags.PUBLIC.getValue(), OBJECT, List.of("Landroid/view/View$OnLongClickListener;"),
+                null, Set.of(), List.of(), List.of(method(press, "onLongClick", "Z", false, 3, click, VIEW))));
+        if (!patched) return;
+        ClassDef entry = classes.get(ENTRY);
+        List<Method> methods = new ArrayList<>();
+        entry.getMethods().forEach(methods::add);
+        methods.add(hook(ENTRY, "onTabLongPress", "Z", -1, VIEW));
+        List<Field> fields = new ArrayList<>();
+        entry.getFields().forEach(fields::add);
+        classes.put(ENTRY, new ImmutableClassDef(ENTRY, entry.getAccessFlags(), entry.getSuperclass(), entry.getInterfaces(),
+                entry.getSourceFile(), entry.getAnnotations(), fields, methods));
     }
 
     private static void postTags(Map<String, ClassDef> classes, boolean patched, String fault) {
@@ -360,15 +386,24 @@ public final class SelectorDexFixture {
         String page = FIXTURE + "TagPage;", adapter = FIXTURE + "HeaderJsonAdapter;";
         put(classes, theme, List.of(method(theme, "a", STRING, false, 2, body(literal(0, "#00B8FF"), returned(0, true))),
                 method(theme, "d", STRING, false, 2, body(literal(0, "#F5EBD7"), returned(0, true))),
-                method(theme, "u", STRING, false, 2, body(literal(0, "#0B1A3D"), returned(0, true)))));
+                method(theme, "u", STRING, false, 2, body(literal(0, "#0B1A3D"), returned(0, true))),
+                method(theme, "<init>", "V", false, 3, body(invoke(Opcode.INVOKE_DIRECT, ref(OBJECT, "<init>", "V"), 1),
+                        literal(0, "show_header_image"), invoke(Opcode.INVOKE_VIRTUAL, ref("Lorg/json/JSONObject;", "optBoolean", "Z", STRING), 2, 0),
+                        moved(0, false), instanceField(Opcode.IPUT_BOOLEAN, 0, 1, theme, "q", "Z"), end()), "Lorg/json/JSONObject;"),
+                method(theme, "q0", "Z", false, 2, body(instanceField(Opcode.IGET_BOOLEAN, 0, 1, theme, "q", "Z"), returned(0, false)))),
+                member(theme, "q", "Z"));
         put(classes, parse, List.of(method(parse, "parse", "I", true, 2, body(constant(0, 0), returned(0, false)), STRING)));
         List<Instruction> compare = body(literal(1, "link_color"), invoke(Opcode.INVOKE_VIRTUAL, ref(theme, "a", STRING), 3), moved(1, true),
                 literal(1, "background_color"), invoke(Opcode.INVOKE_VIRTUAL, ref(theme, "d", STRING), 3), moved(1, true),
-                literal(1, "title_color"), invoke(Opcode.INVOKE_VIRTUAL, ref(theme, "u", STRING), 3), moved(1, true), end());
+                literal(1, "title_color"), invoke(Opcode.INVOKE_VIRTUAL, ref(theme, "u", STRING), 3), moved(1, true),
+                literal(1, "show_header_image"), invoke(Opcode.INVOKE_VIRTUAL, ref(theme, "q0", "Z"), 3), moved(1, false), end());
+        if (patched && fault.equals("theme-header-compare")) compare.addAll(compare.size() - 1, headerHook(1, 1));
         put(classes, blogColors, List.of(method(blogColors, "compare", "V", true, 4, compare, theme, theme),
                 blogColor(blogColors, theme, parse, "color", "d", hooks, "pageColor", "theme-page", patched, fault),
                 blogColor(blogColors, theme, parse, "title", "u", hooks, "pageTextColor", "theme-title", patched, fault),
-                blogColor(blogColors, theme, parse, "link", "a", hooks, "pageTextColor", "theme-link", patched, fault)));
+                blogColor(blogColors, theme, parse, "link", "a", hooks, "pageTextColor", "theme-link", patched, fault),
+                headerAsk(blogColors, "showsHeader", theme, patched)));
+        blogHeaders(classes, theme, patched, fault);
         put(classes, header, List.of(method(header, "getBackgroundColor", STRING, false, 2, body(literal(0, "#2DBFA0"), returned(0, true)))));
         List<Instruction> paint = body(invoke(Opcode.INVOKE_VIRTUAL, ref(header, "getBackgroundColor", STRING), 2), moved(0, true), end());
         if (patched && !fault.equals("theme-tag-missing")) paint.addAll(2, body(
@@ -386,6 +421,35 @@ public final class SelectorDexFixture {
         if (patched && !fault.equals(faults + "-missing")) read.addAll(4, body(
                 staticCall(hooks, hook, "I", new String[]{"I"}, 0), moved(fault.equals(faults + "-wrong-register") ? 1 : 0, false)));
         return method(owner, name, "I", true, 2, read, theme);
+    }
+
+    /** Hide blog header images' call: the kept answer in [from] goes to the hook, whose answer lands in [to]. */
+    private static List<Instruction> headerHook(int from, int to) {
+        return body(staticCall(HEADER_HOOKS, "shown", "Z", new String[]{"I"}, from), moved(to, false));
+    }
+
+    /** A static (BlogTheme)Z asking whether to show the header picture, the answer handed over first when [hooked]. */
+    private static Method headerAsk(String owner, String name, String theme, boolean hooked) {
+        List<Instruction> ask = body(invoke(Opcode.INVOKE_VIRTUAL, ref(theme, "q0", "Z"), 1), moved(0, false), returned(0, false));
+        if (hooked) ask.addAll(2, headerHook(0, 0));
+        return method(owner, name, "Z", true, 2, ask, theme);
+    }
+
+    /**
+     * The places a blog's page asks its theme whether to show the header picture: the header view
+     * that inflates widget_blog_details, BlogPagesActivity and, beside the theme comparison,
+     * BlogColors. A theme editor asks too, and stays as Tumblr wrote it. Patched, each place hands
+     * its kept answer over right after reading it and keeps the hook's answer in the same register.
+     */
+    private static void blogHeaders(Map<String, ClassDef> classes, String theme, boolean patched, String fault) {
+        String view = FIXTURE + "BlogHeaderView;", pages = "Lcom/tumblr/ui/activity/BlogPagesActivity;", editor = FIXTURE + "ThemeEditor;";
+        List<Instruction> bind = body(field(Opcode.SGET, 0, "Lcom/tumblr/R$layout;", "widget_blog_details", "I"),
+                invoke(Opcode.INVOKE_VIRTUAL, ref(theme, "q0", "Z"), 2), moved(1, false), constant(0, 0), end());
+        if (patched) bind.addAll(fault.equals("theme-header-late") ? 4 : 3, headerHook(fault.equals("theme-header-wrong-register") ? 0 : 1, 1));
+        put(classes, view, List.of(method(view, "bind", "V", true, 3, bind, theme)));
+        put(classes, pages, "Landroid/app/Activity;", List.of(headerAsk(pages, "showsHeader", theme, patched && !fault.equals("theme-header-missing"))));
+        put(classes, editor, List.of(headerAsk(editor, "preview", theme, patched && fault.equals("theme-header-editor"))));
+        if (patched) put(classes, HEADER_HOOKS, List.of(hook(HEADER_HOOKS, "shown", "Z", 0, "I")));
     }
 
     /** A hook that takes a long and hands one back, asking whether the settings are ready as every hook does. */
@@ -526,6 +590,7 @@ public final class SelectorDexFixture {
         Map<String, ClassDef> classes = new LinkedHashMap<>(FeatureDexFixture.baseClasses(patched));
         List<String> enabled = Arrays.asList(families);
         settingsRow(classes, patched, fault);
+        homeTab(classes, patched, fault);
         postTags(classes, patched && enabled.contains("hideHashtags"), fault);
         noteCounts(classes, patched && enabled.contains("hideNoteCounts"), fault);
         bottomBarTabs(classes, patched && enabled.contains("reorderTabs"), fault);
@@ -557,6 +622,8 @@ public final class SelectorDexFixture {
         fixture(root, "row-wrong-key", "rowKey(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; doesn't take what its rule hands it");
         fixture(root, "row-wrong-click", "onClick(Ljava/lang/Object;)Z isn't asked first thing");
         fixture(root, "row-wrong-title", "titleOf doesn't read a row's title through");
+        fixture(root, "home-wrong-view", "onTabLongPress(Landroid/view/View;)Z isn't asked first thing");
+        fixture(root, "home-late", "onTabLongPress(Landroid/view/View;)Z isn't asked first thing");
         fixture(root, "tags-good", "", "hideHashtags");
         fixture(root, "tags-not-empty", "hideTags()Z isn't asked first thing", "hideHashtags");
         fixture(root, "tags-late-tv", "tvTags(Ljava/lang/String;)Ljava/lang/String; is not where its rule puts it", "hideHashtags");
@@ -600,6 +667,11 @@ public final class SelectorDexFixture {
         fixture(root, "theme-tag-wrong-register", "hubColor(Ljava/lang/String;)Ljava/lang/String; doesn't take the tag page's color and put its answer back where it was", "darkBackground");
         fixture(root, "theme-tag-missing", "hubColor(Ljava/lang/String;)Ljava/lang/String; has 0 calls", "darkBackground");
         fixture(root, "theme-tag-adapter", "misrouted call Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->hubColor(Ljava/lang/String;)Ljava/lang/String;", "darkBackground");
+        fixture(root, "theme-header-wrong-register", "shown(I)Z doesn't take the blog's header answer and put its own back where it was", "darkBackground");
+        fixture(root, "theme-header-missing", "shown(I)Z has 0 calls", "darkBackground");
+        fixture(root, "theme-header-late", "shown(I)Z is not where its rule puts it", "darkBackground");
+        fixture(root, "theme-header-editor", "misrouted call Lapp/hushtumblr/extension/tumblr/ui/BlogHeaderImages;->shown(I)Z in Lcom/tumblr/fixture/ThemeEditor;", "darkBackground");
+        fixture(root, "theme-header-compare", "misrouted call Lapp/hushtumblr/extension/tumblr/ui/BlogHeaderImages;->shown(I)Z in Lcom/tumblr/fixture/BlogColors;->compare", "darkBackground");
         fixture(root, "store-good", "", "hideTumblrMart");
         fixture(root, "store-swapped-diamond", "hideDiamond(Landroid/view/View;Landroid/view/View;)Z isn't asked first thing", "hideTumblrMart");
         fixture(root, "store-missing-second-button", "hideTumblrMart(Landroid/view/View;)V has 1 calls", "hideTumblrMart");

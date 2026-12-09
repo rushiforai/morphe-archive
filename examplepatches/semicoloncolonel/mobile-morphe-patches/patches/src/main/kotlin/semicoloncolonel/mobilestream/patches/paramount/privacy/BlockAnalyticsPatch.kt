@@ -24,7 +24,7 @@ val blockAnalyticsPatch = bytecodePatch(
     default = false,
 ) {
     category("Privacy")
-    compatibleWith(Constants.COMPATIBILITY)
+    compatibleWith(Constants.COMPATIBILITY, Constants.INTERNATIONAL_COMPATIBILITY)
 
     dependsOn(analyticsKillSwitchesPatch)
 

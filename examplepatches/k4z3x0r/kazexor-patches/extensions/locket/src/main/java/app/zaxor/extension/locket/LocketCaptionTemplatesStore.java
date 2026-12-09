@@ -110,6 +110,7 @@ public final class LocketCaptionTemplatesStore {
             list.remove(list.size() - 1);
         }
         LocketPatchesSettings.setExtraString(context, PREF_KEY_CUSTOM_TEMPLATES, serializeCustomTemplates(list));
+        LocketWaveVEngines.recordCaptionAndMusicHistory(clean, null, null);
         LocketPatchesLogger.info("CaptionTemplates", "Saved custom template (total=" + list.size() + ")");
         return true;
     }
@@ -133,6 +134,7 @@ public final class LocketCaptionTemplatesStore {
                 return false;
             }
             cm.setPrimaryClip(ClipData.newPlainText("Locket Caption", text.trim()));
+            LocketWaveVEngines.recordCaptionAndMusicHistory(text.trim(), null, null);
             return true;
         } catch (Throwable t) {
             LocketPatchesLogger.warn("CaptionTemplates", "Clipboard copy failed: " + t.getMessage());

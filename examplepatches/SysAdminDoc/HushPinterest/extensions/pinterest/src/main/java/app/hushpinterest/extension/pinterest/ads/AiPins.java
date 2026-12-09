@@ -122,6 +122,22 @@ public final class AiPins {
         return pinterest;
     }
 
+    /**
+     * Injected where the pin field list every pin list shares answers, and where the pin page's image
+     * module first binds a pin (#48): true has the list ask for the AI label too and the module make
+     * its view before it reads the label. Off, paused or not ready keeps Pinterest's own order, where
+     * the label waits for the pin page's own request. Never throws.
+     */
+    public static boolean labelFirst() {
+        HookStatus.invoked(FamilyNames.HIDE_AI_PINS);
+        try {
+            return Utils.settingsReady() && Settings.AI_LABEL_FIRST.get();
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.HIDE_AI_PINS, "AI label first", t);
+            return false;
+        }
+    }
+
     /** True when Pinterest labels [item] as made or changed with AI. */
     static boolean isLabeled(Object item) {
         if (item == null) return false;

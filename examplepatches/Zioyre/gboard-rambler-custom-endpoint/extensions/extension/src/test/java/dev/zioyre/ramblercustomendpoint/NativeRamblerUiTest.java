@@ -75,6 +75,7 @@ public class NativeRamblerUiTest {
             }
         });
         CustomEndpointRuntime.setToasterForTesting(toasts::add);
+        CustomEndpointRuntime.setRetryDelaysForTesting(new long[] {50, 50, 50});
     }
 
     @After
@@ -318,6 +319,7 @@ public class NativeRamblerUiTest {
     public void serverErrorReturnsHeaderToIdleAndShowsAToastInsteadOfGooglesRetry() throws Exception {
         MockGateway.Behavior b = new MockGateway.Behavior();
         b.errorAfterFrames = 2;
+        b.errorRetryable = false;
         try (MockGateway gw = new MockGateway(b)) {
             enable(gw.wsUrl());
             FakeGboard.Pcn pcn = new FakeGboard.Pcn("", "");
@@ -360,6 +362,7 @@ public class NativeRamblerUiTest {
         // 1) Server error -> native header returns to IDLING, red banner shows, no duplicate toast.
         MockGateway.Behavior failBehavior = new MockGateway.Behavior();
         failBehavior.errorAfterFrames = 2;
+        failBehavior.errorRetryable = false;
         try (MockGateway gw = new MockGateway(failBehavior)) {
             enable(gw.wsUrl());
             FakeGboard.NativeAgentic ext = new FakeGboard.NativeAgentic(app, new FakeGboard.Pcn("", ""));
@@ -565,6 +568,79 @@ public class NativeRamblerUiTest {
             assertTrue(ext.c.history.isEmpty());
             assertEquals("RE test pipeline strips the period, single commit",
                     "I was thinking we should ship it tomorrow", pcn.fullText());
+        }
+    }
+
+    @Test
+    public void googleFallbackNeverRunsAfterTheUserDictatedRetriesRecoverInstead() throws Exception {
+        MockGateway.Behavior b = new MockGateway.Behavior();
+        b.dropAfterFrames = 3; // the gateway was ready and audio flowed, then the link dropped
+        b.dropOnConnections = 1;
+        try (MockGateway gw = new MockGateway(b)) {
+            enable(gw.wsUrl(), true);
+            FakeGboard.Pcn pcn = new FakeGboard.Pcn("", "");
+            FakeGboard.NativeAgentic ext = new FakeGboard.NativeAgentic(app, pcn);
+            assertTrue(ext.C());
+            DictationSession session = CustomEndpointRuntime.activeSessionForTesting();
+            await("reconnected", () -> gw.connections.get() == 2);
+            await("LISTENING", () -> ext.c.state == RamblerState.LISTENING);
+            assertTrue(ext.C()); // Stop
+            await("session end", () -> CustomEndpointRuntime.activeSessionForTesting() == null);
+            assertEquals(DictationSession.State.FINISHED, session.state());
+            assertEquals("Google Rambler must not start listening to the room", 0,
+                    ext.stockTriggers.get());
+            assertEquals(1, session.retriesUsed());
+            assertEquals("I was thinking we should ship it tomorrow", pcn.fullText());
+            assertFalse("header never showed Google's error/retry state",
+                    ext.c.history.contains(RamblerState.ERROR));
+        }
+    }
+
+    @Test
+    public void headerStaysProcessingDuringRetriesAndExhaustedRetriesCopyTheBestPartial()
+            throws Exception {
+        List<String> bannerErrors = new CopyOnWriteArrayList<>();
+        List<String> clipboard = new CopyOnWriteArrayList<>();
+        CustomEndpointRuntime.setClipboardForTesting(clipboard::add);
+        CustomEndpointRuntime.setBannerForTesting(new NativeFeedback.ErrorBanner() {
+            @Override
+            public boolean showError(String text) {
+                bannerErrors.add(text);
+                return true;
+            }
+
+            @Override
+            public boolean showNotice(String text) {
+                return true;
+            }
+
+            @Override
+            public void hide() {
+            }
+        });
+        MockGateway.Behavior b = new MockGateway.Behavior();
+        b.partialEveryFrames = 1;
+        b.dropOnStopConnections = Integer.MAX_VALUE; // every attempt dies after `stop`
+        try (MockGateway gw = new MockGateway(b)) {
+            enable(gw.wsUrl());
+            CustomEndpointRuntime.setRetryDelaysForTesting(new long[] {30, 30, 30});
+            FakeGboard.NativeAgentic ext = new FakeGboard.NativeAgentic(app, new FakeGboard.Pcn("", ""));
+            assertTrue(ext.C());
+            DictationSession session = CustomEndpointRuntime.activeSessionForTesting();
+            await("LISTENING", () -> ext.c.state == RamblerState.LISTENING);
+            await("a partial", () -> !session.bestPartialText().isEmpty());
+            assertTrue(ext.C()); // Stop
+            await("session end", () -> CustomEndpointRuntime.activeSessionForTesting() == null);
+            assertEquals(DictationSession.State.FAILED, session.state());
+            assertEquals(3, session.retriesUsed());
+            List<RamblerState> c = collapsed(ext.c.history);
+            assertEquals("PROCESSING throughout the retries, then IDLING",
+                    Arrays.asList(RamblerState.WAITING, RamblerState.LISTENING,
+                            RamblerState.PROCESSING, RamblerState.IDLING), c);
+            assertEquals(1, clipboard.size());
+            assertTrue(clipboard.get(0), clipboard.get(0).startsWith("I was"));
+            assertEquals(1, bannerErrors.size());
+            assertTrue(bannerErrors.get(0), bannerErrors.get(0).contains("copied to clipboard"));
         }
     }
 }

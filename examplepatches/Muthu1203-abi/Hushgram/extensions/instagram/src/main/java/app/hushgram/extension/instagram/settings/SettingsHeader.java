@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.preference.Preference;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -52,14 +53,14 @@ final class SettingsHeader extends Preference {
     /** What the header shows when no name of your own is saved. */
     static final String DEFAULT_NAME = "Muthu12";
 
-    /** The most characters a name of your own takes. More wraps the 32 sp name past two lines. */
+    /** The most characters a name of your own takes. The header ends a longer one in an ellipsis. */
     static final int MAX_NAME = 24;
 
     /** The picture's copy, in Instagram's files folder, and the most pixels it keeps each way. */
     static final String PICTURE_FILE = "hushgram-settings-logo.png";
     static final int PICTURE_SIZE = 256;
 
-    /** What sits over the name. */
+    /** What sits beside the name. */
     public enum Logo {
         /** HushGram's own icon, as it has always been. */
         HUSHGRAM,
@@ -93,6 +94,22 @@ final class SettingsHeader extends Preference {
         setSelectable(false);
     }
 
+    /** The logo's size, and the room between it and the name. */
+    static final int LOGO_DP = 44;
+    static final int LOGO_GAP_DP = 12;
+
+    /**
+     * How far the row keeps from either side: the cards' text edge below it, or Instagram's 16 in
+     * its look, where the rows reach the screen's edges.
+     */
+    static int sideDp(ScreenColors colors) {
+        return colors.flat ? ScreenColors.FLAT_SIDE_DP : ScreenColors.CARD_SIDE_DP + 14;
+    }
+
+    /**
+     * One compact row (#970): the logo at the start, centred on the name and the version line beside
+     * it. The column it replaced, the logo centred over the name, took about 183 dp over the notice.
+     */
     @Override
     protected View onCreateView(ViewGroup parent) {
 
@@ -228,8 +245,17 @@ final class SettingsHeader extends Preference {
         Context context = getContext();
         View icon = view.findViewWithTag(ICON);
         if (icon instanceof ImageView) ((ImageView) icon).setImageDrawable(logo(context, ScreenColors.current()));
+        ScreenColors colors = ScreenColors.current();
         View name = view.findViewWithTag(NAME);
-        if (name instanceof TextView) ((TextView) name).setText(name());
+        if (name instanceof TextView) {
+            ((TextView) name).setText(name());
+            ((TextView) name).setTextColor(colors.title);
+        }
+        // A look flipped since: the list draws this row into the view it drew before.
+        View version = view.findViewWithTag(VERSION);
+        if (version instanceof TextView) ((TextView) version).setTextColor(colors.summary);
+        int side = Math.round(sideDp(colors) * context.getResources().getDisplayMetrics().density);
+        view.setPaddingRelative(side, view.getPaddingTop(), side, view.getPaddingBottom());
     }
 
     /** Draws the header again with the name and logo saved now. */

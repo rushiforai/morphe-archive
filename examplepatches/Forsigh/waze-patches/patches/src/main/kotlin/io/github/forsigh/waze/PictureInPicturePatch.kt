@@ -66,6 +66,7 @@ val pictureInPicturePatch = bytecodePatch(
     dependsOn(configOverridesPatch)
 
     execute {
+    markPresent("picture-in-picture")
         // Auto-enter is on unconditionally: the route-gated variant never fired on the phone, so the
         // row floats every time Waze is left. Waze still only shows the window while it is on screen.
         val gate = "const/4 v1, 0x1"

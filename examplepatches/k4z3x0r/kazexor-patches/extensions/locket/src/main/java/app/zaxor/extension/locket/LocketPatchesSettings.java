@@ -469,6 +469,11 @@ public final class LocketPatchesSettings {
                 LocketHalfFrameEngine.setArmed(false);
             }
             LocketGridDrawable.refreshAll();
+        } else if (feature == LocketPatchFeature.HIGH_CONTRAST_CAMERA_HUD) {
+            LocketWaveVEngines.applyHighContrastCameraHud(LocketPatchesEntry.getCurrentActivity());
+            LocketGridDrawable.refreshAll();
+        } else if (feature == LocketPatchFeature.WIDGET_BATTERY_THROTTLE) {
+            LocketWidgetController.rescheduleNow(appContext);
         } else if (feature == LocketPatchFeature.BURST_PHOTOBOOTH_LIVE) {
             if (!enabled) {
                 LocketBurstPhotoboothEngine.setArmed(false);

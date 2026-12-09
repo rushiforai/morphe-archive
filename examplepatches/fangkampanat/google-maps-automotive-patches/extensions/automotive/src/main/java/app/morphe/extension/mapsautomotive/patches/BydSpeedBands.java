@@ -87,6 +87,17 @@ final class BydSpeedBands {
 
     private BydSpeedBands() { }
 
+    /** The table (asset name) of the saved pools, from the preferences alone (before {@link #initialize}); null if none. */
+    static String savedTable(Context context) {
+        try {
+            String saved = context.getSharedPreferences("morphe_byd_speed_bands", Context.MODE_PRIVATE).getString("state", null);
+            String table = saved == null ? "" : new JSONObject(saved).optString("table", "");
+            return table.isEmpty() ? null : table;
+        } catch (Throwable error) {
+            return null;
+        }
+    }
+
     static synchronized void initialize(Context context) {
         if (preferences != null) return;
         try {

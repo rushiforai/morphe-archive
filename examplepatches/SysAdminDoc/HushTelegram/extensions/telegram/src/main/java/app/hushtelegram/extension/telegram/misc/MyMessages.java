@@ -27,8 +27,8 @@ public final class MyMessages {
     private MyMessages() {
     }
 
-    /** The item's number, which Telegram's own menu may never use, next to Outside translate's. */
-    static final int ITEM = 0x48545408;
+    /** The item's number, which Telegram's own menu may never use, next to Outside translate's. It fits the byte Telegram 13.4 keeps it in. */
+    static final int ITEM = -70;
 
     /** The chats that already have the item, so a later update doesn't add a second one. */
     private static final Set<Object> ADDED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));

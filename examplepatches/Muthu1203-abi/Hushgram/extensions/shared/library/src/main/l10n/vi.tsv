@@ -19,7 +19,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	Khớp tốc độ khung hình của video
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Khi video đang phát, báo cho Android tốc độ khung hình của video và yêu cầu một tốc độ làm mới là bội số của nó, như 60 Hz cho reel 30 fps. Khi Dùng tốc độ làm mới cao nhất đang bật, sẽ yêu cầu tốc độ nhanh nhất phù hợp.
 Back	Quay lại
-Before you sign in	Trước khi đăng nhập
 Cancel	Hủy
 Chat saved in Downloads/HushGram.	Đã lưu cuộc trò chuyện vào Downloads/HushGram.
 Chat saved in the app's Download folder.	Đã lưu cuộc trò chuyện vào thư mục Download.
@@ -110,7 +109,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	Đang ghép hình và âm thanh
 Licenses	Giấy phép
 Link expired. Reopen the item and try again.	Liên kết đã hết hạn. Hãy mở lại mục đó và thử lại.
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	Ngoài Meta ra thì không ai biết điều gì khiến tài khoản bị đình chỉ. Instagram đã vá không qua được bước Google kiểm tra ứng dụng có đến từ Play Store hay không và không bản vá nào đổi được điều đó. Nếu không muốn mạo hiểm với tài khoản, hãy thử bằng một tài khoản phụ trước. Cài bản cập nhật đè lên với cùng khóa ký sẽ giữ dữ liệu Instagram và đăng nhập của bạn. Trên điện thoại đã root, cài đặt bằng Root Mount sẽ giữ phiên đăng nhập hiện có.
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	Không có ứng dụng nào mở được liên kết này.
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -146,8 +144,6 @@ Hide Instagram Plus prompts	Ẩn lời mời Instagram Plus
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Gỡ các lời mời dùng thử Plus của Instagram khỏi đoạn chat, tin và menu. Không tính năng nào của Plus được bật.
 Stays in while paused	Vẫn giữ khi tạm dừng
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Gỡ thẻ theo dõi khỏi liên kết bạn sao chép hoặc chia sẻ và mở liên kết trong tiểu sử mà không qua trình theo dõi lượt nhấp của Instagram. Liên kết vẫn mở đúng bài viết, reel hoặc trang cá nhân đó.
-Tap to hide this.	Nhấn để ẩn mục này.
-Couldn't hide this notice. Try again.	Không ẩn được thông báo này. Hãy thử lại.
 Tap to turn it back on.	Nhấn để bật lại.
 The report isn't saved yet. Try again in a moment.	Chưa lưu được báo cáo chẩn đoán. Thử lại sau giây lát.
 Couldn't save the diagnostic report. Try again.	Không lưu được báo cáo chẩn đoán. Hãy thử lại.
@@ -526,8 +522,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	Hiện bài viết trên trang cá nhân dạng danh sách
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	Mở trang cá nhân của ai đó sẽ đưa bạn đến bài viết của họ dạng danh sách cuộn các bài viết đầy đủ. Quay lại để về lưới. Trang cá nhân của bạn vẫn dạng lưới.
 Jump a profile's posts to a date	Nhảy đến một ngày trong bài viết của trang cá nhân
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	Thêm lịch vào thanh trên cùng của trang cá nhân. Chọn một ngày và lưới bài viết quay về ngày đó. Kéo xuống để xem mới nhất.
-Open the profile's posts first	Hãy mở bài viết trước
 Still loading, try again	Vẫn đang tải, hãy thử lại
 Going to that date	Đang đến ngày đó
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -816,7 +810,7 @@ Tap a category to show or hide its settings on this page.	Nhấn vào một danh
 Categories on their own page	Danh mục trên trang riêng
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	Khi bật Danh mục mở rộng được, nhấn vào một danh mục sẽ mở nó trên một trang riêng. Quay lại sẽ đưa bạn về danh sách.
 Descriptions behind an info button	Mô tả sau nút thông tin
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Chỉ hiện tên của từng công tắc. Nhấn chữ i cạnh tên để đọc công dụng.
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Chỉ hiện tên của từng công tắc. Nhấn dấu ? cạnh tên để đọc công dụng.
 Expanded	Đã mở rộng
 Collapsed	Đã thu gọn
 Hide the HushGram row in Instagram's menu	Ẩn hàng HushGram trong menu của Instagram
@@ -1003,9 +997,9 @@ Turn on Show if a profile follows you to use this choice.	Hãy bật Hiện tran
 Show it as an icon at the top	Hiện dạng biểu tượng ở trên cùng
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	Đặt dấu tích xanh lá cạnh menu ở đầu trang cá nhân khi tài khoản đó theo dõi bạn và dấu X đỏ khi không theo dõi, thay cho dòng chữ hoặc nhãn. Chạm vào để xem những gì khác Instagram đã cho biết về hai bạn.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Thanh Thêm bình luận bên dưới reel bạn mở từ mục đăng lại của một trang cá nhân. Nút bình luận vẫn mở phần bình luận.
+Hides the Add a comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Ẩn thanh Thêm bình luận bên dưới reel bạn mở từ mục đăng lại của một trang cá nhân. Nút bình luận vẫn mở phần bình luận.
 Hide the comment bar on all reels	Ẩn thanh bình luận trên mọi reel
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Thanh Thêm bình luận bên dưới mọi reel, kể cả trong tab Reels. Nút bình luận vẫn mở phần bình luận.
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Ẩn thanh Thêm bình luận bên dưới mọi reel, kể cả trong tab Reels. Nút bình luận vẫn mở phần bình luận.
 Keep the comment bar's space	Giữ chỗ của thanh bình luận
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	Để lại một dải đen trống ở chỗ thanh bình luận đã ẩn trên các reel ngoài tab Reels, như những reel bạn mở từ Khám phá hoặc trang cá nhân, để reel, các nút và thanh tua không bị tụt xuống.
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	Thêm Sao chép tên người dùng, Sao chép tên đầy đủ và Sao chép tiểu sử vào menu trên trang cá nhân của ai đó. Mỗi mục sao chép văn bản đúng như tài khoản đó có.
@@ -1111,16 +1105,12 @@ Takes the pencil button for a new message off the top of your messages.	Gỡ nú
 # context: switch right after it; Suggested is the header Instagram puts over the people listed on the New message screen before you type, and new group is the screen for starting a group chat (#762)
 Hide suggestions in New message	Ẩn gợi ý trong Tin nhắn mới
 Takes the Suggested people off the New message and new group screens. Search still finds anyone.	Gỡ những người được gợi ý khỏi màn hình Tin nhắn mới và nhóm mới. Tìm kiếm vẫn tìm được bất kỳ ai.
-A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	Một rung nhẹ mỗi lần vùng sáng trượt qua một tab, để nó đi theo thanh khi bạn nhấn hoặc vuốt giữa các màn hình.
 Blur behind the tab bar	Làm mờ phía sau thanh tab
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	Làm mờ nội dung phía sau thanh trên Android 12 trở lên. Khi tắt, thanh là một lớp màu mờ đục.
-Slide across the tabs	Trượt qua các tab
-Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Đặt ngón tay lên thanh tab và trượt sang ngang. Vùng sáng đi theo ngón tay, thả ra sẽ mở tab bên dưới. Nhấn và nhấn giữ trên tab vẫn như trước. Dùng được dù có hay không có Thanh tab kính. Hãy khởi động lại Instagram sau khi thay đổi.
 Liquid glass look	Kiểu kính lỏng
 Rounds the pill and its highlight and puts Search in a glass circle of its own. Scrolling a list down shrinks the bar to the tab you're on and Search, unless Hide the tab bar as you scroll is on. Restart Instagram after changing it.	Bo tròn thanh và vùng sáng của nó, đặt Tìm kiếm trong một vòng kính riêng. Cuộn danh sách xuống sẽ thu thanh về tab đang mở và Tìm kiếm, trừ khi Ẩn thanh tab khi cuộn đang bật. Hãy khởi động lại Instagram sau khi thay đổi.
 Draws Instagram's tab bar as a floating, rounded glass pill with a highlight on the tab you're on. Restart Instagram after changing it.	Vẽ thanh tab của Instagram thành viên kính bo tròn nổi, với vùng sáng ở tab đang mở. Hãy khởi động lại Instagram sau khi thay đổi.
 Glass tab bar	Thanh tab kính
-Haptics on the tab bar	Rung phản hồi trên thanh tab
 Home, Reels and the other tabs run down behind the pill, so the glass has real content to blur.	Trang chủ, Reels và các tab khác chạy phía sau viên kính, để kính có nội dung thật để làm mờ.
 Show content behind the tab bar	Hiện nội dung phía sau thanh tab
 Run Reels behind the tab bar	Chạy Reels phía sau thanh tab
@@ -1149,8 +1139,8 @@ Takes the Saved bookmark off the top of the Search tab. Restart Instagram after 
 Battery	Pin
 Stop the background heartbeat	Ngừng nhịp nền
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	Instagram đánh thức điện thoại mỗi một hai phút, kể cả khi tắt màn hình, chỉ để ghi nhận là nó vẫn đang chạy. Mục này ngăn điều đó. Tin nhắn, thông báo và mọi thứ bạn thấy không bị ảnh hưởng.
-Stop the analytics upload alarm	Ngừng báo thức tải phân tích
-Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	Instagram đặt báo thức để đánh thức điện thoại và gửi sự kiện sử dụng sau năm phút. Mục này ngăn báo thức đó. Các sự kiện sẽ gửi vào lần tới bạn dùng ứng dụng.
+Skip the upload wake-up	Bỏ qua đánh thức để tải lên
+Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.	Instagram đặt báo thức đánh thức điện thoại sau năm phút để gửi sự kiện sử dụng. Mục này chỉ bỏ qua lần đánh thức đó. Instagram vẫn gửi các sự kiện đó vào lần tới bạn dùng ứng dụng.
 Stop background feed refresh	Ngừng làm mới bảng tin trong nền
 About every half hour, Instagram wakes your phone to download your feed ahead of time. This stops that. The feed loads when you open the app instead, and messages and notifications still arrive.	Khoảng nửa giờ một lần, Instagram đánh thức điện thoại để tải trước bảng tin. Mục này ngăn điều đó. Bảng tin sẽ tải khi bạn mở ứng dụng, còn tin nhắn và thông báo vẫn đến.
 Stop background photo scans	Ngừng quét ảnh trong nền
@@ -1298,8 +1288,6 @@ Fully round	Tròn hoàn toàn
 Space under the tab bar	Khoảng trống dưới thanh tab
 A little more	Nhiều hơn một chút
 More	Nhiều hơn
-Hide the tab bar as you scroll	Ẩn thanh tab khi cuộn
-Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	Cuộn danh sách xuống sẽ trượt thanh tab đi. Cuộn lên, lên đến đầu hoặc đổi tab sẽ đưa nó trở lại. Dùng được dù có hay không có Thanh tab kính. Hãy khởi động lại Instagram sau khi thay đổi.
 Hide the tab bar on Reels	Ẩn thanh tab trên Reels
 Never	Không bao giờ
 After %1$d seconds	Sau %1$d giây
@@ -1434,7 +1422,6 @@ Pinch for clear mode	Chụm để vào chế độ xem sạch
 Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.	Chụm hai ngón tay trên reel để bật chế độ xem sạch, chụm lần nữa để thoát. Khi Chụm để thu phóng đang bật, hai ngón tay sẽ thu phóng.
 # context: Reels settings: a switch under Pinch for clear mode (#744). It hides the round exit button a reel shows in clear mode, the button that leaves clear mode; Pinch to zoom is the Reels switch of that name
 Hide the exit button in clear mode	Ẩn nút thoát trong chế độ xem sạch
-Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	Bỏ nút tròn mà reel hiện trong chế độ xem sạch, nên bạn thoát bằng cách chụm. Nút vẫn còn khi Chụm để thu phóng đang bật.
 Unlock with	Mở khóa bằng
 Phone lock	Khóa điện thoại
 HushGram PIN	PIN HushGram
@@ -1495,7 +1482,7 @@ Instagram kept crashing, so HushGram paused itself.	Instagram liên tục sập 
 Turn it back on in HushGram settings.	Bật lại trong Cài đặt HushGram.
 Download failed. Check your connection and try again.	Tải xuống thất bại. Hãy kiểm tra kết nối và thử lại.
 Download didn't finish. Check your connection and free storage, then try again.	Tải xuống chưa xong. Hãy kiểm tra kết nối và bộ nhớ trống rồi thử lại.
-Some changes apply when Instagram restarts. Tap to restart it now.	Một số thay đổi áp dụng khi Instagram khởi động lại. Nhấn để khởi động lại ngay.
+Tap to apply changes	Nhấn để áp dụng thay đổi
 Still saving or exporting. Restart once it's done.	Đang lưu hoặc xuất. Hãy khởi động lại khi xong.
 Couldn't restart Instagram. Close it and open it again.	Không khởi động lại được Instagram. Đóng rồi mở lại.
 Already saved. Download again within 30 seconds for a copy.	Đã lưu rồi. Tải lại trong 30 giây để có thêm một bản.
@@ -1530,7 +1517,7 @@ Hide AI-labeled reels	Ẩn reel có nhãn AI
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	Bỏ các reel mang nhãn AI của chính Instagram. Reel không có nhãn đó vẫn hiện, kể cả khi do AI tạo.
 # context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
 Hide AI labels under names	Ẩn nhãn AI dưới tên
-Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	Bỏ thông tin AI, nhãn trang cá nhân do AI tạo, Dịch bằng AI và ghi công Meta AI khỏi dòng dưới tên trên reel và bài viết. Bài hát và địa điểm vẫn giữ lại.
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts, and the Translate with AI offer off captions. The song and the place stay.	Bỏ thông tin AI, nhãn trang cá nhân do AI tạo, Dịch bằng AI và ghi công Meta AI khỏi dòng dưới tên trên reel và bài viết, cùng nút Dịch bằng AI khỏi chú thích. Bài hát và địa điểm vẫn giữ lại.
 Save every page without asking	Lưu mọi trang mà không hỏi
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	Với ảnh nhiều trang, biểu tượng tải xuống lưu tất cả các trang cùng lúc thay vì hỏi. Ảnh có nhạc được lưu dưới dạng ảnh.
 Hide reels by caption words	Ẩn reel theo từ trong chú thích
@@ -1879,8 +1866,6 @@ Copy text button on reels	Nút chép văn bản trên reel
 Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Đặt biểu tượng Lens cạnh reel. Nhấn vào đó và Google Lens mở trên nội dung đang hiện, để bạn chọn và sao chép văn bản.
 Copy text button on stories	Nút chép văn bản trên tin
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Đặt biểu tượng Lens ở đầu tin, cạnh ba chấm. Nhấn vào đó và Google Lens mở trên nội dung đang hiện, để bạn chọn và sao chép văn bản.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	Nút tin ở dưới cùng
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	Chuyển nút Đánh dấu đã xem và Tải xuống xuống góc dưới bên phải của tin, cạnh Thích và Chia sẻ, nơi ngón cái của bạn chạm tới. Tin không có Thích và Chia sẻ vẫn giữ chúng ở trên.
 Copy text	Sao chép văn bản
 Copy text with	Sao chép văn bản bằng
@@ -1953,7 +1938,7 @@ AMOLED black	Đen AMOLED
 The glass takes Instagram's own colors, dark or light with its theme.	Kính lấy màu của chính Instagram, tối hoặc sáng theo Instagram.
 Frosted white glass whatever Instagram's theme, with the tab icons dark on it.	Kính trắng mờ dù Instagram tối hay sáng, với biểu tượng tab màu tối trên đó.
 Dark gray glass whatever Instagram's theme, with the tab icons white on it.	Kính xám đậm dù Instagram tối hay sáng, với biểu tượng tab màu trắng trên đó.
-A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.	Viên thanh màu đen không bóng, cho màn hình AMOLED. Độ đậm màu thấp hơn sẽ để lộ phía sau.
+A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.	Viên thanh màu đen không bóng, cho màn hình AMOLED. Khi Instagram ở giao diện sáng, nó chuyển thành kính trắng mờ. Độ đậm màu thấp hơn sẽ để lộ phía sau.
 The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. Older phones keep Instagram's colors.	Kính lấy màu nhấn mà Android chọn từ hình nền của bạn. Android 12 trở lên. Điện thoại cũ hơn giữ màu của Instagram.
 The glass takes the color you type under Custom tint color.	Kính lấy màu bạn nhập trong Màu kính tùy chỉnh.
 Custom tint color	Màu kính tùy chỉnh
@@ -2367,9 +2352,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	Ẩn dòng dưới tên
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	Bỏ bài hát, địa điểm và các nhãn khác khỏi dòng dưới tên trên bài viết trong bảng tin của bạn. "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại. Bài viết đang hiện trên màn hình sẽ đổi khi tải lại.
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	Giữ địa điểm
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	Chỉ để lại địa điểm trên dòng dưới tên, nên nó đứng yên thay vì luân phiên với bài hát.
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Ẩn dòng dưới tên trên reel
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Bỏ bài hát, địa điểm và các nhãn khác khỏi dòng dưới tên trên reel. "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại. Reel đang hiện trên màn hình sẽ đổi khi tải lại.
@@ -2693,8 +2675,6 @@ The bar sits in the space under the Send message box. Where there's no room unde
 Launch screen in the accent color	Màn hình khởi động theo màu nhấn
 Fills that screen with the accent color, or Instagram's blue while Accent color is off. A custom color shows as the closest one in the list. It shows from the next start.	Tô màn hình đó bằng màu nhấn, hoặc màu xanh của Instagram khi Màu nhấn đang tắt. Màu tùy chỉnh hiện thành màu gần nhất trong danh sách. Hiện từ lần khởi động sau.
 Haptic strength	Độ mạnh của rung
-Tap sound on the tab bar	Âm thanh chạm trên thanh tab
-A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	Một tiếng tách mỗi khi phần đánh dấu chuyển sang tab khác, kể cả khi âm thanh chạm của điện thoại đang tắt. Chế độ im lặng và rung sẽ giữ yên lặng.
 Tap sound volume	Âm lượng âm thanh chạm
 Auto scroll in Home	Tự động cuộn ở Trang chủ
 Moves Home on to the next post by itself. A video moves on when it ends, a photo or carousel after Time on each post. Touch the screen to hold it.	Trang chủ tự chuyển sang bài viết tiếp theo. Video chuyển khi phát xong, ảnh hoặc bài nhiều trang chuyển sau Thời gian mỗi bài viết. Chạm vào màn hình để giữ lại.
@@ -2721,7 +2701,7 @@ With comments open on a landscape reel, the comments move up to meet the video, 
 # context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
 Keep the reel above other sheets	Giữ reel phía trên các bảng khác
 # context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
-Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	Lượt thích và lượt phát, Chia sẻ và menu Thêm mở lên một phần trên reel, giống bình luận, trong khi reel vẫn phát ở phía trên.
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel above them. With Likes and plays or Share open, the reel keeps playing.	Lượt thích và lượt phát, Chia sẻ và menu Thêm mở lên một phần trên reel, giống bình luận, với reel ở phía trên. Khi Lượt thích và lượt phát hoặc Chia sẻ đang mở, reel vẫn tiếp tục phát.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	Ẩn thông báo khóa tốc độ
 # context: Summary of Hide the speed lock message (#702)
@@ -2780,13 +2760,13 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 # context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
 Show the pause button first	Hiện nút tạm dừng trước
 # context: Summary of Show the pause button first (#706)
-A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Chạm vào video đang phát sẽ hiện nút tạm dừng và video vẫn tiếp tục phát. Chạm vào nút để tạm dừng. Chạm ở chỗ khác khi nút đang hiện sẽ mở video trong Reels, trừ khi Chạm vào video bảng feed vẫn ở lại bảng feed đang bật.
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	Chạm vào video đang phát sẽ hiện nút tạm dừng và video vẫn tiếp tục phát. Chạm vào nút để tạm dừng. Chạm ở chỗ khác khi nút đang hiện sẽ mở video trong Reels, kể cả khi Chạm vào video bảng feed vẫn ở lại bảng feed đang bật.
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	Nhấn vào reel đang phát sẽ hiện nút tạm dừng và reel vẫn tiếp tục phát. Nhấn nút để tạm dừng. Nhấn vào chỗ khác khi nút đang hiện sẽ ẩn nút đi. Khi Nhấn vào reel được đặt là Tắt tiếng, một lần nhấn sẽ tắt tiếng thay vì tạm dừng.
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	Nút nổi khi nhấn giữ
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	Nhấn giữ một reel sẽ hiện các nút tròn quanh ngón tay bạn thay cho menu của Instagram. Nhấn vào một nút để dùng. Nhấn vào chỗ khác hoặc nhấn Quay lại để đóng các nút. Menu có nhiều hơn những gì các nút hiển thị được sẽ mở như trước.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Nhấn giữ một reel sẽ tạm dừng reel và hiện các nút tròn quanh ngón tay bạn thay cho menu của Instagram. Nhấn vào một nút để dùng, hoặc giữ ngón tay, trượt đến một nút rồi thả ra. Nhấn vào chỗ khác hoặc nhấn Quay lại để đóng các nút, hoặc trượt ra khỏi các nút trước khi thả tay. Khi các nút đóng, reel sẽ phát tiếp, trừ khi bạn đã tạm dừng nó từ trước. Menu có nhiều hơn những gì các nút hiển thị được sẽ mở như trước.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Báo cáo
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3207,8 +3187,6 @@ Puts HushGram's logo and name back at the top of this page.	Đưa logo và tên 
 Settings page header reset.	Đã đặt lại phần đầu cài đặt.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Đã đặt logo trang cài đặt.
-# context: Settings entry > summary of Settings page name while no name is typed (#872)
-The top of HushGram's main page says HushGram.	Đầu trang chính của HushGram ghi HushGram.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
 The top of HushGram's main page says %1$s.	Đầu trang chính của HushGram ghi %1$s.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
@@ -3424,9 +3402,8 @@ Turn on Move story controls off the story to use this choice.	Hãy bật Dời n
 Vibrate when you tap Download	Rung khi nhấn Tải xuống
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Rung ngắn khi bạn nhấn một biểu tượng Tải xuống của HushGram, cạnh bài viết hay reel, trên tin hoặc trên trang bài hát. Cài đặt phản hồi chạm của điện thoại vẫn quyết định bạn có cảm thấy rung hay không.
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	Tệp emoji không có trên điện thoại này nên emoji của điện thoại được hiển thị. Bản sao lưu cài đặt không bao gồm tệp này, hãy chọn lại ở đây.
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	Không có ứng dụng hệ thống nào trên điện thoại này cung cấp phông emoji cho Instagram, nên văn bản vẫn dùng emoji của điện thoại. Trên hầu hết điện thoại, ứng dụng đó là Dịch vụ Google Play.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	Đó không phải là ảnh hay video.
 Android can't play that video.	Android không phát được video đó.
@@ -3515,21 +3492,304 @@ Open Saved with a tab long press	Mở Đã lưu bằng cách nhấn giữ tab
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở bài viết và thước phim bạn đã lưu.
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
 Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Nhấn giữ %1$s để mở bài viết và thước phim bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu hay Yêu thích thì mục đó được ưu tiên.
-# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Keep it short, like Instagram's own menu rows such as Hide chat
-Set as the shortcut chat	Đặt làm cuộc trò chuyện lối tắt
-# context: The same chat menu row (#988) on the chat that is already the shortcut chat: tapping it clears the shortcut chat
-Remove the shortcut chat	Bỏ cuộc trò chuyện lối tắt
-# context: Toast (two short lines at most) after Set as the shortcut chat is tapped (#988)
+# context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	Đã đặt cuộc trò chuyện lối tắt
-# context: Toast (two short lines at most) after Remove the shortcut chat is tapped (#988)
+# context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
 Shortcut chat removed	Đã bỏ cuộc trò chuyện lối tắt
 # context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
 Couldn't open the chat.	Không mở được cuộc trò chuyện.
-# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with Set as the shortcut chat); matches the Open Saved with a tab long press row
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with the chat menu's Shortcut row); matches the Open Saved with a tab long press row
 Open the shortcut chat with a tab long press	Mở cuộc trò chuyện lối tắt bằng cách nhấn giữ tab
-# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Set as the shortcut chat is the chat menu row above, use its exact translation
-Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.	Hãy chọn một cuộc trò chuyện trước. Nhấn giữ cuộc trò chuyện đó trong hộp thư rồi nhấn Đặt làm cuộc trò chuyện lối tắt.
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở cuộc trò chuyện lối tắt của bạn.
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
 Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Nhấn giữ %1$s để mở cuộc trò chuyện lối tắt thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu, Yêu thích hay Đã lưu thì mục đó được ưu tiên.
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+Shortcut	Lối tắt
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
+✓ Shortcut	✓ Lối tắt
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Shortcut.	Hãy chọn một cuộc trò chuyện trước. Nhấn giữ cuộc trò chuyện đó trong hộp thư rồi nhấn Lối tắt.
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Không có ứng dụng hệ thống nào trên điện thoại này cung cấp phông emoji cho Instagram, nên một số văn bản vẫn dùng emoji của điện thoại. Trên hầu hết điện thoại, ứng dụng đó là Dịch vụ Google Play.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Your account could get banned	Tài khoản của bạn có thể bị khóa
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram không cho phép các phiên bản ứng dụng đã sửa đổi như thế này và có thể đình chỉ hoặc khóa tài khoản dùng chúng, đôi khi là vĩnh viễn. Các công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng gửi cho Meta, công ty đứng sau Instagram, nên Meta có thể thấy khi chúng được bật. Hãy tắt chúng nếu bạn lo lắng. Nếu tài khoản thật sự quan trọng với bạn, hãy thử HushGram trên một tài khoản phụ trước.
+If your account gets suspended	Nếu tài khoản của bạn bị đình chỉ
+What to do and how to appeal	Cần làm gì và cách kháng nghị
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Mở Instagram hoặc instagram.com trong trình duyệt, đăng nhập và làm theo các bước trên màn hình đình chỉ. Thông báo cho biết bạn có bao lâu để kháng nghị, thường là 180 ngày.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Bạn có thể được yêu cầu quay video selfie hoặc chụp ảnh giấy tờ tùy thân. Đó là bước kiểm tra bình thường của Meta.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Đừng tạo tài khoản mới trong lúc chờ, và hãy bỏ qua bất kỳ ai đề nghị lấy lại tài khoản cho bạn để đổi lấy tiền.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Khi đã vào lại được, hãy tắt các công tắc có dấu ! màu đỏ nếu bạn không muốn mạo hiểm thêm lần nữa.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Để giảm rủi ro ngay từ đầu, hãy thử bằng một tài khoản phụ trước. Cài bản cập nhật đè lên với cùng khóa ký sẽ giữ dữ liệu Instagram và đăng nhập của bạn, và trên điện thoại đã root, cài đặt bằng Root Mount sẽ giữ phiên đăng nhập hiện có.
+Open Instagram's help page	Mở trang trợ giúp của Instagram
+Meta can see this. Using it can get your account suspended.	Meta có thể thấy điều này. Dùng nó có thể khiến tài khoản của bạn bị đình chỉ.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
+Got it	Đã hiểu
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+Reset to defaults	Đặt lại mặc định
+# context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
+Undo	Hoàn tác
+# context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
+This page is back to its defaults.	Trang này đã về mặc định.
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+This page is already at its defaults.	Trang này đã ở mặc định.
+# context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
+Restored. Your newer changes stay.	Đã khôi phục. Các thay đổi mới hơn của bạn vẫn giữ.
+# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
+Read the warning from the top of these settings again	Đọc lại cảnh báo ở đầu phần cài đặt này
+# context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
+Stop Instagram's background helpers	Dừng các trình trợ giúp chạy nền của Instagram
+# context: Settings, Battery: the line under Stop Instagram's background helpers (#341). Android may close an app sooner when nothing keeps it running; the first open after a while away may take a little longer. Notifications are unaffected.
+Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.	Tắt hai trình trợ giúp mà Instagram dùng để tiếp tục chạy sau khi bạn rời ứng dụng. Nhờ vậy Android có thể đóng nó sớm hơn. Instagram có thể mở chậm hơn một chút sau một thời gian không dùng, và thông báo vẫn đến bình thường.
+# context: Settings help sheet: the label under the second of two small phone pictures, the one with the setting turned on. Pairs with the existing Off.
+On	Bật
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Hình: %1$s, %2$s, rồi %3$s
+# context: Reels settings: a switch under Speed button on reels; the speed icon then shows the speed as text, such as 1.5x (#990)
+Show the speed on the button	Hiện tốc độ trên nút
+# context: Summary of Show the speed on the button; the dial is the speed icon's own picture
+The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its dial.	Biểu tượng tốc độ hiện tốc độ reel đang phát, như 1x hoặc 1.5x, thay cho hình mặt đồng hồ.
+# context: Reels settings: a switch under Speed button on reels; a tap on the speed icon then goes to the next picked speed (#990)
+Tap to step through speeds	Chạm để chuyển lần lượt các tốc độ
+# context: Summary of Tap to step through speeds; below is the row Speeds to step through
+A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	Chạm vào biểu tượng tốc độ để chuyển sang tốc độ kế tiếp trong các tốc độ bạn chọn bên dưới. Nhấn giữ để mở mọi tốc độ.
+# context: Reels settings: a row and its dialog title listing the speeds a tap on the speed icon goes through (#990)
+Speeds to step through	Các tốc độ để chuyển qua
+# context: Summary of Speeds to step through; %1$s is the picked speeds with commas between, such as 1x, 1.5x, 2x
+A tap goes through %1$s, then starts over.	Mỗi lần chạm sẽ chuyển qua %1$s, rồi bắt đầu lại.
+# context: Toast when someone unticks one of the last two speeds in Speeds to step through
+Keep at least two speeds.	Giữ ít nhất hai tốc độ.
+# context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
+Play and pause button on reels	Nút phát và tạm dừng trên reel
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Đặt biểu tượng tạm dừng bên cạnh reel. Chạm vào để tạm dừng reel hoặc phát lại. Khi bật Hiện lượt xem trên reel, lượt xem nằm ngay bên dưới.
+# context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
+Playback didn't change	Không đổi được trạng thái phát
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	Trượt để đổi tốc độ khi giữ
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Khi bạn giữ mép reel ở 2x, trượt lên để phát nhanh hơn, tối đa 3x, rồi trượt xuống để phát chậm hơn, tối thiểu 1,25x. Trượt xuống trước để khóa 2x như trước. Thả tay để về tốc độ bình thường.
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	Ẩn gì dưới tên
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	Bài hát
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	Gợi ý cho bạn và tương tự
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	Nhãn khác
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Chưa chọn gì. Một nhãn sẽ ở lại một mình trên dòng, và "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại.
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Bỏ: %1$s. Nhãn bạn để lại sẽ hiện một mình, và "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại.
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	Ẩn hashtag trong chú thích
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Bỏ các #hashtag khỏi chú thích của bài viết trong bảng tin của bạn. Lượt nhắc và liên kết vẫn giữ lại, và khi sao chép hay chia sẻ bài viết vẫn có toàn bộ chú thích.
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Bỏ các #hashtag khỏi chú thích của reel. Lượt nhắc và liên kết vẫn giữ lại, và khi sao chép hay chia sẻ reel vẫn có toàn bộ chú thích.
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	Số dòng trước "xem thêm"
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	Hãy bật Mở rộng chú thích trên reel để dùng lựa chọn này.
+# context: Feed settings: the Endless carousel switch, under Carousel arrows (#1009). On, a swipe past a carousel post's last page goes to its first page, and back from the first goes to the last.
+Endless carousel	Ảnh nhiều trang vô tận
+# context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
+Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Vuốt qua trang cuối của bài viết dạng băng chuyền để quay về trang đầu, hoặc vuốt lùi từ trang đầu để tới trang cuối.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	Ẩn tin gần đây trong Tìm kiếm
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Bỏ hàng vòng tròn tin Gần đây khỏi Tìm kiếm trước khi bạn gõ, cả tiêu đề. Các tìm kiếm gần đây hiện dạng danh sách vẫn giữ nguyên.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	Vị trí nút của tin
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	Trên phần đầu
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	Gần ngón cái
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	Trong menu của tin
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	Đánh dấu đã xem và Tải xuống nằm ở đầu tin, cạnh dấu ba chấm.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Đánh dấu đã xem và Tải xuống rời khỏi tin và thành các dòng trong menu ba chấm, Đánh dấu đã xem ở trên cùng.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	Bật Nút đánh dấu đã xem hoặc Nút tải xuống trên tin để dùng lựa chọn này.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	Hoàn tác đánh dấu đã xem
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	Đã đánh dấu đã xem
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	Đã bỏ đánh dấu đã xem
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	Menu tin, @1 lượt nhắc
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Nhãn rời khỏi tin. Số lượt nhắc là dòng đầu tiên trong menu ba chấm của tin, kiểu @1 lượt nhắc, và danh sách mở ra từ cuối màn hình. Tin không nhắc ai thì không có dòng này.
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	Thứ tự menu
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	Sắp xếp các mục trong menu ba chấm theo thứ tự của riêng bạn. Hiện mọi menu đều giữ thứ tự của Instagram.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	Bài viết và reels bắt đầu bằng %1$s.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	Tin bắt đầu bằng %1$s.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	Bài viết và reels
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	Sau đó theo thứ tự của Instagram
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	Chuyển %1$s lên
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	Chuyển %1$s xuống
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	Chuyển một mục lên để đặt nó lên đầu. Các mục bạn chưa chuyển sẽ theo sau theo thứ tự của Instagram.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	Hãy mở bài viết hoặc reel trước
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	Thêm lịch vào thanh trên cùng của trang cá nhân. Chọn một ngày và lưới bài viết quay về ngày đó, hoặc tab Reels cuộn xuống đến ngày đó. Kéo bài viết xuống để xem mới nhất.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	Trang cá nhân này không có reel
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	Đó là reel cũ nhất của họ
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	Đã dừng ở đây vì mất quá lâu
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
+Save chat photos and videos	Lưu ảnh và video trong đoạn chat
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Thêm Lưu vào menu hiện khi bạn nhấn giữ ảnh hoặc video trong cuộc trò chuyện. Ảnh hoặc video gửi dạng xem một lần hoặc xem lại được thì không bao giờ có mục này, kể cả khi bật Giữ trong cuộc trò chuyện.
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	Giữ thanh tab ở reel từ Tìm kiếm
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	Reel bạn mở từ Tìm kiếm hoặc Khám phá sẽ phát với thanh tab bên dưới, và thanh tua nằm phía trên thanh đó.
+# context: Reels settings: a switch, a long press on a reel no longer opens Instagram's long press menu (#187)
+No menu on a long press	Không mở menu khi nhấn giữ
+# context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
+Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	Nhấn giữ một reel sẽ không còn mở menu của Instagram. Giữ mép màn hình vẫn phát reel ở 2x, và Nút nổi khi nhấn giữ vẫn hiện các nút khi được bật.
+# context: Layout page, title of the switch that plays reels and feed videos on a SurfaceView so frames are timed by the screen (#868)
+Smoother video playback	Phát video mượt hơn
+# context: Layout page, description under Smoother video playback. Rounded corners on posts is the Feed page's switch of that name and Turn off HDR brightness boosts the Playback page's; use their translated titles
+Plays reels and feed videos on a layer the screen times itself, so fewer frames are dropped or shown twice. HDR videos may look brighter. Switches that change how the video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off HDR brightness boosts, need the usual view, so while one is on, videos stay on it.	Phát reel và video trong bảng tin trên một lớp do màn hình tự canh thời điểm, nên ít khung hình bị bỏ hoặc hiện hai lần hơn. Video HDR có thể trông sáng hơn. Các công tắc thay đổi cách video hiển thị, như kính, làm mờ, ánh sáng xung quanh, Bo góc bài viết và Tắt tăng độ sáng HDR, cần chế độ xem thông thường, nên khi một trong số đó đang bật, video vẫn ở chế độ đó.
+# context: Settings > Stories, switch right under Your story fonts (#275): its title
+Your font on stickers	Phông chữ của bạn trên nhãn dán
+# context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
+Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	Nhãn dán vị trí, nhắc đến và hashtag bạn thêm sẽ dùng phông chữ đầu tiên trong Phông chữ tin của bạn. Điện thoại vẽ chúng vào tin, nên người xem cũng thấy phông chữ đó.
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	Ẩn vòng tròn của tin nổi bật
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	Hiện tin nổi bật trên trang cá nhân mà không có vòng tròn, nên tin mới trong đó không tô màu cho nó. Ảnh bìa vẫn giữ nguyên.
+# context: An item in the three-dot menu picker (#1017): Instagram's AI info row on posts and reels
+AI info	Thông tin AI
+# context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
+Meta AI rows	Các mục Meta AI
+# context: Stories: a slider under iOS look for shared posts (#968), shown with a percent, for how dark the soft shadows under a shared post's card and under its name are. 100 is the iPhone look, 0 is no shadow.
+Shadow strength	Độ đậm của bóng
+# context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
+Your font on shared posts	Phông chữ của bạn trên bài viết được chia sẻ
+# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Tên trên bài viết bạn chia sẻ lên tin sẽ dùng phông chữ đầu tiên trong Phông chữ tin của bạn. Điện thoại vẽ tên vào tin, nên người xem cũng thấy phông chữ đó.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	Mở Tài khoản trước trong kết quả tìm kiếm
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	Kết quả tìm kiếm mở ở thẻ Tài khoản thay vì Dành cho bạn. Các thẻ khác vẫn chỉ cách một lần chạm.
+# context: Playback switch title (#1089): a reel playing in Instagram's picture in picture window for reels keeps playing when the window opens full screen again
+Keep reels playing out of the window	Tiếp tục phát reel khi ra khỏi cửa sổ
+# context: Description of the Keep reels playing out of the window switch (#1089)
+A reel playing in Instagram's small window keeps playing when you open it full screen again. One you paused in the window stays paused.	Reel đang phát trong cửa sổ nhỏ của Instagram sẽ tiếp tục phát khi bạn mở lại toàn màn hình. Reel bạn đã tạm dừng trong cửa sổ vẫn tạm dừng.
+# context: Notifications settings row under Chat bubbles (#1072): opens Android's own page where Instagram is allowed to show bubbles
+Android bubble settings	Cài đặt bong bóng của Android
+# context: Description of the Android bubble settings row (#1072)
+Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	Mở trang bong bóng của Android cho Instagram. Bong bóng của cuộc trò chuyện chỉ hiện khi bong bóng được cho phép ở đó.
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	Bỏ qua phần giới thiệu Bản đồ
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram coi phần giới thiệu Bản đồ là đã xem, nên nó không hiện lên khi bạn mở Tin nhắn hoặc Bản đồ. Bản đồ vẫn mở bình thường.
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Hiện bảng feed mờ dưới thanh trên cùng của trang chủ, như kính mờ. Tin nhắn, Khám phá và trang cá nhân cũng mờ nhẹ ngay dưới thanh trên cùng của chúng.
+# context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
+See-through status bar on Reels	Thanh trạng thái trong suốt trên Reels
+# context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
+A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides the status bar, that comes first.	Reel phát lên tận phía sau đồng hồ thay vì nằm dưới một dải đen, với một lớp bóng mờ nhẹ ở trên cùng để đồng hồ vẫn dễ đọc. Thanh trên cùng của Reels nằm dưới đồng hồ. Khi "Reels toàn màn hình" ẩn thanh trạng thái, tùy chọn đó được ưu tiên.
+# context: Liquid glass settings, chats: switch that draws a clear rim round a chat's glass message bar (discussion #966). Message bar is the row Message bar tint names
+Rim around the message bar	Viền quanh thanh tin nhắn
+# context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
+Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	Vẽ một đường viền rõ quanh thanh tin nhắn của đoạn chat, để nó nổi bật trên chủ đề chat nhiều chi tiết hoặc ảnh sáng.
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	Viền sáng hơn cho menu bằng kính
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Cho menu bằng kính một viền sáng và rộng hơn, để menu tối không bị lẫn vào màn hình đen.
+# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+Glass dialogs	Hộp thoại bằng kính
+# context: Liquid glass settings: description of Glass dialogs (discussion #1075)
+HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Các hộp thoại riêng của HushGram, như hộp hỏi trước khi làm mới danh sách hay bắt đầu cuộc gọi, sẽ mở trên lớp kính bo tròn giống các menu.
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
+Keep hidden accounts' reels	Giữ reel của tài khoản bị ẩn
+# context: Feed: help for Keep hidden accounts' reels (#1056)
+Reels and videos from your hidden accounts still show in Home, and their photos and carousels stay hidden. Pull down on Home to refresh after changing it.	Reel và video từ các tài khoản bạn đã ẩn vẫn hiện trên trang chủ, còn ảnh và bài viết nhiều trang của họ vẫn bị ẩn. Hãy kéo xuống trên trang chủ để làm mới sau khi thay đổi.
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's photos and carousels stay in Home
+Keep hidden accounts' photos and carousels	Giữ ảnh và bài viết nhiều trang của tài khoản bị ẩn
+# context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
+Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	Ảnh và bài viết nhiều trang từ các tài khoản bạn đã ẩn vẫn hiện trên trang chủ, còn reel và video của họ vẫn bị ẩn. Hãy kéo xuống trên trang chủ để làm mới sau khi thay đổi.
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	Nút Quan tâm trên reel
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	Đặt biểu tượng Quan tâm phía trên Không quan tâm cạnh reel, để một lần nhấn làm điều Quan tâm trong menu làm.
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	Mở Reels ở Đang theo dõi
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	Tab Reels mở ở Đang theo dõi, giống như Instagram làm khi nhớ bạn đã chọn nó. Hãy chọn Đang theo dõi ở đó một lần trước. Bạn vẫn có thể chuyển lại ở phía trên.
+# context: Layout: switch under Accent color that paints a reel's author name and caption in the picked color (#1005)
+Reel names and captions in the accent color	Tên và chú thích reel theo màu nhấn
+# context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Tên tác giả và chú thích trên reel lấy màu bạn đã chọn thay cho màu trắng. Chọn Tùy chỉnh ở trên để dùng màu bất kỳ. Khởi động lại Instagram để thấy thay đổi.
+# context: Explore > title of the switch below the To row that puts a calendar button on the top bar of search results (#898); search results are the posts Instagram shows for a search
+Date button on search results	Nút ngày trên kết quả tìm kiếm
+# context: Explore > summary of Date button on search results (#898); From and To are the rows above it and Filter search results by date the switch above them, so use the same words as their titles; Any date is the calendar's button that turns the filter off, use the same words as that row
+Puts a calendar button at the top of search results. Pick the From and To days there to turn on Filter search results by date, or Any date to turn it off.	Thêm nút lịch ở đầu kết quả tìm kiếm. Chọn ngày Từ và Đến ở đó để bật Lọc kết quả tìm kiếm theo ngày, hoặc Ngày bất kỳ để tắt.
+# context: Explore > the From calendar's button, opened from the calendar button on search results, that turns Filter search results by date off so posts from every day show (#898)
+Any date	Ngày bất kỳ
+# context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
+Search again to see the change.	Tìm kiếm lại để thấy thay đổi.
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	Nút phát lại ở cuối
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	Video trong bảng feed hoặc thước phim đã dừng ở khung hình cuối sẽ hiện nút phát lại hình tròn ở giữa. Nhấn vào để xem lại từ đầu.
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	Phát lại
+# context: Reels > title of the switch below Whole reel in the reel menu that adds a Don't suggest posts from this account row to the menu a reel's three dots open (#1077); use the same words as Speed in the reel menu and Whole reel in the reel menu for the reel menu
+Don't suggest in the reel menu	Không đề xuất trong menu reel
+# context: Reels > summary of Don't suggest in the reel menu (#1077); Don't suggest posts from this account is the menu row it adds and Not interested is Instagram's own menu row, so use the same words as those rows; the questions are the sheet Instagram shows after Not interested
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Thêm Không đề xuất bài viết từ tài khoản này phía trên Không quan tâm trong menu mà ba chấm của reel mở ra. Một lần chạm sẽ làm Không quan tâm, rồi chọn tùy chọn của chính Instagram để ngừng đề xuất tài khoản đó trong các câu hỏi tiếp theo.
+# context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
+Don't suggest posts from this account	Không đề xuất bài viết từ tài khoản này
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Các cài đặt này đang bị khóa. Nhấn để mở khóa bằng vân tay, khuôn mặt hoặc khóa điện thoại.
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	Các cài đặt này đang bị khóa. Nhấn để mở khóa bằng mã PIN của bạn.
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	Mở khóa cài đặt HushGram
+# Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
+Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	Làm mờ nội dung nhìn thấy qua viên Liquid Glass, kể cả Reels. Tắt để giữ rõ nét.
+Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	Chọn tệp JSON id_name_mapping của Instagram. Khởi động lại Instagram sau khi tải lên để hiện tên trong MetaConfig.
+Choose the Ghost mode button tint. Restart Instagram to see a change.	Chọn màu nút chế độ ẩn danh. Khởi động lại Instagram để thấy thay đổi.
+Continue through liked Reels	Tiếp tục qua các Reels đã thích
+Developer options	Tùy chọn nhà phát triển
+Directly open MetaConfig	Mở thẳng MetaConfig
+Ghost mode button color	Màu nút chế độ ẩn danh
+Glass ring on the chat's avatar	Vòng kính quanh ảnh đoạn chat
+Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	Giữ một tin nhắn có chữ và nhấn Dịch. Cửa sổ Google Dịch mở trên đoạn chat, hoặc nếu không có ứng dụng Dịch, Google Dịch trên web sẽ dịch sang tiếng Tamil.
+Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	Đã nhập %1$d mục ánh xạ. Khởi động lại Instagram để hiện tên trong MetaConfig.
+Instagram	Instagram
+Invisible Share touch area	Vùng chạm Chia sẻ vô hình
+Liquid Glass navigation bar	Thanh điều hướng Liquid Glass
+No app can translate this	Không có ứng dụng nào dịch được
+Open MetaConfig directly when long pressing Home.	Mở thẳng MetaConfig khi nhấn giữ Trang chủ.
+Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	Mở một reel từ Hoạt động của bạn > Lượt thích và vuốt lên sẽ đi tiếp qua các reel bạn đã thích thay vì bảng feed Reels. Mở lại reel sau khi thay đổi.
+Puts a ring of glass round the profile picture in a chat's top bar.	Thêm vòng kính quanh ảnh đại diện ở thanh trên cùng của đoạn chat.
+Takes away the round button a reel shows in clear mode. Leave clear mode from the reel's menu, or with a pinch when Pinch for clear mode is on.	Bỏ nút tròn mà reel hiện ở chế độ gọn. Thoát chế độ gọn từ menu của reel, hoặc chụm ngón tay khi bật Chụm để vào chế độ gọn.
+That mapping file couldn't be read. No changes were made.	Không đọc được tệp ánh xạ đó. Không có gì thay đổi.
+The name, status and icons in a chat's top bar turn white over a dark, colourful or photo theme, so they read on the glass. Over a light chat they keep Instagram's colour.	Tên, trạng thái và biểu tượng ở thanh trên cùng của đoạn chat chuyển sang trắng trên chủ đề tối, nhiều màu hoặc ảnh để đọc được trên lớp kính. Trên đoạn chat sáng, chúng giữ màu của Instagram.
+There's no file picker. Try again.	Không có trình chọn tệp. Hãy thử lại.
+Translate chat messages	Dịch tin nhắn chat
+Unlocks Instagram's developer options by long pressing the Home tab.	Mở khóa tùy chọn nhà phát triển của Instagram khi nhấn giữ tab Trang chủ.
+Upload developer names mapping	Tải lên ánh xạ tên nhà phát triển
+Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	Dùng thanh Liquid Glass thu nhỏ khi cuộn và kéo để chọn tab. Mở nút thanh trượt trên trang cá nhân để tùy chỉnh kiểu, kính, hình dạng và vùng chọn.
+White text over dark chat themes	Chữ trắng trên chủ đề chat tối

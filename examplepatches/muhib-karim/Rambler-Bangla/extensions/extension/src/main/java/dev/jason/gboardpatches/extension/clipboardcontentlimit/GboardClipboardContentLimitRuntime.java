@@ -47,7 +47,7 @@ public final class GboardClipboardContentLimitRuntime {
         return GboardClipboardContentLimitPolicy.maybeOverride(
                 flagName,
                 stockResult,
-                GboardClipboardContentLimitSettings.readMaxCharacters(preferences));
+                GboardClipboardContentLimitSettings.resolveEffectiveMaxCharacters(preferences));
     }
 
     private static Context resolveContext() {

@@ -57,6 +57,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_AI_SELF_DESCRIBED =
             new BooleanSetting("hushpinterest_hide_ai_self_described", FALSE);
+    /**
+     * A pin's AI label shows as soon as its pin page opens (#48): every pin list asks for the label
+     * with the pin, and the pin page puts it in on the first bind instead of after the pin's own
+     * request brings the likes. The lists ask for their fields once, so it takes a restart. Off to start.
+     */
+    public static final BooleanSetting AI_LABEL_FIRST =
+            new BooleanSetting("hushpinterest_early_ai_label", FALSE, true);
 
     public static final BooleanSetting HIDE_SHOPPING =
             new BooleanSetting("hushpinterest_hide_shopping", FALSE);
@@ -115,6 +122,13 @@ public class Settings extends BaseSettings {
      */
     public static final MutedWordsSetting MUTED_WORDS =
             new MutedWordsSetting("hushpinterest_muted_words");
+    /**
+     * Pins whose pinner, native creator or origin pinner is someone you've blocked leave the same
+     * lists, on Filter feed's switch (#65). Who's blocked is learned on the phone from blocks,
+     * unblocks and Pinterest's Blocked accounts list, never asked for. Off to start.
+     */
+    public static final BooleanSetting HIDE_BLOCKED_PEOPLE =
+            new BooleanSetting("hushpinterest_hide_blocked_people", FALSE);
     /** Home keeps its pins when you come back to it. Pull-to-refresh still loads new ones. Off to start. */
     public static final BooleanSetting KEEP_HOME_FEED =
             new BooleanSetting("hushpinterest_keep_home_feed", FALSE);
@@ -250,6 +264,12 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushpinterest_black_buttons", FALSE);
     public static final BooleanSetting TRANSPARENT_GESTURE_BAR =
             new BooleanSetting("hushpinterest_transparent_gesture_bar", FALSE);
+    /**
+     * The band behind the clock and the status icons shows the page under it (#56), with the icons
+     * kept light on dark and dark on light. AMOLED black's patch, its own switch. Off to start.
+     */
+    public static final BooleanSetting TRANSPARENT_STATUS_BAR =
+            new BooleanSetting("hushpinterest_transparent_status_bar", FALSE);
     public static final BooleanSetting HIDE_CLOSEUP_BACK =
             new BooleanSetting("hushpinterest_hide_closeup_back", FALSE);
     public static final BooleanSetting HIDE_CLOSEUP_LENS =

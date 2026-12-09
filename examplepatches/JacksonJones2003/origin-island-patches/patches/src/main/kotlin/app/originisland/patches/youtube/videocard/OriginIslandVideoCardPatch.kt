@@ -228,25 +228,25 @@ val originIslandVideoCardPatch = bytecodePatch(
             )
         }
 
-        // The app has nothing to play once a video is closed.
+        // The app has nothing to play once a video is closed. The callback may have no
+        // registers of its own, so its own is given back to go on, as the app expects it.
         MediaSessionCallbackOnPlayFingerprint.matchAll().forEach { match ->
-            match.method.apply {
-                val parameterRegisters = 1
-                if (implementation!!.registerCount - parameterRegisters < 1) {
-                    throw PatchException("Not enough registers in onPlay")
-                }
+            // Other patches make callbacks of their own, which this patch does not play for.
+            if (isExtension(match.method.definingClass) ||
+                isOtherPatch(match.method.definingClass)
+            ) return@forEach
 
-                addInstructionsWithLabels(
-                    0,
-                    """
-                        invoke-static { }, $EXTENSION_CLASS->onPlay()Z
-                        move-result v0
-                        if-eqz v0, :original
-                        return-void
-                    """,
-                    ExternalLabel("original", getInstruction(0))
-                )
-            }
+            match.method.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { p0 }, $EXTENSION_CLASS->onPlay(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object p0
+                    if-nez p0, :app
+                    return-void
+                    :app
+                    check-cast p0, ${match.method.definingClass}
+                """
+            )
         }
 
         // A closed video is played again from its address, for which the app opens.

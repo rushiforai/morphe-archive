@@ -18,6 +18,7 @@ import app.zaxor.extension.chess.board.Board;
 import app.zaxor.extension.chess.board.BoardViews;
 import app.zaxor.extension.chess.board.Coordinates;
 import app.zaxor.extension.chess.stockfish.Analysis;
+import app.zaxor.extension.chess.x0r.ChessWaveVStudio;
 import app.zaxor.extension.chess.x0r.TypographyAccessibility;
 
 final class MarksLayer extends View {
@@ -65,7 +66,7 @@ final class MarksLayer extends View {
         boolean flip = BoardViews.flip(board);
         if (!arrows) {
             if (Coordinates.enabled()) drawAllCoordinates(canvas, size, flip);
-            paint.setColor(Arrows.SQUARE_COLOR);
+            paint.setColor(resolveOverlayColor("check_highlight", Arrows.SQUARE_COLOR));
             for (int square : marks.squares) {
                 float left = Board.left(square, flip, size), top = Board.top(square, flip, size);
                 canvas.drawRect(left, top, left + size, top + size, paint);
@@ -76,24 +77,26 @@ final class MarksLayer extends View {
         if (!opponentTurn) {
             int[][] engine = marks.engineMoves;
             for (int i = engine.length - 1; i >= 0; i--) {
-                paint.setColor(ENGINE_COLORS[Math.min(i, ENGINE_COLORS.length - 1)]);
+                paint.setColor(resolveEngineArrowColor(i));
                 drawArrow(canvas, engine[i][0], engine[i][1], size, flip);
             }
         } else if (!Analysis.hideOpponentArrows()) {
             if (Analysis.threatArrow() && marks.engineMoves.length > 0) {
-                paint.setColor(0xCCE53935);
+                paint.setColor(resolveOverlayColor("check_highlight", 0xCCE53935));
                 drawArrow(canvas, marks.engineMoves[0][0], marks.engineMoves[0][1], size, flip);
             } else {
                 int[][] engine = marks.engineMoves;
                 for (int i = engine.length - 1; i >= 0; i--) {
-                    paint.setColor(ENGINE_COLORS[Math.min(i, ENGINE_COLORS.length - 1)]);
+                    paint.setColor(resolveEngineArrowColor(i));
                     drawArrow(canvas, engine[i][0], engine[i][1], size, flip);
                 }
             }
         }
         if (!Float.isNaN(marks.engineScore)) drawEval(canvas, size, flip);
         if (marks.engineMate != 0 && Analysis.mateAnnouncement()) drawMateBanner(canvas, size);
-        paint.setColor(Arrows.ARROW_COLOR);
+        int manualArrowColor = resolveOverlayColor("arrow_primary", Arrows.ARROW_COLOR);
+        paint.setColor(manualArrowColor);
+        frame.setColor(manualArrowColor);
         for (int[] arrow : marks.arrows) drawArrow(canvas, arrow[0], arrow[1], size, flip);
         if (marks.drawing) {
             float width = size * 0.06f;
@@ -103,6 +106,19 @@ final class MarksLayer extends View {
         if (marks.drawing && marks.start != Board.NONE && marks.current != Board.NONE && marks.current != marks.start) {
             drawArrow(canvas, marks.start, marks.current, size, flip);
         }
+    }
+
+    private static int resolveEngineArrowColor(int lineIndex) {
+        int stock = ENGINE_COLORS[Math.min(lineIndex, ENGINE_COLORS.length - 1)];
+        String role = lineIndex == 0 ? "arrow_primary" : (lineIndex == 1 ? "arrow_secondary" : "check_highlight");
+        return resolveOverlayColor(role, stock);
+    }
+
+    private static int resolveOverlayColor(String role, int stockColor) {
+        int resolved = ChessWaveVStudio.resolveColorblindColor(role, stockColor);
+        if (resolved == stockColor) return stockColor;
+        int alpha = stockColor & 0xFF000000;
+        return (alpha == 0 || alpha == 0xFF000000) ? resolved : ((resolved & 0x00FFFFFF) | alpha);
     }
 
     private void drawAllCoordinates(Canvas canvas, float size, boolean flip) {
@@ -134,7 +150,7 @@ final class MarksLayer extends View {
         float left = (size * 8 - textW - 2 * pad) / 2f;
         float top = size * 0.08f;
         rect.set(left, top, left + textW + 2 * pad, top + label.getTextSize() + 1.4f * pad);
-        pill.setColor(0xE0C62828);
+        pill.setColor(resolveOverlayColor("check_highlight", 0xE0C62828));
         canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, pill);
         pill.setColor(0xD91A1C1E);
         canvas.drawText(text, left + pad, top + 0.7f * pad - label.ascent(), label);

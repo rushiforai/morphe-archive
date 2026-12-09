@@ -78,6 +78,7 @@ public final class SoundCloudRuntime {
         registerLifecycle(app);
         SoundCloudNoisyGuard.register(app);
         SoundCloudDeviceAudioProfile.register(app);
+        SoundCloudWaveVController.registerBluetoothGuard(app);
         SoundCloudLogger.info("Zaxor SoundCloud runtime attached to " + app.getPackageName());
     }
 

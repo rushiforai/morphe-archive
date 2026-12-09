@@ -87,7 +87,7 @@ GLYPHCHEMY is a **Morphe source for Gboard patches**. Keep what hits, skip what 
 
 | Inventory | Default ON | Opt-in OFF | Target | License |
 | :---: | :---: | :---: | :---: | :---: |
-| **`123`** patches | **`109`** | **`14`** | `Gboard 18.8.x` | **`GPL-3.0`** |
+| **`123`** patches | **`123`** | **`0`** | `Gboard 18.8.x` | **`GPL-3.0`** |
 
 Patch names, ON/OFF defaults, summary badges, and compatibility counts are reconciled directly against [`patches-list.json`](./patches-list.json). One-line descriptions are reader-facing summaries of source descriptions; dependency and option notes refresh straight from the manifest.
 
@@ -102,6 +102,9 @@ Patch names, ON/OFF defaults, summary badges, and compatibility counts are recon
 | `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **123 / 123 patches** |
 | `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **121 / 123 patches** |
 <!-- PATCH-COMPAT:END -->
+
+> [!NOTE]
+> **Manifest coverage** counts patches declared as compatible in `patches-list.json`, not patches that successfully apply. For `18.8.3.1022711984-release-arm64-v8a` (version code `176125038`), a recent Morphe apply run reported **81 patches applied**, **~88 failed**, and **2 skipped** (`Advanced Voice Typing`, `Enable split keyboard` — gated away because their target classes are absent from the 18.8.3 release build). Failures are mostly unresolved bytecode bindings (target classes/fields/methods renamed or removed in the 18.8.3 release obfuscation). Patches that do not apply are still enabled in the manifest so they can be re-bound when the matching 18.8.3 release symbols are confirmed. No device or runtime verification has been performed; the patched APK is unsigned and should not be treated as a production build.
 
 ---
 

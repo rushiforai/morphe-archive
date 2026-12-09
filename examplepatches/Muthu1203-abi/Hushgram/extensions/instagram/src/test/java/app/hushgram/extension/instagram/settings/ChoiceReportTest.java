@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.util.EnumSet;
 
@@ -63,10 +64,11 @@ public class ChoiceReportTest {
     @Test
     public void theReelTapLineSaysWhatATapDoes() {
         Settings.REEL_TAP_CHOICE.save(ReelTapChoice.PAUSE);
-        // The pause button switch (#706) and the long press buttons (#943) show too, since they change what a touch does.
+        // The pause button switch (#706), the long press buttons (#943) and No menu on a long press (#187) show too,
+        // since they change what a touch does.
         assertEquals("Control taps and volume on Reels: on (hushgram_keep_reels_muted=off, "
                         + "hushgram_reel_tap_button_first=off, hushgram_reel_long_press_buttons=off, "
-                        + "hushgram_reel_tap_choice=PAUSE)",
+                        + "hushgram_reel_no_long_press_menu=off, hushgram_reel_tap_choice=PAUSE)",
                 line(PatchFamily.REEL_TAP_AND_VOLUME));
     }
 
@@ -121,6 +123,21 @@ public class ChoiceReportTest {
             assertEquals("Turn off HDR brightness boosts: on (hushgram_turn_off_hdr_boosts=on)", line(PatchFamily.HDR_BOOST));
         } finally {
             Settings.TURN_OFF_HDR_BOOSTS.resetToDefault();
+        }
+    }
+
+    /** The menu items line shows what's left out and Menu order's order (#1016), so a report says why a menu looks as it does. */
+    @Test
+    public void theMenuItemsLineShowsTheOrder() {
+        try {
+            Settings.HIDDEN_MENU_ITEMS.save("MUTE");
+            Settings.MENU_ORDER.save("SAVE,story:COPY_USERNAME");
+            String line = line(PatchFamily.MENU_ITEMS);
+            assertTrue(line, line.startsWith("Three-dot menu items: "));
+            assertTrue(line, line.endsWith("hushgram_hidden_menu_items=MUTE, hushgram_menu_order=SAVE,story:COPY_USERNAME)"));
+        } finally {
+            Settings.HIDDEN_MENU_ITEMS.resetToDefault();
+            Settings.MENU_ORDER.resetToDefault();
         }
     }
 

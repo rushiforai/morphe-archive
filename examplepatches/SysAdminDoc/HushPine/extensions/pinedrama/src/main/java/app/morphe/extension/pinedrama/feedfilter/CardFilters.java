@@ -41,6 +41,14 @@ public final class CardFilters {
     }
 
     /**
+     * The share button's prompt to send a video to friends. PineDrama raises it through one
+     * method for every trigger, a like ("like") among them, and hands it the trigger's name.
+     */
+    public static boolean shouldHideSharePrompt(String trigger) {
+        return Settings.HIDE_SHARE_GUIDE.get();
+    }
+
+    /**
      * The Lemon8 install promo card is never asked for. Its request is the Lemon8 handler's
      * answer to the card-insert round, and an empty answer is the app's own "nothing to insert".
      * It rides Remove feed ads, like the same card's list filter in AdsFilter.

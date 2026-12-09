@@ -1,3 +1,25 @@
+## [1.3.0](https://github.com/XXLC/grok-morphe-patches/compare/v1.2.3...v1.3.0) (2026-12-09)
+
+### ✨ New Features
+
+* support Grok 1.2.62 ([6751b8c](https://github.com/XXLC/grok-morphe-patches/commit/6751b8cbde756f42095ee0b1f7b9edf70db3a768))
+
+### 🐛 Bug Fixes
+
+* declare minSdk 29 for the Grok 1.2.62 target ([71630bc](https://github.com/XXLC/grok-morphe-patches/commit/71630bc8c29ae62e9cba6cd24b65f1ffad86f782))
+
+## [1.3.0-dev.2](https://github.com/XXLC/grok-morphe-patches/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* declare minSdk 29 for the Grok 1.2.62 target ([71630bc](https://github.com/XXLC/grok-morphe-patches/commit/71630bc8c29ae62e9cba6cd24b65f1ffad86f782))
+
+## [1.3.0-dev.1](https://github.com/XXLC/grok-morphe-patches/compare/v1.2.3...v1.3.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* support Grok 1.2.62 ([6751b8c](https://github.com/XXLC/grok-morphe-patches/commit/6751b8cbde756f42095ee0b1f7b9edf70db3a768))
+
 ## [1.2.3](https://github.com/XXLC/grok-morphe-patches/compare/v1.2.2...v1.2.3) (2026-11-23)
 
 ### 🐛 Bug Fixes

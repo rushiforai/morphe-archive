@@ -262,6 +262,11 @@ public final class InstagramMediaAndCreationHelpers {
         return null;
     }
 
+    /** Extracts a creator handle from a Media or User object safely without crashing on unknown types. */
+    public static String extractAuthorHandle(Object obj) {
+        return extractUsername(obj);
+    }
+
     public static String userFullName(Object user) {
         return null;
     }
@@ -342,17 +347,53 @@ public final class InstagramMediaAndCreationHelpers {
 
     @SuppressWarnings("unchecked")
     public static List allowInMenu(List original) {
-        if (original == null || !isDownloadFeatureEnabled()) {
+        if (original == null) {
+            return null;
+        }
+        boolean dlEnabled = isDownloadFeatureEnabled();
+        boolean keepSaveInMenu = InstagramWaveTSupersetHelpers.shouldShowSaveInPostMenu();
+        boolean customizeMenu = InstagramSettings.isActive(InstagramPatchFeature.CUSTOMIZE_THREE_DOT_MENU);
+        if (!dlEnabled && !keepSaveInMenu && !customizeMenu) {
             return original;
         }
         try {
-            Class<?> optCls = Class.forName("com.instagram.feed.media.mediaoption.MediaOption$Option");
-            Object dlConst = Enum.valueOf((Class<Enum>) optCls, "DOWNLOAD");
-            if (!original.contains(dlConst)) {
-                ArrayList<Object> copy = new ArrayList<>(original);
-                copy.add(0, dlConst);
-                return copy;
+            ArrayList<Object> copy = new ArrayList<>(original);
+            boolean modified = false;
+            if (customizeMenu) {
+                Iterator<Object> it = copy.iterator();
+                while (it.hasNext()) {
+                    Object opt = it.next();
+                    if (opt != null && !InstagramWaveTSupersetHelpers.shouldKeepOverflowMenuOption(opt.toString())) {
+                        it.remove();
+                        modified = true;
+                    }
+                }
+                Collections.sort(copy, (a, b) -> Integer.compare(
+                        InstagramWaveTSupersetHelpers.getOverflowOptionPriority(a != null ? a.toString() : ""),
+                        InstagramWaveTSupersetHelpers.getOverflowOptionPriority(b != null ? b.toString() : "")));
+                modified = true;
             }
+            if (dlEnabled || keepSaveInMenu) {
+                Class<?> optCls = Class.forName("com.instagram.feed.media.mediaoption.MediaOption$Option");
+                if (dlEnabled) {
+                    Object dlConst = Enum.valueOf((Class<Enum>) optCls, "DOWNLOAD");
+                    if (!copy.contains(dlConst)) {
+                        copy.add(0, dlConst);
+                        modified = true;
+                    }
+                }
+                if (keepSaveInMenu) {
+                    try {
+                        Object saveConst = Enum.valueOf((Class<Enum>) optCls, "SAVE");
+                        if (!copy.contains(saveConst)) {
+                            copy.add(0, saveConst);
+                            modified = true;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            return modified ? copy : original;
         } catch (Throwable ignored) {
         }
         return original;
@@ -447,7 +488,9 @@ public final class InstagramMediaAndCreationHelpers {
         if (originalAnswer) {
             return true;
         }
-        if (message == null || !InstagramSettings.isActive(InstagramPatchFeature.DOWNLOAD_DM_VOICE_AND_MEDIA)) {
+        boolean dlVoiceAndMedia = InstagramSettings.isActive(InstagramPatchFeature.DOWNLOAD_DM_VOICE_AND_MEDIA);
+        boolean saveChatMediaGuard = InstagramSettings.isActive(InstagramPatchFeature.SAVE_DM_CHAT_MEDIA_GUARD);
+        if (message == null || (!dlVoiceAndMedia && !saveChatMediaGuard)) {
             return false;
         }
         try {
@@ -456,12 +499,22 @@ public final class InstagramMediaAndCreationHelpers {
                 return false;
             }
             if (hasPlainDirectMedia(message) && visual == null) {
+                String activeTid = InstagramWaveODmProfileHelpers.getActiveThreadKey();
+                if (activeTid != null && InstagramSettings.isActive(InstagramPatchFeature.CHAT_MEDIA_WALK)) {
+                    Object itemMediaObj = InstagramPrivacyAndDmHelpers.itemMedia(message);
+                    String cdnUrl = itemMediaObj != null ? extractCdnMediaUrl(itemMediaObj) : null;
+                    if (cdnUrl != null) {
+                        InstagramWaveTSupersetHelpers.recordChatMediaItem(activeTid, cdnUrl, false, false, false, 0L);
+                    }
+                }
                 return true;
             }
-            String audioUrl = extractVoiceAudioUrl(message);
-            if (audioUrl != null && isAllowedMetaCdnUrl(audioUrl)) {
-                String vm = extractVoiceViewMode(message);
-                return vm == null || "permanent".equals(vm);
+            if (dlVoiceAndMedia) {
+                String audioUrl = extractVoiceAudioUrl(message);
+                if (audioUrl != null && isAllowedMetaCdnUrl(audioUrl)) {
+                    String vm = extractVoiceViewMode(message);
+                    return vm == null || "permanent".equals(vm);
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -651,6 +704,16 @@ public final class InstagramMediaAndCreationHelpers {
                 String uid = InstagramAppearanceAndSystemHelpers.profileUserId(user);
                 if (uid != null && !uid.isEmpty()) {
                     PROFILE_USERS_BY_ID.put(uid, user);
+                }
+                String handle = userUsername(user);
+                if (handle != null && !handle.isEmpty()) {
+                    String originReel = InstagramWaveTSupersetHelpers.consumePendingOriginReel(handle);
+                    if (originReel != null && !originReel.isEmpty()) {
+                        Context ctx = InstagramRuntime.getAppContext();
+                        if (ctx != null) {
+                            toast(ctx, InstagramI18n.t("Thước phim gốc: ", "Origin Reel: ") + originReel);
+                        }
+                    }
                 }
             } catch (Throwable ignored) {
             }

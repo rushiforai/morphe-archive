@@ -38,6 +38,8 @@ import java.util.Comparator;
 import java.util.Locale;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.shared.Logger;
+
 /**
  * Standalone YouTube tablet-landscape watch layout patch helper (v2):
  * - Strictly active only in tablet landscape two-column watch mode (dormant on phones, portrait,
@@ -81,6 +83,7 @@ public final class YouTubeTabletWatchLayout {
         boolean listenersInstalled = false;
         View.OnLayoutChangeListener decorLayoutListener;
         ViewTreeObserver.OnWindowFocusChangeListener focusListener;
+        ViewTreeObserver.OnPreDrawListener preDrawSyncListener;
 
         WeakReference<ViewGroup> leftWatchRvRef = new WeakReference<>(null);
         View.OnLayoutChangeListener leftWatchRvListener;
@@ -130,6 +133,10 @@ public final class YouTubeTabletWatchLayout {
     // Patch entry point
     // -------------------------------------------------------------------------
 
+    private static boolean isActive() {
+        return enabled && YouTubeAddonSettings.TABLET_WATCH_ENABLED.get();
+    }
+
     /**
      * Hooked at index 0 of YouTube's MainActivity.onCreate(Bundle) by "Tablet landscape watch layout".
      */
@@ -140,6 +147,36 @@ public final class YouTubeTabletWatchLayout {
         }
         currentActivityRef = new WeakReference<>(activity);
         registerLifecycleOnce(activity);
+    }
+
+    /**
+     * Re-applies or cleanly tears down the tablet landscape watch layout immediately after
+     * changing any setting in Morphe -> Player -> Tablet landscape watch layout.
+     */
+    public static void refreshFromSettings() {
+        MAIN_HANDLER.post(() -> {
+            try {
+                Activity act = currentActivityRef.get();
+                if (act == null || act.isFinishing() || act.isDestroyed()) {
+                    return;
+                }
+                WatchState state = getState(act);
+                if (!isActive()) {
+                    stopWatchPolling(state);
+                    teardownWatchOverlay(state);
+                    return;
+                }
+                // Force clean re-bind so Comment pill, header visibility, composer collapse,
+                // and unified scroll mode reflect the new settings immediately.
+                teardownWatchOverlay(state);
+                if (isTabletLandscape(act) && state.activityResumed) {
+                    startWatchPolling(act, state);
+                    scheduleSync(act, state, 120L);
+                }
+            } catch (Exception ex) {
+                Logger.printException(() -> "YouTubeTabletWatchLayout.refreshFromSettings failure", ex);
+            }
+        });
     }
 
     private static void registerLifecycleOnce(Activity activity) {
@@ -244,7 +281,7 @@ public final class YouTubeTabletWatchLayout {
         }
     }
 
-    private static void attachAndSchedule(final Activity activity) {
+    private static void attachAndSchedule(Activity activity) {
         if (!enabled || activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
@@ -252,12 +289,17 @@ public final class YouTubeTabletWatchLayout {
         if (window == null) {
             return;
         }
-        final View decor = window.getDecorView();
+        View decor = window.getDecorView();
         if (decor == null) {
             return;
         }
-        final WatchState state = getState(activity);
+        WatchState state = getState(activity);
         installDecorListeners(activity, decor, state);
+        if (!isActive()) {
+            stopWatchPolling(state);
+            teardownWatchOverlay(state);
+            return;
+        }
         if (isTabletLandscape(activity)) {
             startWatchPolling(activity, state);
             scheduleSync(activity, state, 160L);
@@ -280,7 +322,7 @@ public final class YouTubeTabletWatchLayout {
                 if (act == null || act.isFinishing() || act.isDestroyed()) {
                     return;
                 }
-                if (!isTabletLandscape(act)) {
+                if (!isActive() || !isTabletLandscape(act)) {
                     stopWatchPolling(state);
                     teardownWatchOverlay(state);
                     return;
@@ -298,37 +340,64 @@ public final class YouTubeTabletWatchLayout {
 
         ViewTreeObserver vto = decor.getViewTreeObserver();
         if (vto != null && vto.isAlive()) {
-            state.focusListener = new ViewTreeObserver.OnWindowFocusChangeListener() {
-                @Override
-                public void onWindowFocusChanged(boolean hasFocus) {
-                    if (!hasFocus) {
-                        return;
-                    }
-                    Activity act = actRef.get();
-                    if (act == null || act.isFinishing() || act.isDestroyed()) {
-                        return;
-                    }
-                    if (isTabletLandscape(act) && state.activityResumed) {
-                        startWatchPolling(act, state);
-                        scheduleSync(act, state, 140L);
-                    }
+            state.focusListener = hasFocus -> {
+                if (!hasFocus) {
+                    return;
+                }
+                Activity act = actRef.get();
+                if (act == null || act.isFinishing() || act.isDestroyed()) {
+                    return;
+                }
+                if (isActive() && isTabletLandscape(act) && state.activityResumed) {
+                    startWatchPolling(act, state);
+                    scheduleSync(act, state, 140L);
                 }
             };
             vto.addOnWindowFocusChangeListener(state.focusListener);
+
+            // Frame-accurate O(1) visibility & bounds guard: instantly hides or repositions
+            // hostView on the very first frame of swipe-to-miniplayer, fullscreen, or tab switch
+            // so the overlay never lingers like a ghost for 900ms.
+            state.preDrawSyncListener = () -> {
+                YouTubeTabletWatchViews.UnifiedWatchScrollHost host = state.hostView;
+                if (host == null) {
+                    return true;
+                }
+                if (!isActive()) {
+                    teardownWatchOverlay(state);
+                    return true;
+                }
+                Activity act = actRef.get();
+                ViewGroup leftRv = state.leftWatchRvRef.get();
+                if (act == null || act.isFinishing() || act.isDestroyed() || leftRv == null || !leftRv.isAttachedToWindow()) {
+                    if (host.getVisibility() != View.GONE) {
+                        host.setVisibility(View.GONE);
+                    }
+                    return true;
+                }
+                Window w = act.getWindow();
+                View rawContent = w != null ? w.findViewById(android.R.id.content) : null;
+                if (rawContent instanceof FrameLayout) {
+                    syncHostBoundsToLeftWatchRv(host, (FrameLayout) rawContent, leftRv);
+                }
+                return true;
+            };
+            vto.addOnPreDrawListener(state.preDrawSyncListener);
         }
         state.listenersInstalled = true;
     }
 
-    private static void startWatchPolling(Activity activity, final WatchState state) {
-        if (state == null || state.watchPollRunnable != null || !enabled || !state.activityResumed) {
+    private static void startWatchPolling(Activity activity, WatchState state) {
+        if (state == null || state.watchPollRunnable != null || !isActive() || !state.activityResumed) {
             return;
         }
-        final WeakReference<Activity> actRef = new WeakReference<>(activity);
+        WeakReference<Activity> actRef = new WeakReference<>(activity);
         state.watchPollRunnable = new Runnable() {
             @Override
             public void run() {
                 Activity act = actRef.get();
-                if (!enabled || act == null || act.isFinishing() || act.isDestroyed() || !state.activityResumed) {
+                if (!isActive() || act == null || act.isFinishing() || act.isDestroyed() || !state.activityResumed) {
+                    teardownWatchOverlay(state);
                     state.watchPollRunnable = null;
                     return;
                 }
@@ -376,11 +445,17 @@ public final class YouTubeTabletWatchLayout {
                     decor.removeOnLayoutChangeListener(state.decorLayoutListener);
                 }
                 ViewTreeObserver vto = decor.getViewTreeObserver();
-                if (vto != null && vto.isAlive() && state.focusListener != null) {
-                    vto.removeOnWindowFocusChangeListener(state.focusListener);
+                if (vto != null && vto.isAlive()) {
+                    if (state.focusListener != null) {
+                        vto.removeOnWindowFocusChangeListener(state.focusListener);
+                    }
+                    if (state.preDrawSyncListener != null) {
+                        vto.removeOnPreDrawListener(state.preDrawSyncListener);
+                    }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "detachActivity listener cleanup failed: " + ex.getMessage());
         }
     }
 
@@ -450,13 +525,15 @@ public final class YouTubeTabletWatchLayout {
             int swDp = cfg.smallestScreenWidthDp > 0 ? cfg.smallestScreenWidthDp : Math.round(minDimDp);
             float widthDp = dm.widthPixels / dm.density;
             return swDp >= 580 || widthDp >= 840f;
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "isTabletLandscape check failed: " + ex.getMessage());
             return false;
         }
     }
 
     private static void syncTabletWatchLayout(Activity activity, WatchState state) {
-        if (!enabled || activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        if (!isActive() || activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            teardownWatchOverlay(state);
             return;
         }
         if (!isTabletLandscape(activity)) {
@@ -579,10 +656,11 @@ public final class YouTubeTabletWatchLayout {
         // 5. Ensure non-Comments panels (Description / Ask / Chapters) remain visible on the right column if opened.
         checkWrapperForNonCommentsPanel(state);
 
-        // 6. Auto-open Comments ONLY ONCE per video using the strictly verified Comments teaser, then dock it.
+        // 6. Auto-open Comments ONLY ONCE per video (when enabled) using the verified Comments teaser, then dock it.
         if (!hasValidDockedComments(state)) {
             if (!tryDockLiveCommentsPanel(contentRoot, allRvs, screenW, screenH, state, host)) {
-                if (items.commentsTeaserItem != null
+                if (YouTubeAddonSettings.TABLET_WATCH_AUTO_OPEN_COMMENTS.get()
+                        && items.commentsTeaserItem != null
                         && !sig.isEmpty()
                         && !sig.equals(state.lastAutoOpenedSignature)) {
                     state.lastAutoOpenedSignature = sig;
@@ -595,7 +673,8 @@ public final class YouTubeTabletWatchLayout {
         } else {
             host.setCommentsBodyView(
                     state.dockedPanelRootRef.get(),
-                    state.dockedCommentsRvRef.get()
+                    state.dockedCommentsRvRef.get(),
+                    state.dockedCommentComposerRef.get()
             );
         }
     }
@@ -659,7 +738,8 @@ public final class YouTubeTabletWatchLayout {
         if (prevRv != null && state.leftWatchRvListener != null) {
             try {
                 prevRv.removeOnLayoutChangeListener(state.leftWatchRvListener);
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "remove leftWatchRvListener failed: " + ex.getMessage());
             }
         }
         final WeakReference<Activity> actRef = new WeakReference<>(activity);
@@ -774,11 +854,13 @@ public final class YouTubeTabletWatchLayout {
 
         if (state.hostView != null) {
             try {
+                state.hostView.detachAllLiveSlotListeners();
                 ViewParent p = state.hostView.getParent();
                 if (p instanceof ViewGroup) {
                     ((ViewGroup) p).removeView(state.hostView);
                 }
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "remove hostView failed: " + ex.getMessage());
             }
             state.hostView = null;
         }
@@ -786,7 +868,8 @@ public final class YouTubeTabletWatchLayout {
         if (prevRv != null && state.leftWatchRvListener != null) {
             try {
                 prevRv.removeOnLayoutChangeListener(state.leftWatchRvListener);
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "remove prevRv listener failed: " + ex.getMessage());
             }
         }
         state.leftWatchRvRef = new WeakReference<>(null);
@@ -1090,12 +1173,14 @@ public final class YouTubeTabletWatchLayout {
             if (d != null && d.length() > 0 && sb.length() < maxLen) {
                 sb.append(d, 0, Math.min(d.length(), maxLen - sb.length())).append(' ');
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "appendAccessibilityText failed: " + ex.getMessage());
         } finally {
             if (info != null) {
                 try {
                     info.recycle();
-                } catch (Throwable ignored) {
+                } catch (Exception ex) {
+                    Logger.printDebug(() -> "AccessibilityNodeInfo recycle failed: " + ex.getMessage());
                 }
             }
         }
@@ -1162,13 +1247,15 @@ public final class YouTubeTabletWatchLayout {
         state.dockedCommentsRvRef = new WeakReference<>(match.commentsRv);
         state.dockedCommentComposerRef = new WeakReference<>(match.composerView);
 
-        if (match.headerToHide != null && match.headerToHide != match.commentsRv) {
+        if (YouTubeAddonSettings.TABLET_WATCH_HIDE_COMMENTS_HEADER.get()
+                && match.headerToHide != null && match.headerToHide != match.commentsRv) {
             state.hiddenPanelHeaderRef = new WeakReference<>(match.headerToHide);
             state.hiddenPanelHeaderPrevVis = match.headerToHide.getVisibility();
             match.headerToHide.setVisibility(View.GONE);
         }
 
-        if (match.composerView != null && match.composerView != match.commentsRv) {
+        if (YouTubeAddonSettings.TABLET_WATCH_COLLAPSE_COMPOSER.get()
+                && match.composerView != null && match.composerView != match.commentsRv) {
             collapseComposerVisually(match.composerView, state);
         }
 
@@ -1180,7 +1267,7 @@ public final class YouTubeTabletWatchLayout {
             match.panelRoot.setScaleY(1f);
             match.panelRoot.setAlpha(1f);
             origParentGroup.removeView(match.panelRoot);
-            host.setCommentsBodyView(match.panelRoot, match.commentsRv);
+            host.setCommentsBodyView(match.panelRoot, match.commentsRv, match.composerView);
 
             if (match.wrapperToHide != null
                     && !isAncestorOf(match.wrapperToHide, host)
@@ -1200,7 +1287,8 @@ public final class YouTubeTabletWatchLayout {
                 }
             }
             return true;
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printException(() -> "tryDockLiveCommentsPanel failed", ex);
             undockCommentsPanel(state);
             return false;
         }
@@ -1348,7 +1436,8 @@ public final class YouTubeTabletWatchLayout {
         if (state.wrapperMonitorListener != null) {
             try {
                 wrapper.removeOnLayoutChangeListener(state.wrapperMonitorListener);
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "remove wrapperMonitorListener failed: " + ex.getMessage());
             }
         }
         state.wrapperMonitorListener = new View.OnLayoutChangeListener() {
@@ -1404,11 +1493,15 @@ public final class YouTubeTabletWatchLayout {
         if (state == null) {
             return;
         }
+        if (state.hostView != null) {
+            state.hostView.restoreCommentsRvPadding();
+        }
         View hiddenHeader = state.hiddenPanelHeaderRef.get();
         if (hiddenHeader != null) {
             try {
                 hiddenHeader.setVisibility(state.hiddenPanelHeaderPrevVis);
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "restore hiddenHeader failed: " + ex.getMessage());
             }
             state.hiddenPanelHeaderRef = new WeakReference<>(null);
         }
@@ -1434,7 +1527,8 @@ public final class YouTubeTabletWatchLayout {
                         origParent.addView(panelRoot, idx);
                     }
                 }
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "undockCommentsPanel reparent failed: " + ex.getMessage());
             }
         }
 
@@ -1447,7 +1541,8 @@ public final class YouTubeTabletWatchLayout {
                 if (state.wrapperHiddenByUs) {
                     wrapper.setVisibility(state.wrapperPrevVisibility);
                 }
-            } catch (Throwable ignored) {
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "undockCommentsPanel wrapper restore failed: " + ex.getMessage());
             }
         }
 
@@ -1616,20 +1711,23 @@ public final class YouTubeTabletWatchLayout {
                 lp.height = 1;
                 composer.setLayoutParams(lp);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "collapseComposerVisually failed: " + ex.getMessage());
         }
     }
 
     private static void restoreComposerVisually(View composer, WatchState state) {
         try {
             composer.setAlpha(1f);
+            composer.setTranslationY(0f);
             ViewGroup.LayoutParams lp = composer.getLayoutParams();
             if (state != null && state.composerHeightSaved && lp != null) {
                 lp.height = state.savedComposerOrigHeight;
                 composer.setLayoutParams(lp);
                 state.composerHeightSaved = false;
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "restoreComposerVisually failed: " + ex.getMessage());
         }
     }
 
@@ -1708,7 +1806,8 @@ public final class YouTubeTabletWatchLayout {
             toClick.dispatchTouchEvent(up);
             down.recycle();
             up.recycle();
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "clickViewDirect failed: " + ex.getMessage());
         }
     }
 
@@ -2059,7 +2158,8 @@ public final class YouTubeTabletWatchLayout {
                     return true;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "isImeOrDialogActive check failed: " + ex.getMessage());
         }
         return false;
     }
@@ -2160,7 +2260,10 @@ public final class YouTubeTabletWatchLayout {
                 String name = res.getResourceEntryName(id);
                 return name != null ? name.toLowerCase(Locale.US) : "";
             }
-        } catch (Throwable ignored) {
+        } catch (Resources.NotFoundException ex) {
+            return "";
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "getResourceEntryNameSafe failed: " + ex.getMessage());
         }
         return "";
     }

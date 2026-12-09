@@ -53,7 +53,13 @@ if (-not $AndroidJar) {
     # Use the shared library's compile SDK, rather than silently selecting a newer platform.
     $libraryBuild = Get-Content -LiteralPath (Join-Path $Root 'extensions/shared/library/build.gradle.kts') -Raw
     if ($libraryBuild -notmatch 'compileSdk\s*=\s*(\d+)') { throw 'No numeric shared-library compileSdk found. Pass -AndroidJar.' }
-    $AndroidJar = Join-Path $sdk "platforms/android-$($Matches[1])/android.jar"
+    $level = $Matches[1]
+    # The SDK installs API 37 and later as platforms/android-37.0, older levels as android-36.
+    $platformJars = @("android-$level", "android-$level.0" | ForEach-Object {
+        Join-Path $sdk "platforms/$_/android.jar"
+    } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+    if ($platformJars.Count -eq 0) { throw "No android.jar for compileSdk $level under $sdk\platforms. Pass -AndroidJar." }
+    $AndroidJar = $platformJars[0]
 }
 if (-not (Test-Path -LiteralPath $AndroidJar -PathType Leaf)) { throw "Android platform jar not found: $AndroidJar" }
 $AndroidJar = (Resolve-Path -LiteralPath $AndroidJar).Path

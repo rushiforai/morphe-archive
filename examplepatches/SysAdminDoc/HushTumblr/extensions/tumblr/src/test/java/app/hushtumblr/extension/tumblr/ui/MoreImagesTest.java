@@ -20,11 +20,13 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import app.hushtumblr.extension.shared.SettingsContextRule;
+import app.hushtumblr.extension.shared.diagnostics.HookStatus;
 import app.hushtumblr.extension.shared.settings.HushTumblrPause;
 import app.hushtumblr.extension.shared.settings.PauseForTests;
 import app.hushtumblr.extension.tumblr.settings.PatchFamily;
 import app.hushtumblr.extension.tumblr.settings.PatchFamilyForTests;
 import app.hushtumblr.extension.tumblr.settings.Settings;
+import okhttp3.OkHttpClient;
 
 /** #21: with the switch on, a post holds the website's 30 images instead of the app's 10. */
 @RunWith(RobolectricTestRunner.class)
@@ -69,5 +71,24 @@ public class MoreImagesTest {
 
         PatchFamilyForTests.capabilities(EnumSet.noneOf(PatchFamily.Capability.class));
         assertEquals(10, MoreImages.imageBlocks(10));
+    }
+
+    @Test
+    public void theSplitterGoesIntoAClientOnlyInABuildWithThePatch() {
+        HookStatus.clear();
+        try {
+            PatchFamilyForTests.capabilities(EnumSet.complementOf(EnumSet.of(PatchFamily.Capability.IMAGE_LIMIT)));
+            UploadSplitter.install(new OkHttpClient.Builder());
+            String report = String.join("\n", HookStatus.report());
+            assertFalse("the client's interceptors are never touched: " + report, report.contains("UnsupportedOperationException"));
+
+            // The compile-only OkHttp throws on interceptors(), so reaching it shows up as a caught failure.
+            PatchFamilyForTests.capabilities(EnumSet.allOf(PatchFamily.Capability.class));
+            UploadSplitter.install(new OkHttpClient.Builder());
+            report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains("UnsupportedOperationException"));
+        } finally {
+            HookStatus.clear();
+        }
     }
 }

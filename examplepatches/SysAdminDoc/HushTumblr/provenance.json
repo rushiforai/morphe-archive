@@ -123,6 +123,7 @@
       "upstream": "https://github.com/SysAdminDoc/HushPinterest",
       "commit": "debdac40e55690af0b735b2e401f03352152e195",
       "via": [
+        "https://github.com/SysAdminDoc/HushGram",
         "https://github.com/SysAdminDoc/HushTelegram",
         "https://github.com/SysAdminDoc/HushThreads",
         "https://github.com/SysAdminDoc/Hushfacebook",
@@ -131,7 +132,7 @@
         "https://github.com/SapitoSucio/FroggoMorphePatches"
       ],
       "license": "GPL-3.0-only",
-      "changes": "Renamed for Tumblr: packages app.hushtumblr.extension.tumblr, app.hushtumblr.extension.shared and app.morphe.patches.tumblr, so the payload can't collide with another Morphe source's classes. Tumblr's application, launcher activity, target build and signer in place of Pinterest's, Tumblr's wording, and the Pinterest-only features taken out. Earlier history: Renamed for Pinterest: packages app.hushpinterest.extension.pinterest, app.hushpinterest.extension.shared and app.morphe.patches.pinterest, so the payload can't collide with another Morphe source's classes. Pinterest's application, launcher activity, target build and signer in place of Telegram's, Pinterest's own feature families and wording, and the Telegram-only features taken out. Earlier history: Renamed for Telegram: packages app.hushtelegram.extension.telegram, app.hushtelegram.extension.shared and app.morphe.patches.telegram, so the payload can't collide with another Morphe source's classes. Telegram's application, launcher activity, target build and signer in place of Threads', Telegram's own feature families and wording, and the Threads-only features taken out. Earlier history: Renamed for Threads: packages app.morphe.patches.threads and app.morphe.extension.hushthreads, Threads' names, targets and signers in place of Facebook's, and Facebook-only features taken out."
+      "changes": "Renamed for Tumblr: packages app.hushtumblr.extension.tumblr, app.hushtumblr.extension.shared and app.morphe.patches.tumblr, so the payload can't collide with another Morphe source's classes. Tumblr's application, launcher activity, target build and signer in place of Pinterest's, Tumblr's wording, and the Pinterest-only features taken out. The settings screen's look (header, category groups and tiles, pill switches, the page chips, Reset to defaults with Undo and the green restart button) was ported from HushGram at ba0a3f1 in 2026. Earlier history: Renamed for Pinterest: packages app.hushpinterest.extension.pinterest, app.hushpinterest.extension.shared and app.morphe.patches.pinterest, so the payload can't collide with another Morphe source's classes. Pinterest's application, launcher activity, target build and signer in place of Telegram's, Pinterest's own feature families and wording, and the Telegram-only features taken out. Earlier history: Renamed for Telegram: packages app.hushtelegram.extension.telegram, app.hushtelegram.extension.shared and app.morphe.patches.telegram, so the payload can't collide with another Morphe source's classes. Telegram's application, launcher activity, target build and signer in place of Threads', Telegram's own feature families and wording, and the Threads-only features taken out. Earlier history: Renamed for Threads: packages app.morphe.patches.threads and app.morphe.extension.hushthreads, Threads' names, targets and signers in place of Facebook's, and Facebook-only features taken out."
     },
     {
       "paths": [
@@ -177,7 +178,8 @@
         "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/SettingsHubRow.java",
         "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/TextSettings.java",
         "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/WordPreviewSection.java",
-        "patches/src/main/kotlin/app/morphe/patches/tumblr/misc/settings/SettingsHubRow.kt"
+        "patches/src/main/kotlin/app/morphe/patches/tumblr/misc/settings/SettingsHubRow.kt",
+        "patches/src/main/kotlin/app/morphe/patches/tumblr/misc/settings/HomeTabLongPress.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/HushTumblr",
@@ -214,11 +216,9 @@
     },
     {
       "paths": [
-        "extensions/shared/library/src/main/java/app/hushtumblr/extension/shared/settings/preference/QuickSetups.java",
         "extensions/shared/library/src/main/java/app/hushtumblr/extension/shared/settings/preference/ReopenSettingsAfterRestart.java",
         "extensions/shared/library/src/main/java/app/hushtumblr/extension/shared/settings/preference/ReportProblem.java",
         "extensions/shared/library/src/main/java/app/hushtumblr/extension/shared/settings/preference/SettingsSearch.java",
-        "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/QuickSetupKeys.java",
         "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/ReportProblemForm.java"
       ],
       "origin": "ported",
@@ -228,7 +228,7 @@
         "https://github.com/SysAdminDoc/hushfeed"
       ],
       "license": "GPL-3.0-only",
-      "changes": "The settings standard written for HushPinterest, copied later than the rest of the fork. Renamed for Tumblr: package app.hushtumblr.extension.shared and the HushTumblrPause class in place of HushPinterestPause. QuickSetups saves a choice in one commit on the settings worker, since a HushTumblr switch row saves only through that worker and setting its check alone stores nothing. QuickSetupKeys lists Tumblr's switches for Quiet and Privacy. ReportProblemForm points at HushTumblr's repository and reuses the screen's own no-browser message. The rest is unchanged."
+      "changes": "The settings standard written for HushPinterest, copied later than the rest of the fork. Renamed for Tumblr: package app.hushtumblr.extension.shared and the HushTumblrPause class in place of HushPinterestPause. ReportProblemForm points at HushTumblr's repository and reuses the screen's own no-browser message. The rest is unchanged."
     },
     {
       "paths": [
@@ -251,6 +251,53 @@
       "via": [],
       "license": "GPL-3.0-only",
       "changes": "Hushfacebook's text size, ported for Tumblr in 2026 (#23): package app.hushtumblr.extension.tumblr.ui. The size is its own text setting read only while the Text size switch is on, the row offers every size but 100%, and the settings entry's activity callbacks call it as each Tumblr screen is created, resumes and is destroyed. The font scale math and the configuration callbacks are unchanged."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/tumblr/shared/PatcherMath.kt"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "commit": "16e3b7cc105ec20fc02f6a7b59938395ca46fdcb",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hushfacebook's patch-time math (its #685), ported for Tumblr in 2026: package app.morphe.patches.tumblr.shared. Dark background color's option check takes its powers from it, since Morphe Manager's 32-bit ARM patcher gets java.lang.Math's pow wrong. The functions are unchanged."
+    },
+    {
+      "paths": [
+        "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/CategoryTiles.java",
+        "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/DescriptionInfo.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "ba0a3f1938027af9f1c853da519f8782a820e84e",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "The settings look every Hush package shares, ported from HushGram in 2026: package app.hushtumblr.extension.tumblr.settings. CategoryTiles draws the colored category tiles and the list, grid and ! glyphs for Tumblr's categories. DescriptionInfo puts a switch's description behind a ? badge and opens it in the screen's own dialog; its sheet's picture over the description, and the ? kept on a row of choices with a picture, came later from HushGram at 5641a2a. The shapes, sizes and colors are unchanged."
+    },
+    {
+      "paths": [
+        "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/PicturePair.java",
+        "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/SettingPictures.java",
+        "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/Sketches.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "5641a2aeaae11d76075392148a5f43b5ac610783",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "HushGram's drawn help sheet pictures, ported in 2026: package app.hushtumblr.extension.tumblr.settings, the pictures package folded into it. PicturePair keeps the two phones, labels, right to left mirroring and the failure handling, with Tumblr's header, dashboard posts and six tab bottom bar in place of Instagram's parts and no app drawables. Sketches draws Tumblr's own visual settings. SettingPictures takes the screen's one dark palette."
+    },
+    {
+      "paths": [
+        "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/TumblrSees.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "5641a2aeaae11d76075392148a5f43b5ac610783",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "HushGram's MetaSees, ported for Tumblr in 2026: package app.hushtumblr.extension.tumblr.settings. The red ! and red line go on five switches whose change reaches Tumblr's servers, and the line says only that Tumblr can see it, since no HushTumblr user has reported a suspended account. It draws the ! with CategoryTiles' ring glyph in place of MetaSees' own drawable."
     }
   ]
 }

@@ -182,16 +182,13 @@ val settingsPatch = bytecodePatch(
         // extension registers activity lifecycle callbacks there, and that's only safe once Threads
         // has set itself up.
         val applicationOnCreate = declaredInHierarchy(THREADS_APPLICATION, "onCreate")
-        val returns = applicationOnCreate.implementation!!.instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-        if (returns.isEmpty()) throw PatchException("$THREADS_APPLICATION.onCreate never returns")
-        returns.asReversed().forEach { index ->
-            applicationOnCreate.addInstruction(
-                index,
-                "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
-            )
-        }
+        val hookedApp = app.zaxor.patches.shared.insertSafeReturnVoidHook(
+            applicationOnCreate,
+            "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
+            "Threads/ApplicationOnCreate",
+            0,
+        )
+        if (hookedApp == 0) throw PatchException("$THREADS_APPLICATION.onCreate never returns")
 
         declaredInHierarchy(MAIN_ACTIVITY, "onCreate", "Landroid/os/Bundle;").addInstruction(
             0,

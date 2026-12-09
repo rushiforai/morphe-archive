@@ -243,6 +243,8 @@ public class Settings extends BaseSettings {
                     return GestureActions.takesLongPress(LONG_PRESS_ACTION.savedValue());
                 }
             });
+    /** What a left swipe on a feed video does: PineDrama's creator profile, nothing, or the comments. */
+    public static final StringSetting SWIPE_LEFT_ACTION = new StringSetting("swipe_left_action", "default");
     public static final BooleanSetting EDGE_SEEK = new BooleanSetting("edge_seek", FALSE);
     /**
      * What a drag along each edge strip changes: "brightness", "volume" or "speed" (the playing
@@ -390,6 +392,7 @@ public class Settings extends BaseSettings {
      * Its own key, not the old hide_captcha_popups: that row was unavailable for several
      * releases, so a true saved under it was never a choice made for the browsing rule.
      */
+    public static final BooleanSetting HIDE_CAPTCHA_POPUPS = new BooleanSetting("hide_browsing_captcha_popups", FALSE, true);
     public static final BooleanSetting HIDE_HOMEPAGE_COIN = new BooleanSetting("hide_homepage_coin", FALSE, true);
     // A restart: the gift box is hidden when the profile header binds it, and a profile already
     // drawn keeps it until PineDrama starts again.
@@ -555,6 +558,8 @@ public class Settings extends BaseSettings {
     );
     /** Keeps the full-screen viewer on a video when it ends; the Stay on the video in full screen patch. */
     public static final BooleanSetting FULL_SCREEN_HOLD = new BooleanSetting("full_screen_hold", FALSE, true);
+    /** Asks the video engine not to loop, so a video stops at its end; the Stop video looping patch. */
+    public static final BooleanSetting STOP_VIDEO_LOOPING = new BooleanSetting("stop_video_looping", FALSE, true);
     /** A drama's whole series in the full-screen viewer (issue #1). Read each time it opens. */
     public static final BooleanSetting LANDSCAPE_EPISODES = new BooleanSetting("landscape_episodes", TRUE);
     /** Language codes in the order to prefer them, with "original" for the video's own track. */
@@ -838,6 +843,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("turn_off_chat_double_tap", FALSE);
     public static final BooleanSetting TURN_OFF_CHAT_SWIPE_REPLY =
             new BooleanSetting("turn_off_chat_swipe_reply", FALSE);
+    /**
+     * Leaves a message in the chat when the other person unsends it. Messages you unsend
+     * yourself are still removed. Off by default. See KeepUnsent.
+     */
+    public static final BooleanSetting KEEP_UNSENT_MESSAGES =
+            new BooleanSetting("keep_unsent_messages", FALSE);
+    /** Adds "unsent" after the text of a message Keep unsent messages kept. On by default. See KeepUnsent. */
+    public static final BooleanSetting MARK_KEPT_UNSENT_MESSAGES =
+            new BooleanSetting("mark_kept_unsent_messages", TRUE);
     public static final StringSetting HIDE_INBOX_CUSTOM_TITLES =
             new StringSetting("hide_inbox_custom_titles", "");
     // Feed filter additions. The list based ones are read live, so a sound blocked from
@@ -865,6 +879,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_PLAYLIST_BAR = new BooleanSetting("hide_playlist_bar", FALSE, true);
     public static final BooleanSetting HIDE_EVENT_BADGE = new BooleanSetting("hide_event_badge", FALSE, true);
     public static final BooleanSetting HIDE_INSERTED_CARDS = new BooleanSetting("hide_inserted_cards", FALSE, true);
+    /** The share button's prompt to send a video to friends, raised by a like among others. Read at each prompt. */
+    public static final BooleanSetting HIDE_SHARE_GUIDE = new BooleanSetting("hide_share_guide", FALSE);
     public static final BooleanSetting HIDE_PLAYLIST_VIDEOS = new BooleanSetting("hide_playlist_videos", FALSE, true);
     // TikTok Subs posts only subscribers can watch (#219), on the feed and on profile grids.
     public static final BooleanSetting HIDE_SUBSCRIBER_ONLY = new BooleanSetting("hide_subscriber_only", FALSE, true);
@@ -895,6 +911,8 @@ public class Settings extends BaseSettings {
     // Stop on-device AI profiling, in the default selection with this off. PineDrama starts the
     // engine during launch, so a restart applies it.
     public static final BooleanSetting STOP_AI_PROFILING = new BooleanSetting("stop_ai_profiling", FALSE, true);
+    // Disable telemetry, off by default. Read at each send, so no restart.
+    public static final BooleanSetting DISABLE_ANALYTICS = new BooleanSetting("disable_analytics", FALSE);
     // One switch per device-access patch, off by default: the patches are in the default selection,
     // so PineDrama reads as it ships until the reader turns a block on. Each is read at the
     // intercepted call, so none needs a restart.

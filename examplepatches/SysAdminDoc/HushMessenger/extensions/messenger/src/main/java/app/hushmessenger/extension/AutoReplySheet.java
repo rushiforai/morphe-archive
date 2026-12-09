@@ -106,7 +106,8 @@ final class AutoReplySheet {
         SettingsText text = page.text;
         SharedPreferences prefs = Settings.preferences;
         if (prefs == null || page.isFinishing() || page.isDestroyed() || autoReplyDialog != null) return;
-        SettingsDialog sheet = new SettingsDialog(page, ui, text, text.get("auto_reply_title"), text.get("auto_reply_hint"));
+        String hint = AutoReply.TURNS.equals(AutoReply.pickPicked(prefs)) ? "auto_reply_hint_turns" : "auto_reply_hint";
+        SettingsDialog sheet = new SettingsDialog(page, ui, text, text.get("auto_reply_title"), text.get(hint));
         Dialog dialog = sheet.dialog;
         autoReplyDialog = dialog;
         autoReplyScroll = sheet.scroll;

@@ -1018,6 +1018,56 @@ public enum MessengerPatchFeature {
             "Gỡ bỏ hoàn toàn tính năng QuickSnap / Instants", "Remove QuickSnap",
             "Ẩn và tắt toàn bộ bề mặt QuickSnap khỏi hộp thư, góc xem nhanh, thanh công cụ, tiện ích và thông báo đẩy (áp dụng tại lúc vá).",
             "Removes QuickSnap / S'more ephemeral photo sharing from inbox tray, corner peek, toolbar, widgets, and push handlers (applied at patch time)."
+    ),
+
+    // ── Wave V Hardening & Original Innovations (8) ─────────────────────────
+    MINICHAT_BOUNDS_ROTATION_GUARD(
+            "minichat_bounds_rotation_guard", "msg_minichat_bounds_guard", true, Section.APPEARANCE, false,
+            "Chống lệch bong bóng Mini Chat khi xoay màn hình", "Mini Chat rotation & detach guard",
+            "Tự khóa tọa độ bong bóng chat trong khung màn hình hiện tại sau khi xoay ngang/dọc hoặc gập màn hình, và dọn sạch trạng thái khi gỡ cửa sổ.",
+            "Clamps floating Chat Head coordinates inside active display bounds after rotation or foldable resize and cleans saved state on detach."
+    ),
+    PRE_SEND_EXIF_SCRUBBER(
+            "pre_send_exif_scrubber", "msg_pre_send_exif_scrubber", false, Section.PRIVACY, false,
+            "Xóa tọa độ GPS & EXIF ảnh trước khi gửi", "Strip photo GPS & EXIF before send",
+            "Tự động gột sạch tọa độ GPS, tên máy ảnh, số sê-ri và dữ liệu XMP/IPTC khỏi ảnh JPEG mà không nén lại chất lượng ảnh (giữ nguyên góc xoay).",
+            "Losslessly removes GPS coordinates, camera model, serial, IPTC, and XMP metadata from JPEG uploads while preserving image pixels and orientation."
+    ),
+    VOICE_SPEED_MEMORY(
+            "voice_speed_memory", "msg_voice_speed_memory", true, Section.MEDIA, false,
+            "Ghi nhớ tốc độ phát tin nhắn thoại", "Remember voice message playback speed",
+            "Tự động giữ nguyên tốc độ phát ưa thích (1.25x, 1.5x, 2.0x) giữa các tin nhắn thoại thay vì bị đưa về 1.0x mỗi lần mở đoạn mới.",
+            "Remembers your preferred voice note playback speed (1.25x, 1.5x, 2.0x) across voice notes instead of resetting to 1.0x."
+    ),
+    METERED_MEDIA_PRELOAD_GUARD(
+            "metered_media_preload_guard", "msg_metered_preload_guard", false, Section.TRACKING, false,
+            "Tạm dừng tải trước video nặng trên 4G/5G", "Pause heavy media preload on cellular",
+            "Tiết kiệm dung lượng di động bằng cách chặn tải ngầm video khi dùng mạng tính phí, vẫn phát ngay khi bạn chủ động bấm xem.",
+            "Pauses background video/media prefetching on metered cellular networks while allowing manual taps to play immediately."
+    ),
+    COMPACT_REPLY_QUOTE_PREVIEW(
+            "compact_reply_quote_preview", "msg_compact_reply_quote", false, Section.CONVERSATIONS, false,
+            "Thu gọn khung trích dẫn trả lời dài", "Compact quoted reply previews",
+            "Giới hạn khung trích dẫn tin nhắn trả lời tối đa 2 dòng gọn gàng để hiển thị được nhiều hội thoại hơn trên màn hình.",
+            "Clamps oversized quoted-reply previews to 2 lines with ellipsis so more chat messages remain visible."
+    ),
+    HIGH_CONTRAST_CHAT_TIMESTAMPS(
+            "high_contrast_chat_timestamps", "msg_high_contrast_timestamps", false, Section.APPEARANCE, false,
+            "Tăng độ tương phản mốc thời gian chat", "High-contrast chat timestamps",
+            "Tăng độ sắc nét chuẩn WCAG AA cho mốc giờ và dòng phân cách ngày trong khung chat ở cả nền tối AMOLED lẫn nền sáng.",
+            "Boosts chat timestamp and date divider legibility to WCAG AA contrast in both AMOLED dark and light themes."
+    ),
+    DOUBLE_BACK_EXIT_GUARD(
+            "double_back_exit_guard", "msg_double_back_exit", false, Section.CONVERSATIONS, false,
+            "Nhấn Quay lại 2 lần để thoát Messenger", "Confirm double-back to exit",
+            "Yêu cầu bấm hoặc vuốt Quay lại 2 lần trong 2 giây ở màn hình chính để tránh thoát nhầm ứng dụng khi dùng cử chỉ Android.",
+            "Requires pressing Back twice within 2 seconds on the home screen to avoid accidental app exits."
+    ),
+    THERMAL_SCROLL_GOVERNOR(
+            "thermal_scroll_governor", "msg_thermal_scroll_governor", true, Section.APPEARANCE, false,
+            "Bộ điều tốc nhiệt & pin thích ứng Aurora", "Adaptive thermal & battery scroll governor",
+            "Tự hạ mượt hiệu ứng và tần số quét nền khi máy nóng hoặc bật Tiết kiệm pin nhờ AuroraPerformanceGovernor mà không đổi cài đặt gốc.",
+            "Softly throttles decorative animations and refresh rate under thermal load or Battery Saver via AuroraPerformanceGovernor without changing saved settings."
     );
 
     public enum Section {

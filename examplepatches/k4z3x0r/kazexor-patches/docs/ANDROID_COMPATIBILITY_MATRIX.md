@@ -45,4 +45,5 @@
 | **Tinder** | `32` / `36` | `26` (D8) | `17/17` (100%) | Migrated to `17.46.1` (`vc 17460123`, backward-compat `17.45.0`); Aurora X0R v2.1 API 24–38 + EN/VI/TR |
 | **Discord** | `26` / `36` | `26` (D8) | `45/45` (100%) | Dynamic HBC98 `ver=98` JS bridge, Aurora X0R v2, `exported="false"`, `BOOT_COUNT` cross-reboot lockout |
 | **Google Photos** | `26` / `37` | `26` (D8) | `44/44` (100%) | Zero Pixel/storage spoofing, ITU-T T.81 JPEG EXIF scrubber, MicroG-RE, Aurora X0R v2 |
-| **Facebook** | `26` / `37` | `26` (D8) | `15/15` (100%) | Zero-stub fail-fast (`24` patches), zero Redex `LX/*`, Meta coexistence, x86 `TranslatedStart`, Aurora X0R v2 |
+| **Facebook** | `26` / `37` | `26` (D8) | `15/15` (100%) | Zero-stub fail-fast, zero Redex `LX/*`, Meta coexistence, x86 `TranslatedStart`, Aurora X0R v3.5 |
+| **CapCut** | `23` / `36` | `26` (D8) | 100% preserved | New Wave O first-class app (`20.5.0`, `44` policy-clean patches), zero single-letter R8 hardcodes, `libluster.so` native-method skip, Aurora X0R v3.5 (53 locales + 4 RTL + Support Center), side-by-side `.x0r` clone |

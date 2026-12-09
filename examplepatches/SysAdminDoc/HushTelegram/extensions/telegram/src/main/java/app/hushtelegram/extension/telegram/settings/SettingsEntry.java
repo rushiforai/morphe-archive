@@ -56,6 +56,7 @@ import app.hushtelegram.extension.telegram.misc.KeepAlive;
 import app.hushtelegram.extension.telegram.misc.ReadsButton;
 import app.hushtelegram.extension.telegram.misc.UnifiedPush;
 import app.hushtelegram.extension.telegram.misc.V2RayProxies;
+import app.hushtelegram.extension.telegram.misc.VpnProxy;
 
 /**
  * How the HushTelegram screen is reached.
@@ -161,6 +162,7 @@ public final class SettingsEntry {
         }
         ReleaseCheck.onTelegramStart();
         FreeProxies.onTelegramStart();
+        VpnProxy.onTelegramStart();
         V2RayProxies.onTelegramStart();
         UnifiedPush.onTelegramStart(context);
         DuressWipe.onTelegramStart(context);

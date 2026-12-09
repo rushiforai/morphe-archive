@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Package Rename",
+    "description": "Rename Gboard to com.topgboard.voicefirst (Gboard Voice) for side-by-side non-root install.",
+    "use": true
+  },
+  {
+    "name": "Voice-First Phenotype & Flags",
+    "description": "Restores stock Gboard baseline Phenotype flags on renamed packages and enables Rambler + Voice Toolbar Action button flags.",
+    "use": true
+  },
+  {
+    "name": "Rambler in Standard Voice Toolbar",
+    "description": "Routes Rambler into Gboard's rich Standard Voice Toolbar with horizontal Action key, compact portrait spacing, idle Paused banner suppression, and restores the full-keyboard Rambler minimize button.",
+    "use": true
+  },
+  {
+    "name": "Full Transcript Suggestion Chip",
+    "description": "Surfaces Gboard's native momentary 'Full transcript' chip whenever Rambler AI altered what you said.",
+    "use": true
+  },
+  {
+    "name": "Auto-Collapse to Voice-First Pill",
+    "description": "Automatically opens Gboard into the collapsed voice-first toolbar (mic off) whenever a normal text field opens.",
+    "use": true
+  }
+]

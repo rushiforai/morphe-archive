@@ -1,0 +1,10 @@
+.gradle/
+**/build/
+.idea/
+*.iml
+local.properties
+gradle.properties.local
+morphe-signing.key
+*.jks
+*.keystore
+node_modules/

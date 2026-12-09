@@ -43,7 +43,10 @@ public class KeepDeletedTest {
     private static final KeepDeleted.Keys REAL_KEYS = KeepDeleted.keys;
     private static final KeepDeleted.Accounts REAL_ACCOUNTS = KeepDeleted.accounts;
     private static final java.util.function.LongSupplier REAL_CLOCK = KeepDeleted.clock;
+    private static final KeepSecretTimed.Telegram REAL_SECRET_KIND = KeepSecretTimed.telegram;
+    private static final KeepSecretTimed.Helpers REAL_HELPERS = KeepSecretTimed.helpers;
     private static final long SELF = 99;
+    private static final long SECRET = -8589934592L;
     private static final long CHANNEL = -1000000000042L;
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
@@ -66,6 +69,10 @@ public class KeepDeletedTest {
         Settings.RED_DELETED_LABEL.resetToDefault();
         Settings.KEEP_OWN_DELETED.resetToDefault();
         Settings.KEEP_DELETED_DAYS.resetToDefault();
+        Settings.KEEP_TIMED_MEDIA.resetToDefault();
+        Settings.KEEP_SECRET_TIMED.resetToDefault();
+        KeepSecretTimed.telegram = REAL_SECRET_KIND;
+        KeepSecretTimed.helpers = REAL_HELPERS;
         KeepDeleted.measuring(null);
         KeepDeleted.persist = REAL_PERSIST;
         KeepDeleted.keys = REAL_KEYS;
@@ -134,6 +141,123 @@ public class KeepDeletedTest {
         telegram.posted.get(0).run();
         assertFalse(KeepDeleted.isKept(SELF, 10, 2));
         assertEquals(Arrays.asList("0:[2]:0"), telegram.stock);
+    }
+
+    @Test public void aSelfDestructingSecretChatMessageTheyDeleteStaysWhileKeepSelfDestructingHoldsIt() {
+        KeepSecretTimed.telegram = dialogId -> dialogId == SECRET;
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        KeepDeleted.Row timed = new KeepDeleted.Row(SECRET, -7, false, true, false);
+        Fake off = new Fake(timed);
+        KeepDeleted.decide(off, SECRET, ids(-7), 0);
+        assertFalse("with the secret chat switch off it goes the stock way", KeepDeleted.isKept(SELF, SECRET, -7));
+        assertEquals(Arrays.asList(SECRET + ":[-7]:0"), off.stock);
+
+        Settings.KEEP_SECRET_TIMED.save(true);
+        Fake on = new Fake(timed);
+        KeepDeleted.decide(on, SECRET, ids(-7), 0);
+        assertTrue("with it on, it stays", KeepDeleted.isKept(SELF, SECRET, -7));
+        assertTrue(on.stock.isEmpty());
+
+        Fake cloud = new Fake(new KeepDeleted.Row(10, 3, false, true, false));
+        KeepDeleted.decide(cloud, 10, ids(3), 0);
+        assertFalse("an ordinary chat's timed message still goes", KeepDeleted.isKept(SELF, 10, 3));
+        assertEquals(Arrays.asList("10:[3]:0"), cloud.stock);
+    }
+
+    @Test public void aSecretChatDeletionGoesThroughTheDecisionOnlyWithBothSwitchesOn() {
+        KeepSecretTimed.telegram = dialogId -> dialogId == SECRET;
+        Fake telegram = new Fake(
+                new KeepDeleted.Row(SECRET, -7, false, false, false),
+                new KeepDeleted.Row(SECRET, -8, true, false, false));
+        List<List<Long>> asked = new ArrayList<>();
+        Object helper = new Object();
+        List<Object> helpersAsked = new ArrayList<>();
+        KeepSecretTimed.helpers = given -> {
+            helpersAsked.add(given);
+            return new KeepSecretTimed.Deletes() {
+                @Override public void post(Runnable work) { telegram.post(work); }
+
+                @Override public Map<Long, ArrayList<Integer>> byRandom(List<Long> randoms) {
+                    asked.add(new ArrayList<>(randoms));
+                    Map<Long, ArrayList<Integer>> chats = new HashMap<>();
+                    chats.put(SECRET, ids(-7, -8));
+                    return chats;
+                }
+
+                @Override public KeepDeleted.Source source() { return telegram; }
+            };
+        };
+        ArrayList<Object> pending = new ArrayList<>(Arrays.asList(70L, 80L));
+
+        KeepSecretTimed.deletes(pending, helper);
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        KeepSecretTimed.deletes(pending, helper);
+        Settings.KEEP_DELETED_MESSAGES.save(false);
+        Settings.KEEP_SECRET_TIMED.save(true);
+        KeepSecretTimed.deletes(pending, helper);
+        assertEquals("with either switch off Telegram deletes as usual", Arrays.asList(70L, 80L), pending);
+        assertTrue(telegram.posted.isEmpty());
+
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        KeepSecretTimed.deletes(pending, helper);
+        assertTrue("Telegram's own run finds nothing left", pending.isEmpty());
+        assertEquals(Arrays.asList(helper), helpersAsked);
+        assertEquals("the lookup waits for the storage queue", 1, telegram.posted.size());
+        assertTrue(asked.isEmpty());
+        telegram.posted.get(0).run();
+
+        assertEquals(Arrays.asList(Arrays.asList(70L, 80L)), asked);
+        assertTrue("theirs stays", KeepDeleted.isKept(SELF, SECRET, -7));
+        assertFalse(KeepDeleted.isKept(SELF, SECRET, -8));
+        assertEquals("yours goes Telegram's way", Arrays.asList(SECRET + ":[-8]:0"), telegram.stock);
+    }
+
+    @Test public void aSecretChatDeletionTheQueueWontTakeStaysWithTelegram() {
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        Settings.KEEP_SECRET_TIMED.save(true);
+        Fake telegram = new Fake();
+        telegram.refusePost = true;
+        KeepSecretTimed.helpers = given -> new KeepSecretTimed.Deletes() {
+            @Override public void post(Runnable work) { telegram.post(work); }
+
+            @Override public Map<Long, ArrayList<Integer>> byRandom(List<Long> randoms) { throw new AssertionError("never looked up"); }
+
+            @Override public KeepDeleted.Source source() { return telegram; }
+        };
+        ArrayList<Object> pending = new ArrayList<>(Arrays.asList(70L));
+        KeepSecretTimed.deletes(pending, new Object());
+        assertEquals(Arrays.asList(70L), pending);
+
+        KeepSecretTimed.helpers = given -> { throw new IllegalStateException("no account"); };
+        KeepSecretTimed.deletes(pending, new Object());
+        assertEquals(Arrays.asList(70L), pending);
+        assertTrue(String.join("\n", HookStatus.report()).contains("secret chat deletion"));
+    }
+
+    @Test public void viewOnceMediaTheSenderDeletesStaysWhileKeepTimedMediaHoldsIt() {
+        // #120: a view-once or timed photo or video, with no chat auto-delete timer on the message.
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        Fake telegram = new Fake(
+                new KeepDeleted.Row(10, 1, false, true, false, null, true),
+                new KeepDeleted.Row(10, 2, false, true, false, null, false),
+                new KeepDeleted.Row(10, 3, true, true, false, null, true),
+                new KeepDeleted.Row(10, 4, false, true, true, null, true));
+        assertTrue(KeepDeleted.start(telegram, 0, ids(1, 2, 3, 4), 0));
+        telegram.posted.get(0).run();
+        assertFalse("without Keep view-once and timed media it goes the stock way", KeepDeleted.isKept(SELF, 10, 1));
+        assertEquals(Arrays.asList("0:[1, 2, 3, 4]:0"), telegram.stock);
+
+        Settings.KEEP_TIMED_MEDIA.save(true);
+        Fake kept = new Fake(
+                new KeepDeleted.Row(10, 1, false, true, false, null, true),
+                new KeepDeleted.Row(10, 2, false, true, false, null, false),
+                new KeepDeleted.Row(10, 3, true, true, false, null, true),
+                new KeepDeleted.Row(10, 4, false, true, true, null, true));
+        assertTrue(KeepDeleted.start(kept, 0, ids(1, 2, 3, 4), 0));
+        kept.posted.get(0).run();
+        assertTrue("their view-once photo stays", KeepDeleted.isKept(SELF, 10, 1));
+        assertEquals("a chat auto-delete timer, your own and a protected chat's still go the stock way",
+                Arrays.asList("0:[2, 3, 4]:0"), kept.stock);
     }
 
     @Test public void aFailedLookupLeavesEverythingToTelegramAndKeepsNothing() {

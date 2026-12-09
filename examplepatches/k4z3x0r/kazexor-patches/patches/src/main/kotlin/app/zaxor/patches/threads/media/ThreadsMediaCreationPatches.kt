@@ -88,23 +88,10 @@ val highQualityUploadsPatch = bytecodePatch(
     }
 }
 
-@Suppress("unused")
-val stripUploadExifGpsPatch = bytecodePatch(
-    name = EXIF_PATCH,
-    description = "Losslessly strips GPS coordinates, camera make/model, timestamps, XMP/IPTC metadata, embedded " +
-        "thumbnails, and Motion Photo tails from uploaded JPEGs (ITU-T T.81 allowlist preserving JFIF, ICC color " +
-        "profiles, and orientation) and filters ExifInterface metadata reads. Starts off in Threads X0R settings > Privacy.",
-    default = true,
-) {
-    category("Privacy")
-    dependsOn(settingsPatch)
+internal val threadsExifInterfacePatch = bytecodePatch {
     dependsOn(threadsExtensionPatch)
-    dependsOn(threadsBitmapCompressPatch)
-    compatibleWith(*AppCompatibilities.threads())
 
     execute {
-        requireStatusMethod("stripUploadExifGps")
-
         val rewrittenExif = rerouteVirtualCalls(
             targetClass = "Landroid/media/ExifInterface;",
             knownSubclasses = setOf("Landroid/media/ExifInterface;"),
@@ -126,7 +113,26 @@ val stripUploadExifGpsPatch = bytecodePatch(
         if (rewrittenExif == 0) {
             throw PatchException("$EXIF_PATCH: no android.media.ExifInterface call sites found")
         }
+    }
+}
 
+@Suppress("unused")
+val stripUploadExifGpsPatch = bytecodePatch(
+    name = EXIF_PATCH,
+    description = "Losslessly strips GPS coordinates, camera make/model, timestamps, XMP/IPTC metadata, embedded " +
+        "thumbnails, and Motion Photo tails from uploaded JPEGs (ITU-T T.81 allowlist preserving JFIF, ICC color " +
+        "profiles, and orientation) and filters ExifInterface metadata reads. Starts off in Threads X0R settings > Privacy.",
+    default = true,
+) {
+    category("Privacy")
+    dependsOn(settingsPatch)
+    dependsOn(threadsExtensionPatch)
+    dependsOn(threadsBitmapCompressPatch)
+    dependsOn(threadsExifInterfacePatch)
+    compatibleWith(*AppCompatibilities.threads())
+
+    execute {
+        requireStatusMethod("stripUploadExifGps")
         enableStatus("stripUploadExifGps")
     }
 }

@@ -8,7 +8,7 @@ os.makedirs(build_dir, exist_ok=True)
 
 # Collect all java files in extension
 java_files = []
-for root, dirs, files in os.walk(r"pixelboard-patches\extensions\extension\src\main\java"):
+for root, dirs, files in os.walk(r"gboardpro-patches\extensions\extension\src\main\java"):
     for f in files:
         if f.endswith(".java"):
             java_files.append(os.path.join(root, f))

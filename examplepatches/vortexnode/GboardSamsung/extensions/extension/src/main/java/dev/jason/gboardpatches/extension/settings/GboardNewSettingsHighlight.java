@@ -33,6 +33,9 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_KEY_EFFECTS = "key_effects_v420";
     public static final String ITEM_CUSTOM_SOUNDS = "custom_sounds_v420";
     public static final String ITEM_TYPING_STATS = "typing_stats_v421";
+    public static final String ITEM_AUTOFILL_TOOLBAR = "autofill_toolbar_v422";
+    public static final String ITEM_GITHUB_BADGE = "github_badge_v422";
+    public static final String ITEM_TELEGRAM_BADGE = "telegram_badge_v422";
 
     public static final class Item {
         public final String id;
@@ -118,6 +121,21 @@ public final class GboardNewSettingsHighlight {
                     ITEM_TYPING_STATS,
                     "dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsSettingsFeature",
                     "4.21.0",
+                    0),
+            new Item(
+                    ITEM_AUTOFILL_TOOLBAR,
+                    "dev.jason.gboardpatches.extension.autofill.GboardAutofillSettingsFeature",
+                    "4.22.0",
+                    0),
+            new Item(
+                    ITEM_GITHUB_BADGE,
+                    "",
+                    "4.22.0",
+                    0),
+            new Item(
+                    ITEM_TELEGRAM_BADGE,
+                    "",
+                    "4.22.0",
                     0)
     ));
 

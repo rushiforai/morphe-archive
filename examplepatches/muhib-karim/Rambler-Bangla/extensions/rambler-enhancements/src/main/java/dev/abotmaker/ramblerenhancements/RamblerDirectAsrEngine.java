@@ -210,6 +210,7 @@ public final class RamblerDirectAsrEngine {
                 }
                 return false;
             }
+            RamblerBluetoothAudioRuntime.configureAudioRecordBeforeStart(candidate);
             try {
                 candidate.startRecording();
             } catch (IllegalStateException startErr) {

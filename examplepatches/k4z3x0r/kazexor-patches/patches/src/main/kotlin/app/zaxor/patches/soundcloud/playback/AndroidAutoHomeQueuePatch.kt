@@ -142,9 +142,13 @@ val androidAutoHomeQueuePatch = patch(
         )
 
         mutableClassDefBy(SERVICE_FACTORY).methods.single { it.name == "<init>" }.apply {
-            val end = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-            if (end < 0) throw PatchException("SoundCloud SectionsService factory changed")
-            addInstruction(end, "invoke-static { p0 }, $HOME_SECTIONS_CLASS->setServiceProvider($OBJECT)V")
+            val hooked = app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                this,
+                "invoke-static { p0 }, $HOME_SECTIONS_CLASS->setServiceProvider($OBJECT)V",
+                "SoundCloud/SectionsServiceFactoryCtor",
+                0,
+            )
+            if (hooked == 0) throw PatchException("SoundCloud SectionsService factory changed")
         }
 
         val entry = mutableClassDefBy(DISCOVERY_ENTRY)

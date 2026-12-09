@@ -6,7 +6,9 @@
 package app.fakh.patches.smartlife
 
 import app.fakh.patches.shared.Feature
+import app.fakh.patches.shared.checkHostActivities
 import app.fakh.patches.shared.featuresPatch
+import app.fakh.patches.shared.hostedScreensPatch
 import app.fakh.patches.shared.register
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -56,7 +58,7 @@ private object AboutCellBindFingerprint : Fingerprint(
  */
 internal val settingsSwitchesPatch = patch {
     extendWith("extensions/extension.mpe")
-    dependsOn(featuresPatch)
+    dependsOn(featuresPatch, hostedScreensPatch)
 
     execute {
         val cells = resourceFile("assets/thingarchercell_config.json")
@@ -71,6 +73,7 @@ internal val settingsSwitchesPatch = patch {
         settings.writeText(text.replaceRange(about.range, """{"name":"$GROUP","items":[{"cellType":"$ROW"}]}, ${about.value}"""))
 
         document("AndroidManifest.xml").use { manifest ->
+            manifest.checkHostActivities("com.thingclips.smart.device.restart.TimerOptionActivity")
             val activity = manifest.createElement("activity")
             activity.setAttribute("android:name", PAGE)
             activity.setAttribute("android:exported", "false")

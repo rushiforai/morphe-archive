@@ -1,0 +1,198 @@
+package io.github.forsigh.waze.extension.audioapps.settings;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The store behind the Forsigh Patches screen, and the tiny gate the patched code calls at
+ * runtime.
+ *
+ * <p>Everything lives in Waze's own {@code forsigh_settings.xml}, so a preference survives app
+ * updates and is readable by both the screen and the injected bytecode. The bytecode side has no
+ * {@link Context} of its own, so {@link #flag(String, boolean)} resolves the application through
+ * {@code AppGlobals} and falls back to {@code false} rather than taking the process down: a settings
+ * screen that cannot be read must never crash Waze.
+ */
+public final class ForsighSettings {
+
+    public static final String PREFS = "forsigh_settings";
+
+    /** Written by {@link #init} so a launch can prove the store got its Context. */
+    private static final String STORE_VERSION_KEY = "store_version";
+    private static final int STORE_VERSION = 1;
+
+    private static volatile SharedPreferences cached;
+
+    /**
+     * Called once from Waze's Application.onCreate. The generic config getters the patches hook are
+     * static and contextless, so the app hands the store a Context at the earliest point it runs.
+     */
+    public static void init(Context context) {
+        try {
+            if (context != null) {
+                cached = context.getApplicationContext()
+                        .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                // Proof for the field: after a launch the file must carry this key, which is only
+                // writable when the store really did receive a Context.
+                cached.edit().putInt(STORE_VERSION_KEY, STORE_VERSION).apply();
+                // No skin rewrite here. Waze unpacks and reads its skins from inside its own start-up,
+                // and rewriting the files from Application.onCreate races that: on a device with the
+                // A/B "experiment" skin set the map came up blank (flat canvas, no roads) because the
+                // files changed under the loader. The extractor hook already paints the bytes as they
+                // are unpacked, and the picker writes the files when a theme is picked, so the launch
+                // path touches nothing.
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static SharedPreferences store() {
+        SharedPreferences current = cached;
+        if (current != null) {
+            return current;
+        }
+        Context context = appContext();
+        return context == null ? null : context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** Keys the screen and the bytecode share. */
+    public static final String KEY_NO_CAR_ALERT_CARD = "no_car_alert_card";
+
+    /** {@code resume_drive_prompt}: true means Waze may offer the last trip again. */
+    public static final String KEY_RESUME_DRIVE_PROMPT = "resume_drive_prompt";
+
+    private ForsighSettings() {
+    }
+
+    public static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public static boolean isEnabled(Context context, String key, boolean fallback) {
+        return prefs(context).getBoolean(key, fallback);
+    }
+
+    public static void setEnabled(Context context, String key, boolean value) {
+        prefs(context).edit().putBoolean(key, value).apply();
+    }
+
+    /** A string setting, for choices that are not on/off (the map themes). */
+    public static void setText(Context context, String key, String value) {
+        prefs(context).edit().putString(key, value).apply();
+    }
+
+    /**
+     * A value the panel picked for one config key, overriding whatever the patch baked in.
+     *
+     * <p>Only the keys a row offers as choices use this. null means "leave the patch's value alone",
+     * which is also what the Waze-decides entry writes.
+     */
+    public static String value(String key) {
+        try {
+            SharedPreferences current = store();
+            return current == null ? null : current.getString("val_" + key, null);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static void setValue(Context context, String key, String value) {
+        try {
+            prefs(context).edit().putString("val_" + key, value).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void clearValue(Context context, String key) {
+        try {
+            prefs(context).edit().remove("val_" + key).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String text(Context context, String key, String fallback) {
+        String value = prefs(context).getString(key, fallback);
+        return value == null ? fallback : value;
+    }
+
+    /** String form of {@link #flag(String, boolean)} for the runtime theme hook. */
+    public static String flagText(String key, String fallback) {
+        try {
+            SharedPreferences current = store();
+            String value = current == null ? fallback : current.getString(key, fallback);
+            return value == null ? fallback : value;
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    // ------------------------------------------------------------------ pending restart
+
+    public static void markPending(Context context, String key) {
+        Set<String> pending = prefs(context).getStringSet("pending", null);
+        java.util.HashSet<String> next = pending == null
+                ? new java.util.HashSet<>() : new java.util.HashSet<>(pending);
+        next.add(key);
+        prefs(context).edit().putStringSet("pending", next).apply();
+    }
+
+    public static int pendingCount(Context context) {
+        Set<String> pending = prefs(context).getStringSet("pending", null);
+        return pending == null ? 0 : pending.size();
+    }
+
+    public static boolean hasPending(Context context) {
+        return pendingCount(context) > 0;
+    }
+
+    public static void clearPending(Context context) {
+        // commit(), not apply(): the restart path exits the process right after this returns, and an
+        // async write would be lost, leaving a stale count on the next launch.
+        prefs(context).edit().remove("pending").commit();
+    }
+
+    // ------------------------------------------------------------------ bytecode gate
+
+    /** True while the resume-drive prompt should stay hidden (the row's default). */
+    public static boolean resumeDrivePromptHidden() {
+        return !flag(KEY_RESUME_DRIVE_PROMPT, false);
+    }
+
+    /** {@code no_car_alert_card}: true means the row suppresses the car alert card. */
+    public static boolean noCarAlertCardEnabled() {
+        return flag(KEY_NO_CAR_ALERT_CARD, false);
+    }
+
+    /**
+     * Reads one flag without a {@link Context}. Called from injected smali, so it must never throw
+     * and must stay cheap: a getter may run several times a second while driving.
+     */
+    public static boolean flag(String key, boolean fallback) {
+        try {
+            SharedPreferences current = store();
+            return current == null ? fallback : current.getBoolean(key, fallback);
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private static Context appContext() {
+        try {
+            Class<?> globals = Class.forName("android.app.AppGlobals");
+            Method get = globals.getMethod("getInitialApplication");
+            Object app = get.invoke(null);
+            return app instanceof Context ? (Context) app : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** Every key this build knows about, for a screen that wants to show defaults. */
+    public static Map<String, ?> all(Context context) {
+        return prefs(context).getAll();
+    }
+}

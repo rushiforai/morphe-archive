@@ -9,6 +9,7 @@ import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.security.MessageDigest;
 import java.util.Collection;
 import java.util.List;
@@ -33,6 +34,7 @@ final class InboxQuerySnapshot {
             Class<?> ownersType = Class.forName(PREFIX + "InboxQueryOwners", false, loader);
             Class<?> surfacesType = Class.forName(PREFIX + "InboxQueryNative", false, loader);
             Class<?> requestsType = Class.forName(PREFIX + "InboxNativeRequests", false, loader);
+            Names names = new Names(ownersType);
             Object lock = required(requestsType, null, "LOCK");
             synchronized (lock) {
                 Collection<?> owners = collection(required(ownersType, null, "OWNERS"));
@@ -48,7 +50,7 @@ final class InboxQuerySnapshot {
                     JSONObject row = new JSONObject();
                     ownerRows.put(row);
                     row.put("slot", index++);
-                    try { owner(row, owner, surfaces); }
+                    try { owner(row, owner, surfaces, names); }
                     catch (ReflectiveOperationException | RuntimeException failure) {
                         row.put("error", diagnostic(failure));
                         errors.put("owner[" + (index - 1) + "]: " + diagnostic(failure));
@@ -101,7 +103,7 @@ final class InboxQuerySnapshot {
         return result.toString();
     }
 
-    private static void owner(JSONObject row, Object owner, Map<?, ?> surfaces)
+    private static void owner(JSONObject row, Object owner, Map<?, ?> surfaces, Names names)
             throws ReflectiveOperationException, org.json.JSONException {
         Object listObject = live(owner, "list"), state = live(owner, "state"), adapter = live(owner, "adapter");
         Object fragment = live(owner, "fragment"), stub = live(owner, "stub"), container = live(owner, "container");
@@ -110,18 +112,17 @@ final class InboxQuerySnapshot {
         Object surface = surfaces.get(owner);
         if (surface == null) throw new SchemaFailure("surface missing");
         Object query = required(owner, "query");
-        Object root = required(fragment, "mView");
+        // The same getters InboxQueryOwners.Owner.current() calls on every check, so reading them
+        // here initializes nothing the extension has not already initialized for this owner.
+        Object root = invoke(fragment, "getView");
         if (!(root instanceof View)) throw new SchemaFailure("fragment view missing");
-        Object lazy = required(stub, "LLJJL");
-        if (!"X.02o6".equals(lazy.getClass().getName())) throw new SchemaFailure("native state cache schema changed");
-        Object cachedState = required(lazy, "LLJJI");
         boolean closed = bool(owner, "closed"), attached = list.isAttachedToWindow();
-        boolean fragmentList = required(fragment, "LLJJIJIIJIL") == list;
-        boolean fragmentContainer = required(fragment, "LJLL") == container;
-        boolean listAdapter = required(list, "mAdapter") == adapter;
-        boolean nativeStub = required(adapter, "LJLLJ") == stub;
-        boolean nativeState = bool(adapter, "LLJJJJLIIL") && cachedState == state;
-        boolean stubAdapter = required(stub, "LJLJL") == adapter;
+        boolean fragmentList = invoke(fragment, names.fragmentList) == list;
+        boolean fragmentContainer = required(fragment, names.fragmentContainer) == container;
+        boolean listAdapter = invoke(list, "getAdapter") == adapter;
+        boolean nativeStub = invoke(adapter, names.adapterPrimaryStub) == stub;
+        boolean nativeState = invoke(stub, names.stubState) == state;
+        boolean stubAdapter = required(stub, names.stubAdapter) == adapter;
         boolean inRoot = inside(list, (View) root);
         row.put("closed", closed);
         row.put("attached", attached);
@@ -134,7 +135,7 @@ final class InboxQuerySnapshot {
         row.put("fragmentContainerMatches", fragmentContainer);
         row.put("listAdapterMatches", listAdapter);
         row.put("adapterStubMatches", nativeStub);
-        row.put("cachedStateMatches", nativeState);
+        row.put("stubStateMatches", nativeState);
         row.put("stubAdapterMatches", stubAdapter);
         row.put("insideFragmentRoot", inRoot);
         row.put("currentOwnership", !closed && attached && fragmentList && fragmentContainer
@@ -150,10 +151,10 @@ final class InboxQuerySnapshot {
         row.put("savedPositionPresent", savedPosition != null);
         row.put("savedPositionClass", type(savedPosition));
         row.put("savedPositionIdentity", identity(savedPosition));
-        row.put("nativeBacking", rows(required(state, "LJ")));
+        row.put("nativeBacking", rows(required(state, names.stateBacking)));
         row.put("queryBasis", rows(required(query, "basis")));
         row.put("queryRendered", rows(required(query, "rendered")));
-        Object diff = required(adapter, "LLII");
+        Object diff = required(adapter, names.adapterDiff);
         InboxRenderedModels.Result displayed = InboxRenderedModels.read(adapter);
         row.put("nativeRendered", rows(displayed.models));
         row.put("differCached", rows(displayed.differCached));
@@ -161,7 +162,7 @@ final class InboxQuerySnapshot {
         row.put("nativeStubCount", displayed.stubCount);
         row.put("nativeLoadingPhase", displayed.loadingPhase);
         row.put("nativeLoadingRow", displayed.loadingRow);
-        row.put("nativeGeneration", integer(diff, "LJIIJ"));
+        row.put("nativeGeneration", integer(diff, names.diffGeneration));
         row.put("acceptedNativeGeneration", integer(surface, "nativeGeneration"));
         row.put("committed", publication(value(query, "committed")));
         row.put("latest", publication(value(surface, "latest")));
@@ -183,7 +184,7 @@ final class InboxQuerySnapshot {
             row.put("editorTextLength", ((TextView) editor).length());
         } else if (editor != null) throw new SchemaFailure("editor without bar");
         Object spring = list.getParent();
-        if (spring == null || required(fragment, "LLJJIJI") != spring) throw new SchemaFailure("native spring ownership missing");
+        if (spring == null || invoke(fragment, names.fragmentSpring) != spring) throw new SchemaFailure("native spring ownership missing");
         row.put("springClass", spring.getClass().getName());
         JSONObject refresh = new JSONObject();
         // R8 renames the refresh flags every build, so record every boolean the native layout declares.
@@ -193,6 +194,33 @@ final class InboxQuerySnapshot {
             }
         }
         row.put("springFlags", refresh);
+    }
+
+    /**
+     * PineDrama's obfuscated member names, read from the InboxQueryOwners the device is running.
+     * The probe keeps no copy of its own, so a retarget that moves the extension moves this too.
+     */
+    static final class Names {
+        final String fragmentList, fragmentSpring, fragmentContainer, adapterPrimaryStub, adapterDiff,
+                diffGeneration, stubState, stubAdapter, stateBacking;
+
+        Names(Class<?> owners) throws ReflectiveOperationException {
+            fragmentList = constant(owners, "FRAGMENT_LIST");
+            fragmentSpring = constant(owners, "FRAGMENT_SPRING");
+            fragmentContainer = constant(owners, "FRAGMENT_CONTAINER");
+            adapterPrimaryStub = constant(owners, "ADAPTER_PRIMARY_STUB");
+            adapterDiff = constant(owners, "ADAPTER_DIFF");
+            diffGeneration = constant(owners, "DIFF_GENERATION");
+            stubState = constant(owners, "STUB_STATE");
+            stubAdapter = constant(owners, "STUB_ADAPTER");
+            stateBacking = constant(owners, "STATE_BACKING");
+        }
+
+        private static String constant(Class<?> owners, String name) throws ReflectiveOperationException {
+            Object value = required(owners, null, name);
+            if (!(value instanceof String)) throw new SchemaFailure(name + " is not a String");
+            return (String) value;
+        }
     }
 
     private static JSONObject publication(Object publication) throws ReflectiveOperationException, org.json.JSONException {
@@ -287,6 +315,13 @@ final class InboxQuerySnapshot {
         return result;
     }
     private static Object value(Object owner, String name) throws ReflectiveOperationException { return field(owner.getClass(), name).get(owner); }
+    private static Object invoke(Object owner, String name) throws ReflectiveOperationException {
+        for (Class<?> current = owner.getClass(); current != null; current = current.getSuperclass()) {
+            try { Method method = current.getDeclaredMethod(name); method.setAccessible(true); return method.invoke(owner); }
+            catch (NoSuchMethodException missing) { /* Continue through the exact owner's parents. */ }
+        }
+        throw new NoSuchMethodException(name);
+    }
     private static Field field(Class<?> type, String name) throws NoSuchFieldException {
         for (Class<?> current = type; current != null; current = current.getSuperclass()) {
             try { Field field = current.getDeclaredField(name); field.setAccessible(true); return field; }
@@ -301,7 +336,8 @@ final class InboxQuerySnapshot {
     }
     private static String diagnostic(Throwable failure) {
         // Exception messages from the observed code could contain private content.
-        if (failure instanceof SchemaFailure || failure instanceof NoSuchFieldException) {
+        if (failure instanceof SchemaFailure || failure instanceof NoSuchFieldException
+                || failure instanceof NoSuchMethodException) {
             return failure.getClass().getSimpleName() + ": " + failure.getMessage();
         }
         return failure.getClass().getSimpleName();

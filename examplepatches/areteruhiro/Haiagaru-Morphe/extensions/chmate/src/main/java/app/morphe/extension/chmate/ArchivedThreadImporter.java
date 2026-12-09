@@ -724,7 +724,7 @@ final class ArchivedThreadImporter {
             dat.append(sanitizeField(name)).append("<>")
                     .append("<>")
                     .append(sanitizeField(date)).append("<>")
-                    .append(datMessage(comment.optString("body", ""))).append("<>");
+                    .append(datMessage(comment.optString("body", ""), true)).append("<>");
             if (index == 0) dat.append(sanitizeField(title));
             dat.append('\n');
         }
@@ -750,12 +750,17 @@ final class ArchivedThreadImporter {
     }
 
     private static String datMessage(String html) {
+        return datMessage(html, false);
+    }
+
+    private static String datMessage(String html, boolean keepSourceLineBreaks) {
         String value = SCRIPT.matcher(html).replaceAll("");
-        // HTML source wrapping is whitespace, not a rendered line break. Explicit BRs
-        // are protected below, so consecutive intentional blank lines survive.
-        value = value.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ');
+        // Talk JSON stores intentional line breaks in body; archive HTML may contain source wrapping.
+        if (!keepSourceLineBreaks) {
+            value = value.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ');
+        }
         value = IMAGE.matcher(value).replaceAll("sssp://$1");
-        value = value.replaceAll("(?i)(<br\\b[^>]*>)[ \\t]+", "$1");
+        if (!keepSourceLineBreaks) value = value.replaceAll("(?i)(<br\\b[^>]*>)[ \\t]+", "$1");
         value = BREAK.matcher(value).replaceAll(LINE_BREAK_MARKER);
         value = plainText(value);
         return value.replace("\r\n", "\n")

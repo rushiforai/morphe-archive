@@ -482,6 +482,39 @@ internal class HbcAssembler(
         buf.addByte(dst)
     }
 
+    /**
+     * Emits `try { rDst = JSON.parse(rInput) } catch (_) { goto onError }` using a native HBC
+     * exception handler and returns the `(tryStart, tryEnd, catchPc)` handler triple.
+     * Callers MUST register the returned triple via `HbcRelocator.relocateSmallFunction(explicitExceptionHandlers = ...)`.
+     * Uses `rTmp0` and `rTmp1` as scratch (`rTmp0 != rTmp1`).
+     */
+    fun emitSafeJsonParse(
+        rDst: Int,
+        rInput: Int,
+        rTmp0: Int,
+        rTmp1: Int,
+        jsonStrId: Int,
+        parseStrId: Int,
+        onError: Label,
+    ): Triple<Int, Int, Int> {
+        require(rTmp0 != rTmp1) { "emitSafeJsonParse requires distinct scratch registers (got r$rTmp0)." }
+        val lblOk = createLabel("safeJsonParseOk")
+        getGlobalObject(rTmp0)
+        getProp(rTmp0, rTmp0, rTmp1, jsonStrId)
+        jmpFalse(rTmp0, onError)
+        getProp(rTmp1, rTmp0, rTmp1, parseStrId)
+        jmpFalse(rTmp1, onError)
+        val tryStart = pc
+        call2(rDst, rTmp1, rTmp0, rInput)
+        val tryEnd = pc
+        jmp(lblOk)
+        val catchPc = pc
+        catchReg(rTmp1)
+        jmp(onError)
+        bind(lblOk)
+        return Triple(tryStart, tryEnd, catchPc)
+    }
+
     fun jmp(target: Label) {
         val instrOff = buf.size
         buf.addByte(OP_JMP_LONG)
@@ -582,6 +615,22 @@ internal class HbcAssembler(
         buf.addI32Le(resolveOrDefer(target, instrOff))
         buf.addByte(lhs)
         buf.addByte(rhs)
+    }
+
+    /**
+     * Re-emits any Hermes jump opcode (`0x8e..0xbf`) decoded from [origCode] at [pos] in its
+     * 32-bit long form targeting [target], preserving all trailing register operands verbatim.
+     */
+    fun emitReboundJump(origCode: ByteArray, pos: Int, jmp: JumpMatch, target: Label) {
+        val op = origCode[pos].toInt() and 0xff
+        require(op in 0x8e..0xbf) { "Opcode 0x${op.toString(16)} at +$pos is not a jump opcode." }
+        val longOp = (op or 1).toByte()
+        val tailOff = if (jmp.isLong) pos + 5 else pos + 2
+        val tailLen = pos + jmp.len - tailOff
+        val instrOff = buf.size
+        buf.addByte(longOp)
+        buf.addI32Le(resolveOrDefer(target, instrOff))
+        if (tailLen > 0) buf.addBytes(origCode, tailOff, tailLen)
     }
 
     fun finish(): ByteArray {

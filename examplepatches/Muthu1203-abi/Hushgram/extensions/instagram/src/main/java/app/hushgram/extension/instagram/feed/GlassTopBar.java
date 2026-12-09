@@ -97,6 +97,11 @@ public final class GlassTopBar {
     static final int CHAT_RIM_DARK = 0x33ffffff;
     static final int CHAT_HIGHLIGHT_LIGHT = 0xccffffff;
     static final int CHAT_HIGHLIGHT_DARK = 0x26ffffff;
+    /** The rim round a chat's message bar with Rim around the message bar on, dark bar and light (D#966). */
+    static final int BOX_RIM_DARK = 0x80ffffff;
+    static final int BOX_RIM_LIGHT = 0x59000000;
+    /** How wide that rim is, in dp. */
+    static final float BOX_RIM_DP = 1.5f;
     /** How deep under the header a view as wide as it is has its background taken off. */
     private static final int CLEAR_DEPTH = 3;
     /** How far the strip behind the status bar fades out below it, with no edge or hairline, in dp (#450). */
@@ -744,6 +749,15 @@ public final class GlassTopBar {
             return slider == null ? scale : scale * slider.get() / 100f;
         }
 
+        /**
+         * Whether this is a chat's message bar, the glass that follows the message bar's tint slider, with Rim around
+         * the message bar on (D#966). Read as it draws. A story's reply box keeps its hairline.
+         */
+        boolean clearRim() {
+            return tintSlider == Settings.GLASS_CHAT_BOX_OPACITY && Settings.GLASS_CHAT.get()
+                    && Settings.GLASS_CHAT_BOX_RIM.get();
+        }
+
         /** The background a message box had, drawn over its glass, or null when there's none to keep. */
         @Nullable
         Drawable kept() {
@@ -1333,6 +1347,9 @@ public final class GlassTopBar {
         private final Path pill = new Path();
         private final RectF pillBox = new RectF();
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** The hairline rim's width, and the clear rim's (D#966), in pixels. */
+        private final float thinWidth;
+        private final float clearWidth;
         private int sheenTop = Integer.MIN_VALUE;
         private int sheenBottom;
         private boolean sheenDark;
@@ -1348,8 +1365,10 @@ public final class GlassTopBar {
         Frost(Glass glass, float density) {
             this.glass = glass;
             this.hairline = Math.max(1, Math.round(density / 2f));
+            thinWidth = Math.max(1f, density / 2f);
+            clearWidth = Math.max(1f, density * BOX_RIM_DP);
             rim.setStyle(Paint.Style.STROKE);
-            rim.setStrokeWidth(Math.max(1f, density / 2f));
+            rim.setStrokeWidth(thinWidth);
             fader.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         }
 
@@ -1408,7 +1427,10 @@ public final class GlassTopBar {
             boolean blurred = glass.drawBackdrop(canvas, area);
             // Every header follows the glass tab bar's pill: its rim bend, measured on the header, and its sheen.
             boolean likeTabBar = GlassTabBar.onNow();
-            if (blurred && likeTabBar && GlassTabBar.bendsNow()) {
+            // Not where a chat's glass runs on over the messages: drawn whole along the header's bottom edge, right
+            // where the soft edge starts, the bend showed as a sharp line across the fade (D#966). Home's header
+            // bends inside the layer its fade thins, so it keeps it.
+            if (blurred && likeTabBar && GlassTabBar.bendsNow() && glass.banded == null) {
                 glass.bend(canvas, area, Math.min(area.height(), bounds.height()));
             }
             paint.setColor(GlassTabBar.tint(base, blurred, glass.tintScale()));
@@ -1463,9 +1485,11 @@ public final class GlassTopBar {
             } finally {
                 canvas.restoreToCount(saved);
             }
+            boolean clear = glass.clearRim();
+            rim.setStrokeWidth(clear ? clearWidth : thinWidth);
             float inset = rim.getStrokeWidth() / 2f;
             pillBox.inset(inset, inset);
-            rim.setColor(hairline(glass.base));
+            rim.setColor(clear ? boxRim(glass.base) : hairline(glass.base));
             canvas.drawRoundRect(pillBox, radius - inset, radius - inset, rim);
             Drawable kept = glass.kept();
             if (kept == null) return;
@@ -1570,5 +1594,10 @@ public final class GlassTopBar {
     /** The hairline's colour along the bottom of a bar tinted from [base]. */
     static int hairline(int base) {
         return GlassTabBar.isDark(base) ? HAIRLINE_DARK : HAIRLINE_LIGHT;
+    }
+
+    /** The clear rim round a chat's message bar on glass of [base] (D#966): light on dark glass, dark on light. */
+    static int boxRim(int base) {
+        return GlassTabBar.isDark(base) ? BOX_RIM_DARK : BOX_RIM_LIGHT;
     }
 }

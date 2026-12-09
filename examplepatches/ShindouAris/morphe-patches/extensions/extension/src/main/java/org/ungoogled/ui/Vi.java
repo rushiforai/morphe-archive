@@ -22,6 +22,10 @@ public final class Vi {
     static {
         // Pages and rows.
         p("Customization", "Tùy chỉnh");
+        p("Navigation vehicle", "Phương tiện dẫn đường");
+        p("Car", "Ô tô");
+        p("Motorcycle", "Xe máy");
+        p("Applies to the next route", "Áp dụng từ tuyến tiếp theo");
         p("Export debug logs", "Xuất log debug");
         p("Save the last minute of Maps logs as a ZIP file", "Lưu log của Maps trong 1 phút gần nhất thành tệp ZIP");
         p("Preparing debug logs…", "Đang thu thập log debug…");
@@ -111,6 +115,10 @@ public final class Vi {
                 "Mọi nơi: bản đồ đen của màn hình tiết kiệm pin, chỉ có đường, không có tên địa điểm");
 
         // Android Auto.
+        p("Background location for Android Auto", "Vị trí nền cho Android Auto");
+        p("In Android settings, open Permissions > Location. Choose Allow all the time and enable precise location.",
+                "Trong cài đặt Android, mở Quyền > Vị trí. Chọn Luôn cho phép và bật Vị trí chính xác.");
+        p("Flash red border when speeding", "Nháy viền đỏ khi quá tốc độ");
         p("Waze Mod source", "Nguồn Waze Mod");
         p("Alert source", "Nguồn cảnh báo");
         p("Manage alert access", "Quản lý quyền chia sẻ cảnh báo");

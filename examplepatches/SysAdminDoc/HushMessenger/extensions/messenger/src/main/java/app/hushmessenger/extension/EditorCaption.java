@@ -1,5 +1,7 @@
 package app.hushmessenger.extension;
 
+import android.util.Log;
+
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -24,6 +26,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class EditorCaption {
     static final String KEY = "media_caption";
+    private static final String TAG = "HushMessenger";
+    /** Whether the gallery's send has said once this run that the words went first. */
+    private static volatile boolean galleryLogged;
     /** The static helper the patch adds to the compose fragment: (the fragment, the kind of media). */
     static final String HELPER = "hushCaptionForEditor";
     private static final WeakReference<Object> NONE = new WeakReference<>(null);
@@ -82,6 +87,30 @@ public final class EditorCaption {
             return typed != null && !typed.toString().trim().isEmpty();
         } catch (Throwable error) {
             Settings.hookFailedPrivately(KEY, "Can't send the words before the chip's photo", error);
+            return false;
+        }
+    }
+
+    /**
+     * The msys composer's own send of photos picked in the gallery tray or sitting in the attachment chip (#195), right
+     * after it reads the box. In an encrypted chat Messenger sends the words and the photo as one captioned group, drawn
+     * with the words under the picture, and elsewhere it sends the words after the upload. True when the words go first:
+     * the switch is on, the first item is a photo or video and the box holds more than spaces. The patch's helper then
+     * posts the composer's own text send, which sends the words and clears the box, and hands the rest of the send an
+     * empty box, so the photo goes out alone after them. Off, Pause, safe mode, a sticker and an empty box answer false
+     * and the send goes on as Messenger wrote it. Never throws.
+     */
+    public static boolean gallerySending(List<?> media, CharSequence typed) {
+        try {
+            if (typed == null || typed.toString().trim().isEmpty()) return false;
+            if (!Settings.enabled(KEY) || kind(media) == null) return false;
+            if (!galleryLogged) {
+                galleryLogged = true;
+                Log.i(TAG, "media_caption: the words go out before the gallery's photo");
+            }
+            return true;
+        } catch (Throwable error) {
+            Settings.hookFailedPrivately(KEY, "Can't send the words before the gallery's photo", error);
             return false;
         }
     }

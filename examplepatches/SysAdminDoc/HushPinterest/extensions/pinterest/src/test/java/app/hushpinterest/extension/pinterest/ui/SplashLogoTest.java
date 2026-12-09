@@ -41,12 +41,15 @@ import app.hushpinterest.extension.shared.settings.PauseForTests;
 @Config(sdk = 33)
 public class SplashLogoTest {
     private static final int THEME = 0x7f150a21;
+    private static final int STOCK = 0x7f150a22;
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     /** Android's side: the theme this build has, and every theme it's told to use. */
     private static final class FakeSplash implements SplashLogo.Splash {
         int theme = THEME;
+        /** A build patched without a picked logo has no stock copy: its launch theme is Pinterest's. */
+        int stock;
         RuntimeException failure;
         /** Runs while Android is being told, as the activity going away at that moment would. */
         Runnable whileTelling;
@@ -54,6 +57,10 @@ public class SplashLogoTest {
 
         @Override public int theme(Activity activity) {
             return theme;
+        }
+
+        @Override public int stock(Activity activity) {
+            return stock;
         }
 
         @Override public void use(Activity activity, int theme) {
@@ -219,6 +226,46 @@ public class SplashLogoTest {
         assertTrue(SplashLogo.wanted(activity));
         assertTrue(SplashLogo.follow(activity));
         assertEquals(List.of(THEME, 0, THEME), splash.told);
+    }
+
+    /**
+     * A build patched with a picked logo shows it from its launch theme itself (#66), so Pinterest's
+     * screen is handed back as the stock copy of that theme, never as 0, which would be the picked logo.
+     */
+    @Test
+    public void aPickedLogoBuildHandsBackItsStockTheme() {
+        splash.stock = STOCK;
+
+        assertTrue(SplashLogo.follow(activity));
+        assertEquals(Collections.singletonList(STOCK), splash.told);
+
+        Settings.CUSTOM_SPLASH_LOGO.save(true);
+        assertTrue(SplashLogo.follow(activity));
+        Settings.CUSTOM_SPLASH_LOGO.save(false);
+        assertTrue(SplashLogo.follow(activity));
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        Settings.CUSTOM_SPLASH_LOGO.save(true);
+        assertFalse("still paused, nothing new to hand over", SplashLogo.follow(activity));
+        assertEquals(List.of(STOCK, THEME, STOCK), splash.told);
+    }
+
+    /**
+     * Pinterest's holiday launch animation plays over the launch screen after Pinterest's code
+     * starts (#66). While the switch is on its check answers no, so the picked logo is what shows.
+     * Off or paused, Pinterest's answer stands.
+     */
+    @Test
+    public void theHolidayLaunchGivesWayToThePickedLogo() {
+        assertEquals(1, SplashLogo.holidayLaunch(1));
+        assertEquals(0, SplashLogo.holidayLaunch(0));
+
+        Settings.CUSTOM_SPLASH_LOGO.save(true);
+        assertEquals(0, SplashLogo.holidayLaunch(1));
+        assertEquals(0, SplashLogo.holidayLaunch(0));
+        assertTrue(HookStatus.report().get(0).contains(SplashLogo.HOLIDAY_SKIPPED));
+
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertEquals(1, SplashLogo.holidayLaunch(1));
     }
 
     /** A build without the theme names the miss and leaves Pinterest's screen. */

@@ -12,6 +12,18 @@ object Constants {
         description = "The phone app, not the Android TV app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0064FF,
-        targets = listOf(AppTarget("17.3.0"), devTarget("17.4.1", versionCode = 420001015), AppTarget("17.2.0", versionCode = 420000962))
+        targets = listOf(AppTarget("17.3.0"), AppTarget("17.4.1", versionCode = 420001015), devTarget("17.5.0", versionCode = 420001043), AppTarget("17.2.0", versionCode = 420000962))
+    )
+
+    // The international app, which accounts outside the US sign in to. It shares
+// the US app's code: Skip ads and picture-in-picture do not match the older
+// 16.17.0, so only the version matching the US target is listed.
+    val INTERNATIONAL_COMPATIBILITY = Compatibility(
+        name = "Paramount+",
+        packageName = "com.cbs.ca",
+        description = "The international phone app, for accounts outside the US.",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x0064FF,
+        targets = listOf(devTarget("17.5.0"))
     )
 }

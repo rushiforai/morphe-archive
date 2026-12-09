@@ -34,16 +34,16 @@ jobs:
         run: |
           mkdir -p patches/src/main/resources/panta/libs/arm64-v8a patches/src/main/resources/panta/glide
           curl -fsSL -o patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so \
-            "https://github.com/${{ github.repository }}/releases/download/native-libs-v5/libmozkey.so"
+            "https://github.com/${{ github.repository }}/releases/download/native-libs-v10/libmozkey.so"
           curl -fsSL -o patches/src/main/resources/panta/libs/arm64-v8a/libzenz.so \
-            "https://github.com/${{ github.repository }}/releases/download/native-libs-v5/libzenz.so"
+            "https://github.com/${{ github.repository }}/releases/download/native-libs-v10/libzenz.so"
           curl -fsSL -o patches/src/main/resources/panta/libs/arm64-v8a/libsumire.so \
-            "https://github.com/${{ github.repository }}/releases/download/native-libs-v5/libsumire.so"
+            "https://github.com/${{ github.repository }}/releases/download/native-libs-v10/libsumire.so"
           curl -fsSL -o patches/src/main/resources/panta/glide/sumire_glide_v1.sgm \
-            "https://github.com/${{ github.repository }}/releases/download/native-libs-v5/sumire_glide_v1.sgm"
+            "https://github.com/${{ github.repository }}/releases/download/native-libs-v10/sumire_glide_v1.sgm"
           curl -fsSL -o patches/src/main/resources/panta/glide/sumire_kana_v1.slm \
-            "https://github.com/${{ github.repository }}/releases/download/native-libs-v5/sumire_kana_v1.slm"
-          echo "a6be411f25b16e34a16f126e4fd95dec80816ad56f251cc1c2b188df7983f359  patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so" | sha256sum -c -
+            "https://github.com/${{ github.repository }}/releases/download/native-libs-v10/sumire_kana_v1.slm"
+          echo "2b2a49b5a50c6af1cff9a40d997821a1ce560ef5c1c7085039417ba9d841a0f7  patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so" | sha256sum -c -
           echo "f21fb20708f5d52dfa4aacc37d141422325611a48d6be8595ee8563588419c4f  patches/src/main/resources/panta/libs/arm64-v8a/libzenz.so" | sha256sum -c -
           echo "e9a285842fd2c02ca9d6e9ec53b71a0b58a65f53576c7525c077bddc20d1caf6  patches/src/main/resources/panta/libs/arm64-v8a/libsumire.so" | sha256sum -c -
           echo "22b521017bcaf502353b567ab65f6853743a0e1b193ede9c76a8b6657cf899dd  patches/src/main/resources/panta/glide/sumire_glide_v1.sgm" | sha256sum -c -

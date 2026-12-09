@@ -7,6 +7,9 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.patch.resourceXmlOrNull
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.xml.XmlElement
@@ -33,9 +36,22 @@ internal const val YOUTUBE_MAIN_ACTIVITY_CLASS =
 internal const val PIVOT_BAR_CLASS =
     "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;"
 
+internal const val YOUTUBE_ADDON_PREFS_FILE = "morphe_addon_prefs.xml"
+
+internal const val YOUTUBE_ADDON_PREFERENCE_TAG =
+    "app.morphe.extension.youtube.patches.fullscreen.YouTubeAddonPreference"
+
+internal const val YOUTUBE_GLASS_BLUR_PREFERENCE_TAG =
+    "app.morphe.extension.youtube.patches.fullscreen.YouTubeGlassBlurPreference"
+
+internal val YOUTUBE_PREF_XML_PATHS = arrayOf(
+    "res/xml/morphe_prefs.xml",
+    "res/xml/morphe_prefs_icons.xml",
+    "res/xml/morphe_prefs_icons_bold.xml"
+)
+
 /**
- * Version-agnostic YouTube compatibility matching any supported release
- * (including Morphe v2.5.0 recommended YouTube v21.35.448 and newer).
+ * YouTube compatibility targeting YouTube v21.49.124 alongside upstream Morphe targets.
  */
 internal val COMPATIBILITY_YOUTUBE_ANY = Compatibility(
     name = "YouTube",
@@ -43,12 +59,17 @@ internal val COMPATIBILITY_YOUTUBE_ANY = Compatibility(
     apkFileType = ApkFileType.APK_REQUIRED,
     appIconColor = 0xFF0033,
     signatures = COMPATIBILITY_YOUTUBE.signatures,
-    targets = listOf(
-        AppTarget(
-            version = null,
-            minSdk = 26
-        )
-    )
+    targets = buildList {
+        add(AppTarget(version = "21.49.124", minSdk = 26))
+        COMPATIBILITY_YOUTUBE.targets.forEach { target ->
+            if (target.version != "21.49.124") {
+                add(target)
+            }
+        }
+        if (none { it.version == null }) {
+            add(AppTarget(version = null, minSdk = 26))
+        }
+    }
 )
 
 internal object YtFullscreenMainActivityOnCreateFingerprint : Fingerprint(
@@ -122,11 +143,11 @@ private object YtPivotBarSetSelectedFingerprint : Fingerprint(
 
 internal fun hookPivotBarEnumTrackingIfNeeded() {
     YtNavigationEnumFingerprint.clearMatch()
-    val navigationEnumClassName = YtNavigationEnumFingerprint.matchOrNull()?.originalClassDef?.type ?: return
+    val navigationEnumClassName = YtNavigationEnumFingerprint.originalClassDef.type
 
     YtPivotBarConstructorFingerprint.clearMatch()
     YtInitializeButtonsFingerprint.clearMatch()
-    YtInitializeButtonsFingerprint.matchOrNull()?.method?.apply {
+    YtInitializeButtonsFingerprint.method.apply {
         val instrs = implementation?.instructions?.toList() ?: return@apply
         val alreadyHooked = instrs.any { insn ->
             val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
@@ -184,30 +205,33 @@ internal fun hookPivotBarEnumTrackingIfNeeded() {
 
 internal fun hookPivotBarTabSelectedIfNeeded() {
     YtPivotBarSetSelectedFingerprint.clearMatch()
-    YtPivotBarSetSelectedFingerprint.matchOrNull()?.let { match ->
-        match.method.apply {
-            val instrs = implementation?.instructions?.toList() ?: return@apply
-            val alreadyHooked = instrs.any { insn ->
-                val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
-                ref != null && ref.definingClass == EXTENSION_CLASS && ref.name == "onPivotTabSelected"
-            }
-            if (alreadyHooked) {
-                return@apply
-            }
-
-            val index = match.instructionMatches.first().index
-            val call = getInstruction<FiveRegisterInstruction>(index)
-            val viewRegister = call.registerC
-            val selectedRegister = call.registerD
-
-            addInstruction(
-                index + 1,
-                "invoke-static { v$viewRegister, v$selectedRegister }, " +
-                    "$EXTENSION_CLASS->onPivotTabSelected(Landroid/view/View;Z)V"
-            )
+    val match = YtPivotBarSetSelectedFingerprint.match()
+    match.method.apply {
+        val instrs = implementation?.instructions?.toList() ?: return@apply
+        val alreadyHooked = instrs.any { insn ->
+            val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
+            ref != null && ref.definingClass == EXTENSION_CLASS && ref.name == "onPivotTabSelected"
         }
+        if (alreadyHooked) {
+            return@apply
+        }
+
+        val index = match.instructionMatches.first().index
+        val call = getInstruction<FiveRegisterInstruction>(index)
+        val viewRegister = call.registerC
+        val selectedRegister = call.registerD
+
+        addInstruction(
+            index + 1,
+            "invoke-static { v$viewRegister, v$selectedRegister }, " +
+                "$EXTENSION_CLASS->onPivotTabSelected(Landroid/view/View;Z)V"
+        )
     }
 }
+
+// =========================================================================
+// Shared Morphe Settings XML Registration & Submenu Injection Helpers
+// =========================================================================
 
 internal fun XmlElement.findByKey(key: String): XmlElement? {
     children.forEach { element ->
@@ -220,13 +244,133 @@ internal fun XmlElement.findByKey(key: String): XmlElement? {
     return null
 }
 
+internal fun XmlElement.findByKeyContains(vararg fragments: String): XmlElement? {
+    children.forEach { element ->
+        val elementKey = element.attribute("android:key").orEmpty().lowercase()
+        if (elementKey.isNotEmpty() && fragments.all { elementKey.contains(it) }) {
+            return element
+        }
+        element.findByKeyContains(*fragments)?.let { return it }
+    }
+    return null
+}
+
 internal fun XmlElement.findParentOfKey(key: String): XmlElement? {
     children.forEach { element ->
         val elementKey = element.attribute("android:key").orEmpty()
-        if (elementKey == key) {
+        if (elementKey == key || elementKey.startsWith("${key}_sort_by")) {
             return this
         }
         element.findParentOfKey(key)?.let { return it }
     }
     return null
+}
+
+internal fun XmlElement.findParentOfKeyContains(vararg fragments: String): XmlElement? {
+    children.forEach { element ->
+        val elementKey = element.attribute("android:key").orEmpty().lowercase()
+        if (elementKey.isNotEmpty() && fragments.all { elementKey.contains(it) }) {
+            return this
+        }
+        element.findParentOfKeyContains(*fragments)?.let { return it }
+    }
+    return null
+}
+
+internal fun registerYouTubeAddonPreference(
+    targetScreenKey: String,
+    preferenceKey: String,
+    title: String,
+    preferenceTag: String = YOUTUBE_ADDON_PREFERENCE_TAG
+) {
+    val addOnFile = resourceFile(YOUTUBE_ADDON_PREFS_FILE)
+    if (!addOnFile.exists()) {
+        addOnFile.writeText(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <morphe-add-on-preferences xmlns:android="http://schemas.android.com/apk/res/android">
+            </morphe-add-on-preferences>
+            """.trimIndent()
+        )
+    }
+
+    resourceXml(YOUTUBE_ADDON_PREFS_FILE).use { xml ->
+        if (xml.root.findByKey(preferenceKey) != null) {
+            return@use
+        }
+        xml.root.appendChild("screen") {
+            setAttribute("key", targetScreenKey)
+            appendChild(preferenceTag) {
+                setAttribute("android:key", preferenceKey)
+                setAttribute("android:title", title)
+                setAttribute("android:selectable", "true")
+            }
+        }
+    }
+}
+
+internal fun injectYouTubeAddonPreferenceIntoPrefs(
+    targetScreenKeys: Array<String>,
+    preferenceKey: String,
+    title: String,
+    preferenceTag: String = YOUTUBE_ADDON_PREFERENCE_TAG
+) {
+    YOUTUBE_PREF_XML_PATHS.forEach { prefPath ->
+        resourceXmlOrNull(prefPath)?.use { xml ->
+            val rootNode = xml.elements("PreferenceScreen").firstOrNull() ?: return@use
+            if (rootNode.findByKey(preferenceKey) != null) {
+                return@use
+            }
+            var targetGroup: XmlElement? = null
+            for (screenKey in targetScreenKeys) {
+                val found = rootNode.findByKey(screenKey)
+                if (found != null) {
+                    targetGroup = found
+                    break
+                }
+            }
+            (targetGroup ?: rootNode).appendChild(preferenceTag) {
+                setAttribute("android:key", preferenceKey)
+                setAttribute("android:title", title)
+                setAttribute("android:selectable", "true")
+            }
+        }
+    }
+}
+
+/**
+ * Places the Glass navigation bar blur preference directly inside Morphe's official
+ * Glass navigation bar PreferenceScreen (never at root when a glass screen or glass
+ * navigation bar preference exists).
+ */
+internal fun injectYouTubeGlassBlurPreferenceIntoPrefs(
+    preferenceKey: String,
+    title: String
+) {
+    YOUTUBE_PREF_XML_PATHS.forEach { prefPath ->
+        resourceXmlOrNull(prefPath)?.use { xml ->
+            val rootNode = xml.elements("PreferenceScreen").firstOrNull() ?: return@use
+            if (rootNode.findByKey(preferenceKey) != null) {
+                return@use
+            }
+            val targetGroup =
+                rootNode.findByKey("morphe_navigation_bar_glass_screen")
+                    ?: rootNode.findByKey("morphe_glass_navigation_bar_screen")
+                    ?: rootNode.findByKeyContains("glass", "screen")
+                    ?: rootNode.findParentOfKey("morphe_navigation_bar_glass_opacity")
+                    ?: rootNode.findParentOfKey("morphe_navigation_bar_glass_rim_opacity")
+                    ?: rootNode.findParentOfKeyContains("glass", "opacity")
+                    ?: rootNode.findParentOfKeyContains("glass", "rim")
+                    ?: rootNode.findParentOfKey("morphe_navigation_bar_glass")
+                    ?: rootNode.findByKey("morphe_navigation_screen")
+                    ?: rootNode.findByKey("morphe_nav_bar_screen")
+                    ?: rootNode
+
+            targetGroup.appendChild(YOUTUBE_GLASS_BLUR_PREFERENCE_TAG) {
+                setAttribute("android:key", preferenceKey)
+                setAttribute("android:title", title)
+                setAttribute("android:selectable", "true")
+            }
+        }
+    }
 }

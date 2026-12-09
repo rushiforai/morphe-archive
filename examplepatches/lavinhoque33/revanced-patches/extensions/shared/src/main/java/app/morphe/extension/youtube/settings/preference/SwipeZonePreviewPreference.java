@@ -10,6 +10,7 @@
  * Modified by Morphe contributors.
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-08.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -59,6 +60,7 @@ import android.graphics.RectF;
 import android.preference.Preference;
 import android.preference.PreferenceManager;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -70,19 +72,39 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.swipecontrols.ShortsZonePreview;
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.SwipeZoneAction;
+import app.morphe.extension.youtube.swipecontrols.misc.Rectangle;
 
 /**
- * Draws a live map of the vertical or horizontal swipe zones in the settings screen.
+ * Draws a live map of the vertical, horizontal or Shorts swipe zones in the settings screen.
  *
- * <p>The preference key selects the direction. Vertical previews show the left and right actions;
+ * <p>The preference key selects the zones. Vertical previews show the left and right actions;
  * horizontal previews show the top and bottom actions. The preview follows the corresponding area
  * slider, action assignments, and action colors.</p>
+ *
+ * <p>The Shorts preview is an upright screen cut by the same geometry and settings as the gesture on
+ * a Short, see {@link ShortsZonePreview}.</p>
  */
 @SuppressWarnings({"unused", "deprecation"})
 public final class SwipeZonePreviewPreference extends Preference {
 
     private static final String HORIZONTAL_PREVIEW_KEY = "revanced_swipe_horizontal_zone_preview";
+    private static final String SHORTS_PREVIEW_KEY = "revanced_swipe_shorts_zone_preview";
+
+    /** The zones a preview shows, and how tall it is. */
+    private enum Kind {
+        VERTICAL(132),
+        HORIZONTAL(132),
+        /** A Short is upright, so its preview is a tall screen instead of a wide strip. */
+        SHORTS(232);
+
+        final int heightDp;
+
+        Kind(int heightDp) {
+            this.heightDp = heightDp;
+        }
+    }
 
     private ZoneView zoneView;
 
@@ -118,8 +140,19 @@ public final class SwipeZonePreviewPreference extends Preference {
         setPersistent(false);
     }
 
-    private boolean isHorizontalPreview() {
-        return HORIZONTAL_PREVIEW_KEY.equals(getKey());
+    private Kind previewKind() {
+        final String key = getKey();
+        if (HORIZONTAL_PREVIEW_KEY.equals(key)) return Kind.HORIZONTAL;
+        if (SHORTS_PREVIEW_KEY.equals(key)) return Kind.SHORTS;
+
+        return Kind.VERTICAL;
+    }
+
+    private ZoneView addZoneView(LinearLayout layout, Kind kind) {
+        ZoneView view = new ZoneView(getContext(), kind);
+        layout.addView(view, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Dim.dp(kind.heightDp)));
+        return view;
     }
 
     @SuppressLint("MissingSuperCall")
@@ -129,9 +162,7 @@ public final class SwipeZonePreviewPreference extends Preference {
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(Dim.dp16, Dim.dp8, Dim.dp16, Dim.dp8);
 
-        zoneView = new ZoneView(getContext(), isHorizontalPreview());
-        layout.addView(zoneView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Dim.dp(132)));
+        zoneView = addZoneView(layout, previewKind());
         return layout;
     }
 
@@ -139,22 +170,20 @@ public final class SwipeZonePreviewPreference extends Preference {
     protected void onBindView(View view) {
         super.onBindView(view);
 
-        // PreferenceGroupAdapter may recycle the view created for the vertical preview for the
-        // horizontal preview because both preferences use this class. Rebuild the child canvas
-        // when the recycled view has the other orientation.
+        // PreferenceGroupAdapter may recycle the view created for one preview for another one
+        // because all previews use this class. Rebuild the child canvas when the recycled view
+        // belongs to other zones.
         if (view instanceof LinearLayout layout) {
-            final boolean horizontal = isHorizontalPreview();
+            final Kind kind = previewKind();
             ZoneView currentZoneView = null;
             if (layout.getChildCount() == 1 && layout.getChildAt(0) instanceof ZoneView candidate
-                    && candidate.horizontal == horizontal) {
+                    && candidate.kind == kind) {
                 currentZoneView = candidate;
             }
 
             if (currentZoneView == null) {
                 layout.removeAllViews();
-                currentZoneView = new ZoneView(getContext(), horizontal);
-                layout.addView(currentZoneView, new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, Dim.dp(132)));
+                currentZoneView = addZoneView(layout, kind);
             }
 
             zoneView = currentZoneView;
@@ -177,7 +206,7 @@ public final class SwipeZonePreviewPreference extends Preference {
     @SuppressLint("ViewConstructor")
     private static final class ZoneView extends View {
 
-        private final boolean horizontal;
+        private final Kind kind;
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint separatorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -185,6 +214,9 @@ public final class SwipeZonePreviewPreference extends Preference {
         private final Paint percentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF screenRect = new RectF();
         private final RectF zoneRect = new RectF();
+        private final RectF swipeRect = new RectF();
+        private final RectF topRect = new RectF();
+        private final RectF bottomRect = new RectF();
         private final Path clipPath = new Path();
 
         @ColorInt
@@ -203,9 +235,9 @@ public final class SwipeZonePreviewPreference extends Preference {
         private final String offLabel = str("morphe_playback_in_feeds_entry_off");
         private final String defaultLabel = str("morphe_app_refresh_rate_default");
 
-        ZoneView(Context context, boolean horizontal) {
+        ZoneView(Context context, Kind kind) {
             super(context);
-            this.horizontal = horizontal;
+            this.kind = kind;
 
             screenBackgroundColor = getAppBackgroundColor();
             edgeBackgroundColor = adjustColorBrightness(
@@ -242,7 +274,16 @@ public final class SwipeZonePreviewPreference extends Preference {
             final float bottom = getHeight() - padV;
             if (right <= padH || bottom <= padV) return;
 
-            screenRect.set(padH, padV, right, bottom);
+            // Read for every draw, so a changed action or area shows without a restart.
+            ShortsZonePreview shorts = null;
+            if (kind == Kind.SHORTS) {
+                shorts = currentShortsPreview();
+                if (shorts == null) return;
+
+                fitScreenRect(shorts.getPlayer(), padH, padV, right, bottom);
+            } else {
+                screenRect.set(padH, padV, right, bottom);
+            }
             final float radius = Dim.dp(5);
 
             clipPath.reset();
@@ -253,14 +294,28 @@ public final class SwipeZonePreviewPreference extends Preference {
             fillPaint.setColor(screenBackgroundColor);
             canvas.drawRect(screenRect, fillPaint);
 
-            if (horizontal) {
-                drawHorizontalZones(canvas);
-            } else {
-                drawVerticalZones(canvas);
+            switch (kind) {
+                case VERTICAL -> drawVerticalZones(canvas);
+                case HORIZONTAL -> drawHorizontalZones(canvas);
+                case SHORTS -> drawShortsZones(canvas, shorts);
             }
 
             canvas.restore();
             canvas.drawRoundRect(screenRect, radius, radius, borderPaint);
+        }
+
+        private ShortsZonePreview currentShortsPreview() {
+            final DisplayMetrics metrics = getResources().getDisplayMetrics();
+            return ShortsZonePreview.current(
+                    metrics.widthPixels, metrics.heightPixels, dip -> Utils.dipToPixels(dip));
+        }
+
+        /** Centers the Short, with the shape of the screen, in the space of the preview. */
+        private void fitScreenRect(Rectangle player, float left, float top, float right, float bottom) {
+            final float height = bottom - top;
+            final float width = Math.min(right - left, height * player.getWidth() / player.getHeight());
+            final float centerX = (left + right) / 2f;
+            screenRect.set(centerX - width / 2f, top, centerX + width / 2f, bottom);
         }
 
         private void drawVerticalZones(Canvas canvas) {
@@ -361,6 +416,52 @@ public final class SwipeZonePreviewPreference extends Preference {
             }
         }
 
+        private void drawShortsZones(Canvas canvas, ShortsZonePreview preview) {
+            final float scale = screenRect.height() / preview.getPlayer().getHeight();
+            mapToScreen(preview.getZones().getSwipeBounds(), scale, swipeRect);
+            mapToScreen(preview.getZones().getTop(), scale, topRect);
+            mapToScreen(preview.getZones().getBottom(), scale, bottomRect);
+            final int percent = preview.getAreaPercent();
+
+            // Outside of the swipe area no touch is taken, so it looks like the edges of the other previews.
+            fillPaint.setColor(edgeBackgroundColor);
+            canvas.drawRect(screenRect, fillPaint);
+            fillPaint.setColor(screenBackgroundColor);
+            canvas.drawRect(swipeRect, fillPaint);
+
+            drawZone(canvas, topRect, preview.getTopAction());
+            drawZone(canvas, bottomRect, preview.getBottomAction());
+
+            canvas.drawRect(swipeRect, separatorPaint);
+            canvas.drawRect(topRect, separatorPaint);
+            canvas.drawRect(bottomRect, separatorPaint);
+
+            drawZoneLabelIfFits(canvas, topRect, labelFor(preview.getTopAction()), percent,
+                    preview.getTopAction() != SwipeZoneAction.OFF, Dim.dp(20));
+            drawZoneLabelIfFits(canvas, bottomRect, labelFor(preview.getBottomAction()), percent,
+                    preview.getBottomAction() != SwipeZoneAction.OFF, Dim.dp(20));
+
+            zoneRect.set(swipeRect.left, topRect.bottom, swipeRect.right, bottomRect.top);
+            drawZoneLabelIfFits(canvas, zoneRect, defaultLabel, 100 - (2 * percent), true, Dim.dp(28));
+        }
+
+        /** Puts a rectangle of the Short, in pixels of the screen, where the scaled Short is drawn. */
+        private void mapToScreen(Rectangle area, float scale, RectF target) {
+            target.set(
+                    screenRect.left + area.getLeft() * scale,
+                    screenRect.top + area.getTop() * scale,
+                    screenRect.left + area.getRight() * scale,
+                    screenRect.top + area.getBottom() * scale
+            );
+        }
+
+        private void drawZoneLabelIfFits(Canvas canvas, RectF rect, String label, int percent,
+                                         boolean enabled, float minHeight) {
+            if (rect.height() < minHeight || rect.width() < Dim.dp(50)) return;
+
+            drawZoneLabel(canvas, rect, label, percent, enabled);
+        }
+
         private void drawZone(Canvas canvas, RectF rect, SwipeZoneAction action) {
             final boolean enabled = action != SwipeZoneAction.OFF;
             fillPaint.setColor(enabled
@@ -402,6 +503,7 @@ public final class SwipeZonePreviewPreference extends Preference {
                                    int percent, boolean enabled) {
             final int textColor = enabled ? foregroundColor : dimTextColor;
             namePaint.setColor(textColor);
+            namePaint.setTextSize(fittingTextSize(label, Dim.dp(11), rect.width() - Dim.dp(4)));
             percentPaint.setColor(textColor);
             final float centerX = rect.centerX();
 
@@ -416,6 +518,13 @@ public final class SwipeZonePreviewPreference extends Preference {
                 final float baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f;
                 canvas.drawText(label, centerX, baseline, namePaint);
             }
+        }
+
+        /** A label of a narrow zone shrinks instead of running over its neighbours. */
+        private float fittingTextSize(String label, float preferredSize, float maxWidth) {
+            namePaint.setTextSize(preferredSize);
+            final float width = namePaint.measureText(label);
+            return width > maxWidth && width > 0 ? preferredSize * maxWidth / width : preferredSize;
         }
 
         @ColorInt

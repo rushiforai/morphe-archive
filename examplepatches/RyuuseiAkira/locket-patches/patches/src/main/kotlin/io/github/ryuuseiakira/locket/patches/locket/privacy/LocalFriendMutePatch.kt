@@ -43,7 +43,6 @@ val localFriendMutePatch = patch(
 
         queueBundleMutations(
             "Local friend feed mute",
-            HermesMutation.CommandChannel,
             HermesMutation.FriendDirectorySync,
             HermesMutation.LocalFriendMute(
                 configKey = "toggleFriendHidden",

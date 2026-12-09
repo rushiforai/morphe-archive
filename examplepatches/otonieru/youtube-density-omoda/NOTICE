@@ -1,0 +1,5 @@
+YouTube Head Unit Patches
+Copyright (C) 2026 otonieru
+
+Build setup adapted from google-maps-automotive-patches (fangkampanat) and its fork
+google-maps-automotive-patches-omoda (otonieru), GPL v3. Uses Morphe (https://github.com/MorpheApp).

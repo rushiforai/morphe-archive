@@ -3,7 +3,7 @@ extension {
 }
 
 android {
-    namespace = "app.template.extension"
+    namespace = "app.aj.cubes.extension"
 
     lint {
         abortOnError = false

@@ -12,7 +12,7 @@ val skipLaunchVideoPatch = bytecodePatch(
     description = "Opens the app with the static logo instead of the branded intro video.",
 ) {
     category("Playback")
-    compatibleWith(Constants.COMPATIBILITY)
+    compatibleWith(Constants.COMPATIBILITY, Constants.INTERNATIONAL_COMPATIBILITY)
 
     execute { forceSplashVideoOff() }
 }

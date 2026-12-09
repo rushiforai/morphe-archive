@@ -95,6 +95,53 @@ class ZaloExtensionSyncTest {
         assertTrue(seenMask2.size >= 20, "Expected >= 20 FEATURE2_* bitmask constants, found ${seenMask2.size}")
     }
 
+    @Test
+    fun `WallCommentGooglePhotosPatch covers all 4 surfaces and never passes clobbered p0 or p1 at RETURN_VOID`() {
+        val repoRoot = checkNotNull(locateRepoRoot())
+        val patchFile = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/WallCommentGooglePhotosPatch.kt")
+        val src = patchFile.readText()
+        assertTrue(
+            src.contains("->rememberCommentRoot(") &&
+                src.contains("->rememberDetailRoot(") &&
+                src.contains("->rememberImageCommentRoot(") &&
+                src.contains("->rememberStatusComposer("),
+            "WallCommentGooglePhotosPatch must capture host/root at entry for QuickCommentView, FeedDetailsView, ImageCommentView, and UpdateStatusView (#20)",
+        )
+        assertTrue(
+            src.contains("invoke-static {}, \$WALL_COMMENT_PHOTO_PICKER->\$exitZeroArgMethod()V") &&
+                src.contains("\"attachPending\"") &&
+                src.contains("\"attachPendingDetail\"") &&
+                src.contains("\"attachPendingImageComment\"") &&
+                src.contains("\"attachPendingStatusComposer\""),
+            "WallCommentGooglePhotosPatch must invoke 0-arg attachPending*() at every RETURN_VOID to prevent D8 p0/p1 VerifyError (Issue #22)",
+        )
+        assertFalse(
+            src.contains("attachToQuickCommentView(") ||
+                src.contains("attachToCommentSurface(") ||
+                src.contains("attachToStatusComposer("),
+            "WallCommentGooglePhotosPatch must not invoke attachTo*(p0, p1) directly at RETURN_VOID",
+        )
+    }
+
+    @Test
+    fun `DriveBackupMicroGPatch forces legacy microG token path and guards Play Services availability (#27)`() {
+        val repoRoot = checkNotNull(locateRepoRoot())
+        val drivePatch = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/DriveBackupMicroGPatch.kt").readText()
+        assertTrue(
+            drivePatch.contains("GMS_TOKEN_API_MIN_VERSION") && drivePatch.contains("replaceBody(pathCheckMethod, 1, \"const/4 v0, 0x0\\nreturn v0\")"),
+            "DriveBackupMicroGPatch must force GoogleAuthUtil GMS path check (17895000) to return false so getToken/clearToken always bind microG-RE",
+        )
+        assertTrue(
+            drivePatch.contains("GMS_AUTH_AVAILABILITY_MIN_VERSION") && drivePatch.contains("->ensureMicroGAvailable(Landroid/content/Context;)Z"),
+            "DriveBackupMicroGPatch must guard GoogleAuthUtil.ensurePlayServicesAvailable (8400000) with ZaloMicroGSupport.ensureMicroGAvailable",
+        )
+        val extrasSrc = File(repoRoot, "extensions/zalo/src/main/java/app/zaxor/extension/zalo/extras/ZaxorExtras.java").readText()
+        assertTrue(
+            extrasSrc.contains("ZaxorPrefs.bool(context, ZaxorPrefs.RESTORE_GOOGLE_DRIVE_BACKUP, true)"),
+            "ZaxorExtras.isRestoreGoogleDriveBackupEnabled must default to true so Drive backup UI is available out of the box (#27)",
+        )
+    }
+
     private fun locateRepoRoot(): File? {
         var dir: File? = File(System.getProperty("user.dir")).absoluteFile
         while (dir != null) {

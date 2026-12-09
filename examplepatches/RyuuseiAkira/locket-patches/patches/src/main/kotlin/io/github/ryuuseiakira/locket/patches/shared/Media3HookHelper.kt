@@ -11,15 +11,20 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val VIDEO_TRANSFORMER_CLASS = "Lcom/locket/Locket/VideoTransformer;"
 private const val STRING_TYPE = "Ljava/lang/String;"
@@ -43,16 +48,30 @@ private val defaultEncoderFactoryAnchorFingerprint = Fingerprint(
     strings = listOf("No MIME type is supported by both encoder and muxer."),
 )
 
+private val editedMediaItemCtorFingerprint = Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    strings = listOf("Audio and video cannot both be removed"),
+)
+
+private val editedMediaItemJsonFingerprint = Fingerprint(
+    returnType = "Lorg/json/JSONObject;",
+    strings = listOf("removeAudio", "EditedMediaItem"),
+)
+
 /**
  * Idempotent DEX hook installer shared by `HighQualityMediaPatch`, `VideoPassthroughPatch`,
  * `VideoUploadPatch`, and `NoCropGalleryFitPatch`:
  *
  * 1. Hooks `VideoTransformer.cropVideo` right after `File.createTempFile` + both `DOUBLE_TO_INT`
  *    conversions to call `LocketVideoHelper.tryPassthroughOrPrepareTranscode(...)` (returning early
- *    when lossless square passthrough handled the video) and calls `clearTargetVideoBitrate()` on
- *    every normal/catch exit path.
- * 2. Hooks `VideoTransformer`'s completion listener (`onCompleted`) to report the actual finished
- *    `.mp4` output file to `LocketVideoHelper.onTranscodeCompleted(File)` for size telemetry.
+ *    when lossless square passthrough handled the video), resolves macroblock-aligned adaptive
+ *    target dimensions via `resolveTranscodeWidth(I)I` / `resolveTranscodeHeight(I)I`, and calls
+ *    `clearTargetVideoBitrate()` on every normal/catch exit path.
+ * 2. Hooks `VideoTransformer`'s completion listener (`onCompleted` / `onError`) to report the
+ *    finished `.mp4` output file to `LocketVideoHelper.onTranscodeCompletedOrRetry(File, Object, Object)Z`
+ *    (returning early when a 1-shot VBR overshoot rescue pass is scheduled) and to clean up session
+ *    state via `LocketVideoHelper.onTranscodeFailed(File)V` on export errors.
  * 3. Dynamically resolves Media3's obfuscated `VideoEncoderSettings`, its `Builder`, its `setBitrate(I)`
  *    and `build()` methods, and `DefaultEncoderFactory.<init>(Builder)` without hardcoding any R8
  *    names, injecting an adaptive bitrate override right before `DefaultEncoderFactory.<init>` returns.
@@ -97,6 +116,190 @@ internal fun installVideoNoCropHook() {
     val cropMethod = cropVideoFingerprint.method
     if (!cropMethod.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "resolveVideoLayout")) {
         hookCropVideoNoCropLayout(cropMethod)
+    }
+}
+
+/**
+ * Idempotent Media3 Video Speed & Mute Export hook installer:
+ * 1. Ensures `VideoTransformer.cropVideo` has passthrough/staging hooks installed.
+ * 2. Dynamically discovers Media3's obfuscated `EditedMediaItem`, its `removeAudio:Z` field
+ *    (from `toJson()` `"removeAudio"`), and its `SpeedProvider` interface (`(J)F` + `(J)J`).
+ * 3. Registers `<SpeedProviderIface>|<getSpeedMethod>|<nextChangeMethod>` in `MainApplication.onCreate`.
+ * 4. Hooks `EditedMediaItem.<init>` right before `iput-boolean removeAudio` and
+ *    `iput-object speedProvider` via `LocketVideoHelper.resolveRemoveAudio(Z)Z` and
+ *    `LocketVideoHelper.resolveSpeedProvider(Object)Object`.
+ */
+internal fun installVideoSpeedAndMuteHooks() {
+    installVideoTransformerAndEncoderHooks()
+
+    val editedCtor = editedMediaItemCtorFingerprint.method
+    if (editedCtor.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "resolveSpeedProvider")) {
+        return
+    }
+    val editedClassType = editedCtor.definingClass
+
+    // 1. Dynamically resolve `removeAudio:Z` field from `EditedMediaItem.toJson()`.
+    val jsonMethod = editedMediaItemJsonFingerprint.method
+    var removeAudioFieldName: String? = null
+    var sawRemoveAudioStr = false
+    for (insn in jsonMethod.instructions) {
+        val ref = (insn as? ReferenceInstruction)?.reference
+        if (!sawRemoveAudioStr) {
+            if (insn.opcode == Opcode.CONST_STRING && ref is StringReference && ref.string == "removeAudio") {
+                sawRemoveAudioStr = true
+            }
+        } else if (insn.opcode == Opcode.IGET_BOOLEAN && ref is FieldReference && ref.definingClass == editedClassType) {
+            removeAudioFieldName = ref.name
+            break
+        }
+    }
+    val resolvedRemoveAudioField = removeAudioFieldName
+        ?: throw PatchException("Could not resolve removeAudio:Z field on $editedClassType.")
+
+    // 2. Locate `iput-boolean removeAudio` and `iput-object speedProvider` inside `EditedMediaItem.<init>`.
+    val insns = editedCtor.instructions
+    var removeAudioPutIdx = -1
+    var removeAudioValRawReg = -1
+    var removeAudioObjRawReg = -1
+    var speedPutIdx = -1
+    var speedValRawReg = -1
+    var speedObjRawReg = -1
+    var speedFieldName: String? = null
+    var speedIfaceType: String? = null
+    var speedGetMethodName: String? = null
+    var speedNextMethodName: String? = null
+
+    for (i in insns.indices) {
+        val insn = insns[i]
+        val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+        if (ref.definingClass != editedClassType) continue
+        if (insn.opcode == Opcode.IPUT_BOOLEAN && ref.name == resolvedRemoveAudioField && insn is TwoRegisterInstruction) {
+            removeAudioPutIdx = i
+            removeAudioValRawReg = insn.registerA
+            removeAudioObjRawReg = insn.registerB
+        } else if (insn.opcode == Opcode.IPUT_OBJECT && ref.type.startsWith("L") && insn is TwoRegisterInstruction) {
+            val candClass = runCatching { mutableClassDefBy(ref.type) }.getOrNull() ?: continue
+            if (!AccessFlags.INTERFACE.isSet(candClass.accessFlags)) continue
+            val getSpeedM = candClass.methods.singleOrNull { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "J" && m.returnType == "F"
+            } ?: continue
+            val nextChangeM = candClass.methods.singleOrNull { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "J" && m.returnType == "J"
+            } ?: continue
+            speedPutIdx = i
+            speedValRawReg = insn.registerA
+            speedObjRawReg = insn.registerB
+            speedFieldName = ref.name
+            speedIfaceType = ref.type
+            speedGetMethodName = getSpeedM.name
+            speedNextMethodName = nextChangeM.name
+        }
+    }
+
+    if (removeAudioPutIdx < 0 || removeAudioValRawReg !in 0..15 || removeAudioObjRawReg !in 0..15) {
+        throw PatchException("Could not locate valid iput-boolean $resolvedRemoveAudioField in $editedClassType.<init>.")
+    }
+    val resolvedSpeedIface = speedIfaceType
+        ?: throw PatchException("Could not locate SpeedProvider interface field in $editedClassType.<init>.")
+    val resolvedSpeedField = speedFieldName
+        ?: throw PatchException("Could not locate SpeedProvider field name in $editedClassType.<init>.")
+    if (speedPutIdx < 0 || speedValRawReg !in 0..15 || speedObjRawReg !in 0..15 || speedGetMethodName == null || speedNextMethodName == null) {
+        throw PatchException("Invalid SpeedProvider hook site in $editedClassType.<init> (idx=$speedPutIdx, reg=$speedValRawReg).")
+    }
+
+    // 3. Register `<SpeedProviderIface>|<getSpeed>|<nextChange>` once in MainApplication.onCreate.
+    val appOnCreate = mainApplicationOnCreateFingerprint.method
+    if (!appOnCreate.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "registerMedia3SpeedProviderSpec")) {
+        if (appOnCreate.localRegisterCount() < 1) {
+            throw PatchException("MainApplication.onCreate has no spare local register for registerMedia3SpeedProviderSpec.")
+        }
+        val javaIface = resolvedSpeedIface.substring(1, resolvedSpeedIface.length - 1).replace('/', '.')
+        val packedSpec = "$javaIface|$speedGetMethodName|$speedNextMethodName"
+        appOnCreate.addInstructions(
+            appOnCreate.indexAfterSettingsInitOrSuper(),
+            """
+                const-string v0, "$packedSpec"
+                invoke-static {v0}, $LOCKET_VIDEO_HELPER_CLASS->registerMedia3SpeedProviderSpec(Ljava/lang/String;)V
+            """.trimIndent(),
+        )
+    }
+
+    // 4. Plan liveness-safe hooks for both iput sites before mutating, then apply bottom-up.
+    data class FieldPutHook(val idx: Int, val replacementIput: String?, val hookSmali: String)
+
+    val removeRegName = editedCtor.smaliRegisterName(removeAudioValRawReg)
+    val removeObjName = editedCtor.smaliRegisterName(removeAudioObjRawReg)
+    val removeLive = editedCtor.isRegisterReadFrom(removeAudioPutIdx + 1, removeAudioValRawReg) ||
+        removeAudioValRawReg == removeAudioObjRawReg
+    val removeHook = if (!removeLive) {
+        FieldPutHook(
+            idx = removeAudioPutIdx,
+            replacementIput = null,
+            hookSmali = """
+                invoke-static {$removeRegName}, $LOCKET_VIDEO_HELPER_CLASS->resolveRemoveAudio(Z)Z
+                move-result $removeRegName
+            """.trimIndent(),
+        )
+    } else {
+        val deadReg = editedCtor.findDeadLocalRegister(
+            startIndex = removeAudioPutIdx,
+            excludedRegs = setOf(removeAudioObjRawReg, removeAudioValRawReg),
+            maxRegisterExclusive = 16,
+        ) ?: throw PatchException(
+            "removeAudio register r$removeAudioValRawReg is live after iput-boolean in $editedClassType.<init> and no dead local < 16 is available.",
+        )
+        val deadName = editedCtor.smaliRegisterName(deadReg)
+        FieldPutHook(
+            idx = removeAudioPutIdx,
+            replacementIput = "iput-boolean $deadName, $removeObjName, $editedClassType->$resolvedRemoveAudioField:Z",
+            hookSmali = """
+                invoke-static {$removeRegName}, $LOCKET_VIDEO_HELPER_CLASS->resolveRemoveAudio(Z)Z
+                move-result $deadName
+            """.trimIndent(),
+        )
+    }
+
+    val speedRegName = editedCtor.smaliRegisterName(speedValRawReg)
+    val speedObjName = editedCtor.smaliRegisterName(speedObjRawReg)
+    val speedLive = editedCtor.isRegisterReadFrom(speedPutIdx + 1, speedValRawReg) ||
+        speedValRawReg == speedObjRawReg
+    val speedHook = if (!speedLive) {
+        FieldPutHook(
+            idx = speedPutIdx,
+            replacementIput = null,
+            hookSmali = """
+                invoke-static {$speedRegName}, $LOCKET_VIDEO_HELPER_CLASS->resolveSpeedProvider(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object $speedRegName
+                check-cast $speedRegName, $resolvedSpeedIface
+            """.trimIndent(),
+        )
+    } else {
+        val deadReg = editedCtor.findDeadLocalRegister(
+            startIndex = speedPutIdx,
+            excludedRegs = setOf(speedObjRawReg, speedValRawReg),
+            maxRegisterExclusive = 16,
+        ) ?: throw PatchException(
+            "speedProvider register r$speedValRawReg is live after iput-object in $editedClassType.<init> and no dead local < 16 is available.",
+        )
+        val deadName = editedCtor.smaliRegisterName(deadReg)
+        FieldPutHook(
+            idx = speedPutIdx,
+            replacementIput = "iput-object $deadName, $speedObjName, $editedClassType->$resolvedSpeedField:$resolvedSpeedIface",
+            hookSmali = """
+                invoke-static {$speedRegName}, $LOCKET_VIDEO_HELPER_CLASS->resolveSpeedProvider(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object $deadName
+                check-cast $deadName, $resolvedSpeedIface
+            """.trimIndent(),
+        )
+    }
+
+    for (hook in listOf(removeHook, speedHook).sortedByDescending { it.idx }) {
+        if (hook.replacementIput != null) {
+            editedCtor.replaceInstruction(hook.idx, hook.replacementIput)
+        }
+        editedCtor.hookBeforeInstructionPreservingLabels(hook.idx, hook.hookSmali)
     }
 }
 
@@ -153,7 +356,7 @@ private fun hookCropVideoNoCropLayout(cropMethod: MutableMethod) {
 
     val layoutName = cropMethod.smaliRegisterName(layoutRawReg)
     if (!mustPreserveLayoutReg) {
-        cropMethod.addInstructions(
+        cropMethod.hookBeforeInstructionPreservingLabels(
             presIdx,
             """
                 invoke-static {$layoutName}, $LOCKET_VIDEO_HELPER_CLASS->resolveVideoLayout(I)I
@@ -168,7 +371,7 @@ private fun hookCropVideoNoCropLayout(cropMethod: MutableMethod) {
             presIdx,
             "invoke-static {$wName, $hName, $deadName}, ${presMethodRef.definingClass}->${presMethodRef.name}(III)${presMethodRef.returnType}",
         )
-        cropMethod.addInstructions(
+        cropMethod.hookBeforeInstructionPreservingLabels(
             presIdx,
             """
                 invoke-static {$layoutName}, $LOCKET_VIDEO_HELPER_CLASS->resolveVideoLayout(I)I
@@ -240,21 +443,14 @@ private fun hookVideoTransformerCropVideo(cropMethod: MutableMethod) {
     val promiseName = cropMethod.smaliRegisterName(promiseRawReg)
     val scratchName = cropMethod.smaliRegisterName(scratchRawReg)
 
-    // 1. Insert ThreadLocal cleanup before every original `return-void` (descending index order).
-    val returnIndices = insns.withIndex()
-        .filter { it.value.opcode == Opcode.RETURN_VOID }
-        .map { it.index }
-        .sortedDescending()
-    for (retIdx in returnIndices) {
-        cropMethod.addInstructions(
-            retIdx,
-            "invoke-static {}, $LOCKET_VIDEO_HELPER_CLASS->clearTargetVideoBitrate()V",
-        )
+    // 1. Insert ThreadLocal cleanup before every original `return-void` (preserving incoming labels).
+    val returnIndices = cropMethod.hookBeforeAllReturns(Opcode.RETURN_VOID) { _, _ ->
+        "invoke-static {}, $LOCKET_VIDEO_HELPER_CLASS->clearTargetVideoBitrate()V"
     }
 
-    // 2. Insert passthrough / adaptive-bitrate staging right after the two DOUBLE_TO_INT ops.
-    val adjustedInsertIndex = insertIndex + returnIndices.count { it <= insertIndex }
-    cropMethod.addInstructions(
+    // 2. Insert passthrough / adaptive-bitrate & resolution staging right after the two DOUBLE_TO_INT ops.
+    val adjustedInsertIndex = insertIndex + returnIndices.count { it < insertIndex }
+    cropMethod.hookBeforeInstructionPreservingLabels(
         adjustedInsertIndex,
         """
             invoke-static {$uriName, $outFileName, $wName, $hName, $promiseName}, $LOCKET_VIDEO_HELPER_CLASS->tryPassthroughOrPrepareTranscode($STRING_TYPE$FILE_TYPE${"II"}$OBJECT_TYPE)Z
@@ -263,6 +459,10 @@ private fun hookVideoTransformerCropVideo(cropMethod: MutableMethod) {
             invoke-static {}, $LOCKET_VIDEO_HELPER_CLASS->clearTargetVideoBitrate()V
             return-void
             :cond_continue_transcode
+            invoke-static {$wName}, $LOCKET_VIDEO_HELPER_CLASS->resolveTranscodeWidth(I)I
+            move-result $wName
+            invoke-static {$hName}, $LOCKET_VIDEO_HELPER_CLASS->resolveTranscodeHeight(I)I
+            move-result $hName
         """.trimIndent(),
     )
 }
@@ -280,6 +480,26 @@ private fun hookVideoTransformerCompletionListener(listenerType: String) {
     }
     val outputFileField = outputFileFields.single()
 
+    val promiseFields = listenerClass.fields.filter { field ->
+        !AccessFlags.STATIC.isSet(field.accessFlags) && field.type == REACT_PROMISE_TYPE
+    }
+    if (promiseFields.size != 1) {
+        throw PatchException(
+            "Expected 1 $REACT_PROMISE_TYPE instance field on $listenerType, found ${promiseFields.size}.",
+        )
+    }
+    val promiseField = promiseFields.single()
+
+    val transformerFields = listenerClass.fields.filter { field ->
+        !AccessFlags.STATIC.isSet(field.accessFlags) && field.type == VIDEO_TRANSFORMER_CLASS
+    }
+    if (transformerFields.size != 1) {
+        throw PatchException(
+            "Expected 1 $VIDEO_TRANSFORMER_CLASS instance field on $listenerType, found ${transformerFields.size}.",
+        )
+    }
+    val transformerField = transformerFields.single()
+
     val onCompletedCandidates = listenerClass.virtualMethods.filter { method ->
         method.returnType == "V" &&
             method.parameterTypes.size == 2 &&
@@ -292,10 +512,10 @@ private fun hookVideoTransformerCompletionListener(listenerType: String) {
         )
     }
     val onCompleted = onCompletedCandidates.single()
-    if (!onCompleted.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "onTranscodeCompleted")) {
+    if (!onCompleted.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "onTranscodeCompletedOrRetry")) {
         val locals = onCompleted.localRegisterCount()
         val p0RawReg = locals
-        if (locals < 1 || p0RawReg > 15) {
+        if (locals < 3 || p0RawReg > 15) {
             throw PatchException(
                 "$listenerType->${onCompleted.name} has unsupported register layout (locals=$locals, p0RawReg=$p0RawReg).",
             )
@@ -304,7 +524,13 @@ private fun hookVideoTransformerCompletionListener(listenerType: String) {
             0,
             """
                 iget-object v0, p0, $listenerType->${outputFileField.name}:$FILE_TYPE
-                invoke-static {v0}, $LOCKET_VIDEO_HELPER_CLASS->onTranscodeCompleted($FILE_TYPE)V
+                iget-object v1, p0, $listenerType->${transformerField.name}:$VIDEO_TRANSFORMER_CLASS
+                iget-object v2, p0, $listenerType->${promiseField.name}:$REACT_PROMISE_TYPE
+                invoke-static {v0, v1, v2}, $LOCKET_VIDEO_HELPER_CLASS->onTranscodeCompletedOrRetry($FILE_TYPE$OBJECT_TYPE$OBJECT_TYPE)Z
+                move-result v0
+                if-eqz v0, :cond_continue_resolve
+                return-void
+                :cond_continue_resolve
             """.trimIndent(),
         )
     }
@@ -321,10 +547,24 @@ private fun hookVideoTransformerCompletionListener(listenerType: String) {
     }
     val onError = onErrorCandidates.single()
     if (!onError.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "onTranscodeFailed")) {
-        onError.addInstructions(
-            0,
-            "invoke-static {}, $LOCKET_VIDEO_HELPER_CLASS->onTranscodeFailed()V",
-        )
+        val locals = onError.localRegisterCount()
+        val p0RawReg = locals
+        // At method entry (index 0), local v0 (0 < locals) is uninitialized/dead before the
+        // original body defines it; fall back to 0-arg onTranscodeFailed()V if register limits fail.
+        if (locals >= 1 && p0RawReg <= 15) {
+            onError.addInstructions(
+                0,
+                """
+                    iget-object v0, p0, $listenerType->${outputFileField.name}:$FILE_TYPE
+                    invoke-static {v0}, $LOCKET_VIDEO_HELPER_CLASS->onTranscodeFailed($FILE_TYPE)V
+                """.trimIndent(),
+            )
+        } else {
+            onError.addInstructions(
+                0,
+                "invoke-static {}, $LOCKET_VIDEO_HELPER_CLASS->onTranscodeFailed()V",
+            )
+        }
     }
 }
 
@@ -405,40 +645,130 @@ private fun hookMedia3DefaultEncoderFactory() {
         )
     }
     val defCtor = defCtorCandidates.single()
-    if (defCtor.containsCallTo(LOCKET_VIDEO_HELPER_CLASS)) {
+    val helperName = "lp\$applyBitrateOverride"
+    if (defCtor.containsCallToMethod(defClassType, helperName) || defCtor.containsCallTo(LOCKET_VIDEO_HELPER_CLASS)) {
         return
     }
 
-    val locals = defCtor.localRegisterCount()
-    val totalRegs = defCtor.implementation?.registerCount ?: 0
-    if (locals < 1 || totalRegs < 3 || totalRegs > 16) {
-        throw PatchException(
-            "$defClassType.<init>(Builder) has unsupported register layout (locals=$locals, totalRegs=$totalRegs).",
-        )
+    // Synthesize a private static helper on DefaultEncoderFactory that preserves all existing
+    // VideoEncoderSettings fields (`bitrateMode`, `profile`, `level`, `iFrameIntervalSeconds`) via
+    // `buildUpon()` or `builderCopyCtor`, keeping `iput-object` on the final field inside `<init>`
+    // with only a verified-dead local register and NEVER overwriting `p1` (Builder object).
+    val buildUponMethod = vesClass.virtualMethods.singleOrNull { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.parameterTypes.isEmpty() &&
+            method.returnType == vesBuilderType
+    }
+    if (buildUponMethod == null && AccessFlags.PRIVATE.isSet(builderCopyCtor.accessFlags)) {
+        builderCopyCtor.accessFlags =
+            (builderCopyCtor.accessFlags and AccessFlags.PRIVATE.value.inv()) or AccessFlags.PUBLIC.value
+    }
+    val hasDefaultBuilderCtor = vesBuilderClass.methods.any { method ->
+        method.name == "<init>" &&
+            method.parameterTypes.isEmpty() &&
+            !AccessFlags.PRIVATE.isSet(method.accessFlags)
     }
 
-    val returnIdx = defCtor.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-    if (returnIdx < 0) {
-        throw PatchException("Expected return-void in $defClassType.<init>(Builder).")
+    val cloneExistingSmali = if (buildUponMethod != null) {
+        """
+            invoke-virtual {p0}, $vesClassType->${buildUponMethod.name}()$vesBuilderType
+            move-result-object v1
+        """.trimIndent()
+    } else {
+        """
+            new-instance v1, $vesBuilderType
+            invoke-direct {v1, p0}, $vesBuilderType-><init>($vesClassType)V
+        """.trimIndent()
     }
-
-    // Right before `return-void`, both `v0` (local) and `p1` (Builder param, never read after return)
-    // are dead and <= 15; `p0` is `this` whose `final` VideoEncoderSettings field may be assigned in `<init>`.
-    defCtor.addInstructions(
-        returnIdx,
+    val helperBodySmali = if (hasDefaultBuilderCtor) {
         """
             invoke-static {}, $LOCKET_VIDEO_HELPER_CLASS->consumeTargetVideoBitrateBps()I
-            move-result p1
-            if-lez p1, :cond_keep_stock_bitrate
-            new-instance v0, $vesBuilderType
-            invoke-direct {v0}, $vesBuilderType-><init>()V
-            invoke-virtual {v0, p1}, $vesBuilderType->$setBitrateName(I)$vesBuilderType
-            invoke-virtual {v0}, $vesBuilderType->$buildMethodName()$vesClassType
-            move-result-object v0
-            iput-object v0, p0, $defClassType->$settingsFieldName:$vesClassType
+            move-result v0
+            if-lez v0, :cond_keep_stock_bitrate
+            if-eqz p0, :cond_default_builder
+            $cloneExistingSmali
+            goto :cond_apply_bitrate
+            :cond_default_builder
+            new-instance v1, $vesBuilderType
+            invoke-direct {v1}, $vesBuilderType-><init>()V
+            :cond_apply_bitrate
+            invoke-virtual {v1, v0}, $vesBuilderType->$setBitrateName(I)$vesBuilderType
+            invoke-virtual {v1}, $vesBuilderType->$buildMethodName()$vesClassType
+            move-result-object v1
+            return-object v1
             :cond_keep_stock_bitrate
-        """.trimIndent(),
-    )
+            return-object p0
+        """.trimIndent()
+    } else {
+        """
+            invoke-static {}, $LOCKET_VIDEO_HELPER_CLASS->consumeTargetVideoBitrateBps()I
+            move-result v0
+            if-lez v0, :cond_keep_stock_bitrate
+            if-eqz p0, :cond_keep_stock_bitrate
+            $cloneExistingSmali
+            invoke-virtual {v1, v0}, $vesBuilderType->$setBitrateName(I)$vesBuilderType
+            invoke-virtual {v1}, $vesBuilderType->$buildMethodName()$vesClassType
+            move-result-object v1
+            return-object v1
+            :cond_keep_stock_bitrate
+            return-object p0
+        """.trimIndent()
+    }
+
+    if (defClass.methods.none { it.name == helperName }) {
+        val bitrateHelper = ImmutableMethod(
+            defClassType,
+            helperName,
+            listOf(ImmutableMethodParameter(vesClassType, null, null)),
+            vesClassType,
+            AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
+            null,
+            null,
+            MutableMethodImplementation(3), // v0 (int bps), v1 (Builder/Settings), p0 (existingSettings)
+        ).toMutable()
+        bitrateHelper.addInstructions(0, helperBodySmali)
+        defClass.methods.add(bitrateHelper)
+    }
+
+    val locals = defCtor.localRegisterCount()
+    if (locals < 1) {
+        throw PatchException(
+            "$defClassType.<init>(Builder) needs >= 1 local register for bitrate override hook.",
+        )
+    }
+    defCtor.hookBeforeAllReturns(Opcode.RETURN_VOID) { retIdx, _ ->
+        val scratchReg = defCtor.findDeadLocalRegister(
+            startIndex = retIdx,
+            maxRegisterExclusive = 16,
+        ) ?: throw PatchException(
+            "$defClassType.<init>(Builder) has no verified-dead local register < 16 before return-void at $retIdx.",
+        )
+        val scratchName = defCtor.smaliRegisterName(scratchReg)
+        if (locals <= 15) {
+            """
+                iget-object $scratchName, p0, $defClassType->$settingsFieldName:$vesClassType
+                invoke-static {$scratchName}, $defClassType->$helperName($vesClassType)$vesClassType
+                move-result-object $scratchName
+                iput-object $scratchName, p0, $defClassType->$settingsFieldName:$vesClassType
+            """.trimIndent()
+        } else {
+            val thisScratchReg = defCtor.findDeadLocalRegister(
+                startIndex = retIdx,
+                excludedRegs = setOf(scratchReg),
+                maxRegisterExclusive = 16,
+            ) ?: throw PatchException(
+                "$defClassType.<init>(Builder) needs 2 verified-dead local registers < 16 when p0 > 15.",
+            )
+            val thisScratchName = defCtor.smaliRegisterName(thisScratchReg)
+            """
+                move-object/from16 $thisScratchName, p0
+                iget-object $scratchName, $thisScratchName, $defClassType->$settingsFieldName:$vesClassType
+                invoke-static {$scratchName}, $defClassType->$helperName($vesClassType)$vesClassType
+                move-result-object $scratchName
+                iput-object $scratchName, $thisScratchName, $defClassType->$settingsFieldName:$vesClassType
+            """.trimIndent()
+        }
+    }
 }
 
 private fun findBitrateFieldFromToString(toStringMethod: MutableMethod, vesClassType: String): String {

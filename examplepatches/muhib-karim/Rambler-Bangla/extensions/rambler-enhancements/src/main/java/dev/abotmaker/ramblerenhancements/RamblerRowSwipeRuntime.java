@@ -50,6 +50,7 @@ public final class RamblerRowSwipeRuntime {
     public static final int ROW_NONE = 0;
     public static final int ROW_2 = 2;
     public static final int ROW_3 = 3;
+    public static final int ROW_SPACEBAR = 4;
 
     private static final long SETTINGS_CACHE_TTL_MS = 500L;
     private static final int MAX_RESTORE_STACK = 20;
@@ -87,6 +88,9 @@ public final class RamblerRowSwipeRuntime {
             RamblerEnhancementsSettings.DEFAULT_ROW_SWIPE_UNDO_MODE;
     private static volatile String cachedRows =
             RamblerEnhancementsSettings.DEFAULT_ROW_SWIPE_UNDO_ROWS;
+    private static volatile boolean cachedSpacebarSwipeLangEnabled;
+    private static volatile String cachedSpacebarSwipeLangDirection =
+            RamblerEnhancementsSettings.DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION;
 
     // Bounded per-editor stack for Flexboard Delete-word -> Restore-word mode (never stores passwords/incognito).
     private static long inputSessionGeneration = 0L;
@@ -212,6 +216,9 @@ public final class RamblerRowSwipeRuntime {
         cachedEnabled = false;
         cachedMode = RamblerEnhancementsSettings.DEFAULT_ROW_SWIPE_UNDO_MODE;
         cachedRows = RamblerEnhancementsSettings.DEFAULT_ROW_SWIPE_UNDO_ROWS;
+        cachedSpacebarSwipeLangEnabled = false;
+        cachedSpacebarSwipeLangDirection =
+                RamblerEnhancementsSettings.DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION;
     }
 
     /**
@@ -225,7 +232,9 @@ public final class RamblerRowSwipeRuntime {
         if (keyboardView == null || event == null) {
             return false;
         }
-        if (!RamblerDynamicConfig.FEATURE_ROW_SWIPE_UNDO) {
+        if (!RamblerDynamicConfig.FEATURE_ROW_SWIPE_UNDO
+                && !RamblerDynamicConfig.FEATURE_VOICE_ORB
+                && !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             return false;
         }
         if (Boolean.TRUE.equals(CANCELLING.get())) {
@@ -246,10 +255,17 @@ public final class RamblerRowSwipeRuntime {
                 return false;
             }
             refreshSettingsIfNeeded(keyboardView.getContext());
-            if (!cachedEnabled) {
+            boolean rowUndoActive = RamblerDynamicConfig.FEATURE_ROW_SWIPE_UNDO && cachedEnabled;
+            boolean spacebarLangActive = cachedSpacebarSwipeLangEnabled;
+            if (!rowUndoActive && !spacebarLangActive) {
                 return false;
             }
-            View hitKey = findTargetRowKey(keyboardView, event.getX(), event.getY(), cachedRows);
+            View hitKey = findTargetSwipeKey(
+                    keyboardView,
+                    event.getX(),
+                    event.getY(),
+                    rowUndoActive ? cachedRows : null,
+                    spacebarLangActive);
             if (hitKey == null) {
                 return false;
             }
@@ -257,13 +273,22 @@ public final class RamblerRowSwipeRuntime {
                 gesture = new RamblerRowSwipeGesture();
                 GESTURES.put(keyboardView, gesture);
             }
-            gesture.begin(
-                    event.getPointerId(0),
-                    event.getX(0),
-                    event.getY(0),
-                    event.getDownTime(),
-                    hitKey.getWidth(),
-                    hitKey.getHeight());
+            if (classifyKeyView(hitKey) == ROW_SPACEBAR) {
+                gesture.beginSpacebar(
+                        event.getPointerId(0),
+                        event.getX(0),
+                        event.getY(0),
+                        event.getDownTime(),
+                        hitKey.getHeight());
+            } else {
+                gesture.begin(
+                        event.getPointerId(0),
+                        event.getX(0),
+                        event.getY(0),
+                        event.getDownTime(),
+                        hitKey.getWidth(),
+                        hitKey.getHeight());
+            }
             return false;
         }
 
@@ -380,14 +405,30 @@ public final class RamblerRowSwipeRuntime {
             case SWALLOW_CONSUMED:
                 return true;
             case TRIGGER_LEFT:
+                if (gesture.isSpacebarMode() && RamblerSpacebarTrigger.isHoldSessionActive()) {
+                    gesture.reset();
+                    return false;
+                }
                 dispatchSyntheticCancel(keyboardView, event);
-                if (executeSwipeAction(keyboardView, false)) {
+                if (gesture.isSpacebarMode()) {
+                    if (executeSpacebarLanguageSwipe(keyboardView, false)) {
+                        performSubtleHaptic(keyboardView);
+                    }
+                } else if (executeSwipeAction(keyboardView, false)) {
                     performSubtleHaptic(keyboardView);
                 }
                 return true;
             case TRIGGER_RIGHT:
+                if (gesture.isSpacebarMode() && RamblerSpacebarTrigger.isHoldSessionActive()) {
+                    gesture.reset();
+                    return false;
+                }
                 dispatchSyntheticCancel(keyboardView, event);
-                if (executeSwipeAction(keyboardView, true)) {
+                if (gesture.isSpacebarMode()) {
+                    if (executeSpacebarLanguageSwipe(keyboardView, true)) {
+                        performSubtleHaptic(keyboardView);
+                    }
+                } else if (executeSwipeAction(keyboardView, true)) {
                     performSubtleHaptic(keyboardView);
                 }
                 return true;
@@ -395,6 +436,20 @@ public final class RamblerRowSwipeRuntime {
             default:
                 return false;
         }
+    }
+
+    private static boolean executeSpacebarLanguageSwipe(View keyboardView, boolean isRight) {
+        if (keyboardView == null) {
+            return false;
+        }
+        Context ctx = keyboardView.getContext();
+        if (ctx == null) {
+            return false;
+        }
+        boolean leftIsNext = RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_LEFT_NEXT
+                .equals(cachedSpacebarSwipeLangDirection);
+        int delta = (isRight ^ leftIsNext) ? 1 : -1;
+        return RamblerVoiceOrbLanguageBridge.cycleLanguage(ctx, delta) != null;
     }
 
     private static boolean executeSwipeAction(View keyboardView, boolean isRight) {
@@ -831,16 +886,27 @@ public final class RamblerRowSwipeRuntime {
     }
 
     /**
-     * Classifies an Android key view resource entry name using Gboard's ISO/IEC 9995 grid IDs:
+     * Classifies an Android key view resource entry name using Gboard's ISO/IEC 9995 grid IDs and
+     * Spacebar key ID:
      * <ul>
      *   <li>{@code C01..C13} &rarr; {@link #ROW_2} (2nd letter row: A-L / Bangla middle row)</li>
      *   <li>{@code B00..B12} &rarr; {@link #ROW_3} (3rd letter row: Z-M / Bangla lower row)</li>
+     *   <li>{@code key_pos_space} (or {@code key_pos_space_bar} / {@code space}) &rarr;
+     *       {@link #ROW_SPACEBAR} (for opt-in Ridmik-style Spacebar language swipe)</li>
      *   <li>Everything else ({@code D*}, {@code E*}, {@code F*}, {@code A*}, {@code key_pos_shift},
-     *       {@code key_pos_del}, {@code key_pos_space}, numpads) &rarr; {@link #ROW_NONE}</li>
+     *       {@code key_pos_del}, numpads) &rarr; {@link #ROW_NONE}</li>
      * </ul>
      */
     public static int classifyKeyName(String entryName) {
-        if (entryName == null || entryName.length() != 3) {
+        if (entryName == null || entryName.isEmpty()) {
+            return ROW_NONE;
+        }
+        if ("key_pos_space".equals(entryName)
+                || "key_pos_space_bar".equals(entryName)
+                || "space".equals(entryName)) {
+            return ROW_SPACEBAR;
+        }
+        if (entryName.length() != 3) {
             return ROW_NONE;
         }
         char row = entryName.charAt(0);
@@ -902,13 +968,21 @@ public final class RamblerRowSwipeRuntime {
         return excluded;
     }
 
-    private static View findTargetRowKey(View root, float x, float y, String activeRowsPref) {
+    private static View findTargetSwipeKey(
+            View root,
+            float x,
+            float y,
+            String activeRowsPref,
+            boolean spacebarLangActive) {
         if (root == null || root.getVisibility() != View.VISIBLE) {
             return null;
         }
         int row = classifyKeyView(root);
+        if (row == ROW_SPACEBAR) {
+            return spacebarLangActive ? root : null;
+        }
         if (row != ROW_NONE) {
-            return isRowAllowed(row, activeRowsPref) ? root : null;
+            return (activeRowsPref != null && isRowAllowed(row, activeRowsPref)) ? root : null;
         }
         if (!(root instanceof ViewGroup group)) {
             return null;
@@ -929,7 +1003,7 @@ public final class RamblerRowSwipeRuntime {
                     || childY < 0f || childY >= child.getHeight()) {
                 continue;
             }
-            View hit = findTargetRowKey(child, childX, childY, activeRowsPref);
+            View hit = findTargetSwipeKey(child, childX, childY, activeRowsPref, spacebarLangActive);
             if (hit != null) {
                 return hit;
             }
@@ -975,6 +1049,10 @@ public final class RamblerRowSwipeRuntime {
         cachedEnabled = RamblerEnhancementsSettings.readRowSwipeUndoEnabled(context);
         cachedMode = RamblerEnhancementsSettings.readRowSwipeUndoMode(context);
         cachedRows = RamblerEnhancementsSettings.readRowSwipeUndoRows(context);
+        cachedSpacebarSwipeLangEnabled =
+                RamblerEnhancementsSettings.readSpacebarSwipeLanguageEnabled(context);
+        cachedSpacebarSwipeLangDirection =
+                RamblerEnhancementsSettings.readSpacebarSwipeLanguageDirection(context);
         if (cachedTouchConfigDensity >= 0f) {
             try {
                 cachedLongPressTimeout = ViewConfiguration.getLongPressTimeout();

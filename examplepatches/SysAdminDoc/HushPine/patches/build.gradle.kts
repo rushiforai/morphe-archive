@@ -248,6 +248,11 @@ fun signBundle(bundle: File, privateKey: String?, publicKey: String) {
  * way to move compressed bytes across without decoding them. That makes the output differ from
  * what the plugin first wrote, which does not matter: what matters is that two runs of this
  * produce the same bytes, and they do, because nothing here reads a clock.
+ *
+ * <p>Every entry also gets the manifest entry's time. Gradle writes all of the jar's entries
+ * at one fixed time, but the patches plugin (2.2.0 and later) adds
+ * META-INF/morphe/patch-classes to the finished jar stamped with the clock, which kept the
+ * build time in the bundle and gave two builds of one commit different hashes.
  */
 fun pinBundleTimestamp(bundle: File, epochSeconds: Long, sourceFacts: Map<String, String>) {
     val stampMillis = epochSeconds * 1000L
@@ -276,13 +281,14 @@ fun pinBundleTimestamp(bundle: File, epochSeconds: Long, sourceFacts: Map<String
     manifest.mainAttributes.putValue("Timestamp", stampMillis.toString())
     for ((name, value) in sourceFacts) manifest.mainAttributes.putValue(name, value)
     contents[manifestName] = ByteArrayOutputStream().also { manifest.write(it) }.toByteArray()
+    val entryTime = times.getValue(manifestName)
 
     val rebuilt = ByteArrayOutputStream()
     ZipOutputStream(rebuilt).use { out ->
         for (name in names) {
             val bytes = contents.getValue(name)
             val entry = ZipEntry(name)
-            entry.time = times.getValue(name)
+            entry.time = entryTime
             entry.method = methods.getValue(name)
             if (entry.method == ZipEntry.STORED) {
                 entry.size = bytes.size.toLong()
@@ -310,7 +316,7 @@ patches {
     }
 }
 
-// Morphe patcher 1.12.0 asks for Bouncy Castle 1.77 and the Android build tools it brings ask
+// Morphe patcher (1.12.0 through 2.8.2) asks for Bouncy Castle 1.77 and the Android build tools it brings ask
 // for 1.79, so this module's graph resolved at 1.79: 1.77 is inside all seven advisories
 // (CVE-2025-8916 1.44 to 1.78, CVE-2026-5588 1.67 to 1.83 apart from 1.80.2 and 1.81.1,
 // CVE-2025-14813, CVE-2026-0636 fixed in 1.84, CVE-2026-8763, CVE-2026-13506 fixed in 1.85,
@@ -424,9 +430,9 @@ tasks.withType<Test>().configureEach {
 
 // The patch list generator writes each option's KType, which reads "boolean (Kotlin reflection is
 // not available)" without kotlin-reflect. Patcher 2.7.0 stopped bringing it, so the generator
-// gets it on a classpath of its own and the bundle stays without it. 2.4.21 is the Kotlin every
-// org.jetbrains.kotlin request is held to (settings.gradle.kts).
-val patchListGeneratorRuntime: Configuration by configurations.creating {
+// gets it on a classpath of its own and the bundle stays without it. 2.4.21 is the Kotlin the
+// app.morphe.patches settings plugin brings; move it with the plugin's kotlin-gradle-plugin.
+val patchListGeneratorRuntime: Configuration = configurations.create("patchListGeneratorRuntime") {
     isCanBeConsumed = false
     isCanBeResolved = true
 }

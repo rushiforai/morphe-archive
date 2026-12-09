@@ -3,7 +3,9 @@ package app.zaxor.aurora;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ComponentCallbacks;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -22,6 +24,7 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,14 +36,17 @@ import android.widget.Checkable;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Reusable futuristic interactive component library for the Aurora X0R Design System:
@@ -467,6 +473,35 @@ public final class AuroraComponents {
             return super.onTouchEvent(event);
         }
 
+        @Override
+        public boolean onKeyDown(int keyCode, KeyEvent event) {
+            boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            int delta = 0;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                delta = rtl ? -step : step;
+            } else if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                delta = rtl ? step : -step;
+            } else if (keyCode == KeyEvent.KEYCODE_PLUS || keyCode == KeyEvent.KEYCODE_EQUALS) {
+                delta = step;
+            } else if (keyCode == KeyEvent.KEYCODE_MINUS) {
+                delta = -step;
+            }
+            if (delta != 0) {
+                int next = clampValue(value + delta);
+                if (next != value) {
+                    value = next;
+                    updateAccessibilityStateDescription();
+                    AuroraMotion.hapticTick(this, palette);
+                    invalidate();
+                    sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);
+                    if (listener != null) listener.onValueChanged(value, true);
+                    if (releaseListener != null) releaseListener.run();
+                }
+                return true;
+            }
+            return super.onKeyDown(keyCode, event);
+        }
+
         private void updateFromX(float x) {
             float pad = AuroraMotion.dp(getContext(), 14);
             float span = Math.max(1f, getWidth() - pad * 2f);
@@ -712,7 +747,7 @@ public final class AuroraComponents {
         tv.setMaxLines(1);
         tv.setEllipsize(TextUtils.TruncateAt.END);
         tv.setGravity(Gravity.CENTER);
-        tv.setMinHeight(AuroraMotion.dp(ctx, 44));
+        tv.setMinHeight(AuroraMotion.dp(ctx, 48));
         int hPad = AuroraMotion.dp(ctx, 14);
         int vPad = AuroraMotion.dp(ctx, 9);
         tv.setPadding(hPad, vPad, hPad, vPad);
@@ -1030,6 +1065,7 @@ public final class AuroraComponents {
             }
         };
         int iconSz = AuroraMotion.dp(ctx, 20);
+        searchIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(iconSz, iconSz);
         ilp.setMarginEnd(AuroraMotion.dp(ctx, 10));
         bar.addView(searchIcon, ilp);
@@ -1054,7 +1090,7 @@ public final class AuroraComponents {
         FrameLayout clearBtn = makeIconButton(ctx, p, AuroraGraphics.Icon.CLOSE, p.textSecondary, clearLabel, v -> {
             input.setText("");
         });
-        int clrSize = AuroraMotion.dp(ctx, 44);
+        int clrSize = AuroraMotion.dp(ctx, 48);
         clearBtn.setLayoutParams(new LinearLayout.LayoutParams(clrSize, clrSize));
         clearBtn.setVisibility(initialQuery != null && !initialQuery.isEmpty() ? View.VISIBLE : View.GONE);
         bar.addView(clearBtn);
@@ -1072,6 +1108,81 @@ public final class AuroraComponents {
             }
         });
         return bar;
+    }
+
+    /**
+     * Observes live Android OS Light/Dark mode transitions while {@code dialog} is attached and
+     * invokes {@code onNightModeChanged} on the main thread. Registers only when the dialog decor
+     * attaches and guarantees unregistration + Handler cleanup on detach/dismissal (zero leaks).
+     */
+    public static void attachLiveSystemThemeObserver(Activity activity, Dialog dialog, Runnable onNightModeChanged) {
+        if (activity == null || dialog == null || onNightModeChanged == null) return;
+        Window dw = dialog.getWindow();
+        View decor = dw != null ? dw.getDecorView() : null;
+        if (decor == null) return;
+        final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
+        final WeakReference<Activity> actRef = new WeakReference<>(activity);
+        final WeakReference<Dialog> dlgRef = new WeakReference<>(dialog);
+        final boolean[] lastDark = { AuroraTokens.isSystemDark(activity) };
+        final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final AtomicBoolean registered = new AtomicBoolean(false);
+        final ComponentCallbacks callbacks = new ComponentCallbacks() {
+            @Override
+            public void onConfigurationChanged(Configuration newConfig) {
+                if (newConfig == null || !registered.get()) return;
+                boolean nowDark = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+                if (nowDark != lastDark[0]) {
+                    lastDark[0] = nowDark;
+                    mainHandler.post(() -> {
+                        try {
+                            Activity a = actRef.get();
+                            Dialog d = dlgRef.get();
+                            if (registered.get() && a != null && d != null
+                                    && !a.isFinishing() && !a.isDestroyed() && d.isShowing()) {
+                                onNightModeChanged.run();
+                            }
+                        } catch (Throwable ignored) { }
+                    });
+                }
+            }
+
+            @Override
+            public void onLowMemory() { }
+        };
+        final Runnable ensureRegistered = () -> {
+            if (registered.compareAndSet(false, true)) {
+                try {
+                    appCtx.registerComponentCallbacks(callbacks);
+                } catch (Throwable ignored) {
+                    registered.set(false);
+                }
+            }
+        };
+        final Runnable cleanup = () -> {
+            mainHandler.removeCallbacksAndMessages(null);
+            if (registered.compareAndSet(true, false)) {
+                try {
+                    appCtx.unregisterComponentCallbacks(callbacks);
+                } catch (Throwable ignored) { }
+            }
+        };
+        final View.OnAttachStateChangeListener attachListener = new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {
+                ensureRegistered.run();
+            }
+            @Override public void onViewDetachedFromWindow(View v) {
+                v.removeOnAttachStateChangeListener(this);
+                cleanup.run();
+            }
+        };
+        decor.addOnAttachStateChangeListener(attachListener);
+        if (decor.isAttachedToWindow()) {
+            ensureRegistered.run();
+        }
+        dialog.setOnDismissListener(d -> {
+            decor.removeOnAttachStateChangeListener(attachListener);
+            cleanup.run();
+        });
     }
 
     /** Creates a clean full-screen futuristic Aurora dialog ready for edge-to-edge rendering. */
@@ -1102,8 +1213,18 @@ public final class AuroraComponents {
         wrapper.setPadding(pad, pad, pad, pad);
         wrapper.setBackground(AuroraGraphics.makeGlassCard(activity, palette, true, false, palette.accent));
         AuroraI18n.applyLayoutDirection(wrapper, AuroraI18n.resolveForAurora(activity, false));
-        wrapper.addView(content, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (content instanceof ScrollView) {
+            wrapper.addView(content, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            ScrollView scroller = new ScrollView(activity);
+            scroller.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            scroller.setFillViewport(false);
+            scroller.addView(content, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            wrapper.addView(scroller, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         dialog.setContentView(wrapper);
         Window w = dialog.getWindow();
         if (w != null) {

@@ -1,0 +1,9 @@
+# Large binaries, stock APKs, and build outputs
+stock-apk/
+output/
+tools/
+gboard-voicefirst-patch/build/
+*.apk
+*.apkm
+*.keystore
+*.password

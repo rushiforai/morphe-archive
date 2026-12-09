@@ -1,3 +1,15 @@
+## [2.8.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.7.3...v2.8.0) (2026-12-08)
+
+### ✨ New Features
+
+* **i18n:** add full Russian translation (ru.json) ([ea0d027](https://github.com/BIRDY141/Birdy-Patches/commit/ea0d02769ed2ffc7a0e7ceeb8177c790968c86b3)), closes [#7](https://github.com/BIRDY141/Birdy-Patches/issues/7)
+
+## [2.8.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.7.3...v2.8.0) (2026-12-08)
+
+### ✨ New Features
+
+* **i18n:** add full Russian translation (ru.json) ([ea0d027](https://github.com/BIRDY141/Birdy-Patches/commit/ea0d02769ed2ffc7a0e7ceeb8177c790968c86b3)), closes [#7](https://github.com/BIRDY141/Birdy-Patches/issues/7)
+
 ## [2.7.3](https://github.com/BIRDY141/Birdy-Patches/compare/v2.7.2...v2.7.3) (2026-12-07)
 
 ### 🐛 Bug Fixes

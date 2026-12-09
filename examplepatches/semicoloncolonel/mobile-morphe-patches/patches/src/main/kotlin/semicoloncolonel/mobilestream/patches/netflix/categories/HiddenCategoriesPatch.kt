@@ -183,11 +183,8 @@ private fun shortcut(id: String, icon: String, shortLabel: String, longLabel: St
 @Suppress("unused")
 val hiddenCategoriesPatch = bytecodePatch(
     name = "Browse hidden categories",
-    description = "Adds a searchable list of Netflix's hidden genre categories (the " +
-        "netflix.com/browse/genre codes) and opens any of them inside the app, plus an optional " +
-        "\"Surprise me\" that opens a random one. Choose the entry points: a \"Hidden " +
-        "Categories\" launcher icon, a categories shortcut, and/or a Surprise me shortcut on the " +
-        "Netflix icon.",
+    description = "Adds a searchable list of Netflix's hidden genre categories and opens any of " +
+        "them in the app, plus an optional \"Surprise me\" that opens a random one.",
     default = false,
 ) {
     category("Interface")

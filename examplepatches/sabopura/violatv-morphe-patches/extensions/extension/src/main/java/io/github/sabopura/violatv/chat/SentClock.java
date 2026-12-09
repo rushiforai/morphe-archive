@@ -75,7 +75,7 @@ public final class SentClock {
 
     /** Whether the clock is learned from messages now: a feature that tells live from history is on, and it never failed. */
     static boolean learns() {
-        return !failed && Settings.enabled(Features.DANMAKU_CHAT);
+        return !failed && (Settings.enabled(Features.DANMAKU_CHAT) || Settings.enabled(Features.CHAT_LAYERS) || Settings.enabled(Features.CHAT_MENTIONS));
     }
 
     /** A message with [tags] came just now. */
@@ -115,6 +115,11 @@ public final class SentClock {
         base = least = Long.MAX_VALUE;
         checks = 0;
         learned = null;
+    }
+
+    /** Whether the offset of the phone's clock is learned. */
+    public static boolean known() {
+        return learned != null;
     }
 
     /** Whether a message sent at [sent] is live at [now] (the phone's clock): sent in the last [within], by Twitch's clock. */

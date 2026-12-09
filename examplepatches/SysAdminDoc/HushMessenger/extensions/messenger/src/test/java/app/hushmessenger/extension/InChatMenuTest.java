@@ -465,6 +465,36 @@ public class InChatMenuTest {
         assertSame(message, lift().message);
     }
 
+    /**
+     * #313, #297, #278: an account whose emoji row Messenger anchors on the finger ends the row partway down the pressed
+     * text, where the sender's avatar beside it starts closer to the row's edge than the text does. The text is what
+     * gets drawn sharp over the blur, not the avatar.
+     */
+    @Test public void aRowAnchoredOnTheFingerLiftsTheTextNotTheAvatarBesideIt() {
+        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
+        on(MenuBlur.KEY, FloatingMenu.KEY);
+        LinearLayout.LayoutParams text = new LinearLayout.LayoutParams(200, 90);
+        text.leftMargin = 44;
+        message.setLayoutParams(text);
+        View avatar = new View(activity);
+        avatar.setClickable(true);
+        FrameLayout.LayoutParams beside = new FrameLayout.LayoutParams(40, 40);
+        beside.topMargin = 250;
+        chat.addView(avatar, beside);
+        idle();
+
+        // The finger was 70 px down the text, and the row ends there.
+        open(220);
+        idle();
+        fillIn();
+        idle();
+
+        assertSame(message, lift().message);
+        float density = activity.getResources().getDisplayMetrics().density;
+        assertEquals("The card goes under the text", FloatingMenu.on(message).bottom + (int) (FloatingMenu.GAP_DP * density)
+            - FloatingMenu.on(chat).top, ((FrameLayout.LayoutParams) card().getLayoutParams()).topMargin);
+    }
+
     @Test public void aWholeLineOfTheChatUnderTheRowIsNotThePressedMessage() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
         on(MenuBlur.KEY);

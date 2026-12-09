@@ -26,7 +26,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalo
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 
-// 18.8 renamed the Latin IME service to Lafae;. The rest of the stock contract below hold on that
+// 18.8.3 release renamed the Latin IME service to Lpki;. The rest of the stock contract below hold on that
 // class unchanged: onCreate()V is public final with 12 registers, receiver in v11, the last use of
 // the proven-dead local in v9 is the aput-object that ends the tracing array, and the body still
 // carries three catchall THROWs across six try blocks with three shared handlers.

@@ -1,24 +1,24 @@
-# F-Droid & Aurora Store Enhanced (Morphe Patches)
+## **Enhanced Morphe Patches**
 
-Morphe `.mpp` patches for **F-Droid 2.0+** (`org.fdroid.fdroid`) and **Aurora Store** (`com.aurora.store`).
+Morphe `.mpp` patches for **F-Droid 2.0+** (`org.fdroid.fdroid`) and **Aurora Store** (`com.aurora.store`), for now.
 
 ## Features
 
 - **Selectable Install Backends** (with Material 3 Settings UI):
-  - **Session** (native Android `PackageInstaller` with pre-approval & unattended updates)
-  - **Legacy** (Intent-based installer with manual picker for system default, always ask, or any installed/system installer)
-  - **Shizuku / Sui** (silent background installation + optional auto-install on discovered updates)
-  - **Dhizuku (Device Owner)** (silent background installation bypassing MIUI/HyperOS prompts + optional auto-install on discovered updates)
-  - **Root (`su`)** (Magisk / KernelSU / APatch background installation)
+  - **Session** (native Android `PackageInstaller` with pre-approval & unattended updates) (F-Droid)
+  - **Legacy** (Intent-based installer with manual picker for system default, always ask, or any installed/system installer) (F-Droid + updated Aurora Store)
+  - **Shizuku / Sui** (silent background installation + optional auto-install on discovered updates) (F-Droid)
+  - **Dhizuku (Device Owner)** (silent background installation bypassing MIUI/HyperOS prompts + optional auto-install on discovered updates) (F-Droid & Aurora Store)
+  - **Root (`su`)** (Magisk / KernelSU / APatch background installation) (F-Droid)
 - **Dark (AMOLED) Theme**:
-  - Adds **Dark (AMOLED)** / **Тёмная (AMOLED)** to F-Droid's native theme selector with pure `#000000` surfaces (supports Dynamic Colors and native English/Russian localization).
-- **Droid-ify Repositories**:
+  - Adds **Dark (AMOLED)** native theme selector with pure `#000000` surfaces (supports Dynamic Colors).
+- **Droid-ify Repositories (F-Droid)**:
   - Preloads/syncs repositories from Droid-ify (enabling default-enabled repositories such as IzzyOnDroid, while adding additional repositories disabled by default).
 
 ## Usage
 
-1. Download `patches-1.0.0.mpp` from **Releases**.
-2. Open **Morphe Manager**, select the official **F-Droid 2.0+** APK (`org.fdroid.fdroid`), apply the patches, and install.
+1. Download latest `.mpp` file from **Releases**.
+2. Open **Morphe Manager**, select the supported app, apply the patches, and install.
 
 ## Building
 
@@ -26,7 +26,7 @@ Morphe `.mpp` patches for **F-Droid 2.0+** (`org.fdroid.fdroid`) and **Aurora St
 ./gradlew :patches:build
 ```
 
-The compiled `.mpp` bundle is output to `patches/build/libs/patches-1.0.0.mpp`.
+The compiled `.mpp` bundle is output to `patches/build/libs/patches-x.x.x.mpp`.
 
 ## License
 

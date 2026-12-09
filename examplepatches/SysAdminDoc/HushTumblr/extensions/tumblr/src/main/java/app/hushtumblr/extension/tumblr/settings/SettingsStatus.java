@@ -41,6 +41,8 @@ public final class SettingsStatus {
     public static boolean shareVideoLinks() { return false; }
     public static boolean fitFullScreenVideos() { return false; }
     public static boolean fullScreenVideoFit() { return false; }
+    public static boolean fullScreenStaysOnBlog() { return false; }
+    public static boolean blogViewer() { return false; }
     public static boolean tapToPlayFeedVideos() { return false; }
     public static boolean feedVideoTap() { return false; }
     public static boolean sharperImages() { return false; }
@@ -163,6 +165,7 @@ public final class SettingsStatus {
     public static boolean filteredPosts() { return false; }
     public static boolean darkBackground() { return false; }
     public static boolean themeBackground() { return false; }
+    public static boolean blogHeaderImages() { return false; }
     public static boolean hideExploreTab() { return false; }
     public static boolean exploreTab() { return false; }
     public static boolean hideNotificationsTab() { return false; }

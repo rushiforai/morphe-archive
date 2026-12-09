@@ -45,6 +45,10 @@ final class WazeOverlay implements FrameRelay.Overlay {
         this.data = data;
     }
 
+    WazeData snapshot() {
+        return data;
+    }
+
     /** The distance to the vehicle ahead from xADAS, in metres (-1: none), and its verdict. */
     private volatile int leadMeters = -1, leadVerdict;
 

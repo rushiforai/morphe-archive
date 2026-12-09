@@ -85,12 +85,17 @@ public final class Ads {
     /**
      * Story types of a module that holds nothing but ads, drawn as a row of its own in Search and
      * under a pin (#48). Pinterest names each one for its placement, so any other type, an ad
-     * loader or an editorial header included, stays.
+     * loader or an editorial header included, stays. 14.46.0 draws the related pins ones with the
+     * same ads-only module as Search's, and loads the shop-the-ad ones above, below and over a pin.
      */
     private static final Set<String> AD_ONLY_STORIES = new HashSet<>(Arrays.asList(
             "search_sta_ads_module", "search_1p_ad_only_module", "search_3p_ad_only_module",
             "search_branded_ads_only_module", "search_premium_merchant_ads_only_module",
-            "search_grid_ads_only_module", "related_pins_premium_merchant_ads_only_module"));
+            "search_grid_ads_only_module", "related_pins_premium_merchant_ads_only_module",
+            "related_pins_1p_ads_module", "related_pins_3p_ads_module", "related_pins_3p_ads_module_qcm",
+            "related_pins_grid_ads_only_module", "related_pins_sta_ads_module",
+            "related_pins_sta_above_pin_ads_module", "related_pins_sta_overlay_ads_module",
+            "closeup_stl_3p_ads_only_module"));
 
     /** Whether the switch is on and the settings can be read; never throws. */
     static boolean active() {

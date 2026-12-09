@@ -31,6 +31,7 @@ val renameAppPatch = resourcePatch(
     )
 
     execute {
+    markPresent("rename-app")
         val value = label?.trim().orEmpty()
         if (value.isEmpty() || value.equals("Waze", ignoreCase = true)) {
             println("Rename app: stock name kept, nothing changed")

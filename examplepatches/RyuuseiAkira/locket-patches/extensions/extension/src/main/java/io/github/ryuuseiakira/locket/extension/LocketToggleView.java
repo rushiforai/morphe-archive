@@ -12,7 +12,10 @@ import android.graphics.RectF;
 import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.DecelerateInterpolator;
+import android.widget.Switch;
 
 /**
  * Capsule toggle styled after Locket's React Native {@code ToggleButton} (50dp x 30dp track,
@@ -52,6 +55,8 @@ final class LocketToggleView extends View {
         this.padPx = compact ? dp(2) + 0.5f : dp(3);
         this.checked = initialChecked;
         this.progress = initialChecked ? 1f : 0f;
+        setMinimumWidth(this.widthPx);
+        setMinimumHeight(this.heightPx);
         thumbPaint.setColor(THUMB_COLOR);
         setClickable(true);
         setFocusable(true);
@@ -88,7 +93,7 @@ final class LocketToggleView extends View {
         if (animator != null) {
             animator.cancel();
         }
-        if (!animate) {
+        if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
             progress = target;
             invalidate();
             return;
@@ -101,6 +106,25 @@ final class LocketToggleView extends View {
             invalidate();
         });
         animator.start();
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        if (info != null) {
+            info.setClassName(Switch.class.getName());
+            info.setCheckable(true);
+            info.setChecked(checked);
+        }
+    }
+
+    @Override
+    public void onInitializeAccessibilityEvent(AccessibilityEvent event) {
+        super.onInitializeAccessibilityEvent(event);
+        if (event != null) {
+            event.setClassName(Switch.class.getName());
+            event.setChecked(checked);
+        }
     }
 
     @Override

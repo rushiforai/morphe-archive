@@ -31,7 +31,8 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         return SettingsStatus.playbackQualityEnabled || SettingsStatus.sdrPlaybackEnabled
                 || SettingsStatus.h264PlaybackEnabled || SettingsStatus.playbackSpeedEnabled
                 || SettingsStatus.autoAdvanceEnabled || SettingsStatus.videoFitEnabled
-                || SettingsStatus.fullScreenHoldEnabled || SettingsStatus.keepPulledSoundsEnabled
+                || SettingsStatus.fullScreenHoldEnabled || SettingsStatus.stopVideoLoopingEnabled
+                || SettingsStatus.keepPulledSoundsEnabled
                 || SettingsStatus.landscapeEpisodesEnabled || SettingsStatus.subtitleDubPreferenceEnabled
                 || SettingsStatus.backgroundPlayEnabled
                 || SettingsStatus.showSeekbarEnabled || SettingsStatus.seekbarThumbnailEnabled || SettingsStatus.resumeVideoAfterScrollEnabled;
@@ -114,7 +115,8 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         // None of these is auto-advance, and under its heading they read as parts of it: each keeps
         // you on the video you're on, paused behind the comments, held or stopped at its end, or
         // picked up where you left it.
-        if (SettingsStatus.fullScreenHoldEnabled || SettingsStatus.resumeVideoAfterScrollEnabled) {
+        if (SettingsStatus.fullScreenHoldEnabled || SettingsStatus.stopVideoLoopingEnabled
+                || SettingsStatus.resumeVideoAfterScrollEnabled) {
             addPreference(new SectionHeadingPreference(context, "Staying on a video"));
         }
         if (SettingsStatus.fullScreenHoldEnabled) {
@@ -122,6 +124,14 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "When a video ends in full screen, stay on it instead of moving to the next "
                             + "one. Swiping still moves on.",
                     Settings.FULL_SCREEN_HOLD));
+        }
+        if (SettingsStatus.stopVideoLoopingEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Stop video looping",
+                    "Stop videos at the end instead of replaying them.",
+                    Settings.STOP_VIDEO_LOOPING
+            ));
         }
         if (SettingsStatus.resumeVideoAfterScrollEnabled) {
             addPreference(new TogglePreference(

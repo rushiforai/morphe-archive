@@ -136,6 +136,7 @@ internal object MediaQualityRewriter {
             newHighestReadCacheIndex = maxOf(snapshotFn.highestReadCacheIndex, snapAsm.highestReadCacheIndex),
             siteLabel = "${mutation.label}:snapshotJpegQuality100",
             exceptionHandlerMap = insertion.origToNewPc,
+            exceptionHandlerEndMap = insertion.origEndToNewPc,
         )
         sites.addAll(snapResult.sites)
 

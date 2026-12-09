@@ -118,6 +118,13 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting GRAYSCALE_READING_MODE = new BooleanSetting("zaxor_threads_grayscale_reading_mode", FALSE);
     public static final BooleanSetting LOCAL_NOTES_VAULT = new BooleanSetting("zaxor_threads_local_notes_vault", FALSE);
 
+    // Threads X0R Wave V: Wellbeing, Offline Post Vault, A11y Timestamps, Metered Media Guard & EXIF Strip
+    public static final BooleanSetting THREADS_ANTI_DOOMSCROLL_TIMER = new BooleanSetting("zaxor_threads_anti_doomscroll_timer", FALSE);
+    public static final BooleanSetting THREADS_OFFLINE_POST_VAULT = new BooleanSetting("zaxor_threads_offline_post_vault", FALSE);
+    public static final BooleanSetting THREADS_HIGH_CONTRAST_TIMESTAMPS = new BooleanSetting("zaxor_threads_high_contrast_timestamps", FALSE);
+    public static final BooleanSetting THREADS_METERED_MEDIA_GUARD = new BooleanSetting("zaxor_threads_metered_media_guard", FALSE);
+    public static final BooleanSetting THREADS_PRE_UPLOAD_EXIF_STRIP = new BooleanSetting("zaxor_threads_pre_upload_exif_strip", FALSE);
+
     static {
         // Security controls must stay active even under Master Pause, CrashGuard Safe Mode,
         // or the external hushthreads-safe-mode marker file so pause can never bypass App Lock.

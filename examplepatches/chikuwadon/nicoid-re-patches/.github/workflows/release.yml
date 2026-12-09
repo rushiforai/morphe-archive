@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]2|2[.]4[.]0|2[.]4[.]2|2[.]4[.]3)[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]2|2[.]4[.]0|2[.]4[.]2|2[.]4[.]3|2[.]4[.]4)[[:space:]]*$' gradle.properties; then
             for workflow in verify-main.yml verify-release-mpp.yml codeql-advanced.yml; do
               gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&status=success&per_page=20" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*$'
             done
@@ -76,7 +76,10 @@ jobs:
       - name: Check published source baseline and metadata
         run: |
           python3 porting/tests/VerifyReleaseBaseline.py
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]3[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]4[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.4.4-mpp.sh
+            python3 -m py_compile .github/scripts/verify-v2.4.4-prepared-release.py porting/revisions/v2.4.4-release/promote.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]3[[:space:]]*$' gradle.properties; then
             bash -n .github/scripts/prepare-v2.4.3-mpp.sh
             python3 -m py_compile .github/scripts/verify-v2.4.3-prepared-release.py porting/revisions/v2.4.3-release/promote.py
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]2[[:space:]]*$' gradle.properties; then
@@ -280,7 +283,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]3[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]4[[:space:]]*$' gradle.properties; then
+            bash .github/scripts/prepare-v2.4.4-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]3[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.4.3-mpp.sh
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]2[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.4.2-mpp.sh
@@ -310,7 +315,9 @@ jobs:
           else
             ./gradlew :patches:buildAndroid --no-daemon
           fi
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]3[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]4[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.4-prepared-release.py 2.4.4
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]3[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.4.3-prepared-release.py 2.4.3
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]2[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.4.2-prepared-release.py 2.4.2
@@ -435,7 +442,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]3[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]4[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.4-prepared-release.py 2.4.4
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]3[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.4.3-prepared-release.py 2.4.3
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]2[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.4.2-prepared-release.py 2.4.2

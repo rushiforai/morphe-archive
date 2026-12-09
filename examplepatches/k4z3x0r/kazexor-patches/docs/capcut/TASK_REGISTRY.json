@@ -1,0 +1,22 @@
+{
+  "app": "CapCut",
+  "package": "com.lemon.lvoverseas",
+  "clone_package": "com.lemon.lvoverseas.x0r",
+  "verified_version": "20.5.0",
+  "version_code": 20501600,
+  "patch_count": 44,
+  "extension_module": ":extensions:capcut",
+  "hub_brand": "CapCut X0R",
+  "aurora_version": "3.5",
+  "locales": 53,
+  "rtl_locales": ["ar", "fa", "he", "ur"],
+  "status": "VERIFIED_FULL_RELEASE_E2E_AND_AUDITED",
+  "tasks": [
+    {"id": "CAP-T1", "name": "Acquire & cryptographically verify official CapCut 20.5.0 APK", "status": "done"},
+    {"id": "CAP-T2", "name": "Build extensions/capcut with Aurora X0R v3.5, 53 locales, Support Center & unit tests", "status": "done"},
+    {"id": "CAP-T3", "name": "Implement 44 policy-clean zero-R8-hardcoded CapCut patches + sync/bridge tests", "status": "done"},
+    {"id": "CAP-T4", "name": "Validate ALL 44/44 patches on live CapCut 20.5.0 APK (Morphe + apksigner + dexdump 50/50)", "status": "done"},
+    {"id": "CAP-T5", "name": "Execute dual-device FIFO E2E (ARM64 Android 15 pid=6282 + Non-Root Android 12L pid=21384, 0 fatals)", "status": "done"},
+    {"id": "CAP-T6", "name": "Pass Round 3 independent security-auditor (PASS) & code-reviewer (APPROVE) audits", "status": "done"}
+  ]
+}

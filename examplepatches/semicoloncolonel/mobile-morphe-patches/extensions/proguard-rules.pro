@@ -13,6 +13,7 @@
     public static boolean keepBraze();
     public static boolean blockResumeTracking();
     public static boolean incognitoReading();
+    public static boolean blocksAtDns();
     public static *** openConnection(java.net.URL);
     public static java.net.InetAddress[] lookup(java.lang.String);
     public static void install(okhttp3.OkHttpClient$Builder);
@@ -63,6 +64,13 @@
     public static *;
 }
 
+# AMC+ — "Skip ads". register / onAdEvent are called only from injected
+# smali in the Doris player via invoke-static.
+-keep class semicoloncolonel.mobilestream.extension.amc.ads.AmcSkipAds {
+    public static void register(java.lang.Object);
+    public static void onAdEvent(java.lang.Object, java.lang.Object);
+}
+
 # Hulu — "Skip ads". filter / adMetadata / mapStreamSeconds are called only
 # from injected smali via invoke-static.
 -keep class semicoloncolonel.mobilestream.extension.hulu.ads.HuluMpdFilter {
@@ -106,6 +114,13 @@
 # DealSeek — "Stop behavioral tracking". filterJsRequestUrl is called only from
 # injected smali via invoke-static, so R8 must keep both overloads as they are.
 -keep class semicoloncolonel.mobilestream.extension.dealseek.privacy.BehaviorBlocker {
+    public static java.lang.String filterJsRequestUrl(java.lang.String);
+    public static java.net.URL filterJsRequestUrl(java.net.URL);
+}
+
+# BJ's Wholesale Club: "Hide sponsored products". filterJsRequestUrl is called only from
+# injected smali via invoke-static, so R8 must keep both overloads as they are.
+-keep class semicoloncolonel.mobilestream.extension.bjs.ads.SponsoredRequestBlocker {
     public static java.lang.String filterJsRequestUrl(java.lang.String);
     public static java.net.URL filterJsRequestUrl(java.net.URL);
 }
@@ -181,6 +196,12 @@
 # injected smali in the bottom bar's view model.
 -keep class semicoloncolonel.mobilestream.extension.washingtonpost.AskTabFilter { public static *; }
 
+# CNA — "Hide games". hide() is called only from injected smali in each
+# in-article game-card view holder's bind method (invoke-static).
+-keep class semicoloncolonel.mobilestream.extension.cna.GameCardHider {
+    public static void hide(android.view.View);
+}
+
 # CBS News — "Skip ads". hide() is called only from injected smali in
 # StickyBannerAds.startAdRequest.
 -keep class semicoloncolonel.mobilestream.extension.cbsnews.StickyBannerHider { public static *; }
@@ -192,6 +213,10 @@
 # ABC News — "Mask live ad breaks". Called only from injected smali in
 # BreakEventProcessor and ComponentActivity.onCreate.
 -keep class semicoloncolonel.mobilestream.extension.abcnews.LiveBreakMask { public static *; }
+
+# CNN — "Mask in-video ads". onState() is called only from injected smali in
+# BoltUIVideoOverlay.setState and UIVideoOverlay.setState.
+-keep class semicoloncolonel.mobilestream.extension.cnn.BoltAdMask { public static *; }
 
 # Moviebase — "Hide Premium upsell". isAutomatic() is called only from injected
 # smali in the Premium screen opener.
@@ -373,9 +398,17 @@
 # onSkipCta from the player, so the public static members must keep their names.
 -keep class semicoloncolonel.mobilestream.extension.netflix.misc.NetflixAutoSkipper { public static *; }
 
-# Netflix — "Respect rotation lock". set/getRequestedOrientation are called only from
-# injected smali via invoke-static.
--keep class semicoloncolonel.mobilestream.extension.netflix.misc.RotationLock { public static *; }
+# "Respect rotation lock" (Netflix, HBO Max, Peacock). set/getRequestedOrientation are called
+# only from injected smali via invoke-static.
+-keep class semicoloncolonel.mobilestream.extension.shared.misc.RotationLock { public static *; }
+
+# Fandango at Home and Fox One — "Respect rotation lock". set/getRequestedOrientation are
+# called only from injected smali via invoke-static.
+-keep class semicoloncolonel.mobilestream.extension.shared.misc.FixedRotationLock { public static *; }
+
+# Movies Anywhere — "Picture-in-picture". enter is called only from the injected
+# onUserLeaveHint override via invoke-static.
+-keep class semicoloncolonel.mobilestream.extension.moviesanywhere.misc.PictureInPicture { public static *; }
 
 # Koupon — "Keep new-user promo codes" and "Block analytics & tracking". These
 # methods are called only from injected smali via invoke-static.
@@ -429,7 +462,74 @@
 # not fold the URL answer.
 -keep class semicoloncolonel.mobilestream.extension.nytimes.misc.LibraryPassReminder {
     public static void maybeRemind(android.app.Activity);
+    public static void install(android.app.Application);
     public static void onGatewayShown(java.lang.Object);
     public static void recordLevel(java.lang.Object);
+    public static void recordHolder(java.lang.Object);
+    public static java.lang.Object readLevel(java.lang.Object);
     public static java.lang.String renewUrl();
 }
+
+# Libby — "Volume buttons turn pages". onKeyDown() is called only from injected
+# smali in Activity_Main.
+-keep class semicoloncolonel.mobilestream.extension.libby.VolumePageTurner { public static *; }
+
+# Universal "Spoof signature". The patch names this class as the app's
+# Application superclass (so its static initializer runs at app start) and
+# overwrites targetPackageName() and certificateBase64(), so R8 must keep the
+# class, its static block, and those methods, and not fold their results.
+-keep class semicoloncolonel.mobilestream.extension.shared.misc.SpoofSignature { *; }
+
+# The Straits Times — "Hide article sections" and "Hide subscribe banner".
+# Called only from injected smali in the Flutter WebView plugins.
+-keep class semicoloncolonel.mobilestream.extension.straitstimes.ArticleSections { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.businesstimes.ArticleBanners { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.economist.EconomistFlags { public static *; }
+
+# Reuters "Skip cookies". Called only from injected smali in the OneTrust
+# React Native module.
+-keep class semicoloncolonel.mobilestream.extension.reuters.OneTrustConsent { public static *; }
+
+# The Weather Channel: "Hide premium upsells". Called only from injected smali.
+-keep class semicoloncolonel.mobilestream.extension.weatherchannel.PremiumUpsells { public static *; }
+
+# Tubi — "Load local subtitles". The static methods are called only from
+# injected smali, buildMediaItem's body is replaced by the patch, and the
+# picker activity is named only in the manifest the patch edits.
+-keep class semicoloncolonel.mobilestream.extension.tubi.LocalSubtitles {
+    public static void enterSubtitles(java.lang.Object);
+    public static java.util.List subtitles(java.util.List);
+    public static void rememberMenuVideo(java.lang.Object);
+    public static void addMenuEntry(java.util.ArrayList);
+    public static boolean onSelected(java.lang.Object, java.lang.Object);
+    public static void onPlayer(java.lang.Object);
+    public static java.lang.Object buildMediaItem(java.lang.Object);
+}
+-keep class semicoloncolonel.mobilestream.extension.tubi.LocalSubtitlePickerActivity { *; }
+
+# Streaming auto-skip patches (Prime Video, Disney+, HBO Max, Paramount+,
+# Peacock). The patches overwrite the option stubs and call the
+# hooks from injected smali, so the public static members must keep their names.
+-keep class semicoloncolonel.mobilestream.extension.primevideo.misc.PrimeVideoAutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.disney.misc.DisneyAutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.hbomax.misc.HboMaxAutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.peacock.misc.PeacockAutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.paramount.misc.ParamountAutoSkip { public static *; }
+
+# Shared "Auto-skip" (Tubi, Starz, Viki, Fawesome, MGM+, AMC+, and Shudder).
+# Called only from injected smali, and skipIntros() / skipRecaps() /
+# skipButtonId() are overwritten by the patches, so R8 must keep them as they
+# are and not fold their results.
+-keep class semicoloncolonel.mobilestream.extension.shared.misc.AutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.shared.misc.DorisAutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.tubi.misc.TubiAutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.viki.misc.VikiAutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.mgm.misc.MgmAutoSkip { public static *; }
+
+# Viki — "Picture-in-picture". onUserLeaveHint() is called only from the
+# method the patch adds to VideoActivity.
+-keep class semicoloncolonel.mobilestream.extension.viki.misc.VikiPictureInPicture { public static *; }
+
+# Bumble — "Hide upsells". filter is called only from injected smali in the
+# promo block type lookup.
+-keep class semicoloncolonel.mobilestream.extension.bumble.misc.PromoBlockFilter { public static *; }

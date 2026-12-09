@@ -1,3 +1,9 @@
+## [4.22.0](https://github.com/vortexnode/GboardSamsung/compare/v4.21.0...v4.22.0) (2026-12-08)
+
+### ✨ New Features
+
+* v4.22.0 — Autofill Toolbar Key, Translate Cursor Fix & Community Badges / Кнопка автозаполнения, курсор в переводчике и бейджи ([#62](https://github.com/vortexnode/GboardSamsung/issues/62)) ([1908a62](https://github.com/vortexnode/GboardSamsung/commit/1908a629f2a2452bf49ce255df6c8e0f1da49faf))
+
 ## [4.21.0](https://github.com/vortexnode/GboardSamsung/compare/v4.20.0...v4.21.0) (2026-12-05)
 
 ### ✨ New Features

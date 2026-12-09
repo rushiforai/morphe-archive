@@ -172,7 +172,7 @@ public final class StrangerSend {
         return null;
     }
 
-    private static List<Field> fields(Class<?> type) {
+    static List<Field> fields(Class<?> type) {
         List<Field> known = FIELDS.get(type);
         if (known != null) return known;
         List<Field> found = new ArrayList<>();

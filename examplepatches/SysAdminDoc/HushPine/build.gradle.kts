@@ -3,11 +3,11 @@ plugins {
 }
 
 // One Bouncy Castle version across every module, because the request arrives in more places
-// than any single module can see. The patcher pins 1.77 and the Android build tools ask for
-// 1.79. 1.77 is inside CVE-2025-8916 (1.44 to 1.78), both are inside CVE-2026-5588 (1.67 to
-// 1.83, apart from the 1.80.2 and 1.81.1 maintenance releases) and CVE-2026-97873 (everything
-// before 1.86); the reviewed release is the one gradle/libs.versions.toml pins, which says why
-// it is that one. None of this reaches the payload injected into PineDrama. It is the build and signing
+// than any single module can see. The patcher pins 1.77 and the Android build tools (AGP 9.5.3)
+// ask for 1.80.2. 1.77 is inside CVE-2025-8916 (1.44 to 1.78) and CVE-2026-5588 (1.67 to 1.83,
+// apart from the 1.80.2 and 1.81.1 maintenance releases), and both are inside CVE-2026-97873
+// (everything before 1.86); the reviewed release is the one gradle/libs.versions.toml pins,
+// which says why it is that one. None of this reaches the payload injected into PineDrama. It is the build and signing
 // classpath, and the repository's rule is that a known-affected component does not stay in a
 // reproducible graph.
 //
@@ -16,9 +16,9 @@ plugins {
 // makes for itself. The settings classpath is forced separately in settings.gradle.kts, which
 // resolves before this file exists.
 val reviewedBouncyCastle = libs.versions.bouncycastle.get()
-// Guava the same way, for the same reason: the patcher's own graph, the Robolectric test graph
-// and the Android test platform each ask for a release inside CVE-2026-102554, and the
-// catalog's pin reaches only :patches. The catalog says which release and why.
+// Guava the same way, for the same reason: the patcher's own graph and the Robolectric test graph
+// each ask for a release inside CVE-2026-102554 and CVE-2026-118042, and the catalog's pin
+// reaches only :patches. The catalog says which release and why.
 val reviewedGuava = libs.versions.guava.get()
 allprojects {
     configurations.configureEach {
@@ -29,7 +29,7 @@ allprojects {
             }
             if (requested.group == "com.google.guava" && requested.name == "guava") {
                 useVersion(reviewedGuava)
-                because("The build classpath must use the Guava release outside CVE-2026-102554.")
+                because("The build classpath must use the Guava release outside CVE-2026-102554 and CVE-2026-118042.")
             }
         }
     }

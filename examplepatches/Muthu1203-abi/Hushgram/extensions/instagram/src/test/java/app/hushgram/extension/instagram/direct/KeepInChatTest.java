@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.direct;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -18,7 +19,9 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -67,10 +70,35 @@ public class KeepInChatTest {
         final Map<Object, String> modes = new HashMap<>();
         boolean sent;
         boolean throwsOnRead;
+        /** Whether reading its media throws, as for a message of another class. */
+        boolean throwsOnMedia;
         /** The message's user_id, null until the parser has read it. */
         String sender;
         /** The id of the account the reader reads for, null for a reader with no account. */
         String viewer = "42";
+        /** Media whose picture's link has run out. */
+        final Set<Object> expired = new HashSet<>();
+        /** Media that came with no picture. */
+        final Set<Object> noPicture = new HashSet<>();
+        /** Whether reading a reply's quote throws. */
+        boolean throwsOnQuote;
+
+        @Override
+        public boolean linkExpired(Object media) {
+            return expired.contains(media);
+        }
+
+        @Override
+        public Object picture(Object media) {
+            return noPicture.contains(media) ? null : new Object();
+        }
+
+        /** Standing in for a reply's quote too: its two media are this message's. */
+        @Override
+        public Object quotedMedia(Object quote, int which) {
+            if (throwsOnQuote) throw new ClassCastException("not a quote");
+            return which == 0 ? visual : item;
+        }
 
         @Override
         public boolean sentByYou(Object message) {
@@ -91,6 +119,7 @@ public class KeepInChatTest {
 
         @Override
         public Object visualMedia(Object message) {
+            if (throwsOnMedia) throw new ClassCastException("not a message");
             return visual;
         }
 
@@ -306,6 +335,58 @@ public class KeepInChatTest {
         assertTrue(mine.modes.isEmpty());
     }
 
+    /**
+     * A chat's long-press menu asks before it offers Save: a message holding a photo or video kept
+     * in the chat, through either of its media, is one Save stays off.
+     */
+    @Test
+    public void theSaveMenuIsToldWhichMessagesHoldAKeptPhotoOrVideo() {
+        FakeMessage untouched = new FakeMessage();
+        untouched.throwsOnMedia = true;
+        assertFalse("nothing kept yet, so nothing read", KeepInChat.keptInChat(untouched, untouched));
+        untouched.throwsOnMedia = false;
+
+        FakeMessage visual = new FakeMessage();
+        assertEquals("permanent", KeepInChat.viewMode("once", visual.visual));
+        assertTrue(KeepInChat.keptInChat(visual, visual));
+        assertTrue(KeepInChat.keptMedia(visual.visual));
+
+        FakeMessage item = new FakeMessage();
+        assertEquals("permanent", KeepInChat.viewMode("replayable", item.item));
+        assertTrue(KeepInChat.keptInChat(item, item));
+
+        assertFalse("media Keep in chat never touched", KeepInChat.keptInChat(untouched, untouched));
+        assertFalse(KeepInChat.keptMedia(untouched.visual));
+        assertFalse(KeepInChat.keptMedia(null));
+        assertFalse(KeepInChat.keptInChat(null, visual));
+
+        // A photo you sent gets its own view mode back, and with it Instagram's own answer.
+        visual.sent = true;
+        KeepInChat.messageRead(visual, READER, visual);
+        assertFalse(KeepInChat.keptInChat(visual, visual));
+        assertFalse(KeepInChat.keptMedia(visual.visual));
+    }
+
+    /** With the switch off nothing is kept, so the menu keeps Instagram's own answer. */
+    @Test
+    public void withTheSwitchOffTheSaveMenuFindsNothingKept() {
+        Settings.KEEP_IN_CHAT.resetToDefault();
+        FakeMessage theirs = new FakeMessage();
+        assertEquals("once", KeepInChat.viewMode("once", theirs.visual));
+        assertFalse(KeepInChat.keptInChat(theirs, theirs));
+    }
+
+    /** A message whose media can't be read while something is kept is treated as kept, and reported. */
+    @Test
+    public void aMessageTheSaveMenuCantReadKeepsSaveOff() {
+        assertEquals("permanent", KeepInChat.viewMode("once", new Object()));
+        FakeMessage other = new FakeMessage();
+        other.throwsOnMedia = true;
+        assertTrue(KeepInChat.keptInChat(other, other));
+        String missing = HookStatus.missing(FamilyNames.KEEP_IN_CHAT).toString();
+        assertTrue(missing, missing.contains("'" + KeepInChat.KEPT + "'"));
+    }
+
     @Test
     public void aMessageThatCantBeReadIsReportedAndLeftKept() {
         FakeMessage mine = new FakeMessage();
@@ -316,6 +397,71 @@ public class KeepInChatTest {
         String missing = HookStatus.missing(FamilyNames.KEEP_IN_CHAT).toString();
         assertTrue(missing, missing.contains("'" + KeepInChat.SENDER + "'"));
         KeepInChat.messageRead(null, READER, mine);
+    }
+
+    /**
+     * #1041: a kept photo or video whose link has run out, or that came with no picture, gets its
+     * own view mode back, so Instagram draws its own bubble instead of an empty box that never
+     * loads. One that still shows stays kept.
+     */
+    @Test
+    public void aKeptPhotoThatCantShowAnyMoreGetsInstagramsOwnBubble() {
+        FakeMessage ranOut = new FakeMessage();
+        ranOut.sender = "7";
+        assertEquals("permanent", KeepInChat.viewMode("once", ranOut.visual));
+        ranOut.expired.add(ranOut.visual);
+        KeepInChat.messageRead(ranOut, READER, ranOut);
+        assertEquals("once", ranOut.modes.get(ranOut.visual));
+
+        FakeMessage blank = new FakeMessage();
+        blank.sender = "7";
+        assertEquals("permanent", KeepInChat.viewMode("replayable", blank.item));
+        blank.noPicture.add(blank.item);
+        KeepInChat.messageRead(blank, READER, blank);
+        assertEquals("replayable", blank.modes.get(blank.item));
+
+        FakeMessage showing = new FakeMessage();
+        showing.sender = "7";
+        assertEquals("permanent", KeepInChat.viewMode("once", showing.visual));
+        KeepInChat.messageRead(showing, READER, showing);
+        assertTrue("a photo that still shows stays kept", showing.modes.isEmpty());
+
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(KeepInChat.GONE + " 2"));
+        assertFalse(report, report.contains(KeepInChat.GAVE_BACK));
+    }
+
+    /**
+     * #1041: a reply's quote of a kept view once photo showed an empty box. The photo or video it
+     * quotes gets the mode it came with back, so Instagram's own quote shows. The hook answers the
+     * quote itself, and a quote it can't read is reported and left alone.
+     */
+    @Test
+    public void aReplysQuoteOfAKeptPhotoGetsInstagramsOwnLook() {
+        Object quote = new Object();
+        FakeMessage quoted = new FakeMessage();
+        assertEquals("permanent", KeepInChat.viewMode("once", quoted.visual));
+        assertEquals("permanent", KeepInChat.viewMode("replayable", quoted.item));
+        KeepInChat.readQuote(quote, quoted);
+        assertEquals("once", quoted.modes.get(quoted.visual));
+        assertEquals("replayable", quoted.modes.get(quoted.item));
+
+        quoted.modes.clear();
+        KeepInChat.readQuote(quote, quoted);
+        assertTrue("read again, nothing more", quoted.modes.isEmpty());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(KeepInChat.QUOTED + " 2"));
+
+        assertSame(quote, KeepInChat.quoteRead(quote));
+        assertNull(KeepInChat.quoteRead(null));
+
+        FakeMessage unreadable = new FakeMessage();
+        assertEquals("permanent", KeepInChat.viewMode("once", unreadable.visual));
+        unreadable.throwsOnQuote = true;
+        KeepInChat.readQuote(quote, unreadable);
+        assertTrue(unreadable.modes.isEmpty());
+        String missing = HookStatus.missing(FamilyNames.KEEP_IN_CHAT).toString();
+        assertTrue(missing, missing.contains("'" + KeepInChat.QUOTE + "'"));
     }
 
     @Test

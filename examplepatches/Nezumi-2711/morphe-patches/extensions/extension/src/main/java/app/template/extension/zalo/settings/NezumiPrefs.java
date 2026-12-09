@@ -98,6 +98,8 @@ public final class NezumiPrefs {
     public static final String CALL_RECORDING_FOLDER = "call_recording_folder";
     /** Cache of the selected launcher icon key (original, nature, glitch, pixel, custom); the enabled alias is the source of truth. */
     public static final String APP_ICON = "app_icon";
+    /** Cache of whether the launcher shows the alternate app name (a ".Alt" alias is enabled); the enabled alias is the source of truth. */
+    public static final String APP_NAME_ALT = "app_name_alt";
     /** Accent color (opaque ARGB int); absent means Zalo's own blue and no accent resources at all. */
     public static final String ACCENT_COLOR = "accent_color";
     /**
@@ -110,6 +112,8 @@ public final class NezumiPrefs {
     /** Header end follows {@link #ACCENT_HEADER_END} instead of being derived from the accent ("Auto"). */
     public static final String ACCENT_HEADER_END_CUSTOM = "accent_header_end_custom";
     public static final String TRUE_BLACK_CALL_SCREEN = "true_black_call_screen";
+    /** Auto-backup frequency in hours (1, 2, 6 or 12); 0 or absent = Zalo default (no override). Applied as min(server, choice). */
+    public static final String BACKUP_FREQUENCY_HOURS = "backup_frequency_hours";
     /** "Detailed logging": info and warning lines go to the bug-log file too. Keeps the key of the old on/off toggle. */
     public static final String BUG_LOG_DETAILED = "bug_log_enabled";
     /** "Turn off bug log completely": not even errors and crashes are recorded. */

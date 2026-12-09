@@ -90,6 +90,7 @@ public final class LocketMusicSpoofer {
         LocketPatchesSettings.setExtraString(context, PREF_TITLE, t);
         LocketPatchesSettings.setExtraString(context, PREF_ARTIST, a);
         LocketPatchesSettings.setExtraString(context, PREF_COVER, c);
+        LocketWaveVEngines.recordCaptionAndMusicHistory(null, a, t);
         LocketPatchesLogger.info("MusicSpoofer",
                 "Saved custom track (titleLen=" + t.length() + ", artistLen=" + a.length() + ")");
         LocketNowPlayingSync.pushEffectiveMusicToJs();

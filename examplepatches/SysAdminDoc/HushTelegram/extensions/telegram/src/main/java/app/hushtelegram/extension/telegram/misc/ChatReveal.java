@@ -34,9 +34,13 @@ public final class ChatReveal {
     private ChatReveal() {
     }
 
-    /** The items' numbers, which Telegram's own menu may never use, after the other Hush items. */
-    static final int SPOILERS_ITEM = 0x4854540C;
-    static final int QUOTES_ITEM = 0x4854540D;
+    /**
+     * The items' numbers, which Telegram's own menu may never use, after the other Hush items. They
+     * fit the byte Telegram 13.4 keeps them in: the old ones reached it as 12 and 13, Telegram's
+     * delete and self-destruct timer, and the timer crashed any chat that isn't secret (#156).
+     */
+    static final int SPOILERS_ITEM = -69;
+    static final int QUOTES_ITEM = -68;
 
     /** The chats that already have the items, so a later update doesn't add them again. */
     private static final Set<Object> ADDED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));

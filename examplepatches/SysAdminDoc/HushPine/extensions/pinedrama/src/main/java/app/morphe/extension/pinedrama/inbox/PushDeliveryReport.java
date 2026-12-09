@@ -67,7 +67,7 @@ public final class PushDeliveryReport implements LogBufferManager.ReportSection 
     private static volatile boolean truncated, firstObservationComplete;
     private static volatile ReadinessState contextReadiness = ReadinessState.UNOBSERVED;
     private static volatile ReadinessState captureReadiness = ReadinessState.UNOBSERVED;
-    // 0 means no native profile was installed, 1 is the verified global 47.5.3 profile, 2 unsupported.
+    // 0 means no native profile was installed, 1 is the PineDrama 48.0.4 profile, 2 unsupported.
     private static volatile int nativeProfile;
 
     private PushDeliveryReport() {}
@@ -76,7 +76,7 @@ public final class PushDeliveryReport implements LogBufferManager.ReportSection 
         nativeProfile = 1;
         install();
         try {
-            HookStatus.bound("Push delivery diagnostics", "global 48.0.4 native anchors");
+            HookStatus.bound("Push delivery diagnostics", "PineDrama 48.0.4 native anchors");
             HookStatus.runsWhilePaused("Push delivery diagnostics");
         } catch (RuntimeException | LinkageError failure) { unavailable(Problem.PROFILE_REGISTRATION); }
     }

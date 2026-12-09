@@ -51,7 +51,7 @@ out_lines.append("    }")
 out_lines.append("}")
 out_lines.append("")
 
-r_java_path = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/R.java'
+r_java_path = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/R.java'
 os.makedirs(os.path.dirname(r_java_path), exist_ok=True)
 with open(r_java_path, 'w', encoding='utf-8') as f:
     f.write('\n'.join(out_lines))

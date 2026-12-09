@@ -153,6 +153,13 @@ public final class TrackerBlocker {
             "analytics.plex.tv", // Plex's own event collector
             "plex.adsmeasurement.com", // Plex ad measurement
             "prodregistryv2.org", // Statsig event logging (not its flag hosts)
+            // Bumble (5.495.0) and Bumble For Friends (5.439.0). Bumble's Snowplow collector,
+            // com-bumble-prod1.collector.snplow.net, is covered by "snplow.net" above.
+            "logz.io", // logz.io log shipping (listener-wa.logz.io)
+            "giphy-analytics.giphy.com", // GIPHY's view and send events (not its GIF API)
+            // Hinge (10.15.0). Split's flag hosts (sdk, auth, streaming) are left alone.
+            "events.split.io", // Split impressions and tracked events
+            "telemetry.split.io", // Split SDK telemetry
             // Fandango at Home (10.24)
             "kochava.kvaedit.site", "kochava.dewrain.life", // Kochava fallback hosts
             "kvaedit.site", "dewrain.life", "dewrain.site", "dewrain.world", // Kochava rotating failover domains
@@ -198,6 +205,18 @@ public final class TrackerBlocker {
             "apcdp.apnews.com", // AP News BlueConic customer-data platform
             // SiriusXM (2610.4.0)
             "evergage.com", // Salesforce Personalization (Evergage)
+            // The Weather Channel (16.31.0): event pipelines, marketing engagement,
+            // and the identity graphs its ad stack matches hashed emails and ad IDs
+            // against. TransUnion's endpoint comes from server config, so it is
+            // stopped by the app's sale-of-data consent instead of a host.
+            "hightouch-events.com", // Hightouch event collection
+            "moengage.com", // MoEngage marketing engagement and geofencing
+            "bluecava.com", // IQVIA / BlueCava identity graph sync pixel
+            "optable.co", // Optable identity matching
+            "id5-sync.com", "id5.io", // ID5 identity
+            "criteo-hemapi.com", // Criteo hashed-email matching
+            "mediawallah.com", "truedata.co", // identity data brokers in Prebid user ID modules
+            "euid.eu", // European Unified ID
             "zc.adswizz.com", // AdsWizz SDK setup, which turns on its listening measurement
             // Slickdeals (6.36.0)
             "getblueshift.com", // Blueshift marketing
@@ -207,6 +226,15 @@ public final class TrackerBlocker {
             "prod.cm.publishers.advertising.a2z.com", // Amazon ad metrics
             // Kanopy (6.32.0)
             "sentry-tmp.kanopy.com", // Kanopy's Sentry server, which receives screenshots
+            // Sam's Club (26.11.50): Quantum Metric session replay. One host covers its
+            // config (cdn), its capture uploads (<subscription>-app), and rl.
+            "quantummetric.com",
+            // BJ's Wholesale Club (15.15.0): LogRocket session replay and its error reports.
+            "logrocket.io", "logrocket.com", "lr-intake.com",
+            // GoWish (9.3.7): Amplitude Session Replay. Its events upload through
+            // api2/api.eu.amplitude.com above; this is the config host that starts the
+            // capture, so blocking it stops the recording at the source.
+            "sr-client-cfg.amplitude.com", "sr-client-cfg.eu.amplitude.com",
             // Malware served through compromised Optimizely Web snippets on 16 November
             // 2026 (report-uri.com, "World's largest brands infected with malware via
             // Optimizely"). It swapped crypto wallet addresses, skimmed card forms, and
@@ -406,6 +434,26 @@ public final class TrackerBlocker {
         if (logged.add(layer + ":" + host)) {
             Log.i(TAG, "blocked " + layer + " -> " + host);
         }
+    }
+
+    /**
+     * Whether this app relies on {@link #lookup} to block hosts. False here;
+     * blockTrackersAtDns() makes it return true.
+     */
+    public static boolean blocksAtDns() {
+        return false;
+    }
+
+    /**
+     * For ProxyRouter: whether lookup() would have blocked this host. A proxy
+     * resolves hostnames itself, so lookup() never sees a proxied one.
+     */
+    static boolean blocksProxied(String host) {
+        if (!blocksAtDns() || !isBlocked(host)) {
+            return false;
+        }
+        logBlocked("proxy", host);
+        return true;
     }
 
     /** Replaces URL.openConnection() at every app call site. */

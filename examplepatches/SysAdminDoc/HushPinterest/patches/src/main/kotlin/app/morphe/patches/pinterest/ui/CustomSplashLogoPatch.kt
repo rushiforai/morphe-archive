@@ -6,6 +6,7 @@
  */
 package app.morphe.patches.pinterest.ui
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.ImageSize
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.PatchException
@@ -18,13 +19,17 @@ import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
+import app.morphe.patches.pinterest.shared.PatcherMath
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
-import java.util.Locale
 import kotlin.math.max
-import kotlin.math.sqrt
 
 private const val PATCH = "Custom splash logo"
 
@@ -147,7 +152,7 @@ private fun ByteArray.ascii(at: Int, length: Int): String? =
  */
 internal fun logoInsets(width: Int, height: Int, round: Boolean): Pair<Double, Double> {
     val circle = 2.0 / 3.0
-    val scale = if (round) circle / max(width, height) else circle / sqrt(width.toDouble() * width + height.toDouble() * height)
+    val scale = if (round) circle / max(width, height) else circle / PatcherMath.sqrt(width.toDouble() * width + height.toDouble() * height)
     return (1 - scale * width) / 2 to (1 - scale * height) / 2
 }
 
@@ -157,7 +162,7 @@ internal fun logoInsets(width: Int, height: Int, round: Boolean): Pair<Double, D
  * the icon at.
  */
 internal fun splashMarkXml(logo: String, insets: Pair<Double, Double>): String {
-    fun percent(fraction: Double) = String.format(Locale.US, "%.4f%%", fraction * 100)
+    fun percent(fraction: Double) = PatcherMath.fixed(fraction * 100, 4) + "%"
     return """
 <?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
@@ -185,26 +190,70 @@ private fun Element.items(): List<Element> {
  * Pinterest moves on to all come from Pinterest's. Refuses unless Pinterest's theme is there and
  * names an icon, so a build drawing its launch screen another way isn't patched blind, and refuses
  * a second theme of this name.
+ *
+ * A [picked] logo also goes in Pinterest's launch theme itself (#66): Android restarts a task it
+ * killed, and starts the app after a force stop, from the manifest's theme, and Android 12 and older
+ * never read anything else. Pinterest's logo then stays as [SPLASH_STOCK_THEME], built on the launch
+ * theme with Pinterest's icon, which the extension hands Android while the switch is off.
  */
-internal fun addSplashTheme(styles: Document) {
+internal fun addSplashTheme(styles: Document, picked: Boolean = false) {
     val all = styles.styles()
     val launch = all.firstOrNull { it.getAttribute("name") == PINTEREST_LAUNCH_THEME }
         ?: refuse("res/values/styles.xml has no $PINTEREST_LAUNCH_THEME")
-    if (launch.items().none { it.getAttribute("name").substringAfterLast(':') == SPLASH_ICON }) {
-        refuse("$PINTEREST_LAUNCH_THEME names no launch screen icon")
-    }
+    val icons = launch.items().filter { it.getAttribute("name").substringAfterLast(':') == SPLASH_ICON }
+    if (icons.isEmpty()) refuse("$PINTEREST_LAUNCH_THEME names no launch screen icon")
     if (all.any { it.getAttribute("name") == SPLASH_LOGO_THEME }) refuse("res/values/styles.xml already has a $SPLASH_LOGO_THEME")
-    val style = styles.createElement("style")
-    style.setAttribute("name", SPLASH_LOGO_THEME)
-    style.setAttribute("parent", "@style/$PINTEREST_LAUNCH_THEME")
-    for (name in listOf(SPLASH_ICON, ANDROID_SPLASH_ICON)) {
+    if (picked && all.any { it.getAttribute("name") == SPLASH_STOCK_THEME }) {
+        refuse("res/values/styles.xml already has a $SPLASH_STOCK_THEME")
+    }
+    val mark = "@drawable/$SPLASH_MARK"
+    styles.documentElement.appendChild(styles.launchTheme(SPLASH_LOGO_THEME, mark))
+    if (!picked) return
+    val pinterest = icons.first().textContent
+    styles.documentElement.appendChild(styles.launchTheme(SPLASH_STOCK_THEME, pinterest))
+    for (icon in icons) icon.textContent = mark
+    if (icons.none { it.getAttribute("name") == ANDROID_SPLASH_ICON }) {
         val item = styles.createElement("item")
-        item.setAttribute("name", name)
-        item.textContent = "@drawable/$SPLASH_MARK"
+        item.setAttribute("name", ANDROID_SPLASH_ICON)
+        item.textContent = mark
+        launch.appendChild(item)
+    }
+}
+
+/** A theme built on Pinterest's launch theme with [icon] as both launch screen icons. */
+private fun Document.launchTheme(name: String, icon: String): Element {
+    val style = createElement("style")
+    style.setAttribute("name", name)
+    style.setAttribute("parent", "@style/$PINTEREST_LAUNCH_THEME")
+    for (attribute in listOf(SPLASH_ICON, ANDROID_SPLASH_ICON)) {
+        val item = createElement("item")
+        item.setAttribute("name", attribute)
+        item.textContent = icon
         style.appendChild(item)
     }
-    styles.documentElement.appendChild(style)
+    return style
 }
+
+/**
+ * Pinterest's launch theme as it came, which a build with a picked logo carries since its launch
+ * theme itself shows the picked logo (#66). The extension hands it to Android while the switch is off.
+ */
+internal const val SPLASH_STOCK_THEME = "HushPinterestSplashStock"
+
+/** The experiment Pinterest's check for its holiday launch animation reads (14.46.0). */
+internal const val HOLIDAY_EXPERIMENT = "android_holiday_launch_screen_animation"
+
+internal const val HOLIDAY_LAUNCH_HOOK = "Lapp/hushpinterest/extension/pinterest/ui/SplashLogo;->holidayLaunch(I)I"
+
+/**
+ * Pinterest's check for its holiday launch animation, the Christmas one of 14.46.0 (#66): the one
+ * static method answering a boolean that loads [HOLIDAY_EXPERIMENT]. Its main screen plays the
+ * animation over the launch screen when it answers true.
+ */
+internal fun BytecodePatchContext.holidayLaunchGate(): Method =
+    methodsWithString(HOLIDAY_EXPERIMENT).filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.implementation != null
+    }.one("$PATCH: holiday launch check")
 
 private object BundledLogo
 
@@ -236,7 +285,7 @@ internal fun ResourcePatchContext.addSplashLogo(picked: String?) {
         .flatMap { it.listFiles().orEmpty().asList() }
         .filter { it.nameWithoutExtension == SPLASH_LOGO || it.nameWithoutExtension == SPLASH_MARK }
     if (taken.isNotEmpty()) refuse("res already has ${taken.first().relativeTo(res).invariantSeparatorsPath}")
-    document("res/values/styles.xml").use(::addSplashTheme)
+    document("res/values/styles.xml").use { addSplashTheme(it, picked = path.isNotEmpty()) }
     val logo = File(res, "drawable-nodpi/$SPLASH_LOGO.${picture.extension}")
     logo.parentFile.mkdirs()
     logo.writeBytes(bytes)
@@ -245,7 +294,8 @@ internal fun ResourcePatchContext.addSplashLogo(picked: String?) {
     mark.writeText(splashMarkXml(SPLASH_LOGO, logoInsets(picture.width, picture.height, round = path.isEmpty())))
     patchLog.info(
         "$PATCH: ${if (path.isEmpty()) "HushPinterest's mark" else "the picked logo"}, " +
-            "${picture.width} by ${picture.height} ${picture.extension}, added as $SPLASH_LOGO_THEME.",
+            "${picture.width} by ${picture.height} ${picture.extension}, added as $SPLASH_LOGO_THEME" +
+            if (path.isEmpty()) "." else ", in $PINTEREST_LAUNCH_THEME too, with Pinterest's kept as $SPLASH_STOCK_THEME.",
     )
 }
 
@@ -267,15 +317,22 @@ private val splashLogoResourcesPatch = resourcePatch {
  * next to Pinterest's launch theme with the picture as its icon, and the extension, on Android 13
  * and newer, tells Android to use it for later starts while the switch is on
  * (Activity.getSplashScreen().setSplashScreenTheme). Android keeps that answer itself, so the switch
- * costs a start nothing. Android 12 and older only ever use the manifest's theme, so they keep
- * Pinterest's screen.
+ * costs a start nothing. Android 12 and older only ever use the manifest's theme.
+ *
+ * That answer didn't hold for a cold start after a force stop or a killed task's restart, which
+ * showed Pinterest's logo (#66), so a picked picture goes in the manifest's launch theme itself and
+ * Pinterest's logo stays as a theme to hand back. HushPinterest's own mark stays on Android 13 and
+ * newer only. Pinterest 14.46.0 also plays a holiday animation over the launch screen once its code
+ * starts; its check answers no through the extension while the switch is on.
  */
 @Suppress("unused")
 val customSplashLogoPatch = bytecodePatch(
     name = PATCH,
-    description = "Shows a logo you pick on the screen you see while Pinterest starts, in place of Pinterest's, " +
-        "on Android 13 and newer. Pick the picture in the patch's Logo option when you patch. Leave it empty " +
-        "for HushPinterest's logo. Starts off. Turn it on in HushPinterest settings > Interface.",
+    description = "Shows a logo you pick on the screen you see while Pinterest starts, in place of Pinterest's " +
+        "logo and its holiday animation. Pick the picture in the patch's Logo option when you patch. A picked " +
+        "picture is built into the launch screen, so Android 12 and older and the first start after a force stop " +
+        "show it even with the switch off. Leave it empty for HushPinterest's logo, shown on Android 13 and newer. " +
+        "Starts off. Turn it on in HushPinterest settings > Interface.",
 ) {
     category("Theme")
     dependsOn(settingsPatch, pinterestExtensionPatch, splashLogoResourcesPatch)
@@ -295,6 +352,23 @@ val customSplashLogoPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("customSplashLogo")
+        optionalTarget(PATCH, "holiday launch animation") {
+            val gate = holidayLaunchGate()
+            val body = gate.instructions()
+            val method = mutable(gate)
+            // From the last return up, so each index still names its return. Every branch onto a
+            // return lands on its hook instead.
+            for (at in body.indices.filter { body[it].opcode == Opcode.RETURN }.sortedDescending()) {
+                val answer = (body[at] as OneRegisterInstruction).registerA
+                method.addInstructionsAtControlFlowLabel(
+                    at,
+                    """
+                        invoke-static/range { v$answer .. v$answer }, $HOLIDAY_LAUNCH_HOOK
+                        move-result v$answer
+                    """,
+                )
+            }
+        }
         enableStatus("customSplashLogo")
     }
 }

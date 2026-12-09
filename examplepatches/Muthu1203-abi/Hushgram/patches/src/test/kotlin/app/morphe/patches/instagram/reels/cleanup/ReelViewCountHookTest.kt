@@ -38,6 +38,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -83,6 +84,7 @@ class ReelViewCountHookTest {
             "state($OBJECT)$OBJECT", "label($STRING)$STRING", "description($OBJECT)$STRING", "media($OBJECT)$OBJECT",
             "playCount($OBJECT)Ljava/lang/Integer;", "igPlayCount($OBJECT)Ljava/lang/Integer;",
             "viewCount($OBJECT)Ljava/lang/Integer;", "countsHidden($OBJECT)Ljava/lang/Boolean;", "countState(I)$OBJECT",
+            "combinedViewCount($OBJECT)Ljava/lang/Long;", "built($OBJECT)V",
         ).forEach { wanted ->
             assertTrue(wanted, declared.any {
                 AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
@@ -111,6 +113,7 @@ class ReelViewCountHookTest {
         assertEquals(ITEM, sites.item)
         assertEquals("media", sites.mediaField)
         assertEquals(listOf("plays", "igPlays", "views", "hidden"), listOf(sites.plays, sites.igPlays, sites.views, sites.hidden))
+        assertEquals("the combined count is the last fallback (#1006)", "combined", sites.combined)
 
         val warnings = PatchLogCapture.warnings { context.showReelViewCount(sites) }
         assertEquals("[]", warnings.toString())
@@ -128,15 +131,17 @@ class ReelViewCountHookTest {
         val render = ufi.methods.single { it.name == "render" }.code()
         val reference = "$UFI->$VIEW_COUNT_BUILDER($SCOPE${FUNCTION0}JJ)$BUILT"
         val calls = render.indices.filter { render[it].called() == reference }
-        assertEquals(listOf(8, 19), calls)
+        assertEquals(listOf(8, 20), calls)
         calls.forEach { at ->
             assertEquals(COUNT_BUILDER, render[at - 3].called())
             assertEquals(Opcode.INVOKE_DIRECT_RANGE, render[at].opcode)
             assertEquals("the comment count's arguments", render[at - 3].namedRegisters(), render[at].namedRegisters())
             assertEquals(Opcode.MOVE_RESULT_OBJECT, render[at + 1].opcode)
             assertEquals(0, (render[at + 1] as OneRegisterInstruction).registerA)
-            assertEquals(ADD, render[at + 2].called())
-            assertEquals("added the same way", render[at - 1].namedRegisters(), render[at + 2].namedRegisters())
+            assertEquals("the play button learns the count built (#990)", VIEW_COUNT_BUILT, render[at + 2].called())
+            assertEquals(listOf(0), render[at + 2].namedRegisters())
+            assertEquals(ADD, render[at + 3].called())
+            assertEquals("added the same way", render[at - 1].namedRegisters(), render[at + 3].namedRegisters())
         }
         assertEquals("the comment count is still added twice", 2, render.count { it.called() == COUNT_BUILDER })
 
@@ -148,6 +153,7 @@ class ReelViewCountHookTest {
         assertEquals(listOf("$MEDIA->igPlays()Ljava/lang/Integer;"), stub("igPlayCount").mapNotNull { it.called() })
         assertEquals(listOf("$MEDIA->views()Ljava/lang/Integer;"), stub("viewCount").mapNotNull { it.called() })
         assertEquals(listOf("$MEDIA->hidden()Ljava/lang/Boolean;"), stub("countsHidden").mapNotNull { it.called() })
+        assertEquals(listOf("$MEDIA->combined()Ljava/lang/Long;"), stub("combinedViewCount").mapNotNull { it.called() })
         val made = stub("countState")
         assertEquals(COUNT, ((made.first { it.opcode == Opcode.NEW_INSTANCE } as ReferenceInstruction).reference as TypeReference).type)
         assertEquals(listOf("$COUNT-><init>(I)V"), made.mapNotNull { it.called() })
@@ -171,6 +177,20 @@ class ReelViewCountHookTest {
             assertTrue("$case: $warnings", warnings.single().startsWith("Show view counts on reels: ") &&
                 warnings.single().endsWith("Clean up Reels goes in without Show view counts on reels."))
         }
+    }
+
+    /** Media without the combined count keeps the other three, and its stub answers null as built (#1006). */
+    @Test
+    fun mediaWithoutTheCombinedCountKeepsTheOthers() {
+        val context = PatchContexts.of(classes(combined = false))
+        val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
+        val sites = context.findReelViewCount(builder)
+        assertNull(sites.combined)
+        assertEquals("plays", sites.plays)
+        val warnings = PatchLogCapture.warnings { context.showReelViewCount(sites) }
+        assertEquals("[]", warnings.toString())
+        val stub = context.mutableClassDefBy(REEL_VIEW_COUNT).methods.single { it.name == "combinedViewCount" }.code()
+        assertTrue(stub.none { it.called() != null })
     }
 
     /** A render that changed between the look and the change keeps its own, and nothing is added. */
@@ -272,9 +292,11 @@ class ReelViewCountHookTest {
             assertEquals("$label: the comment count's arguments", code[at - 3].namedRegisters(), code[at].namedRegisters())
             assertEquals(label, Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
             assertEquals(label, (code[at - 2] as OneRegisterInstruction).registerA, (code[at + 1] as OneRegisterInstruction).registerA)
-            assertEquals(label, code[at - 1].called(), code[at + 2].called())
-            assertEquals("$label: added the same way", code[at - 1].namedRegisters(), code[at + 2].namedRegisters())
-            assertTrue("$label: a 4-bit form names no register past v15", code.subList(at, at + 3).none { it.overflows() })
+            assertEquals("$label: the play button learns the count built (#990)", VIEW_COUNT_BUILT, code[at + 2].called())
+            assertEquals(label, listOf((code[at + 1] as OneRegisterInstruction).registerA), code[at + 2].namedRegisters())
+            assertEquals(label, code[at - 1].called(), code[at + 3].called())
+            assertEquals("$label: added the same way", code[at - 1].namedRegisters(), code[at + 3].namedRegisters())
+            assertTrue("$label: a 4-bit form names no register past v15", code.subList(at, at + 4).none { it.overflows() })
         }
 
         val stubs = context.mutableClassDefBy(REEL_VIEW_COUNT).methods
@@ -286,6 +308,9 @@ class ReelViewCountHookTest {
         assertEquals(label, listOf("$MEDIA->${sites.views}()Ljava/lang/Integer;"), stub("viewCount").mapNotNull { it.called() })
         assertEquals(label, listOf("$MEDIA->${sites.hidden}()Ljava/lang/Boolean;"), stub("countsHidden").mapNotNull { it.called() })
         assertEquals(label, listOf("${sites.countType}-><init>(I)V"), stub("countState").mapNotNull { it.called() })
+        // Every build carries Media's combined count, the one most Reels tab reels have (#1006).
+        assertNotNull(label, sites.combined)
+        assertEquals(label, listOf("$MEDIA->${sites.combined}()Ljava/lang/Long;"), stub("combinedViewCount").mapNotNull { it.called() })
     }
 
     /** The copy is the stock code with the state and the description replaced and the label put in front of the text builder. */
@@ -353,6 +378,7 @@ class ReelViewCountHookTest {
         jumpsOntoAdd: Boolean = false,
         readsAfterAdd: Boolean = false,
         noMedia: Boolean = false,
+        combined: Boolean = true,
     ): List<ClassDef> {
         val check = if (unchecked) "invoke-static { v1 }, Ljava/util/Objects;->requireNonNull($OBJECT)$OBJECT\n" else ""
         val builder = method(UFI, "count", listOf(SCOPE, FUNCTION0, "J", "J"), BUILT, 14, """
@@ -427,7 +453,7 @@ class ReelViewCountHookTest {
             listOf(
                 getter("plays", PLAY_COUNT_FIELD, "Ljava/lang/Integer;"), getter("igPlays", IG_PLAY_COUNT_FIELD, "Ljava/lang/Integer;"),
                 getter("views", VIEW_COUNT_FIELD, "Ljava/lang/Integer;"), getter("hidden", LIKES_HIDDEN_FIELD, "Ljava/lang/Boolean;"),
-            ),
+            ) + if (combined) listOf(getter("combined", COMBINED_VIEW_COUNT_FIELD, "Ljava/lang/Long;")) else emptyList(),
         )
         return listOf(ufi, model, state, count, item, media, ImmutableClassDef.of(ExtensionDex.classDef(REEL_VIEW_COUNT)))
     }

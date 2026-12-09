@@ -8,7 +8,7 @@ Patches for [The Crypto App](https://play.google.com/store/apps/details?id=com.c
 the crypto prices, news and portfolio app, applied with [Morphe](https://morphe.software). The patches hide the
 ads and add our own price alerts, chart and portfolio, which work without an account.
 
-Works with The Crypto App <!-- VERSIONS_START -->4.0.5<!-- VERSIONS_END --> on Android 10 or newer. No account and
+Works with The Crypto App <!-- VERSIONS_START -->4.1.1 and 4.0.5<!-- VERSIONS_END --> on Android 10 or newer. No account and
 no root needed.
 
 - **No ads:** no banners and no ads between the news.
@@ -60,7 +60,7 @@ Pro features; the app's own alerts, portfolio and Pro work as before if you have
 ## Patches
 
 <!-- PATCHES_START -->
-3 patches, all on by default. Supported The Crypto App versions: 4.0.5.
+3 patches, all on by default. Supported The Crypto App versions: 4.1.1, 4.0.5.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

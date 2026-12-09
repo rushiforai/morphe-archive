@@ -1,6 +1,6 @@
 # Documentation
 
-Index of documentation for **Rambler Bangla (`v40.1.0`, 68-patch Morphe 2.6 suite for Gboard 18.5.4)**. For quick installation and feature highlights, start with the [repository README](../README.md).
+Index of documentation for **Rambler Bangla (`v40.10.0`, 68-patch Morphe 2.6 suite for Gboard 18.5.4)**. For quick installation and feature highlights, start with the [repository README](../README.md).
 
 ## Guides
 
@@ -17,7 +17,7 @@ Index of documentation for **Rambler Bangla (`v40.1.0`, 68-patch Morphe 2.6 suit
 | File | What it is |
 | --- | --- |
 | [index.html](index.html) | GitHub Pages site (<https://muhib-karim.github.io/Rambler-Bangla/>) — zero scripts, zero trackers, WCAG AA contrast |
-| [banner.svg](banner.svg), [feature-showcase.svg](feature-showcase.svg), [assets/](assets/) | Hero banner, feature poster, launcher icon, and visual showcase assets |
+| [banner.svg](banner.svg), [orb-toolbar-showcase.svg](orb-toolbar-showcase.svg), [bangla-modes-waveforms.svg](bangla-modes-waveforms.svg), [feature-showcase.svg](feature-showcase.svg), [assets/](assets/) | Hero banner, Floating Voice Toolbar/Orb & GTA 5 wheel storyboard, 3-mode & 16-waveform gallery, feature poster, launcher icon, and 2× retina PNG assets |
 
 ## Elsewhere in the repository
 

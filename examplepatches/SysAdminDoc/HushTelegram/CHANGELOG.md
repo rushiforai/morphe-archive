@@ -4,10 +4,30 @@ Every HushTelegram release, newest first.
 
 ## Unreleased
 
+### Added
+
+* **Telegram:** New **Without sender name** and **Without caption** choices for each auto-forwarding rule, off by default. Tap a rule to change them, and forwards go out the way Telegram's own Forward options send them. (#115)
+* **Telegram:** New **ClearURLs rules file** row on the Links page lets you pick a ClearURLs data.min.json from your phone to clean links with. Patterns that could run slow are skipped and counted, and **Use the built-in list** goes back. Nothing is downloaded. (#142)
+* **Telegram:** New **Double tap skips** row on the Playback page picks how far a double tap skips a playing video: 3, 5, 10 or 30 seconds. 10 seconds is Telegram's own and stays the default. It works in the full screen viewer and in the floating player. (#160)
+* **Telegram:** New **Add View Thread to replies in every group** switch on the Conversations page, off by default. In a group with no linked channel, every reply in a thread gets Telegram's own View Thread in its menu, not only the message that started it. (#161)
+* **Telegram:** New **Floating Search button in chats** and **Floating Media button in chats** switches on the Conversations page, off by default. Each puts a small round button on the right, above the message field, that opens Telegram's search for the chat or its shared media. They step aside while you type or select messages. (#161)
+* **Telegram:** New **Turn off the proxy while a VPN is on** and **Check all now on the proxy screen** switches under Free proxies on the Chat list page, off by default. The first turns your proxy off while a VPN carries Telegram's connection and turns it back on once the VPN is gone. The second adds a button to Telegram's proxy list that checks every saved proxy again at once. (#163)
+* **Telegram:** New **Keep the search field showing** switch on the Chat list page, off by default. The search field and the folder tabs under it stay in place while you scroll your chats, and the story bar still folds away. (#147)
+* **Telegram:** With **Keep view-once and timed media** on, the message menu offers **Mark as opened** on a kept view-once or timed photo or video, so the sender sees it opened when you want them to. (#120)
+* **Telegram:** **Save to Downloads** shows up on view-once and timed photos and videos that **Keep view-once and timed media** holds, with no other switch needed. (#82)
+* **Telegram:** With **Keep deleted messages** and **Keep view-once and timed media** both on, a view-once or timed photo or video stays in the chat when its sender deletes it. (#120)
+* **Telegram:** With **Keep deleted messages** and **Keep self-destructing secret chat messages** both on, a secret chat message the other person deletes stays on your phone, marked deleted. Your own deletes still go through. (#120)
+* **Telegram:** New **Recent stickers to keep** choice under Change sticker size lifts the sticker panel's Recently Used section past 20, to 50, 100 or 200. Telegram's own server limit still applies to what syncs. (#141)
+
 ### Fixed
+
+* **Telegram:** Translate this chat, Translate into, My messages and the other HushTelegram items in a chat's menu work again on Telegram 13.4, and a tap that can't start now says so. (#162)
+* **Telegram:** Expand all quotes no longer crashes Telegram, and Show all spoilers no longer brings up the delete prompt. (#156)
+* **Telegram:** Forwarding from a protected chat by reference no longer moves the rest of the forward to downloads after one post is turned down. A stale file reference gets refreshed and sent again, albums included, and a short flood wait is waited out. (#84)
 
 * **Telegram:** With **Always show Downloads button** on and nothing downloading, the button's arrow doesn't keep playing its download animation anymore. It sits still on Telegram's usual Downloads picture, and a real download still animates it the way Telegram always has. (#113)
 * **Tooling:** The whole-app walk reads the screen dump as UTF-8 and ignores the dot a settings section gets when something in it is new since you last looked. It used to read the dot as three stray characters, so a dotted section looked missing and the one above it looked stuck open. The first walk after 0.0.27 failed on settings that worked fine.
+* **Tooling:** The build moved to Gradle 9.9.3, the Morphe settings plugin 2.2.0 with AGP 9.5.3 and Kotlin 2.4.21, and newer annotation, gson and Bouncy Castle libraries. The advisory check now covers Gradle's advisories published since October.
 
 ## 0.0.28 (2026-12-06)
 

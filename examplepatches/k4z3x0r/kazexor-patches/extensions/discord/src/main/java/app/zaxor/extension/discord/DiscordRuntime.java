@@ -53,6 +53,7 @@ public final class DiscordRuntime {
         if (app == null || !INITIALIZED.compareAndSet(false, true)) return;
         DiscordSettings.registerBuildMetadata();
         DiscordSettings.init(app);
+        DiscordNativeWaveO.init(app);
         DiscordAppLock.init(app);
         DiscordLogger.init(app);
 

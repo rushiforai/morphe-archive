@@ -57,6 +57,16 @@ Rows for strings added after that pull request are maintained here.
 https://github.com/SysAdminDoc/HushGram/pull/817
 https://github.com/hamedhani1998/HushGram
 
+Russian and Ukrainian translations
+----------------------------------
+
+MANCrimSon contributed the Russian and Ukrainian translations in PR #978.
+The tables were imported from commit
+0696b0aff2c77f91042b63c3d68ada08a895cae9, under GPL-3.0-only.
+Rows for strings added after that pull request are maintained here.
+https://github.com/SysAdminDoc/HushGram/pull/978
+https://github.com/MANCrimSon/HushGram
+
 Thai translation
 ----------------
 
@@ -124,6 +134,37 @@ https://github.com/crimera/piko
 This NOTICE file must be preserved and retained in all distributions
 of the Source Code and any Derivative Works.
 
+Settings redesign
+-----------------
+
+StarDust-rs designed the grouped settings screen in PR #970: the cards, the
+category pages and the colored category tiles. HushGram's settings were
+rebuilt from that design, and the tile colors were sampled from it. The
+design's tiles (the rounded tile, its gradient and the chevron) are drawn
+after the settings menu in southstar21dev's southstar21-patches, under
+GPL-3.0.
+https://github.com/SysAdminDoc/HushGram/pull/970
+https://github.com/StarDust-rs
+https://github.com/southstar21dev/southstar21-patches
+
+Glass pill on Instagram's newer tab bar
+---------------------------------------
+
+southstar21dev fixed the glass pill on Instagram's newer tab bar in PR #1020.
+The pill wraps the tabs again and leaves out the room Instagram keeps above
+and under them, and the tabs keep only the part of Instagram's side padding
+that clears the screen's edges.
+https://github.com/SysAdminDoc/HushGram/pull/1020
+https://github.com/southstar21dev
+
+Save chat photos and videos
+---------------------------
+
+jizzy002 added Save to the menu you get by holding a photo or video in a
+chat in PR #1040, saved through Instagram's own chat media saver, and moved
+the voice message menu hook onto a check both patches share.
+https://github.com/SysAdminDoc/HushGram/pull/1040
+https://github.com/jizzy002
 
 Carried third-party libraries
 ----------------------------

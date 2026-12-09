@@ -4423,15 +4423,15 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         List<GboardPatchesSettingsContract.Section> sections =
                 new ArrayList<GboardPatchesSettingsContract.Section>();
-        if (!keyboardRows.isEmpty()) {
-            sections.add(new GboardPatchesSettingsContract.Section(
-                    GboardSettingsText.get(context, R.string.gboard_patches_section_keyboard),
-                    keyboardRows));
-        }
         if (!voiceRows.isEmpty()) {
             sections.add(new GboardPatchesSettingsContract.Section(
                     GboardSettingsText.get(context, R.string.gboard_patches_section_voice_input),
                     voiceRows));
+        }
+        if (!keyboardRows.isEmpty()) {
+            sections.add(new GboardPatchesSettingsContract.Section(
+                    GboardSettingsText.get(context, R.string.gboard_patches_section_keyboard),
+                    keyboardRows));
         }
         if (!clipboardRows.isEmpty()) {
             sections.add(new GboardPatchesSettingsContract.Section(

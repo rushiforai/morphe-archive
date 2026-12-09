@@ -23,6 +23,8 @@ gmscore_without_microg	GmsCore support yamalı ama microG-RE yüklü değil ya d
 open	Aç
 open_messenger	Messenger'ı aç
 back	Geri
+page_up	Sayfa yukarı
+page_down	Sayfa aşağı
 search_settings	Ayarlarda ara
 show_as_list	Tüm ayarları liste olarak göster
 show_by_category	Ayarları kategoriye göre göster
@@ -293,7 +295,7 @@ invisible_buttons_group_menu	Menüler ve paneller
 invisible_buttons_group_ours	HushMessenger düğmeleri
 invisible_buttons_group_other	Diğer
 tab_bar_slide	Sekme çubuğu boyunca kaydır
-tab_bar_slide_help	Parmağını alttaki sekme çubuğu boyunca kaydır, bir vurgu sekmeden sekmeye onu izler. Altındaki sekmeyi açmak için parmağını kaldır. Dokunmak eskisi gibi çalışır ve bu, Sekmeler arasında kaydırma kapalıyken de çalışır. Açtıktan sonra Messenger'ı yeniden başlat.
+tab_bar_slide_help	Parmağını alttaki sekme çubuğu boyunca kaydır, bir vurgu sekmeden sekmeye onu izler. Vurgu bir sekmeye ulaştığında o sekme açılır. Dokunmak eskisi gibi çalışır ve bu, Sekmeler arasında kaydırma kapalıyken de çalışır. Açtıktan sonra Messenger'ı yeniden başlat.
 tab_swipe_follow	Sayfa parmağını izlesin
 tab_swipe_follow_help	Sekmeler arasında kaydırırken sayfa parmağınla birlikte hareket eder, parmağını kaldırınca sonraki sekme yandan kayarak gelir. Kısa bir kaydırma sayfayı geri getirir. Sekme çubuğu yerinde kalır.
 message_actions_hidden_label	%1$s (gizli)
@@ -411,7 +413,9 @@ tab_icons_busy	Önceki resim hâlâ kopyalanıyor.
 tab_icons_timeout	Resim çok uzun sürdü. Tekrar dene.
 tab_icons_tab_inbox	Sohbetler
 tab_icons_tab_montage	Hikayeler
-tab_icons_tab_people	Kişiler
+tab_icons_tab_people	Kişiler veya Hikayeler
+# context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
+tab_icons_tab_closefriends	Arkadaşlar (Instants)
 tab_icons_tab_calls	Aramalar
 tab_icons_tab_metaai	Meta AI
 tab_icons_tab_jewel	Facebook
@@ -420,12 +424,15 @@ tab_icons_tab_mesetting	Profilin
 tab_icons_size	Simge boyutu
 tab_icons_size_help	Resimlerin ve çizgi simgeler bu boyutta çizilir. %1$s, Messenger'ın bir simgeye ayırdığı alanın tamamını doldurur, %2$s ise aşağı yukarı Messenger'ın kendi simgeleri kadardır. Değişikliği görmek için Messenger'ı yeniden başlat.
 tab_icons_size_picked	Simgeler, Messenger yeniden başlayınca %1$s olur
-own_chat_sounds_help	Gönderiliyor mesajın giderken, Gönderildi mesaj ulaştığında, Uygulama içi mesaj ise Messenger açıkken bir mesaj geldiğinde çalar. Herhangi biri için en fazla %1$d MB'lık bir .ogg, .mp3, .m4a veya .wav dosyası seç.
+own_chat_sounds_help	Gönderiliyor mesajın giderken, Gönderildi mesaj ulaştığında, Uygulama içi mesaj ise Messenger açıkken bir mesaj geldiğinde çalar. Görüldü biri mesajını gördüğünde, Yazıyor ise yazmaya başladığında çalar. İkisi de yalnızca açık olan sohbette ve yalnızca Messenger kendi sesini çalacakken çalar. Herhangi biri için en fazla %1$d MB'lık bir .ogg, .mp3, .m4a veya .wav dosyası seç ya da sessiz kalması için Ses yok'u seç. Hepsi, Messenger'ınkiler gibi telefonun sistem ses seviyesinde çalar.
 own_chat_sounds_sound_send	Gönderiliyor
 own_chat_sounds_sound_sent	Gönderildi
 own_chat_sounds_sound_in_app	Uygulama içi mesaj
+own_chat_sounds_sound_seen	Görüldü
+own_chat_sounds_sound_typing	Yazıyor
 own_chat_sounds_choose	Seç
 own_chat_sounds_remove	Kaldır
+own_chat_sounds_silent	Ses yok
 own_chat_sounds_stock	Messenger'ın sesi
 own_chat_sounds_yours	Senin sesin
 own_chat_sounds_copying	Kopyalanıyor...
@@ -438,6 +445,8 @@ own_chat_sounds_unreadable	O dosya açılamadı.
 own_chat_sounds_not_saved	Ses kaydedilemedi.
 own_chat_sounds_busy	Önceki dosya hâlâ kopyalanıyor.
 own_chat_sounds_timeout	Dosya çok uzun sürdü. Tekrar dene.
+own_chat_sounds_silenced	O ses artık kapalı.
+own_chat_sounds_silence_failed	O ses kapatılamadı.
 quiet_calls_chosen	Yalnızca seçilen sohbetler
 quiet_calls_chosen_help	Aşağıda açtığın sohbetlerden gelen aramalar sessizce gelir. Diğer tüm aramalar her zamanki gibi çalar.
 quiet_calls_recent_empty	Seni arayan sohbetler burada görünür, en yenisi en üstte.
@@ -791,6 +800,11 @@ message_log_media_delete	Sil
 message_log_media_deleted	Kayıttan silindi.
 message_log_media_delete_failed	Silinemedi. Tekrar dene.
 message_log_media_restore_failed	Geri getirilemedi.
+message_log_space	Kayıttaki fotoğraflar, videolar ve sesli mesajlar %s MB yer kaplıyor.
+message_log_space_none	Kayıt hiç fotoğraf, video veya sesli mesaj saklamıyor.
+message_log_space_delete	Saklanan medyayı sil
+message_log_space_freed	%s MB boşaltıldı. Mesajlar duruyor.
+message_log_space_restored	Saklanan medya geri getirildi
 message_log_button	Sohbetler'in üstünde düğme
 message_log_button_help	Yeni mesaj düğmesinin yanına bir saat koyar. Kaydı açmak için ona dokun.
 message_log_menu_row	Menü sekmesinde satır
@@ -824,6 +838,14 @@ auto_reply_wait_60	Saatte bir
 auto_reply_wait_picked	Otomatik yanıt: %1$s
 auto_reply_wait_help	Her yanıt görünmez bir işaretle biter, bu yüzden bu işareti taşıyan bir mesaj başka bir otomatik yanıttan gelmiştir ve hiç yanıtlanmaz. Bir yanıttan sonraki 2 saniye içinde gelen ya da o sohbette son yanıtlanan mesajı tekrarlayan bir mesaj da yanıtlanmaz. Bir sohbet dakikada en fazla 5 yanıt alır, böylece iki telefon birbirine durmadan yanıt veremez.
 auto_reply_full	Saklanabilecek en fazla yanıt bu kadar (%s)
+auto_reply_pick_title	Birden fazla yanıt eşleştiğinde
+auto_reply_pick_first	İlk eşleşen
+auto_reply_pick_turns	Sırayla
+auto_reply_pick_help	İlk eşleşen her seferinde listedeki en üstteki yanıtı gönderir. Sırayla, her sohbete en son aldığı yanıttan sonraki eşleşen yanıtı verir, böylece aynı kişi hep aynı sözleri almaz.
+auto_reply_hint_turns	Yanıtlar yukarıdan aşağıya denenir ve her sohbet sırayla bir sonraki eşleşen yanıtı alır.
+auto_reply_chats_title	Yanıtladığı sohbetler
+auto_reply_chats_help	Hiçbiri açık değilse otomatik yanıt her sohbete yanıt verir. Yalnızca bazı sohbetlere yanıt vermek için onları açın. Grup sohbeti için Yanıtları düzenle içindeki Grup sohbetlerinde de yanıtla da açık olmalı.
+auto_reply_chats_empty	Bir sohbet, yanıtlarınızdan birinin karşılık vereceği bir mesaj gönderdikten sonra burada görünür.
 auto_reply_saved	Kaydedilen yanıtlar: %s
 auto_reply_saved_none	Kayıtlı yanıt yok, hiçbir şey yanıtlanmaz
 auto_reply_picture	Resim (isteğe bağlı)
@@ -913,6 +935,10 @@ chat_jump_next	O gün mesaj yok, işte sonraki mesaj
 chat_jump_none	O gün veya sonrasında mesaj yok
 chat_jump_no_dates	Bu sohbetteki tarihler okunamıyor
 chat_jump_no_list	Bu sohbetin mesajları bulunamıyor
+chat_jump_unread	Okunmamış ilk mesaj
+chat_jump_unread_seeking	Okunmamış ilk mesaj aranıyor
+chat_jump_unread_found	Okunmamış ilk mesajın burada
+chat_jump_unread_none	Bu sohbette okunmamış mesaj yok
 chat_page_buttons	Sayfa yukarı ve sayfa aşağı düğmeleri
 chat_page_buttons_help	Okun üstüne, sohbeti her seferinde bir ekran yukarı veya aşağı kaydıran iki düğme koyar. Uzun bir sohbeti tekrar tekrar kaydırmadan geriye doğru okumak için.
 chat_page_up	Sayfa yukarı
@@ -977,7 +1003,7 @@ profile_menu_items.title	Profil menüsü öğelerini gizle
 profile_menu_items.description	Sohbette birinin mesajının yanındaki fotoğrafına dokununca açılan menüden seçtiğin öğeleri gizler. Bir fotoğrafa bir kez dokun, o menünün öğeleri seçmen için bu anahtarın altında görünür.
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	Kişiyi kaldır seçeneğini göster
-remove_contact.description	Arkadaşın olmayan kişiler için, Kişiler sekmesinde, kişilerinde veya aramada birine basılı tutunca açılan menüye Kişiyi kaldır seçeneğini geri ekler. Kişiyi engellemeden Messenger kişilerinden çıkarır.
+remove_contact.description	Arkadaşın olmayan kişiler için, tek kişiyle olan bir sohbete ya da aramada veya sohbetlerinin üstündeki kişi sırasında birine basılı tutunca açılan menüye Kişiyi kaldır seçeneğini geri ekler. Kişiyi engellemeden Messenger kişilerinden çıkarır.
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	Özelleştir düğmesini gizle
 hide_customize.description	Bir sohbetin adına dokununca açılan ayrıntılar sayfasından Özelleştir düğmesini kaldırır. Grup sohbetlerinde ve tek kişilik sohbetlerde geçerlidir.
@@ -1168,7 +1194,7 @@ restricted_notify.description	Kısıtladığın kişilerle olan sohbetler, uçta
 open_chat_sound.title	Açık sohbette ses
 open_chat_sound.description	Açık olan sohbetine bir mesaj geldiğinde Messenger'ın uygulama içi mesaj sesini çalar. Messenger bunu beğeniler ve çıkartmalar için zaten yapıyor. Telefon sessizdeyse ya da Messenger'ın kendi uygulama içi sesler ayarı kapalıysa yine ses çıkmaz.
 own_chat_sounds.title	Kendi sohbet seslerin
-own_chat_sounds.description	Mesaj gönderirken, mesaj ulaştığında ve Messenger açıkken yeni bir mesaj geldiğinde Messenger'ın sesleri yerine senin seçtiğin ses dosyalarını çalar. Onları aşağıdan seç. Dokunmadıkların Messenger'ın kendi sesi olarak kalır ve her birinin ne zaman çalacağına yine Messenger karar verir.
+own_chat_sounds.description	Mesaj gönderirken, mesaj ulaştığında, Messenger açıkken yeni bir mesaj geldiğinde ve açık olan sohbette biri mesajını gördüğünde ya da yazmaya başladığında Messenger'ın sesleri yerine senin seçtiğin ses dosyalarını çalar. Onları aşağıdan seç ya da istediğini kapat. Dokunmadıkların Messenger'ın kendi sesi olarak kalır ve her birinin ne zaman çalacağına yine Messenger karar verir.
 passkey_login.title	Geçiş anahtarıyla girişi atla
 passkey_login.description	Giriş yaparken bu telefondaki geçiş anahtarı artık sunulmaz, böylece Facebook girişi oturum açtığın başka bir cihazdan onaylamanı ister, geçiş anahtarı olmayan bir hesapta yaptığı gibi. Yamalı bir Messenger, Facebook'un geçiş anahtarı kontrolünü geçemez ve bazı girişlerin tarayıcı kontrolünde dönüp durmasının nedeni bu. Açıkken Messenger şifreli yedeklemeleri için de geçiş anahtarı kullanamaz, bu yüzden bir giriş takılmadıkça kapalı bırak. Oturum açmadan bu ayarlara ulaşmak için Messenger'ın ana ekran simgesine uzun bas.
 recovery_code_row.title	40 karakterlik kod seçeneğini göster

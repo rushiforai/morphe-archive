@@ -43,7 +43,7 @@ public class CarouselArrowsSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -55,7 +55,7 @@ public class CarouselArrowsSettingsTest {
         Settings.CAROUSEL_DOTS_PILL.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -161,6 +161,23 @@ public class CarouselArrowsSettingsTest {
         assertFalse(Settings.CAROUSEL_HIDE_NUMBER.get());
         assertTrue(PatchFamily.CAROUSEL_ARROWS.switches.contains(Settings.CAROUSEL_HIDE_NUMBER));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.CAROUSEL_HIDE_NUMBER.key));
+    }
+    /** Endless carousel (#1009) sits last among the carousel switches, starts off, is part of a backup and has a one-line help. */
+    @Test public void theEndlessSwitchIsThereAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.CAROUSEL_ARROWS));
+        Preference number = page.getPreferenceScreen().findPreference(Settings.CAROUSEL_HIDE_NUMBER.key);
+        Preference row = page.getPreferenceScreen().findPreference(Settings.CAROUSEL_ENDLESS.key);
+        assertNotNull(row);
+        assertEquals("Endless carousel", row.getTitle().toString());
+        assertSame(number.getParent(), row.getParent());
+        PreferenceGroup group = row.getParent();
+        int at = -1;
+        for (int i = 0; i < group.getPreferenceCount(); i++) if (group.getPreference(i) == row) at = i;
+        assertSame("right under Hide page number", number, group.getPreference(at - 1));
+        assertFalse(Settings.CAROUSEL_ENDLESS.get());
+        assertTrue(PatchFamily.CAROUSEL_ARROWS.switches.contains(Settings.CAROUSEL_ENDLESS));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.CAROUSEL_ENDLESS.key));
+        assertFalse("one line of help", row.getSummary().toString().contains("\n"));
     }
     @Test public void flippingTheNumberOnReachesTheScreenUnderSettings() throws Exception {
         open(EnumSet.of(PatchFamily.CAROUSEL_ARROWS));

@@ -2,13 +2,16 @@ package app.morphe.patches.music.layout.miniplayer.m3navigation
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
+import app.morphe.patcher.util.addPatchInterface
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -21,6 +24,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val AUDIO_STREAM_INFO_CLASS =
     "Lapp/morphe/extension/music/patches/miniplayer/AudioStreamInfoFilter;"
+private const val FORMAT_STREAM_BRIDGE_INTERFACE =
+    "Lapp/morphe/extension/music/patches/miniplayer/AudioStreamInfoFilter\$FormatStreamBridge;"
 
 private const val FORMAT_STREAM_MODEL_TYPE =
     "Lcom/google/android/libraries/youtube/innertube/model/media/FormatStreamModel;"
@@ -28,6 +33,12 @@ private const val FORMAT_STREAM_MODEL_TYPE =
 private const val MEDIA_CODEC_TYPE = "Landroid/media/MediaCodec;"
 private const val MEDIA_FORMAT_TYPE = "Landroid/media/MediaFormat;"
 private const val AUDIO_TRACK_TYPE = "Landroid/media/AudioTrack;"
+
+// 0. FormatStreamModel constructor used to attach patch_audioStreamInfoGetProtoBytes without reflection
+private object FormatStreamModelConstructorFingerprint : Fingerprint(
+    definingClass = FORMAT_STREAM_MODEL_TYPE,
+    name = "<init>"
+)
 
 // 1. Active FormatStreamModel via QoE / Stats-for-Nerds "afmt" methods
 private object ActiveAudioFormatAfmtFingerprint : Fingerprint(
@@ -55,16 +66,10 @@ private object AudioMediaFormatBuilderFingerprint : Fingerprint(
     )
 )
 
-// 4. ExoPlayer software Opus / DecoderAudioRenderer classes
+// 4. ExoPlayer software Opus renderer class
 private object LibopusRendererMarkerFingerprint : Fingerprint(
     filters = listOf(
         string("LibopusAudioRenderer")
-    )
-)
-
-private object DecoderAudioRendererMarkerFingerprint : Fingerprint(
-    filters = listOf(
-        string("DecoderAudioRenderer")
     )
 )
 
@@ -95,21 +100,27 @@ val audioStreamInfoPatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC_ANY)
     extendWith("extensions/m3navigation.mpe")
 
-    finalize {
-        // Attach player UI controller
-        MusicPlayerAttachFingerprint.let {
-            it.clearMatch()
-            it.method.apply {
-                val findViewByIdIndex = it.instructionMatches[1].index
-                val parentViewRegister = getInstruction<FiveRegisterInstruction>(findViewByIdIndex).registerC
+    execute {
+        registerMusicAddonPreference(
+            targetScreenKey = "morphe_player_screen",
+            preferenceKey = "morphe_music_audio_stream_info_entry",
+            title = "Audio stream info"
+        )
+    }
 
-                addInstruction(
-                    findViewByIdIndex,
-                    "invoke-static/range { v$parentViewRegister .. v$parentViewRegister }, " +
-                        "$AUDIO_STREAM_INFO_CLASS->onAttach(Landroid/view/View;)V"
-                )
-            }
-        }
+    finalize {
+        injectMusicAddonPreferenceIntoPrefs(
+            targetScreenKeys = listOf("morphe_player_screen"),
+            fallbackToken = "player",
+            preferenceKey = "morphe_music_audio_stream_info_entry",
+            title = "Audio stream info"
+        )
+
+        // Attach player UI controller
+        hookMusicPlayerAttach(AUDIO_STREAM_INFO_CLASS, "onAttach")
+
+        // Expose FormatStreamModel's wrapped protobuf bytes via a direct patch_ interface method
+        attachFormatStreamProtoBridge()
 
         val hookedMethods = HashSet<String>()
         var streamHooksInstalled = 0
@@ -132,10 +143,77 @@ val audioStreamInfoPatch = patch(
     }
 }
 
+private fun attachFormatStreamProtoBridge() {
+    FormatStreamModelConstructorFingerprint.clearMatch()
+    val modelClass = FormatStreamModelConstructorFingerprint.classDef
+    val protoAccessor = findWrappedProtoFieldAndToByteArray(modelClass)
+        ?: throw PatchException("Audio stream info: failed to locate FormatStreamModel proto field")
+
+    val (protoField, toByteArrayMethod) = protoAccessor
+    modelClass.addPatchInterface(
+        FORMAT_STREAM_BRIDGE_INTERFACE,
+        "patch_audioStreamInfoGetProtoBytes",
+        """
+            iget-object v0, p0, $protoField
+            if-eqz v0, :null_ret
+            invoke-virtual { v0 }, $toByteArrayMethod
+            move-result-object v0
+            return-object v0
+            :null_ret
+            const/4 v0, 0x0
+            return-object v0
+        """
+    )
+}
+
+private fun findWrappedProtoFieldAndToByteArray(modelClass: ClassDef): Pair<Field, Method>? {
+    var current: ClassDef? = modelClass
+    var hops = 0
+    while (current != null && hops < 6) {
+        for (field in current.instanceFields) {
+            if (AccessFlags.STATIC.isSet(field.accessFlags)) continue
+            if (hops > 0 && AccessFlags.PRIVATE.isSet(field.accessFlags)) continue
+            val fieldType = field.type
+            if (!fieldType.startsWith("L") || fieldType == "Ljava/lang/String;" || isFrameworkType(fieldType)) {
+                continue
+            }
+            val toByteArray = findToByteArrayMethod(fieldType)
+            if (toByteArray != null) {
+                return field to toByteArray
+            }
+        }
+        val sup = current.superclass ?: break
+        if (isFrameworkType(sup)) break
+        current = runCatching { classDefBy(sup) }.getOrNull()
+        hops++
+    }
+    return null
+}
+
+private fun findToByteArrayMethod(type: String): Method? {
+    var current: String? = type
+    var hops = 0
+    while (current != null && hops < 10) {
+        if (isFrameworkType(current)) return null
+        val def = runCatching { classDefBy(current) }.getOrNull() ?: return null
+        val method = def.methods.firstOrNull { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                !AccessFlags.ABSTRACT.isSet(m.accessFlags) &&
+                m.name == "toByteArray" &&
+                m.parameterTypes.isEmpty() &&
+                m.returnType == "[B"
+        }
+        if (method != null) return method
+        current = def.superclass
+        hops++
+    }
+    return null
+}
+
 private fun hookActiveFormatStreamModels(hookedMethods: MutableSet<String>): Int {
     var count = 0
     ActiveAudioFormatAfmtFingerprint.clearMatch()
-    val matches = runCatching { ActiveAudioFormatAfmtFingerprint.matchAll() }.getOrElse { emptyList() }
+    val matches = ActiveAudioFormatAfmtFingerprint.matchAll()
     for (match in matches) {
         val method = match.method
         if (isOwnExtension(method.definingClass)) continue
@@ -189,7 +267,7 @@ private fun hookActiveFormatStreamModels(hookedMethods: MutableSet<String>): Int
 
 private fun hookExoAudioFormatDecoders(hookedMethods: MutableSet<String>): Int {
     ExoFormatToStringFingerprint.clearMatch()
-    val formatClassMatches = runCatching { ExoFormatToStringFingerprint.matchAll() }.getOrElse { emptyList() }
+    val formatClassMatches = ExoFormatToStringFingerprint.matchAll()
     val exoFormatTypes = formatClassMatches
         .map { it.originalClassDef.type }
         .filterNot(::isOwnExtension)
@@ -200,7 +278,7 @@ private fun hookExoAudioFormatDecoders(hookedMethods: MutableSet<String>): Int {
 
     // Site 2A: MediaCodecAudioRenderer.getMediaFormat(Format, ...) -> MediaFormat
     AudioMediaFormatBuilderFingerprint.clearMatch()
-    val builderMatches = runCatching { AudioMediaFormatBuilderFingerprint.matchAll() }.getOrElse { emptyList() }
+    val builderMatches = AudioMediaFormatBuilderFingerprint.matchAll()
     for (match in builderMatches) {
         val method = match.method
         if (isOwnExtension(method.definingClass) || method.implementation == null || method.name == "<init>") continue
@@ -218,34 +296,28 @@ private fun hookExoAudioFormatDecoders(hookedMethods: MutableSet<String>): Int {
         count++
     }
 
-    // Site 2B: LibopusAudioRenderer / DecoderAudioRenderer decoder creation taking (Format, ...) -> Decoder
-    val rendererClasses = LinkedHashSet<String>()
-    for (markerFp in listOf(LibopusRendererMarkerFingerprint, DecoderAudioRendererMarkerFingerprint)) {
-        markerFp.clearMatch()
-        runCatching { markerFp.matchAll() }.getOrElse { emptyList() }.forEach { m ->
-            if (!isOwnExtension(m.originalClassDef.type)) {
-                rendererClasses.add(m.originalClassDef.type)
-            }
-        }
+    // Site 2B: LibopusAudioRenderer decoder creation taking (Format, ...) -> Decoder
+    LibopusRendererMarkerFingerprint.clearMatch()
+    val rendererMatches = try {
+        LibopusRendererMarkerFingerprint.matchAll()
+    } catch (_: PatchException) {
+        emptyList()
     }
+    val visitedRendererClasses = HashSet<String>()
 
-    for (rendererType in rendererClasses) {
-        val candidateFp = Fingerprint(
-            definingClass = rendererType,
-            custom = { method, _ ->
-                !AccessFlags.STATIC.isSet(method.accessFlags) &&
-                    !AccessFlags.ABSTRACT.isSet(method.accessFlags) &&
-                    !AccessFlags.NATIVE.isSet(method.accessFlags) &&
-                    method.name != "<init>" &&
-                    method.returnType.startsWith("L") &&
-                    method.parameterTypes.size in 1..2 &&
-                    method.parameterTypes.firstOrNull()?.toString() in exoFormatTypes
-            }
-        )
-        val matches = runCatching { candidateFp.matchAll() }.getOrElse { emptyList() }
-        for (match in matches) {
-            val method = match.method
-            if (method.implementation == null) continue
+    for (rendererMatch in rendererMatches) {
+        val rendererType = rendererMatch.originalClassDef.type
+        if (isOwnExtension(rendererType) || !visitedRendererClasses.add(rendererType)) continue
+        for (method in rendererMatch.classDef.methods) {
+            if (AccessFlags.STATIC.isSet(method.accessFlags) ||
+                AccessFlags.ABSTRACT.isSet(method.accessFlags) ||
+                AccessFlags.NATIVE.isSet(method.accessFlags) ||
+                method.name == "<init>" ||
+                method.implementation == null ||
+                !method.returnType.startsWith("L") ||
+                method.parameterTypes.size !in 1..2 ||
+                method.parameterTypes.firstOrNull()?.toString() !in exoFormatTypes
+            ) continue
             val key = "exo:${methodKey(method)}"
             if (!hookedMethods.add(key)) continue
             val pReg = parameterSlot(method, 0)
@@ -264,7 +336,7 @@ private fun hookExoAudioFormatDecoders(hookedMethods: MutableSet<String>): Int {
 private fun hookMediaCodecConfigureCalls(hookedMethods: MutableSet<String>): Int {
     var count = 0
     MediaCodecConfigureCallFingerprint.clearMatch()
-    val matches = runCatching { MediaCodecConfigureCallFingerprint.matchAll() }.getOrElse { emptyList() }
+    val matches = MediaCodecConfigureCallFingerprint.matchAll()
     for (match in matches) {
         val method = match.method
         if (isOwnExtension(method.definingClass)) continue
@@ -302,7 +374,7 @@ private fun hookMediaCodecConfigureCalls(hookedMethods: MutableSet<String>): Int
 private fun hookAudioTrackPlayCalls(hookedMethods: MutableSet<String>): Int {
     var count = 0
     AudioTrackPlayCallFingerprint.clearMatch()
-    val matches = runCatching { AudioTrackPlayCallFingerprint.matchAll() }.getOrElse { emptyList() }
+    val matches = AudioTrackPlayCallFingerprint.matchAll()
     for (match in matches) {
         val method = match.method
         if (isOwnExtension(method.definingClass)) continue

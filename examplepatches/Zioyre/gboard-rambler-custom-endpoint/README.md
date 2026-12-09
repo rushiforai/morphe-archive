@@ -10,14 +10,15 @@ Both gateway pipelines (`stt_llm` streaming STT + LLM cleanup, or `voxtral`) are
 | | |
 |---|---|
 | Package | `com.google.android.inputmethod.latin` |
-| Verified target | `18.5.4.993608717-release-arm64-v8a` (same target as GboardWu v4.5.0 and Rambler Enhancements v1.3.8) |
+| Verified target | `18.8.3.1022711984-release-arm64-v8a` (same target as Gboard Patches v5.0.0 and Rambler Enhancements v2.0.0) |
+| Previous target | `18.5.4.993608717-release-arm64-v8a` (GboardWu v4.5.0 + Rambler Enhancements v1.3.8) |
 | Experimental target | `18.8.0.1022711984-beta-arm64-v8a` (dynamic fingerprints only, not patched or run on a device) |
 | Patch | **Rambler Custom Endpoint** (default on; the feature itself is off until you choose the custom endpoint) |
 
 ## Install
 
 1. Build the bundle (see below) or download `patches-<version>.mpp` from Releases.
-2. In Morphe Manager / Morphe Desktop, add this `.mpp` **next to** `gboardwu-patches-4.5.0.mpp` and `rambler-enhancements-1.3.8.mpp` (optional) and patch Gboard 18.5.4.
+2. In Morphe Manager / Morphe Desktop, add this `.mpp` **next to** Gboard Patches v5.0.0 and Rambler Enhancements v2.0.0 (optional) and patch Gboard 18.8.3.
 3. In Gboard settings, open **Voice typing → Rambler**. Under **Custom endpoint**, tap **Rambler Custom Endpoint**, pick **Custom Self-Hosted Endpoint**, enter your gateway URL, and tap **Test Connection**.
 
 ## Settings
@@ -33,19 +34,34 @@ All settings are stored in a private `SharedPreferences` file (`rambler_custom_e
 | Language hint | `auto` | BCP-47 tag such as `en` or `zh-TW`. Anything else falls back to `auto`. |
 | Streaming partials | on | Shows `partial` frames as composing (underlined) text. The final text replaces it in one step. |
 | LLM cleanup | on | `options.cleanup` |
-| Silence auto-stop | 3 s | Off / 2 / 3 / 5 / 10 s after the last speech. If no speech is detected at all, it stops after 8 s (or 2× the timeout). |
-| Custom instruction | — | Sent as `context.custom_instruction` |
+| Cleanup prompt | built-in default | `pref_rce_system_prompt`. Multi-line system prompt for the LLM cleanup step, sent on every dictation as `context.system_prompt`. **Reset to default** restores the built-in prompt; an empty prompt also means the default. |
+| Silence auto-stop | 3 s | Off / 2 / 3 / 5 / 10 s after the last speech. If no speech is detected at all, it stops after 8 s (or 2× the timeout). Purely client-side: the keyboard sends `stop` and waits for the final. The speech threshold adapts to the room (12 s noise-floor window, DC-removed level). |
+| Custom instruction | — | Sent as `context.custom_instruction` (style preferences, added to the cleanup prompt) |
 | Reuse Rambler Enhancements rules | on | Appends RE's effective default/per-app instruction when RE is installed |
 | Forward app context | **off** | Package, app label, input type, hint |
-| Append-only | **on** | `before_cursor`, `after_cursor` and `selected_text` are always empty strings |
+| Append-only | **on** | `before_cursor` and `after_cursor` are always empty strings |
+| Edit selected text by voice | on | `pref_rce_edit_selection`. With a non-empty selection, the selection (and only the selection) is sent as `context.surrounding_text.selected_text` and the result replaces it. See *Editing selected text by voice*. |
 | Forward personal dictionary | **off** | RE voice dictionary (if installed) plus the Android user dictionary, at most 500 words |
 | Apply RE text pipeline | on | Runs RE's `processCommitText` (snippets, find & replace, trailing-period strip, voice send/search, stats & history) |
+| Fall back to Google Rambler | **off** | `pref_rce_fallback_to_google`. Only when the gateway fails **before** the dictation really started (connect / handshake / auth / `ready` timeout, before you stopped). Never after you already dictated: those failures are retried instead. Sends audio to Google. |
 | Fallback status pill | on | Only used when Gboard's native Rambler header cannot be driven on this build (see *Native Rambler UI*). Listening / Processing overlay with an RMS level meter; hosts RE's Hex waveform when RE is installed. |
 | **Test Connection** | | `GET /v1/rambler/health`. Shows status, protocol version, active and available modes, backends and latency. |
 
-Password fields and fields flagged `IME_FLAG_NO_PERSONALIZED_LEARNING` never forward surrounding text or hints, whatever these settings say.
+Password fields and fields flagged `IME_FLAG_NO_PERSONALIZED_LEARNING` never forward surrounding text, selected text or hints, whatever these settings say.
 
-**Taps while the custom endpoint is on:** tap 1 starts listening, tap 2 stops and waits for the final text, and a tap while it is processing cancels. The native Rambler header's **Stop** button stops, its **Close** button cancels. Switching to another text field or closing the keyboard cancels the session and releases the microphone.
+**Taps while the custom endpoint is on:** tap 1 starts listening, tap 2 stops and waits for the final text, and a tap while it is processing does nothing (the dictation is already finishing, for example right after silence auto-stop). The native Rambler header's **Stop** button stops, its **Close (✕)** button cancels. The screen is kept on while a dictation is listening or processing.
+
+**Closing the keyboard or switching fields** no longer throws a dictation away: while listening it stops and the audio is transcribed; while processing it is left to finish. If the original field is gone when the final text arrives (or no editor is reachable, or the commit fails), the text is copied to the clipboard and the keyboard shows *"Dictation copied to clipboard"*.
+
+**Reliability.** The final text is committed once, through an editor re-acquired at that moment (Gboard's wrapper, falling back to the standard `InputConnection` if the wrapper reports failure), after finishing any underlined composing word. All captured audio is kept in memory for the dictation (up to the 5-minute session limit). If the gateway connection drops, times out (`final` timeout = 30 s + ½ × audio length, max 180 s, extended by every `partial`/`processing` frame) or a retryable fatal server error arrives, the keyboard retries up to 3 times (after 1 s, 2 s, 4 s) with a new `session_id`, replays the buffered audio and asks for the final again, while the Rambler header stays in its current state. If every retry fails, the best partial text (LLM over STT) is copied to the clipboard and the error is shown. Non-fatal gateway `error` frames are logged and ignored. A 0-byte microphone read (Bluetooth / route change) no longer ends a dictation; only about 2 s of silence from the audio HAL does, and a dead `AudioRecord` is reopened once.
+
+### Editing selected text by voice
+
+1. Select text in any field (not a password field).
+2. Tap the Rambler mic key.
+3. Say an instruction such as *"make this more formal"*, *"fix the grammar"* or *"translate to Spanish"*, then tap stop (or wait for silence auto-stop).
+
+Only the selection is sent (as `selected_text`; `before_cursor` / `after_cursor` stay empty while Append-only is on). The gateway's result replaces the selection. If you changed the selection while it was processing, nothing is overwritten and the result is copied to the clipboard instead. If the gateway reports `edit_failed`, the selection is left untouched and the error is shown. Turn **Edit selected text by voice** off to dictate over a selection normally.
 
 ### Native Rambler UI (v1.0.3)
 
@@ -77,8 +93,8 @@ extensions/extension/   zero-dependency Android extension (.rve, ~100 KB, pure A
   net/HttpGet, HealthChecker   raw-socket HTTP/1.1 GET (works with cleartext LAN gateways), TLS hostname checks
   audio/AudioRecordSource      AudioRecord 16 kHz mono PCM16, 80 ms = 2560-byte frames
   audio/LevelMeter, SilenceDetector  RMS → 0–100 level, silence auto-stop
-  session/DictationSession     Protocol v1 state machine (buffers audio until `ready`)
-  session/SessionController    single atomic final commit + feedback (native header or pill)
+  session/DictationSession     Protocol v1 state machine (keeps the dictation's audio for replay; retries)
+  session/SessionController    single atomic final commit (editor re-acquired, clipboard fallback) + feedback
   ui/NativeRamblerUi           reflection-only driver for fkj.x(fkw) / fkj.w(I) / fkj.h()
   ui/NativeFeedback            native Rambler UI with automatic pill fallback (never both)
   ui/StatusOverlay             fallback pill
@@ -90,14 +106,14 @@ patches/                Morphe patches (Kotlin)
   ResourceInjection            manifest Activity, strings, settings rows
 ```
 
-### Hooks (resolved names in 18.5.4)
+### Hooks (resolved names in 18.5.4; 18.8.3 equivalents in `RealApkVerificationTest`)
 
 | Target | How it is found | Hook |
 |---|---|---|
 | `AgenticDictationExtension` (`fhv`) | class with the `…/agenticdictation/extension/AgenticDictationExtension` log tag and an `<init>(Context, …)` | — |
 | Rambler trigger `fhv.C()Z` | the only `()Z` method containing `"maybeShowOnboardingOrEduAndProceed"` | index 0: `if (interceptTrigger(this)) return true;`, otherwise falls through to stock |
 | `onActivateInternal` `fhv.I(EditorInfo)V` | `(EditorInfo)V` method containing `"onActivateInternal"` | index 0: `invoke-static/range {p0 .. p1} onActivate` (observe only; the method has 26 registers) |
-| `onDeactivate` `fhv.hj()V` | `()V` method containing `"onDeactivate"` | index 0: `onDeactivate(this)` (observe only; cancels an open mic) |
+| `onDeactivate` `fhv.hj()V` | `()V` method containing `"onDeactivate"` | index 0: `onDeactivate(this)` (observe only; stops an open mic, the dictation is still transcribed) |
 | `abortVoiceSession` `fhv.x()V` (native header Close) | `()V` method containing `"abortVoiceSession"`; only when the native UI resolves | index 0: `if (onAbortVoiceSession(this)) return;` (true only while a custom session is active) |
 | Native UI `fkj.x(fkw)` / `fkj.w(I)` | declared type of the trigger's `c.h()` field; class must carry the `…/agenticdictation/ui/AgenticDictationUiManager` log tag, the getter's enum must define IDLING/WAITING/LISTENING/PROCESSING; setter = the `(enum)V` that delegates `(enum, …)` to another class and stores via its own `(enum)V`; level = the only `(I)V` that reads an enum constant | none. Called by reflection; names written into `CustomEndpointConfig` (empty → pill fallback) |
 | `androidx.preference.Preference.I()V` (performClick) | the only `()V` method calling `Context.startActivity(Intent)` | index 0: `if (maybeLaunch(this)) return;`, true **only** for `dev.zioyre.ramblercustomendpoint.OPEN_SETTINGS` |
@@ -128,18 +144,18 @@ export JAVA_HOME=/path/to/jdk-21 ANDROID_HOME=/path/to/Android/Sdk
 
 ## Tests
 
-- **Extension (JUnit + Robolectric, SDK 36):** a real loopback TCP RFC 6455 server speaking Protocol v1 drives `start → ready → binary PCM → partial → stop → processing → final`. Other cases cover pre-ready buffering, silence auto-stop, `cancel`, server `error`, 401, unreachable host, ping/pong and close. Further tests cover the health check (including a chunked body), the settings defaults and privacy filters, the RMS meter, the silence detector, append spacing, all hook entry points against fake Gboard objects that use the real 18.5.4 member names, the RE text-pipeline interop and the launcher. `NativeRamblerUiTest` drives a fake `fhv`/`flj extends fkj`/`fkw` with the real 18.5.4 member names through a full session (WAITING → LISTENING → levels → PROCESSING → IDLING), header Stop and Close, RE's Spacebar hold/release state reads, the pill fallback (at start and mid-session), errors, and checks that no socket write ever runs on the main thread.
+- **Extension (JUnit + Robolectric, SDK 36):** a real loopback TCP RFC 6455 server speaking Protocol v1 drives `start → ready → binary PCM → partial → stop → processing → final`. Other cases cover pre-ready buffering, silence auto-stop, `cancel`, server `error` (fatal vs non-fatal), 401, unreachable host, ping/pong and close, retries with full audio replay (dropped connection, final timeout, retryable server errors), the length-scaled final timeout, selected-text voice editing, the clipboard fallback, keyboard deactivation / field changes, keep-screen-on and `AudioRecordSource` glitch handling against a scripted recorder. Further tests cover the health check (including a chunked body), the settings defaults and privacy filters, the RMS meter, the silence detector, append spacing, all hook entry points against fake Gboard objects that use the real 18.5.4 member names, the RE text-pipeline interop and the launcher. `NativeRamblerUiTest` drives a fake `fhv`/`flj extends fkj`/`fkw` with the real 18.5.4 member names through a full session (WAITING → LISTENING → levels → PROCESSING → IDLING), header Stop and Close, RE's Spacebar hold/release state reads, the pill fallback (at start and mid-session), errors, and checks that no socket write ever runs on the main thread.
 - **Patches (JUnit):** the catalog and compatibility, resolver and hooks on a synthetic DEX assembled from smali, and branch and DexPool round-trip validation. Coexistence is tested with RE-style hooks and GboardWu's `hU()` wrapper in both orders. A further test checks the extension ABI against the built `.rve`.
 - **Real APK (optional):** `RealApkVerificationTest` runs the production resolver and hooks on `.test-assets/xapk-extracted/com.google.android.inputmethod.latin.apk` (or `$RCE_GBOARD_APK`). It is skipped when the APK is absent, as in CI.
 
 ### End-to-end Morphe CLI check
 
 ```bash
-scripts/test-patch-apk.sh /path/to/gboard-18.5.4.993608717-release-arm64-v8a.xapk
+scripts/test-patch-apk.sh /path/to/gboard-18.8.3.1022711984-release-arm64-v8a.xapk
 ONLY_OURS=1 VERIFY=1 scripts/test-patch-apk.sh /path/to/gboard.xapk   # standalone + SDK DEX verification
 ```
 
-The script applies `gboardwu-patches-4.5.0.mpp`, `rambler-enhancements-1.3.8.mpp` and this `.mpp` with `morphe-desktop-2.4.0-all.jar` (all from `.test-assets/` by default). It checks the result JSON (success, zero failed patches) and then inspects the patched manifest, the three voice settings XMLs and the DEX.
+The script applies `gboard-patches-5.0.0.mpp`, `rambler-enhancements-2.0.0.mpp` and this `.mpp` with `morphe-desktop-2.4.0-all.jar` (all from `.test-assets/` by default). It checks the result JSON (success, zero failed patches) and then inspects the patched manifest, the three voice settings XMLs and the DEX.
 
 > `VERIFY=1` together with GboardWu 4.5.0 reports 199 cross-DEX issues. Every one of them is in GboardWu's bundled Apache FtpServer/MINA/SLF4J optional Spring bindings, and the same 199 appear for GboardWu + RE **without** this pack. This pack alone, and RE + this pack, pass verification cleanly.
 

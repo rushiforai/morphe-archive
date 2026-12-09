@@ -356,7 +356,7 @@ private fun memberKey(owner: String, method: Method) =
  * switch arm or a handler. Code put in front of it would run on that path too, with whatever the
  * registers hold there.
  */
-private fun Method.reachedByJump(index: Int): Boolean {
+internal fun Method.reachedByJump(index: Int): Boolean {
     val flow = try {
         ControlFlow.of(this)
     } catch (unreadable: IllegalArgumentException) {

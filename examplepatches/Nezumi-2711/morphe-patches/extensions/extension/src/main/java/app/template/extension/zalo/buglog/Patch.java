@@ -18,6 +18,7 @@ public enum Patch {
     /** Shared code: settings page, UI helpers, Zalo environment lookups, the update checker, the bug log itself. */
     CORE("core", "settings.", "ui.", "shared.", "update."),
     AMOLED_DARK_THEME("amoled-dark-theme", "appearance.AmoledTheme"),
+    BACKUP_FREQUENCY("backup-frequency", "backup.BackupFrequency", "settings.BackupFrequencyDialog"),
     BUG_LOG("bug-log", "buglog."),
     BYPASS_CONVERSATION_PROTECTION("bypass-conversation-protection", "chat.ChatOptions#isConversationProtectionBypassed"),
     CALL_RECORDING("call-recording", "call."),
@@ -26,7 +27,7 @@ public enum Patch {
     CLONE_PACKAGE("clone-package"),
     CUSTOM_ACCENT_COLOR("custom-accent-color", "appearance.AccentColor", "appearance.AccentPalette",
         "appearance.AccentArsc", "appearance.AccentColorPage"),
-    CUSTOM_APP_ICON("custom-app-icon", "appearance.CustomIcon", "appearance.AppIconPage"),
+    CUSTOM_APP_ICON_AND_NAME("custom-app-icon-and-name", "appearance.CustomIcon", "appearance.AppIconPage"),
     CUSTOM_FONT("custom-font", "appearance.CustomFont", "appearance.NativeFontObserver"),
     CUSTOM_SOUNDS("custom-sounds", "sound."),
     CUSTOMIZE_NAVIGATION_TABS("customize-navigation-tabs", "navigation.NavigationTabs", "navigation.NavigationTabsPage"),

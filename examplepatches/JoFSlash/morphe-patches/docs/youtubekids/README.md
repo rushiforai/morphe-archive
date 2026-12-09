@@ -8,7 +8,7 @@ Patches for [YouTube Kids](https://play.google.com/store/apps/details?id=com.goo
 (Google), applied with [Morphe](https://morphe.software). The patches make the app play videos through MicroG-RE
 instead of Google Play services, stop its video ads and tracking pings, and skip prompts it shows by itself.
 
-Works with YouTube Kids <!-- VERSIONS_START -->11.47.541<!-- VERSIONS_END --> on Android 7 or newer. No account
+Works with YouTube Kids <!-- VERSIONS_START -->11.47.542 and 11.47.541<!-- VERSIONS_END --> on Android 7 or newer. No account
 and no root needed.
 
 - **No video ads:** no ads before or during videos.
@@ -45,7 +45,7 @@ YouTube Premium features (background play, downloads) are not part of these patc
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.13.0, 7 patches. Supported YouTube Kids versions: 11.47.541.
+Version 1.14.0, 7 patches. Supported YouTube Kids versions: 11.47.542, 11.47.541.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

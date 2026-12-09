@@ -157,6 +157,7 @@ public final class LocketBridgeDispatcher {
                     || !LocketPatchesSettings.isActive(LocketPatchFeature.COPY_TEXT)) {
                 return true;
             }
+            LocketWaveVEngines.recordCaptionAndMusicHistory(text, null, null);
             handleCopyTouchStart(text);
             return true;
         }

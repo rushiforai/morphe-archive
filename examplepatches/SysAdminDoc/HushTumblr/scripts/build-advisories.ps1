@@ -38,26 +38,29 @@ function Assert-ReviewedGradleWrapper {
         throw "The Gradle wrapper must pin an official binary distribution and its resolved version: $path"
     }
     $version = $Matches[1]
-    # Reviewed against Gradle's own advisories on 2026-11-06 (the newest three were fixed in 9.8.1).
-    # These affect the build tool, not the extension runtime. A newer distribution needs a review
-    # and its official checksums too.
-    if ($version -cne '9.8.2') {
-        throw ("Unreviewed Gradle wrapper $version. Use the reviewed 9.8.2 distribution before starting Gradle " +
-            '(GHSA-mvvg-497x-hmj8, GHSA-xwqc-3h47-hg64, GHSA-j5m7-59rp-24f5).')
+    # Reviewed against Gradle's own advisories on 2026-12-08: 9.8.2 is inside GHSA-3cfg-jpcr-gfp3,
+    # GHSA-gqrr-4j89-5267 and GHSA-pcp8-98xm-c6pr (fixed in 9.9.1) and GHSA-7f7r-77ff-fr6f,
+    # GHSA-35pj-rg5r-8rpv, GHSA-99wf-vhq9-wm2x and GHSA-4mf6-7pm2-6wm8 (fixed in 9.9.2), and
+    # GHSA-57jm-8cq8-3rhh covers only releases before 6.7. These affect the build tool, not the
+    # extension runtime. A newer distribution needs a review and its official checksums too.
+    if ($version -cne '9.9.3') {
+        throw ("Unreviewed Gradle wrapper $version. Use the reviewed 9.9.3 distribution before starting Gradle " +
+            '(GHSA-3cfg-jpcr-gfp3, GHSA-gqrr-4j89-5267, GHSA-pcp8-98xm-c6pr, GHSA-7f7r-77ff-fr6f, ' +
+            'GHSA-35pj-rg5r-8rpv, GHSA-99wf-vhq9-wm2x, GHSA-4mf6-7pm2-6wm8).')
     }
-    # https://services.gradle.org/distributions/gradle-9.8.2-bin.zip.sha256
-    if ($properties['distributionSha256Sum'] -cne '21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607') {
-        throw "The Gradle 9.8.2 distribution checksum is missing or differs from the reviewed official checksum: $path"
+    # https://services.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256
+    if ($properties['distributionSha256Sum'] -cne '4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b') {
+        throw "The Gradle 9.9.3 distribution checksum is missing or differs from the reviewed official checksum: $path"
     }
     if ($properties['validateDistributionUrl'] -cne 'true') {
         throw "The Gradle wrapper must keep validateDistributionUrl=true: $path"
     }
     $jar = Join-Path $Root 'gradle/wrapper/gradle-wrapper.jar'
     if (-not (Test-Path -LiteralPath $jar -PathType Leaf)) { throw "The Gradle wrapper JAR is missing: $jar" }
-    # https://services.gradle.org/distributions/gradle-9.8.2-wrapper.jar.sha256 (the same JAR as 9.8.1's)
+    # https://services.gradle.org/distributions/gradle-9.9.3-wrapper.jar.sha256
     if ((Get-FileHash -LiteralPath $jar -Algorithm SHA256).Hash -ine
-            '3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98') {
-        throw "The Gradle wrapper JAR differs from the reviewed official 9.8.2 checksum: $jar"
+            '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8') {
+        throw "The Gradle wrapper JAR differs from the reviewed official 9.9.3 checksum: $jar"
     }
     return [pscustomobject]@{ Path = $path; GradleVersion = $version }
 }

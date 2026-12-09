@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfinsta_name" translatable="false">Jellyfinsta</string>
+    <string name="jellyfinsta_title_settings">Jellyfinsta settings</string>
+    <string name="jellyfinsta_title_patches">Jellyfinsta Patches</string>
+</resources>

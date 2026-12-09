@@ -190,19 +190,20 @@ private fun projectedFlagStoreTargets() = GboardFlagStoreTargets(
 )
 
 /**
- * 18.8.0 and 18.8.1 share one flag-store shape: `Ladfs;->g()` loads `Ladfs;->f:Ladgf;` and returns
- * `Ladgf;->a:Ljava/lang/Object;`, and the definition carries its flag name in `Ladfs;->a`. Audited
- * in tools/bindings/audits/frosted-and-flag-store-18.8.0.kt and re-checked against 18.8.1.
+ * 18.8.3 flag-store shape: `Ladfs;->a:Ladej;` (static) holds the flag name, and `Lomn;->g()`
+ * loads `Lomn;->f:Lomw;` then `Lomw;->a:Ljava/lang/Object;`. Audited against
+ * rea-1883-release/apktool/smali/omn.smali and smali_classes2/adfs.smali.
  */
 private val GBOARD_FLAG_STORE_18_8 = GboardFlagStoreTargets(
-    contractVersion = "18.8.0",
+    contractVersion = "18.8.3",
     flagNameField = GboardFieldTarget(
         classType = "Ladfs;",
         name = "a",
-        type = "Ljava/lang/String;",
+        type = "Ladej;",
+        isStatic = true,
     ),
     flagBoolGetter = GboardMethodTarget(
-        classType = "Ladfs;",
+        classType = "Lomn;",
         name = "g",
         parameterTypes = emptyList(),
         returnType = "Ljava/lang/Object;",
@@ -531,8 +532,13 @@ private fun buildFlagFamilyDelegate(
     store: GboardFlagStoreTargets,
 ): String = buildString {
     registers.flagNameScratch?.let { scratch ->
-        append("iget-object v$scratch, v${registers.receiver}, ")
-        append(store.flagNameField.reference)
+        if (store.flagNameField.isStatic) {
+            append("sget-object v$scratch, ")
+            append(store.flagNameField.reference)
+        } else {
+            append("iget-object v$scratch, v${registers.receiver}, ")
+            append(store.flagNameField.reference)
+        }
         append("\n\n")
     }
     append(selected.joinToString("\n\n") { spec -> spec.delegate(resultRegister, registers) })
@@ -633,6 +639,9 @@ private val GBOARD_FLAG_STOCK_CONTRACTS = listOf(
     // 18.8.0 keeps the getter shape but renames it to Ladfs; and its holder to Ladgf;; audited in
     // tools/bindings/audits/frosted-and-flag-store-18.8.0.kt.
     "18.8.0" to GboardFlagStockContract(snapshotField = "f", holderField = "a", holderType = "Ladgf;"),
+    // 18.8.3 keeps the same getter shape as 18.8.0 but the holder class is Lomw; and the
+    // flag definition class is Lomn;; audited in rea-1883-release/apktool/smali_classes2/.
+    "18.8.3" to GboardFlagStockContract(snapshotField = "f", holderField = "a", holderType = "Lomw;"),
 )
 
 /** Longest prefix match so a projection can carry a full build id such as 18.8.0.1022711984. */

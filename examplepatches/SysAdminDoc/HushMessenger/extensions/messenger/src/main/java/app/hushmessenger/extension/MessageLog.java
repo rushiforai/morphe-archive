@@ -515,7 +515,7 @@ public final class MessageLog {
      * to be written or already stored. Returns whether it found a message with nothing kept for it yet.
      */
     static boolean attachNow(String thread, String id, String name, String kind) {
-        return attach(thread, id, name, kind, false);
+        return attach(thread, id, name, kind, false, null);
     }
 
     /**
@@ -523,26 +523,48 @@ public final class MessageLog {
      * its entry isn't an attachment yet, and it becomes one pointed at the file, with those words kept.
      */
     static boolean attachLookedUp(String thread, String id, String name, String kind) {
-        return attach(thread, id, name, kind, true);
+        return attach(thread, id, name, kind, true, null);
     }
 
-    private static boolean attach(String thread, String id, String name, String kind, boolean lookedUp) {
+    /**
+     * #307: {@link #attachNow}, or {@link #attachLookedUp} when [lookedUp], for a file that takes the place of the picture
+     * kept under [standIn] so far: the notification's preview, or an encrypted chat's preview read before the file itself
+     * was on the phone. An entry pointing at [standIn] takes [name] instead, and that picture is deleted. With no
+     * [standIn] it's the plain call.
+     */
+    static boolean attachInstead(String thread, String id, String standIn, String name, String kind, boolean lookedUp) {
+        return attach(thread, id, name, kind, lookedUp, standIn);
+    }
+
+    private static boolean attach(String thread, String id, String name, String kind, boolean lookedUp, String standIn) {
         if (thread == null || id == null || id.isEmpty() || name == null || name.isEmpty()) return false;
+        // Sealed over in place when the names match, so there's nothing to swap or delete.
+        String replaced = name.equals(standIn) ? null : standIn;
         synchronized (LOCK) {
+            boolean waiting;
             synchronized (PENDING) {
                 List<Entry> queued = new ArrayList<>(PENDING);
-                if (attachIn(queued, thread, id, name, kind, lookedUp)) {
+                if (attachIn(queued, thread, id, name, kind, lookedUp, replaced)) {
                     PENDING.clear();
                     PENDING.addAll(queued);
+                    if (replaced != null && Settings.appContext != null) MessageLogMedia.drop(Settings.appContext, replaced);
                     return true;
                 }
+                waiting = holds(queued, thread, id);
             }
             Context context = Settings.appContext;
             if (context == null) return false;
             try {
                 List<Entry> entries = load(context);
-                if (!attachIn(entries, thread, id, name, kind, lookedUp)) return false;
+                if (!attachIn(entries, thread, id, name, kind, lookedUp, replaced)) {
+                    // #338: a file that finished after its message left the log (a Clear, the switch turned off before
+                    // the write) has nothing to belong to, and no later write may come to tidy it. A message that's
+                    // still here but already has its picture keeps the file for the next write to drop.
+                    if (!waiting && !holds(entries, thread, id)) MessageLogMedia.drop(context, name);
+                    return false;
+                }
                 save(context, entries);
+                if (replaced != null) MessageLogMedia.drop(context, replaced);
                 Settings.activeAt.put(KEY, System.currentTimeMillis());
                 return true;
             } catch (Throwable failure) {
@@ -550,6 +572,12 @@ public final class MessageLog {
                 return false;
             }
         }
+    }
+
+    /** Whether [entries] hold message [id] in [thread]. */
+    private static boolean holds(List<Entry> entries, String thread, String id) {
+        for (Entry entry : entries) if (id.equals(entry.id) && thread.equals(entry.thread)) return true;
+        return false;
     }
 
     /** A picture or clip taken off its messages by {@link #dropMedia}, held for Undo. */
@@ -619,28 +647,112 @@ public final class MessageLog {
 
     /** Undo for {@link #dropMedia}: seals the file again and points its messages back at it. Returns whether any took it. */
     static boolean restoreMedia(Context context, DroppedMedia dropped) {
-        if (context == null || dropped == null || dropped.bytes == null) return false;
+        return dropped != null && restoreAllMedia(context, Collections.singletonList(dropped));
+    }
+
+    /** What Delete kept media took (#338): the room it freed, and each file with its messages for Undo. */
+    static final class DroppedAll {
+        final long freed;
+        final List<DroppedMedia> media;
+
+        DroppedAll(long freed, List<DroppedMedia> media) {
+            this.freed = freed;
+            this.media = media;
+        }
+    }
+
+    /**
+     * #338: takes every kept picture and clip off its messages and deletes the media folder, files no message points
+     * at included. The words stay. Returns what Undo needs, or null when the log couldn't be written.
+     */
+    static DroppedAll dropAllMedia(Context context) {
+        if (context == null) return null;
         synchronized (LOCK) {
             try {
-                MessageLogMedia.restore(context, java.util.Collections.singletonMap(dropped.name, dropped.bytes));
+                long before = MessageLogMedia.bytes(context);
                 List<Entry> entries = load(context);
-                boolean any = false;
+                List<Entry> waiting;
+                synchronized (PENDING) {
+                    waiting = new ArrayList<>(PENDING);
+                }
+                // Opened before the write, whose tidy deletes every file the stored messages don't point at.
+                Map<String, DroppedMedia> dropped = new LinkedHashMap<>();
+                openFor(context, entries, dropped);
+                openFor(context, waiting, dropped);
+                if (dropAllIn(entries, dropped)) save(context, entries);
+                synchronized (PENDING) {
+                    List<Entry> queued = new ArrayList<>(PENDING);
+                    if (dropAllIn(queued, dropped)) {
+                        PENDING.clear();
+                        PENDING.addAll(queued);
+                    }
+                }
+                MessageLogMedia.deleteAll(context);
+                return new DroppedAll(Math.max(0, before - MessageLogMedia.bytes(context)), new ArrayList<>(dropped.values()));
+            } catch (Throwable failure) {
+                Settings.hookFailedPrivately(KEY, "Can't delete the message log's media", failure);
+                return null;
+            }
+        }
+    }
+
+    /** Opens each file [entries] point at that [dropped] doesn't hold yet, for Undo. */
+    private static void openFor(Context context, List<Entry> entries, Map<String, DroppedMedia> dropped) {
+        for (Entry entry : entries) {
+            if (entry.media.isEmpty() || dropped.containsKey(entry.media)) continue;
+            byte[] bytes = null;
+            try {
+                bytes = MessageLogMedia.open(context, entry.media);
+            } catch (Exception unreadable) {
+                // Its messages still let go of it, and Undo can't bring it back.
+            }
+            dropped.put(entry.media, new DroppedMedia(entry.media, entry.mediaType, new ArrayList<>(), bytes));
+        }
+    }
+
+    private static boolean dropAllIn(List<Entry> entries, Map<String, DroppedMedia> dropped) {
+        boolean changed = false;
+        for (int i = 0; i < entries.size(); i++) {
+            Entry entry = entries.get(i);
+            if (entry.media.isEmpty()) continue;
+            DroppedMedia media = dropped.get(entry.media);
+            if (media == null) {
+                // Queued after the files were opened, so there's nothing for Undo.
+                media = new DroppedMedia(entry.media, entry.mediaType, new ArrayList<>(), null);
+                dropped.put(entry.media, media);
+            }
+            media.owners.add(new String[] {entry.thread, entry.id, String.valueOf(entry.time)});
+            entries.set(i, entry.withMedia("", ""));
+            changed = true;
+        }
+        return changed;
+    }
+
+    /**
+     * Undo for {@link #dropAllMedia} and {@link #dropMedia}: seals the files again and points their messages back at
+     * them. A file whose messages all left the log since is deleted again. Returns whether any message took one.
+     */
+    static boolean restoreAllMedia(Context context, List<DroppedMedia> dropped) {
+        if (context == null || dropped == null) return false;
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        for (DroppedMedia media : dropped) if (media.bytes != null) files.put(media.name, media.bytes);
+        if (files.isEmpty()) return false;
+        synchronized (LOCK) {
+            try {
+                MessageLogMedia.restore(context, files);
+                List<Entry> entries = load(context);
+                Set<String> taken = new java.util.HashSet<>();
                 for (int i = 0; i < entries.size(); i++) {
                     Entry entry = entries.get(i);
                     if (!entry.media.isEmpty()) continue;
-                    for (String[] owner : dropped.owners) {
-                        if (!owner[0].equals(entry.thread) || !owner[1].equals(entry.id) || !owner[2].equals(String.valueOf(entry.time))) continue;
-                        entries.set(i, entry.withMedia(dropped.name, dropped.kind));
-                        any = true;
-                        break;
-                    }
+                    DroppedMedia owned = ownerOf(dropped, entry);
+                    if (owned == null || owned.bytes == null) continue;
+                    entries.set(i, entry.withMedia(owned.name, owned.kind));
+                    taken.add(owned.name);
                 }
-                if (any) save(context, entries);
-                else {
-                    File file = MessageLogMedia.file(context, dropped.name);
-                    if (file != null) file.delete();
-                }
-                return any;
+                if (!taken.isEmpty()) save(context, entries);
+                for (String name : files.keySet()) if (!taken.contains(name)) MessageLogMedia.drop(context, name);
+                return !taken.isEmpty();
             } catch (Throwable failure) {
                 Settings.hookFailedPrivately(KEY, "Can't put a message's media back in the log", failure);
                 return false;
@@ -648,16 +760,30 @@ public final class MessageLog {
         }
     }
 
+    /** The dropped file [entry]'s message pointed at, or null. */
+    private static DroppedMedia ownerOf(List<DroppedMedia> dropped, Entry entry) {
+        String time = String.valueOf(entry.time);
+        for (DroppedMedia media : dropped) {
+            for (String[] owner : media.owners) {
+                if (owner[0].equals(entry.thread) && owner[1].equals(entry.id) && owner[2].equals(time)) return media;
+            }
+        }
+        return null;
+    }
+
     /**
      * Points the newest entry for [id] in [thread] at the file, if it's an attachment with nothing kept for it yet. One
-     * that already has a picture from its notification keeps it, and the file just sealed goes with the next write. A
-     * [lookedUp] file also takes an entry with words only, which becomes an attachment.
+     * that already has a picture from its notification keeps it, and the file just sealed goes with the next write, unless
+     * that picture is the [standIn] the file replaces. A [lookedUp] file also takes an entry with words only, which becomes
+     * an attachment.
      */
-    private static boolean attachIn(List<Entry> entries, String thread, String id, String name, String kind, boolean lookedUp) {
+    private static boolean attachIn(List<Entry> entries, String thread, String id, String name, String kind, boolean lookedUp,
+                                    String standIn) {
         for (int i = entries.size() - 1; i >= 0; i--) {
             Entry entry = entries.get(i);
             if (!id.equals(entry.id) || !thread.equals(entry.thread)) continue;
-            if ((!entry.attachment && !lookedUp) || !entry.media.isEmpty()) return false;
+            if (!entry.attachment && !lookedUp) return false;
+            if (!entry.media.isEmpty() && !entry.media.equals(standIn)) return false;
             entries.set(i, entry.attachment ? entry.withMedia(name, kind) : entry.asAttachment(name, kind));
             return true;
         }

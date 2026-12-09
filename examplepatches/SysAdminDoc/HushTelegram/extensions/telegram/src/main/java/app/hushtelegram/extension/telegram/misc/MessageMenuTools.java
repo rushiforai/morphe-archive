@@ -50,12 +50,14 @@ public final class MessageMenuTools {
     static final int HIDE_MEDIA = 0x48544d14;
     static final int HIDE_PACK = 0x48544d15;
     static final int HIDE_SOURCE = 0x48544d16;
+    /** Mark as opened, which Keep view-once and timed media offers rather than a switch of its own ({@link OpenedMark}). */
+    static final int OPENED = 0x48544d17;
 
     /** Whether the number is one of this class's. */
     static boolean owns(int option) {
         return option == FAST_FORWARD || option == FORWARD_SAVED || option == SAVE_COVER || option == SAVE_ART || option == CLEAR_CACHE || option == HIDE
                 || option == PLAIN || option == UNSEND || option == READ || option == BOOKMARK || option == EDIT_COPY || option == VIEW_JSON
-                || option == HIDE_MEDIA || option == HIDE_PACK || option == HIDE_SOURCE;
+                || option == HIDE_MEDIA || option == HIDE_PACK || option == HIDE_SOURCE || option == OPENED;
     }
 
     static BooleanSetting setting(int option) {
@@ -70,6 +72,7 @@ public final class MessageMenuTools {
                 : option == EDIT_COPY ? Settings.MESSAGE_MENU_EDIT_COPY
                 : option == VIEW_JSON ? Settings.VIEW_JSON
                 : option == HIDE_MEDIA || option == HIDE_PACK || option == HIDE_SOURCE ? Settings.HIDE_PICKED
+                : option == OPENED ? Settings.KEEP_TIMED_MEDIA
                 : option == READ ? Settings.GHOST_READS : Settings.MESSAGE_MENU_FORWARD_SAVED;
     }
 
@@ -80,7 +83,7 @@ public final class MessageMenuTools {
                 || MessageMenu.on(Settings.MESSAGE_MENU_CLEAR_CACHE) || MessageMenu.on(Settings.MESSAGE_MENU_HIDE)
                 || MessageMenu.on(Settings.MESSAGE_MENU_PLAIN_FORWARD) || MessageMenu.on(Settings.MESSAGE_MENU_DELETE_FOR_THEM)
                 || MessageMenu.on(Settings.MESSAGE_MENU_BOOKMARKS) || MessageMenu.on(Settings.MESSAGE_MENU_EDIT_COPY) || MessageMenu.on(Settings.VIEW_JSON)
-                || MessageMenu.on(Settings.HIDE_PICKED) || ReadReceipt.on();
+                || MessageMenu.on(Settings.HIDE_PICKED) || ReadReceipt.on() || KeepTimedMedia.on();
     }
 
     /** One way to forward: a label, and the two flags Telegram's forward takes. */
@@ -125,6 +128,7 @@ public final class MessageMenuTools {
         if (DeleteForThem.offered(message)) chosen.add(UNSEND);
         if (Bookmarks.offered(message)) chosen.add(BOOKMARK);
         if (ReadReceipt.offered(message)) chosen.add(READ);
+        if (OpenedMark.offered(message)) chosen.add(OPENED);
         if (ViewJson.offered(message)) chosen.add(VIEW_JSON);
         int at = options.indexOf(MessageMenu.DETAILS);
         for (int option : chosen) {
@@ -135,7 +139,7 @@ public final class MessageMenuTools {
                     : option == BOOKMARK ? Bookmarks.icon(message)
                     : option == EDIT_COPY ? PhotoEdit.icon()
                     : option == VIEW_JSON ? MessageMenu.detailsIcon()
-                    : option == READ ? ReadsMenu.icon() : MessageMenu.quickIcon());
+                    : option == READ || option == OPENED ? ReadsMenu.icon() : MessageMenu.quickIcon());
             items.add(position, option == BOOKMARK ? Bookmarks.label(message) : option == HIDE_MEDIA ? PickedFilters.mediaLabel(picked) : label(option));
             options.add(position, option);
         }
@@ -153,6 +157,7 @@ public final class MessageMenuTools {
                 : option == VIEW_JSON ? L10n.t("View JSON")
                 : option == HIDE_PACK ? L10n.t("Hide this sticker pack")
                 : option == HIDE_SOURCE ? L10n.t("Hide forwards from this source")
+                : option == OPENED ? L10n.t("Mark as opened")
                 : option == READ ? L10n.t("Send read receipt") : L10n.t("Forward to Saved Messages");
     }
 
@@ -241,6 +246,10 @@ public final class MessageMenuTools {
         }
         if (option == READ) {
             ReadReceipt.send(context, message);
+            return;
+        }
+        if (option == OPENED) {
+            OpenedMark.mark(context, message);
             return;
         }
         if (option == BOOKMARK) {

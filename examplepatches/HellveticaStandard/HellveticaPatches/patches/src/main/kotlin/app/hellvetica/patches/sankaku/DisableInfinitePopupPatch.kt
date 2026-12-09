@@ -55,6 +55,14 @@ import app.morphe.patcher.patch.rawResourcePatch
  *   Same r2 pattern as rc92/rc96 (unique); same in-function position as rc100 (+0x190).
  * - checkForUpdate (#22383, 43 bytes) at bundle offset 0x10A067F. Same 14-byte pattern as rc96 (unique).
  *   All three patterns from rc96 apply without modification; only bundle offsets shifted.
+ *
+ * 4.30-rc107:
+ * - showPopupUpsell (#40066, 119 bytes) at bundle offset 0x135E02D. Sankaku recompiled it back to the older
+ *   rc93 codegen shape (JmpTrue addr8 = 0x6C instead of 0x70), so the rc93 pattern pair applies unchanged.
+ *   Verified unique in the bundle and absent from every older release (rc91..rc103).
+ * - checkShowPopupUpsellModal (#20358, 428 bytes): pattern at bundle offset 0x1034E2D. Same r2 pattern as rc92
+ *   (unique); same in-function position (+0x190).
+ * - checkForUpdate (#22644, 43 bytes) at bundle offset 0x10B3562. Same 14-byte pattern as rc96 (unique).
  */
 @Suppress("unused")
 val disableInfinitePopupPatch = rawResourcePatch(
@@ -159,6 +167,13 @@ val disableInfinitePopupPatch = rawResourcePatch(
         )
 
         val patchTargets = listOf(
+            // rc107: showPopupUpsell reverted to the older rc93 codegen shape (JmpTrue addr8 0x6C); the other
+            // two patterns are unchanged from rc92/rc96. All verified UNIQUE in the rc107 bundle.
+            "4.30-rc107" to listOf(
+                BundlePatch("showPopupUpsell early return", rc93ShowPopupTargetPattern, rc93ShowPopupReplacementPattern),
+                BundlePatch("checkShowPopupUpsellModal returns false", rc92CheckPopupTargetPattern, rc92CheckPopupReplacementPattern),
+                BundlePatch("disable hot-updater checkForUpdate", rc96CheckForUpdateTargetPattern, rc96CheckForUpdateReplacementPattern),
+            ),
             // rc103: all three patterns from rc96/rc100 apply unchanged; only bundle offsets shifted.
             "4.29-rc103" to listOf(
                 BundlePatch("showPopupUpsell early return", rc92ShowPopupTargetPattern, rc92ShowPopupReplacementPattern),

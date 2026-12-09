@@ -80,9 +80,9 @@ public final class TinderSettingsDialog extends Dialog {
                 ACCENT_GOLD,
                 "https://github.com/K4Z3X0R/kazexor-patches",
                 new String[]{
-                        "Aurora X0R v2.1 UI Engine (14 Themes, 0.25× AGSL, Bento Ring Gauge, EN/VI/TR & 120Hz)",
-                        "40 non-root patches for Tinder 17.46.1 / 17.45.0 with Swipe Stats, Match Notes, Openers, Focus Guard & App Lock",
-                        "Honest Client-Side Boundary: server-validated Gold/Platinum & blurred Likes You remain server-side",
+                        "Aurora X0R v3.6 UI Engine (14 Themes, 0.25× AGSL, Bento Ring Gauge, 80 Languages + 8 RTL & 120Hz)",
+                        "47 non-root patches for Tinder 17.46.1 / 17.45.0 with GmsCore/MicroG-RE Google Sign-In, Login Guide, Bio Copy, Session Break Timer, Swipe Stats, Match Notes, Openers, Focus Guard & App Lock",
+                        "Honest Client-Side Boundary: server-validated Gold/Platinum, blurred Likes You, and GMS Google OAuth remain strictly server-side",
                         "GPL-3.0 credits: WaggBR, Kirby1997, AWTMODS, MorpheApp & SysAdminDoc"
                 }
         );
@@ -254,13 +254,13 @@ public final class TinderSettingsDialog extends Dialog {
                 "Tạm trả về hành vi Tinder gốc mà không mất cài đặt. Khóa ứng dụng vẫn được bảo vệ."));
         desc.setTextColor(aurora.textSecondary);
         desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        desc.setPadding(0, dp(2), dp(8), 0);
+        desc.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        desc.setPaddingRelative(0, dp(2), dp(8), 0);
         texts.addView(desc);
 
         card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(host, aurora, TinderSettings.isMasterPaused());
-        sw.setContentDescription(TinderI18n.t("Master Pause", "Tạm dừng toàn bộ"));
         sw.setOnCheckedChangeListener((btn, checked) -> {
             if (TinderAppLock.isLockEnabled()) {
                 sw.setCheckedImmediate(!checked);
@@ -276,9 +276,28 @@ public final class TinderSettingsDialog extends Dialog {
             updateHeaderBadgeText();
             TinderRuntime.refreshActiveWindow();
         });
-        card.setOnClickListener(v -> sw.toggle());
+        bindSingleStopSwitch(card, sw);
         card.addView(sw);
         return card;
+    }
+
+    private void bindSingleStopSwitch(View tapArea, AuroraComponents.AuroraSwitch sw) {
+        sw.setClickable(false);
+        sw.setFocusable(false);
+        sw.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        tapArea.setClickable(true);
+        tapArea.setFocusable(true);
+        tapArea.setMinimumHeight(dp(48));
+        tapArea.setOnClickListener(v -> sw.toggle());
+        tapArea.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View hostView, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(hostView, info);
+                info.setClassName("android.widget.Switch");
+                info.setCheckable(true);
+                info.setChecked(sw.isChecked());
+            }
+        });
     }
 
     private View buildQuickStudiosGrid() {
@@ -290,6 +309,7 @@ public final class TinderSettingsDialog extends Dialog {
                 + TinderSwipeStats.getTodaySuperLikes();
         int swipeLimit = TinderVaultStore.getEffectiveDailySwipeLimit();
         int notesCount = TinderVaultStore.getNotes().size();
+        int safetyCount = TinderWaveVController.getSafetyChecklist().size();
         int openersCount = TinderVaultStore.getBuiltInOpeners(isViUi()).size()
                 + TinderVaultStore.getCustomOpeners().size();
         String orientSummary = orientationModeLabel(TinderSettings.getOrientationMode());
@@ -299,6 +319,8 @@ public final class TinderSettingsDialog extends Dialog {
                         TinderI18n.t("Likes & blocks", "Lượt quẹt & chặn")},
                 {"notes", TinderI18n.t("Match Notes", "Sổ ghi chú"),
                         TinderI18n.t(notesCount + " saved offline", notesCount + " ghi chú cục bộ")},
+                {"safety", TinderI18n.t("Date Safety", "An toàn hẹn hò"),
+                        TinderI18n.t(safetyCount + " checklist items", safetyCount + " mục kiểm tra")},
                 {"openers", TinderI18n.t("Icebreakers", "Câu mở đầu"),
                         TinderI18n.t(openersCount + " openers", openersCount + " mẫu sẵn")},
                 {"guard", TinderI18n.t("Swipe Guard", "Giới hạn quẹt"),
@@ -319,6 +341,10 @@ public final class TinderSettingsDialog extends Dialog {
                         TinderI18n.t("Safe cleanup", "Dọn an toàn")},
                 {"backup", TinderI18n.t("JSON Backup", "Sao lưu JSON"),
                         TinderI18n.t("Export / Import", "Xuất / Nhập")},
+                {"login_guide", TinderI18n.t("Login Guide", "Hướng dẫn đăng nhập"),
+                        TinderI18n.t("Phone / Email OTP", "SĐT / Email OTP")},
+                {"bio_copy", TinderI18n.t("Copy Card Bio", "Chép tiểu sử thẻ"),
+                        TinderI18n.t("1-tap profile text", "Chép nhanh 1 chạm")},
                 {"about", TinderI18n.t("About & GPL", "Thông tin & GPL"),
                         "v" + BuildConfig.BUNDLE_VERSION}
         };
@@ -508,16 +534,16 @@ public final class TinderSettingsDialog extends Dialog {
         title.setTextColor(aurora.textPrimary);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         texts.addView(title);
 
         TextView desc = new TextView(host);
         desc.setText(f.description());
         desc.setTextColor(aurora.textSecondary);
         desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        desc.setPadding(0, dp(2), dp(8), 0);
+        desc.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        desc.setPaddingRelative(0, dp(2), dp(8), 0);
         texts.addView(desc);
-
-        card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final String fid = "td_" + f.featureId;
         View star = AuroraHubChrome.makeFavoriteStarButton(host, aurora, fid, () -> {
@@ -526,10 +552,11 @@ public final class TinderSettingsDialog extends Dialog {
             }
         });
         LinearLayout.LayoutParams starLp = new LinearLayout.LayoutParams(dp(48), dp(48));
-        starLp.setMarginEnd(dp(2));
-        card.addView(star, starLp);
+        starLp.setMarginEnd(dp(4));
 
         if (f.isBuildTimeOnly()) {
+            card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            card.addView(star, starLp);
             TextView tag = new TextView(host);
             tag.setText(TinderI18n.t("APPLIED", "ĐÃ VÁ"));
             tag.setTextColor(AuroraTokens.ensureReadableInk(aurora.success, aurora.cardBase, 4.8));
@@ -543,8 +570,12 @@ public final class TinderSettingsDialog extends Dialog {
             tag.setBackground(tagBg);
             card.addView(tag);
         } else {
+            LinearLayout switchArea = new LinearLayout(host);
+            switchArea.setOrientation(LinearLayout.HORIZONTAL);
+            switchArea.setGravity(Gravity.CENTER_VERTICAL);
+            switchArea.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
             final AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(host, aurora, TinderSettings.isFeatureToggledOn(f));
-            sw.setContentDescription(f.title());
             sw.setOnCheckedChangeListener((btn, checked) -> {
                 AuroraConfig.recordRecent(host, fid);
                 if (f == TinderPatchFeature.BIOMETRIC_APP_LOCK) {
@@ -591,8 +622,10 @@ public final class TinderSettingsDialog extends Dialog {
                 updateHeaderBadgeText();
                 TinderRuntime.refreshActiveWindow();
             });
-            card.setOnClickListener(v -> sw.toggle());
-            card.addView(sw);
+            bindSingleStopSwitch(switchArea, sw);
+            switchArea.addView(sw);
+            card.addView(star, starLp);
+            card.addView(switchArea, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         return card;
     }
@@ -613,6 +646,7 @@ public final class TinderSettingsDialog extends Dialog {
         switch (id) {
             case "stats": openSwipeStatsModal(); break;
             case "notes": openMatchNotesVaultModal(); break;
+            case "safety": TinderWaveVController.openSafetyChecklistDialog(host); break;
             case "openers": openIcebreakersModal(); break;
             case "guard": openSwipeGuardModal(); break;
             case "profiles": openQuickProfilesModal(); break;
@@ -622,6 +656,14 @@ public final class TinderSettingsDialog extends Dialog {
             case "diag": openDiagnosticsModal(); break;
             case "cache": openCacheCleanerModal(); break;
             case "backup": openBackupModal(); break;
+            case "login_guide": TinderWindowController.openLoginCompatibilityDialog(host); break;
+            case "bio_copy":
+                boolean copiedBio = TinderWindowController.copyVisibleProfileBio(host);
+                Toast.makeText(host,
+                        copiedBio ? TinderI18n.t("Copied visible profile bio to clipboard", "Đã sao chép tiểu sử hồ sơ")
+                                : TinderI18n.t("Open a Tinder profile card first", "Hãy mở một thẻ hồ sơ Tinder trước"),
+                        Toast.LENGTH_SHORT).show();
+                break;
             case "about": openAboutModal(); break;
             default: break;
         }
@@ -691,17 +733,40 @@ public final class TinderSettingsDialog extends Dialog {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(12), dp(20), dp(8));
 
+        TextView nameLbl = new TextView(host);
+        nameLbl.setText(TinderI18n.t("Match name (required)", "Tên tương hợp (bắt buộc)"));
+        box.addView(nameLbl);
         EditText nameEt = new EditText(host);
+        int nameId = View.generateViewId();
+        nameEt.setId(nameId);
+        nameLbl.setLabelFor(nameId);
+        nameEt.setMinHeight(dp(48));
         nameEt.setHint(TinderI18n.t("Match name (required)", "Tên tương hợp (bắt buộc)"));
         nameEt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(TinderVaultStore.MAX_NAME_LEN)});
         box.addView(nameEt);
 
+        TextView tagLbl = new TextView(host);
+        tagLbl.setText(TinderI18n.t("Tag", "Thẻ"));
+        tagLbl.setPadding(0, dp(8), 0, 0);
+        box.addView(tagLbl);
         EditText tagEt = new EditText(host);
+        int tagId = View.generateViewId();
+        tagEt.setId(tagId);
+        tagLbl.setLabelFor(tagId);
+        tagEt.setMinHeight(dp(48));
         tagEt.setHint(TinderI18n.t("Tag (e.g. Coffee, Music, VIP)", "Thẻ (VD: Cà phê, Âm nhạc, VIP)"));
         tagEt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(TinderVaultStore.MAX_TAG_LEN)});
         box.addView(tagEt);
 
+        TextView bodyLbl = new TextView(host);
+        bodyLbl.setText(TinderI18n.t("Private offline reminder", "Ghi chú riêng tư ngoại tuyến"));
+        bodyLbl.setPadding(0, dp(8), 0, 0);
+        box.addView(bodyLbl);
         EditText bodyEt = new EditText(host);
+        int bodyId = View.generateViewId();
+        bodyEt.setId(bodyId);
+        bodyLbl.setLabelFor(bodyId);
+        bodyEt.setMinHeight(dp(48));
         bodyEt.setHint(TinderI18n.t("Private offline reminder…", "Ghi chú riêng tư ngoại tuyến…"));
         bodyEt.setMinLines(3);
         bodyEt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(TinderVaultStore.MAX_NOTE_LEN)});
@@ -711,20 +776,29 @@ public final class TinderSettingsDialog extends Dialog {
                 .setTitle(TinderI18n.t("New Private Match Note", "Thêm ghi chú mới"))
                 .setView(box)
                 .setNegativeButton(TinderI18n.t("Cancel", "Hủy"), null)
-                .setPositiveButton(TinderI18n.t("Save", "Lưu"), (dlg, w) -> {
-                    String name = nameEt.getText() != null ? nameEt.getText().toString() : "";
-                    String tag = tagEt.getText() != null ? tagEt.getText().toString() : "";
-                    String body = bodyEt.getText() != null ? bodyEt.getText().toString() : "";
-                    if (TinderVaultStore.addNote(name, tag, body)) {
-                        Toast.makeText(host, TinderI18n.t("Note saved locally", "Đã lưu ghi chú cục bộ"), Toast.LENGTH_SHORT).show();
-                        rebuildUi();
-                    } else {
-                        Toast.makeText(host, TinderI18n.t("Enter a match name first", "Hãy nhập tên tương hợp"), Toast.LENGTH_SHORT).show();
-                    }
-                })
+                .setPositiveButton(TinderI18n.t("Save", "Lưu"), null)
                 .create();
+        d.setOnShowListener(sd -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String name = nameEt.getText() != null ? nameEt.getText().toString().trim() : "";
+            String tag = tagEt.getText() != null ? tagEt.getText().toString() : "";
+            String body = bodyEt.getText() != null ? bodyEt.getText().toString() : "";
+            if (name.isEmpty()) {
+                nameEt.setError(TinderI18n.t("Enter a match name first", "Hãy nhập tên tương hợp"));
+                nameEt.requestFocus();
+                return;
+            }
+            if (TinderVaultStore.addNote(name, tag, body)) {
+                Toast.makeText(host, TinderI18n.t("Note saved locally", "Đã lưu ghi chú cục bộ"), Toast.LENGTH_SHORT).show();
+                d.dismiss();
+                rebuildUi();
+            }
+        }));
         TinderAppLock.secureDialog(d);
         TinderAppLock.trackOwnedDialog(d);
+        if (d.getWindow() != null) {
+            app.zaxor.aurora.AuroraI18n.applyLayoutDirection(d.getWindow().getDecorView(),
+                    app.zaxor.aurora.AuroraI18n.resolveEffective(TinderSettings.getLanguage()));
+        }
         d.show();
     }
 
@@ -1138,6 +1212,14 @@ public final class TinderSettingsDialog extends Dialog {
         sb.append("Applied patches: ").append(TinderSettings.getAppliedCount()).append('\n');
         sb.append("Active features: ").append(TinderSettings.getActiveFeatureCount()).append('\n');
         sb.append("Safe Mode: ").append(TinderLogger.isSafeModeActive()).append('\n');
+        sb.append("\n--- ").append(TinderI18n.t("Login Compatibility (Non-Root)", "Hướng dẫn Đăng nhập (Không Root)")).append(" ---\n");
+        sb.append(TinderI18n.t(
+                "• Use Phone Number (SMS OTP) or Email OTP/Magic Link to sign in on non-root re-signed builds.\n"
+                        + "• Google Sign-In is certificate-bound by Play Services and rejects re-signed APKs without root.\n"
+                        + "• OAuth/OTP callback URLs are automatically excluded from link sanitization.\n",
+                "• Hãy dùng Số điện thoại (SMS OTP) hoặc Email OTP/Magic Link để đăng nhập trên bản ký lại không root.\n"
+                        + "• Đăng nhập Google bị Google Play Services khóa chặt theo chứng chỉ chữ ký gốc nên sẽ từ chối bản đã vá.\n"
+                        + "• Mọi đường dẫn OAuth/OTP được tự động bảo vệ khỏi bộ lọc làm sạch liên kết.\n"));
         sb.append("\n--- Hook Hits ---\n");
         Map<String, Integer> hits = TinderHooks.snapshotHitCounts();
         if (hits.isEmpty()) {

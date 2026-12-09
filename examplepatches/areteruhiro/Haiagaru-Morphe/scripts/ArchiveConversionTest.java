@@ -18,6 +18,17 @@ public final class ArchiveConversionTest {
         Method message=method(ArchivedThreadImporter.class,"datMessage",String.class);
         ok("一行<br>二行".equals(message.invoke(null,"一行<br>\n二行")));
         ok("一行<br><br>二行".equals(message.invoke(null,"一行<br><br>二行")));
+        Object talk=method(info,"parse",String.class).invoke(null,"https://talk.jp/boards/tvd/1753284221/");
+        String talkJson=new org.json.JSONObject().put("data",new org.json.JSONObject()
+            .put("title","Talk fixture").put("comments",new org.json.JSONArray()
+                .put(new org.json.JSONObject().put("body","一行\r\n二行\n\n三行<br>四行"))
+                .put(new org.json.JSONObject().put("body","次のレス")))).toString();
+        byte[] talkDat=(byte[])method(ArchivedThreadImporter.class,"convertTalkJson",info,String.class)
+            .invoke(null,talk,talkJson);
+        String talkText=new String(talkDat,"MS932");
+        ok(talkText.contains("一行<br>二行<br><br>三行<br>四行"));
+        ok(talkText.lines().count()==2);
+        ok("一行 二行".equals(message.invoke(null,"一行\n二行")));
         if(args.length>0){byte[] result=(byte[])convert.invoke(null,Enum.valueOf((Class)route,"KAKO"),target,Files.readAllBytes(Path.of(args[0])));String dat=new String(result,"MS932");ok(dat.contains("&#120143;の設定画面"));ok(dat.contains("ID:G5XCUTt1H"));ok(dat.contains("(JP 0H8a-nw5Y)"));}
         StringBuilder large=new StringBuilder("<h1 id=\"threadtitle\">大きな過去ログ</h1>");
         for(int n=1;n<=1000;n++)large.append("<div id=\"").append(n).append("\" class=\"post\"><div class=\"post-header\"><span class=\"postusername\">名前</span><span class=\"date\">2026/06/15</span></div><div class=\"post-content\">本文𝕏 😀</div></div>");

@@ -52,7 +52,7 @@ final class NewRowDots {
     }
 
     static boolean counts(String key) {
-        return key != null && !key.startsWith(QuietCalls.CHAT_PREFIX);
+        return key != null && !key.startsWith(QuietCalls.CHAT_PREFIX) && !key.startsWith(AutoReply.CHAT_PREFIX);
     }
 
     /** Whether [key]'s switch is new. On a first open it counts as seen instead. */

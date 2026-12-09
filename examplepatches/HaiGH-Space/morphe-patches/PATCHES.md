@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.0** (`main`) · **17 patches** across **8 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.7.0** (`main`) · **18 patches** across **9 apps** · back to [README](README.md)
 
 ---
 
@@ -24,6 +24,16 @@
 |---|---|
 | **Unlimited RampUp time** | The timer for RampUp challenges will never decrease. |
 | **Unlock Duolingo Super / Max** | Unlocks Super or Max premium subscription status and keeps energy full. |
+
+---
+
+## Elevate - Brain Training (com.wonder)
+
+**Supported versions:** `5.268.0`
+
+| Patch | Details |
+|---|---|
+| **Unlock Premium** | Unlocks Premium (Pro) features, workouts, puzzles, and all games/exercises in Elevate - Brain Training. |
 
 ---
 

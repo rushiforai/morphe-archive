@@ -1,3 +1,15 @@
+## [1.6.0](https://github.com/rustybrozen/anhpan-patches/compare/v1.5.1...v1.6.0) (2026-12-09)
+
+### ✨ New Features
+
+* **zalo:** add Zaloz custom icon and app name patch ([16ca08f](https://github.com/rustybrozen/anhpan-patches/commit/16ca08fabec986867c29d1aa7241174051d52379))
+
+## [1.5.1](https://github.com/rustybrozen/anhpan-patches/compare/v1.5.0...v1.5.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **zalo:** fix newsfeed VerifyError in ad block patch ([10c1c54](https://github.com/rustybrozen/anhpan-patches/commit/10c1c5430ece18d1eabf3452cf4ebc2b727d1406))
+
 ## [1.5.0](https://github.com/rustybrozen/anhpan-patches/compare/v1.4.0...v1.5.0) (2026-12-07)
 
 ### ✨ New Features

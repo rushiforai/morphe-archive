@@ -50,6 +50,12 @@ APKMirror can be days behind Google Play, and it sometimes has only the Android 
 
 Morphe Manager treats an installed app as unpatched unless Morphe Manager installed it. If the installed copy was patched some other way, Morphe Manager patches it a second time, and some patches fail. Uninstall the app, install it again from Google Play, and patch the new copy.
 
+## A patch is not offered for my version, or it fails on my version
+
+Some patches apply only to certain versions of an app, because a newer version changed or removed what the patch works on. [Supported apps](apps.md) marks these with the versions they apply to, such as "Skip launch video (1.8.62.1 only)" for AMC+. Morphe Manager does not offer the patch for other versions. It is not needed there, and its absence is not a problem to report.
+
+If such a patch fails on a version it does not list, update the patches. An older release may still offer it for that version.
+
 ## How is this different from an app that streams content from other sources?
 
 These patches work on the official apps you already install, and you still need your own subscription. They remove ads, skip promos, and improve the experience on content you already pay for. They do not unlock paid content, and they are not a source for movies or shows.

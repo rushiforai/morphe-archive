@@ -172,6 +172,8 @@ public final class LocketWidgetController {
             return STOCK_ALARM_INTERVAL_MS;
         }
         int minutes = LocketPatchesSettings.getOptionInt(LocketPatchOption.WIDGET_REFRESH_MINUTES);
+        minutes = LocketWaveVEngines.resolveLiveWidgetIntervalMinutes(
+                LocketPatchesSettings.getAppContext(), minutes);
         if (minutes <= 0) {
             return STOCK_ALARM_INTERVAL_MS;
         }
@@ -190,6 +192,8 @@ public final class LocketWidgetController {
             return STOCK_WORK_INTERVAL_MIN;
         }
         int minutes = LocketPatchesSettings.getOptionInt(LocketPatchOption.WIDGET_REFRESH_MINUTES);
+        minutes = LocketWaveVEngines.resolveLiveWidgetIntervalMinutes(
+                LocketPatchesSettings.getAppContext(), minutes);
         return Math.max((long) WORKMANAGER_MIN_MINUTES, (long) minutes);
     }
 
@@ -216,6 +220,7 @@ public final class LocketWidgetController {
                 return;
             }
             int minutes = LocketPatchesSettings.getOptionInt(LocketPatchOption.WIDGET_REFRESH_MINUTES);
+            minutes = LocketWaveVEngines.resolveLiveWidgetIntervalMinutes(targetCtx, minutes);
             if (minutes <= 0) {
                 invokeStopAlarm(targetCtx);
                 invokeCancelWork(targetCtx);

@@ -9,9 +9,6 @@ package io.github.ryuuseiakira.locket.patches.locket.camera
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -21,11 +18,13 @@ import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuP
 import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_CAMERA_MEDIA
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_MICROPHONE_CLASS
+import io.github.ryuuseiakira.locket.patches.shared.LOCKET_PATCHES_SETTINGS_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.MAIN_ACTIVITY_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.PREVIEW_VIEW_MANAGER_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
 import io.github.ryuuseiakira.locket.patches.shared.applyPatchDefaultInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.delegateOriginalBodyToSyntheticHelper
 import io.github.ryuuseiakira.locket.patches.shared.ensureMainActivityTouchHooked
 import io.github.ryuuseiakira.locket.patches.shared.ensurePreviewGridDrawableHooked
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
@@ -80,22 +79,25 @@ val microphoneTogglePatch = patch(
             (showMicQuickToggle ?: true).toString(),
         )
 
-        videoOutputGetEnableAudioFingerprint.method.apply {
-            if (localRegisterCount() < 1) {
-                throw PatchException(
-                    "Lcom/margelo/nitro/camera/VideoOutputOptions;->getEnableAudio needs >= 1 local register.",
-                )
-            }
-            removeInstructions(0, instructions.count())
-            addInstructions(
-                0,
-                """
-                    invoke-static {}, $LOCKET_MICROPHONE_CLASS->audioEnabled()Ljava/lang/Boolean;
-                    move-result-object v0
-                    return-object v0
-                """.trimIndent(),
-            )
+        val rawGetEnableAudio = videoOutputGetEnableAudioFingerprint.method
+        val targetMethod = if (rawGetEnableAudio.localRegisterCount() < 1) {
+            rawGetEnableAudio.delegateOriginalBodyToSyntheticHelper(1)
+        } else {
+            rawGetEnableAudio
         }
+        targetMethod.addInstructions(
+            0,
+            """
+                const-string v0, "${PatchFeatureId.MICROPHONE_AUDIO}"
+                invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :cond_stock_mic
+                invoke-static {}, $LOCKET_MICROPHONE_CLASS->audioEnabled()Ljava/lang/Boolean;
+                move-result-object v0
+                return-object v0
+                :cond_stock_mic
+            """.trimIndent(),
+        )
 
         // Attach the frosted viewfinder drawer & touch interceptor so the mic quick button is available
         // even if Grid / Timer patches are not selected (both helpers and stage sync are idempotent).

@@ -150,12 +150,23 @@ val sleepTimerPlayerButtonPatch = patch(
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
+        registerYouTubeAddonPreference(
+            targetScreenKey = "morphe_player_screen",
+            preferenceKey = "morphe_yt_sleep_timer_entry",
+            title = "Sleep timer player button"
+        )
         val iconFile = resourceFile(SLEEP_TIMER_DRAWABLE_PATH)
         iconFile.parentFile?.mkdirs()
         iconFile.writeText(SLEEP_TIMER_ICON_VECTOR_XML)
     }
 
     finalize {
+        injectYouTubeAddonPreferenceIntoPrefs(
+            targetScreenKeys = arrayOf("morphe_player_screen"),
+            preferenceKey = "morphe_yt_sleep_timer_entry",
+            title = "Sleep timer player button"
+        )
+
         // 1. Initialize activity lifecycle tracking and localized string resolution on MainActivity.onCreate.
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()

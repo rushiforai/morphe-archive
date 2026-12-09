@@ -85,6 +85,9 @@ public class PinManifestTest {
         Field running = GridDownloads.class.getDeclaredField("RUNNING");
         running.setAccessible(true);
         ((AtomicBoolean) running.get(null)).set(false);
+        Field latest = GridDownloads.class.getDeclaredField("LATEST");
+        latest.setAccessible(true);
+        ((AtomicReference<?>) latest.get(null)).set(null);
         if (PinListProvider.stall != null) PinListProvider.stall.countDown();
         settle();
         assertFalse("the file's app was asked on the main thread", PinListProvider.askedOnMain);
@@ -536,6 +539,132 @@ public class PinManifestTest {
         answer(started, file);
         assertEquals("HushPinterest closed with the picker open. Pick and save again.",
                 ShadowToast.getTextOfLatestToast());
+        assertNull("the picker's empty file is gone", PinListProvider.get(file));
+    }
+
+    /** A results file: totals that match its pins, then each pin's id, address, title and outcome, and nothing else. */
+    @Test public void batchResultsHoldOneOutcomeAPinAndTotalsThatMatch() throws Exception {
+        List<PinManifest.Entry> named = new ArrayList<>(PinManifest.entries(List.of(
+                pin("1", "Say \"hi\"", "https://example.com/a"), pin("2", null, null), pin("3", "Third", null),
+                pin("4", "Fourth", null), pin("5", "Fifth", null))));
+        named.add(new PinManifest.Entry(null, null, null, PinManifest.LinkStatus.MISSING));
+        List<PinManifest.Results.Outcome> outcomes = Arrays.asList(PinManifest.Results.Outcome.values());
+        assertEquals("one pin an outcome", named.size(), outcomes.size());
+        String text = PinManifest.resultsJson(new PinManifest.Results(named, outcomes, true),
+                Instant.parse("2026-12-08T18:30:15.987Z").toEpochMilli());
+        JSONObject file = new JSONObject(text);
+        assertEquals(Set.of("format", "version", "created", "stopped", "note", "outcomes_note", "totals", "pins"), keys(file));
+        assertEquals("hushpinterest-batch-results", file.getString("format"));
+        assertEquals(1, file.getInt("version"));
+        assertEquals("2026-12-08T18:30:15Z", file.getString("created"));
+        assertTrue(file.getBoolean("stopped"));
+        assertTrue("queued is said not to mean finished", file.getString("note").contains("not that the file finished"));
+        assertTrue(file.getString("outcomes_note").contains("\"stopped_unstarted\""));
+
+        JSONObject totals = file.getJSONObject("totals");
+        assertEquals(Set.of("pins", "queued", "queued_untracked", "skipped_known", "stopped_unstarted", "unsupported", "failed"),
+                keys(totals));
+        assertEquals(6, totals.getInt("pins"));
+        int sum = 0;
+        for (PinManifest.Results.Outcome outcome : PinManifest.Results.Outcome.values()) {
+            assertEquals(outcome.code(), 1, totals.getInt(outcome.code()));
+            sum += totals.getInt(outcome.code());
+        }
+        assertEquals("the totals add up to the pins", totals.getInt("pins"), sum);
+
+        JSONArray pins = file.getJSONArray("pins");
+        assertEquals(6, pins.length());
+        for (int i = 0; i < pins.length(); i++) {
+            assertEquals(Set.of("id", "url", "title", "outcome"), keys(pins.getJSONObject(i)));
+            assertEquals(outcomes.get(i).code(), pins.getJSONObject(i).getString("outcome"));
+        }
+        assertEquals("1", pins.getJSONObject(0).getString("id"));
+        assertEquals("https://www.pinterest.com/pin/1/", pins.getJSONObject(0).getString("url"));
+        assertEquals("Say \"hi\"", pins.getJSONObject(0).getString("title"));
+        assertEquals("queued", pins.getJSONObject(0).getString("outcome"));
+        assertTrue(pins.getJSONObject(1).isNull("title"));
+        assertEquals("queued_untracked", pins.getJSONObject(1).getString("outcome"));
+        JSONObject nameless = pins.getJSONObject(5);
+        assertTrue("a pin that couldn't be read still counts", nameless.isNull("id") && nameless.isNull("url"));
+        assertEquals("failed", nameless.getString("outcome"));
+        assertFalse("a media address got in", text.contains("pinimg"));
+        assertFalse("a source link got in", text.contains("example.com"));
+        try {
+            new PinManifest.Results(named, outcomes.subList(0, 5), false);
+            fail("a pin without an outcome");
+        } catch (IllegalArgumentException expected) {
+            // Every pin has exactly one.
+        }
+    }
+
+    private AlertDialog finishedBatch(List<Object> known, Object... pins) throws Exception {
+        assertTrue(GridDownloads.queue(activity, new ArrayList<>(Arrays.asList(pins)), "Download board", null, known, false));
+        settle();
+        AlertDialog progress = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(progress.isShowing());
+        assertEquals("Close", progress.getButton(AlertDialog.BUTTON_NEGATIVE).getText().toString());
+        assertEquals(View.VISIBLE, progress.getButton(AlertDialog.BUTTON_NEUTRAL).getVisibility());
+        return progress;
+    }
+
+    private ShadowActivity.IntentForResult saveResults(AlertDialog progress) {
+        progress.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("Save results closed the dialog, so a failed save can't be tried again", progress.isShowing());
+        ShadowActivity.IntentForResult started = shadowOf(activity).getNextStartedActivityForResult();
+        assertNotNull("no file picker opened", started);
+        return started;
+    }
+
+    /**
+     * A finished board batch saves its results: the pins Download history already had, the one
+     * queued and the one that can't be saved, each once, with totals that match the dialog's counts.
+     */
+    @Test public void saveResultsWritesEachSelectedPinsOutcomeToThePickedFile() throws Exception {
+        AlertDialog progress = finishedBatch(List.<Object>of(pin("100", "Already saved", null)),
+                pin("101", "Rye bread", "https://example.com/rye"), Map.of("id", "102", "title", "No picture", "images", Map.of()));
+        assertTrue(shadowOf(progress).getMessage().toString().contains("Queued: 1\nSkipped: 1\nUnsupported: 1\nFailed: 0"));
+        ShadowActivity.IntentForResult started = saveResults(progress);
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, started.intent.getAction());
+        assertEquals("application/json", started.intent.getType());
+        assertTrue(started.intent.getStringExtra(Intent.EXTRA_TITLE),
+                started.intent.getStringExtra(Intent.EXTRA_TITLE).matches("hushpinterest-batch-results-\\d{8}-\\d{6}\\.json"));
+
+        Uri file = PinListProvider.put("results.json", null);
+        answer(started, file);
+        assertEquals("Saved a list of 3 pins.", ShadowToast.getTextOfLatestToast());
+        JSONObject results = read(file);
+        assertEquals("hushpinterest-batch-results", results.getString("format"));
+        assertFalse(results.getBoolean("stopped"));
+        JSONObject totals = results.getJSONObject("totals");
+        assertEquals(3, totals.getInt("pins"));
+        assertEquals(1, totals.getInt("queued") + totals.getInt("queued_untracked"));
+        assertEquals(1, totals.getInt("skipped_known") + totals.getInt("stopped_unstarted"));
+        assertEquals(1, totals.getInt("unsupported"));
+        assertEquals(0, totals.getInt("failed"));
+        JSONArray pins = results.getJSONArray("pins");
+        List<String> said = new ArrayList<>();
+        for (int i = 0; i < pins.length(); i++) {
+            said.add(pins.getJSONObject(i).getString("id") + " " + pins.getJSONObject(i).getString("outcome"));
+        }
+        assertEquals(List.of("100 skipped_known", "101 queued", "102 unsupported"), said);
+        assertEquals("Rye bread", pins.getJSONObject(1).getString("title"));
+        String text = new String(PinListProvider.get(file), StandardCharsets.UTF_8);
+        assertFalse("a media address got in", text.contains("pinimg"));
+        assertFalse("a source link got in", text.contains("example.com"));
+        assertEquals("the batch queued one download, the results none",
+                1, shadowOf((DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE)).getRequestCount());
+        assertNull(pending().get());
+        assertNull(activity.getFragmentManager().findFragmentByTag(PICKER));
+    }
+
+    /** HushPinterest closed while the picker was open: the results went with it, and that's what's said. */
+    @Test public void batchResultsLostWhileThePickerWasOpenAreSaidToBeGone() throws Exception {
+        ShadowActivity.IntentForResult started = saveResults(finishedBatch(List.of(), pin("101", "Rye bread", null)));
+        pending().set(null);
+        Uri file = PinListProvider.put("late-results.json", new byte[0]);
+        answer(started, file);
+        assertEquals("HushPinterest closed, so the batch results are gone.", ShadowToast.getTextOfLatestToast());
         assertNull("the picker's empty file is gone", PinListProvider.get(file));
     }
 

@@ -21,5 +21,8 @@ class AppNameTest {
         // Themed icons tint the monochrome layer: it is one colour, with no gradient.
         assertTrue("aapt:attr" !in iconLayer("monochrome"))
         assertFailsWith<IllegalStateException> { iconLayer("missing") }
+        // Android's VectorDrawable throws "no path defined" on a pathless <vector>; clearing the wordmark uses a shape.
+        val empty = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(EMPTY_DRAWABLE.byteInputStream()).documentElement
+        assertEquals("shape", empty.tagName)
     }
 }

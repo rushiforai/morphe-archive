@@ -206,6 +206,12 @@ public final class ZaxorSettingsPage {
 
     static final long FEATURE_HIDE_CHAT_TOOLTIPS = 1L << 57;
 
+    static final long FEATURE_CHAT_MEDIA_CACHE_BREAKDOWN = 1L << 58;
+
+    static final long FEATURE_HIGH_CONTRAST_TIMESTAMPS = 1L << 59;
+
+    static final long FEATURE_MINICHAT_BOUNDS_GUARD = 1L << 60;
+
     // Second 64-bit feature bank (total 128 feature slots) — zero overflow risk for future waves.
     static final long FEATURE2_BLOCK_RATING_PROMPTS = 1L << 0;
 
@@ -317,6 +323,22 @@ public final class ZaxorSettingsPage {
 
     static final long FEATURE2_CHAT_FOCUS_READER = 1L << 54;
 
+    static final long FEATURE2_WALL_COMMENT_GOOGLE_PHOTOS = 1L << 55;
+
+    static final long FEATURE2_CONFIRM_UNFRIEND_LEAVE = 1L << 56;
+
+    static final long FEATURE2_VOICE_SPEED_MEMORY = 1L << 57;
+
+    static final long FEATURE2_AUTO_SAVE_CHAT_DRAFTS = 1L << 58;
+
+    static final long FEATURE2_CLEAN_TEXT_QUICK_COPY = 1L << 59;
+
+    static final long FEATURE2_QUICK_JUMP_PINNED = 1L << 60;
+
+    static final long FEATURE2_COMPACT_STICKER_BAR = 1L << 61;
+
+    static final long FEATURE2_CALL_NETWORK_HUD = 1L << 62;
+
     static void attach(View root, View anchor, long feature) {
         attach(root, anchor, feature, 0L);
     }
@@ -399,7 +421,9 @@ public final class ZaxorSettingsPage {
             FEATURE_KEEP_SCREEN_ON_IN_CHAT | FEATURE_CONFIRM_STICKER_SEND |
             FEATURE_STICKER_SUGGESTIONS | FEATURE_ORIGINAL_PHOTOS |
             FEATURE_AUTO_HIDE_KEYBOARD | FEATURE_HIDE_IN_RECENTS | FEATURE_PARTIAL_TEXT_COPY |
-            FEATURE_DISABLE_AUTOPLAY_STICKERS | FEATURE_HIDE_CHAT_TOOLTIPS)) != 0
+            FEATURE_DISABLE_AUTOPLAY_STICKERS | FEATURE_HIDE_CHAT_TOOLTIPS
+            | FEATURE_CHAT_MEDIA_CACHE_BREAKDOWN | FEATURE_HIGH_CONTRAST_TIMESTAMPS
+            | FEATURE_MINICHAT_BOUNDS_GUARD)) != 0
             || (features2 & (FEATURE2_DISABLE_CHAT_EFFECTS | FEATURE2_EXPAND_MULTI_SELECT_LIMIT
                 | FEATURE2_HIGH_QUALITY_VOICE | FEATURE2_ENABLE_GROUP_NICKNAMES
                 | FEATURE2_KEEP_DISAPPEARING_MESSAGES | FEATURE2_ENABLE_E2EE_EVERYWHERE
@@ -411,7 +435,11 @@ public final class ZaxorSettingsPage {
                 | FEATURE2_MESSAGE_BOOKMARKS | FEATURE2_CONTACT_NOTES
                 | FEATURE2_SAVE_STICKER_GIF | FEATURE2_OFFLINE_CHAT_EXPORTER
                 | FEATURE2_CONFIRM_SEND_GUARD | FEATURE2_LOCAL_MESSAGE_REMINDERS
-                | FEATURE2_MEDIA_INFO | FEATURE2_CHAT_FOCUS_READER)) != 0;
+                | FEATURE2_MEDIA_INFO | FEATURE2_CHAT_FOCUS_READER
+                | FEATURE2_WALL_COMMENT_GOOGLE_PHOTOS | FEATURE2_CONFIRM_UNFRIEND_LEAVE
+                | FEATURE2_VOICE_SPEED_MEMORY | FEATURE2_AUTO_SAVE_CHAT_DRAFTS
+                | FEATURE2_CLEAN_TEXT_QUICK_COPY | FEATURE2_QUICK_JUMP_PINNED
+                | FEATURE2_COMPACT_STICKER_BAR | FEATURE2_CALL_NETWORK_HUD)) != 0;
         String reactionLabel = vietnamese ? "Mở khóa biểu tượng cảm xúc" : "Unlock reaction icons";
         String typingLabel = vietnamese ? "Ẩn trạng thái đang nhập" : "Hide typing status";
         String readLabel = vietnamese ? "Ẩn trạng thái đã xem" : "Hide read receipts";
@@ -919,6 +947,122 @@ public final class ZaxorSettingsPage {
                 (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.SAVE_STICKER_GIF, checked).apply());
             ZaloUi.setRowNote(ZaloUi.rowTitle(stkRow), stkLabel, stkNote, darkMode);
             SettingsSearch.tagKeywords(stkRow, "save sticker gif png webp download luu nhan dan anh dong");
+        }
+        if ((features2 & FEATURE2_CONFIRM_UNFRIEND_LEAVE) != 0) {
+            String lbl = vietnamese ? "Hỏi xác nhận trước khi hủy kết bạn / rời nhóm" : "Confirm before unfriend or leave group";
+            String note = vietnamese
+                ? "Yêu cầu bấm xác nhận 2 lần khi thực hiện thao tác hủy kết bạn, rời nhóm hoặc xóa lịch sử trò chuyện"
+                : "Requires two-tap confirmation before unfriend, leave group, or chat wipe actions";
+            View row = ZaloUi.toggleRow(list, context, lbl, "shield",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, true), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "confirm unfriend leave group xac nhan huy ket ban roi nhom");
+        }
+        if ((features2 & FEATURE2_VOICE_SPEED_MEMORY) != 0) {
+            String lbl = vietnamese ? "Ghi nhớ tốc độ phát tin nhắn thoại" : "Remember voice message playback speed";
+            String note = vietnamese
+                ? "Tự động giữ nguyên tốc độ 1.25x / 1.5x / 2.0x giữa các tin nhắn thoại thay vì đặt lại về 1.0x"
+                : "Remembers your preferred 1.25x / 1.5x / 2.0x speed across voice messages instead of resetting to 1.0x";
+            View row = ZaloUi.toggleRow(list, context, lbl, "sound",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_VOICE_SPEED_MEMORY, true), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_VOICE_SPEED_MEMORY, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "voice speed memory toc do tin nhan thoai");
+        }
+        if ((features2 & FEATURE2_AUTO_SAVE_CHAT_DRAFTS) != 0) {
+            String lbl = vietnamese ? "Tự lưu bản nháp khung soạn tin cục bộ" : "Auto-save chat drafts locally";
+            String note = vietnamese
+                ? "Tự động lưu tạm nội dung đang gõ dở khi rời đoạn chat và khôi phục khi mở lại (100% trên máy)"
+                : "Automatically caches unsent composer drafts locally on pause and restores them on return";
+            View row = ZaloUi.toggleRow(list, context, lbl, "edit_text",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_AUTO_SAVE_DRAFTS, true), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_AUTO_SAVE_DRAFTS, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "drafts auto save ban nhap soan tin");
+        }
+        if ((features2 & FEATURE2_CLEAN_TEXT_QUICK_COPY) != 0) {
+            String lbl = vietnamese ? "Sao chép văn bản sạch (xóa ký tự ẩn)" : "Clean text quick copy";
+            String note = vietnamese
+                ? "Loại bỏ ký tự ẩn theo dõi zero-width và dòng trống thừa khi sao chép tin nhắn"
+                : "Strips zero-width tracking characters and redundant blank lines when copying chat text";
+            View row = ZaloUi.toggleRow(list, context, lbl, "copy",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_CLEAN_TEXT_COPY, true), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_CLEAN_TEXT_COPY, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "clean copy text zero width sao chep sach");
+        }
+        if ((features2 & FEATURE2_QUICK_JUMP_PINNED) != 0) {
+            String lbl = vietnamese ? "Nhảy nhanh tin nhắn đã ghim" : "Quick jump pinned messages";
+            String note = vietnamese
+                ? "Tối ưu thanh ghim đầu đoạn chat để chuyển nhanh tới các tin nhắn quan trọng đã ghim"
+                : "Enhances the pinned-message banner for fast jumps to pinned thread messages";
+            View row = ZaloUi.toggleRow(list, context, lbl, "pin",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_QUICK_JUMP_PINNED, true), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_QUICK_JUMP_PINNED, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "pinned messages quick jump ghim tin nhan");
+        }
+        if ((features2 & FEATURE2_COMPACT_STICKER_BAR) != 0) {
+            String lbl = vietnamese ? "Thu gọn thanh gợi ý Sticker & GIF" : "Compact sticker picker bar";
+            String note = vietnamese
+                ? "Giới hạn chiều cao thanh gợi ý nhãn dán để nhường thêm không gian đọc hội thoại"
+                : "Caps oversized sticker suggestion strip height to preserve chat reading space";
+            View row = ZaloUi.toggleRow(list, context, lbl, "chat",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_COMPACT_STICKER_BAR, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_COMPACT_STICKER_BAR, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "compact sticker bar thu gon thanh nhan dan");
+        }
+        if ((features2 & FEATURE2_CALL_NETWORK_HUD) != 0) {
+            String lbl = vietnamese ? "Hiển thị chỉ báo mạng khi gọi (HUD)" : "Call network quality HUD";
+            String note = vietnamese
+                ? "Hiện nhãn nhỏ gọn báo Wi-Fi / 4G-5G và chất lượng băng thông ngay trên màn hình cuộc gọi"
+                : "Displays a compact Wi-Fi / 4G-5G link quality pill on VoIP call screens (100% non-root)";
+            View row = ZaloUi.toggleRow(list, context, lbl, "call",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_CALL_NETWORK_HUD, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_CALL_NETWORK_HUD, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "call network hud wifi 5g chat luong mang cuoc goi");
+        }
+        if ((features & FEATURE_CHAT_MEDIA_CACHE_BREAKDOWN) != 0) {
+            String lbl = vietnamese ? "Phân tích dung lượng bộ nhớ đệm media" : "Chat media cache breakdown";
+            String note = vietnamese
+                ? "Bấm để xem nhanh dung lượng Ảnh / Video / Thoại / Sticker trong bộ nhớ đệm riêng của Zalo"
+                : "Inspect categorized Images / Videos / Voice / Stickers size inside Zalo's private cache";
+            View row = ZaloUi.toggleRow(list, context, lbl, "storage",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_CACHE_BREAKDOWN, true), darkMode,
+                (b, checked) -> {
+                    prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_CACHE_BREAKDOWN, checked).apply();
+                    if (checked) {
+                        String summary = app.zaxor.extension.zalo.chat.WaveVZaloSuite.formatCacheSummary(context, vietnamese);
+                        Toast.makeText(context, summary, Toast.LENGTH_LONG).show();
+                    }
+                });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "cache breakdown storage media bo nho dem dung luong");
+        }
+        if ((features & FEATURE_HIGH_CONTRAST_TIMESTAMPS) != 0) {
+            String lbl = vietnamese ? "Tăng độ tương phản mốc thời gian chat" : "High-contrast chat timestamps";
+            String note = vietnamese
+                ? "Tăng độ sắc nét chuẩn WCAG AA cho mốc giờ và ngày trong cuộc trò chuyện"
+                : "Boosts chat timestamp and date divider readability to WCAG AA contrast";
+            View row = ZaloUi.toggleRow(list, context, lbl, "eye",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_HIGH_CONTRAST_TIMESTAMPS, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_HIGH_CONTRAST_TIMESTAMPS, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "high contrast timestamps tuong phan moc thoi gian");
+        }
+        if ((features & FEATURE_MINICHAT_BOUNDS_GUARD) != 0) {
+            String lbl = vietnamese ? "Chống lệch bong bóng Mini Chat khi xoay màn hình" : "Mini Chat rotation & bounds guard";
+            String note = vietnamese
+                ? "Tự khóa tọa độ bong bóng Mini Chat trong màn hình sau khi xoay ngang/dọc và dọn sạch khi gỡ cửa sổ"
+                : "Clamps floating Mini Chat coordinates inside active display bounds on rotation and cleans state on detach";
+            View row = ZaloUi.toggleRow(list, context, lbl, "chat",
+                prefs.getBoolean(ZaxorPrefs.WAVE_V_MINICHAT_BOUNDS_GUARD, true), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_MINICHAT_BOUNDS_GUARD, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
+            SettingsSearch.tagKeywords(row, "mini chat bounds rotation guard bong bong xoay man hinh");
         }
         if ((features & FEATURE_RICH_TEXT) != 0) {
             String richTextLabel = vietnamese ? "Thanh định dạng văn bản" : "Text formatting toolbar";
@@ -1485,6 +1629,17 @@ public final class ZaxorSettingsPage {
             ZaloUi.setRowNote(ZaloUi.rowTitle(precacheRow), precacheLabel, precacheNote, darkMode);
             SettingsSearch.tagKeywords(precacheRow, "timeline precache reload refresh battery data saver nhat ky tai truoc lam moi");
         }
+        if ((features2 & FEATURE2_WALL_COMMENT_GOOGLE_PHOTOS) != 0) {
+            String wallPhotosLabel = vietnamese ? "Chọn ảnh Google Photos (Bình luận & Đăng bài)" : "Google Photos picker (Comments & New Posts)";
+            String wallPhotosNote = vietnamese
+                ? "Thêm nút Google Photos nổi bật trên cả giao diện Sáng/Tối/AMOLED cạnh thư viện gốc khi bình luận Tường nhà, trang cá nhân và tạo bài viết mới"
+                : "Adds a high-contrast Google Photos / system photo picker button (Light/Dark/AMOLED-ready) next to the default gallery icon in Wall comments, profile post comments, and new wall posts";
+            View wallPhotosRow = ZaloUi.toggleRow(list, context, wallPhotosLabel, "photo",
+                prefs.getBoolean(ZaxorPrefs.WALL_COMMENT_GOOGLE_PHOTOS, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WALL_COMMENT_GOOGLE_PHOTOS, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(wallPhotosRow), wallPhotosLabel, wallPhotosNote, darkMode);
+            SettingsSearch.tagKeywords(wallPhotosRow, "google photos wall timeline profile post comment picker photo gallery binh luan dang bai tuong nha trang ca nhan nhat ky chon anh");
+        }
         if ((features & FEATURE_VIDEO_ADS) != 0) {
             ZaloUi.addGroup(list, context, "Zalo Video", darkMode);
             ZaloUi.toggleRow(list, context, videoAdsLabel, "video", prefs.getBoolean(ZaxorPrefs.HIDE_ZALO_VIDEO_ADS, true), darkMode,
@@ -1957,7 +2112,7 @@ public final class ZaxorSettingsPage {
                     ? "Mở lại các mục sao lưu Google Drive đang bị ẩn hoặc khóa bảo trì trong Cài đặt Sao lưu của Zalo"
                     : "Unhides Zalo's hidden and maintenance-gated Google Drive backup UI sections";
                 View driveRow = ZaloUi.toggleRow(list, context, driveLabel, "auto_clockwise",
-                    prefs.getBoolean(ZaxorPrefs.RESTORE_GOOGLE_DRIVE_BACKUP, false), darkMode,
+                    prefs.getBoolean(ZaxorPrefs.RESTORE_GOOGLE_DRIVE_BACKUP, true), darkMode,
                     (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.RESTORE_GOOGLE_DRIVE_BACKUP, checked).apply());
                 ZaloUi.setRowNote(ZaloUi.rowTitle(driveRow), driveLabel, driveNote, darkMode);
                 SettingsSearch.tagKeywords(driveRow, "google drive backup restore hidden sao luu khoi phuc");

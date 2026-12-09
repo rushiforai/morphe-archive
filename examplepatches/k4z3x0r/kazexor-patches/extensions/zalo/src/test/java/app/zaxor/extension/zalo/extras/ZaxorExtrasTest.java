@@ -323,8 +323,12 @@ public class ZaxorExtrasTest {
     }
 
     @Test
-    public void batch8OptInTogglesDefaultToOffAndNormalizeTtlCleanly() {
+    public void batch8DriveRestoreDefaultsOnAndTtlNormalizesCleanly() {
+        // Without Android context, appContext() is null -> safe false; with null/saved pref, Drive restore defaults ON (#27)
         assertFalse(ZaxorExtras.isRestoreGoogleDriveBackupEnabled());
+        assertTrue(ZaxorExtras.resolveRestoreGoogleDriveBackupDefault(null));
+        assertTrue(ZaxorExtras.resolveRestoreGoogleDriveBackupDefault(Boolean.TRUE));
+        assertFalse(ZaxorExtras.resolveRestoreGoogleDriveBackupDefault(Boolean.FALSE));
         assertEquals(0, ZaxorExtras.customDisappearingTtlSeconds());
         assertEquals(0L, ZaxorExtras.customDisappearingTtlMs());
 

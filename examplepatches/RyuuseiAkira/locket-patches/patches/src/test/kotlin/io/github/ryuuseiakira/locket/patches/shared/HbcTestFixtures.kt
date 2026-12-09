@@ -7,8 +7,10 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesPatcher
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
+import org.junit.jupiter.api.Assumptions
 import kotlin.test.assertTrue
 
 internal data class SyntheticFunction(
@@ -178,9 +180,20 @@ internal object HbcTestFixtures {
 
     fun readRealBundleIfAvailable(): ByteArray? {
         val path = System.getenv("LOCKET_BUNDLE_PATH")?.takeIf { it.isNotBlank() } ?: return null
-        val file = java.io.File(path)
+        val file = File(path)
         return if (file.isFile) file.readBytes() else null
     }
+
+    fun requireRealBundleFile(): File {
+        val file = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile)
+        Assumptions.assumeTrue(
+            file != null,
+            "LOCKET_BUNDLE_PATH not set or missing; skipping real-bundle test.",
+        )
+        return file!!
+    }
+
+    fun requireRealBundle(): ByteArray = requireRealBundleFile().readBytes()
 
     fun sha1(bytes: ByteArray, length: Int): ByteArray =
         MessageDigest.getInstance("SHA-1").apply { update(bytes, 0, length) }.digest()

@@ -295,6 +295,33 @@ public class EmotesTest {
     }
 
     @Test
+    public void emotesFollowTheChatsEmoteSize() throws ReflectiveOperationException {
+        set("global", Collections.singletonMap("KEKW", "global-kekw"));
+        TextView view = mock(TextView.class);
+        when(view.getTextSize()).thenReturn(20f);
+        List<Object> heights = new ArrayList<>();
+        Field patched = ChatLook.class.getDeclaredField("patched");
+        patched.setAccessible(true);
+        try (MockedConstruction<SpannableStringBuilder> built = mockConstruction(SpannableStringBuilder.class);
+             MockedConstruction<EmoteDrawable> emotes = mockConstruction(EmoteDrawable.class,
+                     (emote, context) -> heights.add(context.arguments().get(1)))) {
+            patched.set(null, Patched.parse("{\"twitch\":\"32.2.0\",\"applied\":{\"chat.image_size\":[]},\"skipped\":{}}"));
+            Emotes.decorate(view, "KEKW");
+            Switches.set(Features.CHAT_IMAGE_SIZE, true);
+            Emotes.decorate(view, "KEKW");
+            Switches.choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "larger");
+            Emotes.decorate(view, "KEKW");
+            // A Twitch the sizes could not be patched into draws them as Twitch's, whatever the switch says.
+            patched.set(null, Patched.parse("{\"twitch\":\"32.2.0\",\"applied\":{},\"skipped\":{\"chat.image_size\":\"changed\"}}"));
+            Emotes.decorate(view, "KEKW");
+        } finally {
+            Switches.reset();
+            patched.set(null, null);
+        }
+        assertEquals(Arrays.asList(32, 32, 51, 32), heights);
+    }
+
+    @Test
     public void wordsThatAreCodesBecomeEmotesTheChannelsOwnFirst() throws ReflectiveOperationException {
         Map<String, String> everyone = new HashMap<>();
         everyone.put("KEKW", "global-kekw");

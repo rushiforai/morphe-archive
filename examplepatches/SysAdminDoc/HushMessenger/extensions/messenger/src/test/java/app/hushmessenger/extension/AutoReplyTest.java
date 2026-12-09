@@ -285,6 +285,71 @@ public class AutoReplyTest {
         assertEquals("Away right now", AutoReply.match(rules, "anything else").reply);
     }
 
+    /**
+     * #295: with Take turns picked, each message in a chat gets the next reply after the last one it got that matches,
+     * in the order they were written and around again. Another chat starts from the top, and First match goes back to
+     * the first one.
+     */
+    @Test public void takeTurnsSendsTheNextMatchingReplyEachTime() {
+        String other = "ONE_TO_ONE:77:88";
+        replies(false, "", "Away 1", "lunch", "At noon", "", "Away 2");
+        notification(CHAT);
+        notification(other);
+        waitMinutes("0");
+        Settings.preferences.edit().putString("auto_reply_pick", "turns").commit();
+        String[] messages = {"lunch today?", "lunch again?", "lunch now?", "lunch later?", "are you there?", "hello?"};
+        List<String> got = new ArrayList<>();
+        for (int i = 0; i < messages.length; i++) {
+            assertTrue(messages[i], AutoReply.answer(messages[i], CHAT, "mid." + i));
+            got.add(sent());
+            now[0] += AutoReply.BURST_MS;
+        }
+        assertEquals(List.of("Away 1", "At noon", "Away 2", "Away 1", "Away 2", "Away 1"), got);
+        assertTrue(AutoReply.answer("lunch?", other, "mid.other"));
+        assertEquals("another chat starts from the top", "Away 1", sent());
+        Settings.preferences.edit().putString("auto_reply_pick", "first").commit();
+        now[0] += AutoReply.BURST_MS;
+        assertTrue(AutoReply.answer("lunch once more?", CHAT, "mid.last"));
+        assertEquals("Away 1", sent());
+    }
+
+    /** #332: once any chat is chosen, only the chosen chats get answers. With none chosen, every chat does again. */
+    @Test public void onlyChosenChatsAreAnsweredOnceAnyIsChosen() {
+        String other = "ONE_TO_ONE:77:88";
+        replies(false, "", "Away");
+        waitMinutes("0");
+        notification(CHAT);
+        notification(other);
+        assertTrue(AutoReply.answer("one", CHAT, "mid.1"));
+        assertTrue(AutoReply.answer("one", other, "mid.2"));
+        now[0] += AutoReply.BURST_MS;
+        Settings.preferences.edit().putBoolean("auto_reply_chat_" + CHAT, true).commit();
+        assertFalse("a chat that isn't chosen", AutoReply.answer("two", other, "mid.3"));
+        assertEquals(2, sentCount());
+        assertTrue(AutoReply.answer("two", CHAT, "mid.4"));
+        now[0] += AutoReply.BURST_MS;
+        Settings.preferences.edit().putBoolean("auto_reply_chat_" + CHAT, false).commit();
+        assertTrue("none chosen answers every chat again", AutoReply.answer("three", other, "mid.5"));
+    }
+
+    /** #332: a chat that writes is listed under its name to choose from, chosen or not, and a group under the group's name. */
+    @Test public void chatsThatWriteAreListedToChooseFrom() {
+        String other = "ONE_TO_ONE:77:88";
+        replies(true, "", "Away");
+        waitMinutes("0");
+        notification(CHAT);
+        notification(GROUP, group("Bo", "hi all"));
+        assertTrue(AutoReply.answer("hello", CHAT, "mid.1"));
+        assertTrue(AutoReply.answer("hi all", GROUP, "mid.2"));
+        assertEquals(GROUP + "\tClimbing\n" + CHAT + "\tAna", Settings.preferences.getString("auto_reply_recent", null));
+        Settings.preferences.edit().putBoolean("auto_reply_chat_" + CHAT, true).commit();
+        notification(other);
+        now[0] += AutoReply.BURST_MS;
+        assertFalse(AutoReply.answer("hey", other, "mid.3"));
+        assertEquals("a chat that isn't chosen still shows up, so it can be picked",
+            other + "\tAna\n" + GROUP + "\tClimbing\n" + CHAT + "\tAna", Settings.preferences.getString("auto_reply_recent", null));
+    }
+
     @Test public void keepsRepliesWithTextUpToTheLimit() {
         List<AutoReply.Rule> rules = new ArrayList<>();
         rules.add(new AutoReply.Rule("no reply here", "  "));

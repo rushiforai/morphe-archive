@@ -31,7 +31,7 @@ public final class HomeThreadOrder {
             rows=new java.lang.ref.WeakReference<>(values);size=values.size();String section=null,run=null;int start=0;
             for(int i=0;i<values.size();i++){
                 Object row=values.get(i);String id=key(row),part;
-                if(id==null||boardDivider(row)){section=row==null?null:categoryKey(row);part=null;}
+                if(id==null||boardDivider(row,id)){section=row==null?null:categoryKey(row);part=null;}
                 else part=id.startsWith("board\n")?null:section;
                 if(!Objects.equals(run,part)){if(start<i){sections.add(run);ranges.add(new int[]{start,i});}start=i;run=part;}
             }
@@ -120,32 +120,97 @@ public final class HomeThreadOrder {
         }
         try{Object b=NativeFields.find(row.getClass(),board).get(row);long thread=NativeFields.find(row.getClass(),id).getLong(row);return b==null||thread<=0?null:b.toString()+"\n"+thread;}catch(Exception unavailable){return null;}
     }
+    /** Each projection uses the native row values it sees for that one sort. */
+    private static final class OrderKeys {
+        private final IdentityHashMap<Object, String> ids = new IdentityHashMap<>();
+
+        String key(Object row) {
+            if (row == null) return null;
+            String id = ids.get(row);
+            if (id == null && !ids.containsKey(row)) {
+                id = HomeThreadOrder.key(row);
+                ids.put(row, id);
+            }
+            return id;
+        }
+    }
+
     static List<?> apply(List<?> source,int mode){
+        return apply(source, mode, null);
+    }
+
+    static List<?> apply(List<?> source, int mode, ProjectionBatch batch) {
         mode=logicalMode(mode);
         expandedForDisplay.remove();
-        List<?> rows=apply(source,mode,true);
+        Context context=Haiagaru.applicationContextForExtension();
+        ProjectionBatch reusable=batch!=null&&mode==102&&source!=null&&context!=null&&!searchActive()?batch:null;
+        Map<String,?> settings=null;
+        boolean folding=false;
+        if(reusable!=null){
+            settings=prefs().getAll();
+            folding=SettingsProfiles.prefs(context).getBoolean(FOLD_ON_TAP,true);
+            if(batch.matches(source,settings,folding)) return batch.replay(mode);
+            batch.input=null;
+            batch.normalized=null;
+        }
+        List<?> rows=apply(source,mode,true,reusable);
         if(expandedForDisplay.get()==null)expandedForDisplay.set(rows);
         if(target(mode))synchronized(presented){presented.put(mode,rows);}
+        if(reusable!=null&&batch.normalized!=null&&settings.equals(prefs().getAll())
+                &&folding==SettingsProfiles.prefs(context).getBoolean(FOLD_ON_TAP,true))
+            batch.remember(source,settings,folding,rows);
         return rows;
+    }
+
+    /** Reuse rows only within a single adapter update, when its native lists contain the same instances. */
+    static final class ProjectionBatch {
+        private List<?> input, normalized, rendered, expanded;
+        private Map<String,?> settings;
+        private boolean folding;
+
+        private boolean matches(List<?> source, Map<String,?> current, boolean foldEnabled) {
+            if(input==null || folding!=foldEnabled || input.size()!=source.size() || !settings.equals(current))
+                return false;
+            Iterator<?> previous=input.iterator();
+            for(Object row:source)if(row!=previous.next())return false;
+            return true;
+        }
+
+        private void remember(List<?> source, Map<String,?> current, boolean foldEnabled, List<?> rows) {
+            input=new ArrayList<>(source);
+            settings=current;
+            folding=foldEnabled;
+            rendered=new ArrayList<>(rows);
+            List<?> full=expandedForDisplay.get();
+            expanded=full==rows?rendered:new ArrayList<>(full);
+        }
+
+        private List<?> replay(int mode) {
+            List<?> rows=new ArrayList<>(rendered);
+            expandedForDisplay.set(expanded==rendered?rows:new ArrayList<>(expanded));
+            synchronized(latest){latest.put(mode,new ArrayList<>(normalized));}
+            synchronized(presented){presented.put(mode,rows);}
+            return rows;
+        }
     }
 
     // Search rows already have the native result order and no custom category projection.
     static List<?> applyModernSearch(List<?> rows, int mode) {
         expandedForDisplay.remove();
         if (rows == null || !target(mode)) return rows;
-        List<?> result = uniqueRows(rows);
+        List<?> result = uniqueRows(rows, null);
         synchronized (presented) {
             presented.put(tabMode(mode), result);
         }
         return result;
     }
 
-    private static List<?> uniqueRows(List<?> source) {
-        ArrayList<Object> clean=new ArrayList<>();
+    private static List<?> uniqueRows(List<?> source, OrderKeys keys) {
+        ArrayList<Object> clean=new ArrayList<>(source.size());
         Set<String> seen=new HashSet<>();
         for(Object row:source){
             if(labelRows.contains(row))continue;
-            String id=key(row);
+            String id=keys==null?key(row):keys.key(row);
             if(id==null||seen.add(id))clean.add(row);
         }
         return clean;
@@ -211,37 +276,48 @@ public final class HomeThreadOrder {
     static boolean canReorder(int mode) { return target(mode); }
 
     private static List<?> apply(List<?> source,int mode,boolean respectFolds){
+        return apply(source,mode,respectFolds,null);
+    }
+
+    private static List<?> apply(List<?> source,int mode,boolean respectFolds,ProjectionBatch batch){
         if(source==null||!target(mode)||Haiagaru.applicationContextForExtension()==null)return source;
+        OrderKeys keys=new OrderKeys();
 
         // Unread keyword headings and repeated matches belong to the native grouping.
         if(mode==101){
             Map<String,Integer> inherited=ranks(mode);
             ArrayList<Object> result=new ArrayList<>();ArrayList<Object> group=new ArrayList<>();
-            Comparator<Object> order=Comparator.comparingInt(row->inherited.getOrDefault(key(row),Integer.MAX_VALUE));
+            Comparator<Object> order=Comparator.comparingInt(row->inherited.getOrDefault(keys.key(row),Integer.MAX_VALUE));
             for(Object row:source){
-                if(key(row)==null||isBoard(key(row))){group.sort(order);result.addAll(group);group.clear();result.add(row);}
+                String id=keys.key(row);
+                if(id==null||isBoard(id)){
+                    if(!inherited.isEmpty())group.sort(order);
+                    result.addAll(group);group.clear();result.add(row);
+                }
                 else group.add(row);
             }
-            group.sort(order);result.addAll(group);return result;
+            if(!inherited.isEmpty())group.sort(order);
+            result.addAll(group);return result;
         }
-        source = uniqueRows(source);
-        if(searchActive())return source;
+        source = uniqueRows(source, keys);
+        if(batch==null&&searchActive())return source;
         synchronized(latest){latest.put(mode,new ArrayList<>(source));}
         Map<String,Integer> ranks=ranks(mode);
         Set<String> pinned=prefs().getStringSet("pins:"+Math.abs(mode),Collections.emptySet());JSONObject labels=visibleLabels(mode);
+        if(batch!=null)batch.normalized=new ArrayList<>(source);
         Set<String> folded=respectFolds?foldedCategories(mode):Collections.emptySet();
         boolean customSectionOrder=prefs().contains("sectionOrder:"+Math.abs(mode))||prefs().contains("boardSectionOrder:"+Math.abs(mode));
-        if(mode==102&&containsBoardSections(source))
-            return applyBoardSections(source,mode,ranks,pinned,respectFolds);
+        if(mode==102&&containsBoardSections(source,keys))
+            return applyBoardSections(source,mode,ranks,pinned,respectFolds,keys);
         if(ranks.isEmpty()&&pinned.isEmpty()&&labels.length()==0&&folded.isEmpty()&&!customSectionOrder)return source;
         if(mode==107){
             // Only board rows participate in board ordering. Navigation rows keep their native slots.
             ArrayList<Object> boards=new ArrayList<>();
-            for(Object row:source)if(isBoard(key(row)))boards.add(row);
-            boards.sort(Comparator.comparingInt(row->ranks.getOrDefault(key(row),Integer.MAX_VALUE)));
+            for(Object row:source)if(isBoard(keys.key(row)))boards.add(row);
+            if(!ranks.isEmpty())boards.sort(Comparator.comparingInt(row->ranks.getOrDefault(keys.key(row),Integer.MAX_VALUE)));
             ArrayList<Object> ordered=new ArrayList<>(source.size());
             int boardIndex=0;
-            for(Object row:source)ordered.add(isBoard(key(row))?boards.get(boardIndex++):row);
+            for(Object row:source)ordered.add(isBoard(keys.key(row))?boards.get(boardIndex++):row);
             return ordered;
         }
         Map<String,String> labelForThread=new HashMap<>();
@@ -249,9 +325,10 @@ public final class HomeThreadOrder {
         for(String name:orderedLabels(labels,mode)){
             Object heading=labelHeading(source,name);
             if(heading==null)continue;
-            labelHeadings.put(categoryKey(heading),heading);
+            String category=categoryKey(heading);
+            labelHeadings.put(category,heading);
             JSONArray members=labels.optJSONArray(name);
-            if(members!=null)for(int i=0;i<members.length();i++)labelForThread.putIfAbsent(members.optString(i),categoryKey(heading));
+            if(members!=null)for(int i=0;i<members.length();i++)labelForThread.putIfAbsent(members.optString(i),category);
         }
         // Keep native category headings while allowing explicit display placement across them.
         Map<String,String> placements=new HashMap<>();
@@ -259,11 +336,11 @@ public final class HomeThreadOrder {
             Iterator<String> savedKeys=saved.keys();while(savedKeys.hasNext()){String name=savedKeys.next();placements.put(name,saved.getString(name));}
         }catch(JSONException ignored){}
         Set<String> categories=new HashSet<>();categories.add("");
-        for(Object row:source)if(key(row)==null)categories.add(categoryKey(row));
+        for(Object row:source)if(keys.key(row)==null)categories.add(categoryKey(row));
         Map<String,List<Object>> buckets=new HashMap<>();String category="";
         for(Object row:source){
             if(isFavoriteBoardsRow(row))continue;
-            String id=key(row);
+            String id=keys.key(row);
             if(id==null){
                 category=categoryKey(row);
                 continue;
@@ -273,14 +350,17 @@ public final class HomeThreadOrder {
             if(target==null){target=placements.get(id);if(target==null||!categories.contains(target))target=category;}
             buckets.computeIfAbsent(target,k->new ArrayList<>()).add(row);
         }
-        Comparator<Object> comparator=Comparator.comparingInt(row->ranks.getOrDefault(key(row),Integer.MAX_VALUE));
-        for(Map.Entry<String,List<Object>> bucket:buckets.entrySet())
-            if(!labelHeadings.containsKey(bucket.getKey()))bucket.getValue().sort(comparator);
+        Comparator<Object> comparator=Comparator.comparingInt(row->ranks.getOrDefault(keys.key(row),Integer.MAX_VALUE));
+        Set<String> manualLabels=prefs().getStringSet("manualLabelOrder:"+mode,Collections.emptySet());
+        for(Map.Entry<String,List<Object>> bucket:buckets.entrySet()){
+            Object heading=labelHeadings.get(bucket.getKey());
+            if(!ranks.isEmpty()&&(heading==null||manualLabels.contains(label(heading))))bucket.getValue().sort(comparator);
+        }
         ArrayList<Object> result=new ArrayList<>(source.size());
         List<Object> favoriteBoards=new ArrayList<>();
         Map<String,Object> sections=new LinkedHashMap<>(labelHeadings);
         for(Object row:source){
-            String id=key(row);
+            String id=keys.key(row);
             if(isFavoriteBoardsRow(row)||isBoard(id)) {
                 favoriteBoards.add(row);
             } else if(row!=null&&id==null) {
@@ -302,23 +382,23 @@ public final class HomeThreadOrder {
         return result;
     }
 
-    private static boolean containsBoardSections(List<?> rows){
-        for(Object row:rows)if(boardDivider(row))return true;
+    private static boolean containsBoardSections(List<?> rows,OrderKeys keys){
+        for(Object row:rows)if(boardDivider(row,keys.key(row)))return true;
         return false;
     }
 
     /** Keep each native board heading with its thread rows while folding and reordering headings. */
     private static List<?> applyBoardSections(List<?> source,int mode,Map<String,Integer> ranks,
-            Set<String> pinned,boolean respectFolds){
+            Set<String> pinned,boolean respectFolds,OrderKeys keys){
         LinkedHashMap<String,Object> headings=new LinkedHashMap<>();
         Map<String,List<Object>> members=new HashMap<>();
         List<Object> loose=new ArrayList<>();String section=null;
         for(Object row:source){
-            if(boardDivider(row)||isBoardSectionRow(row)){
+            String id=keys.key(row);
+            if(boardDivider(row,id)||isBoardSectionRow(row)){
                 section=categoryKey(row);headings.putIfAbsent(section,row);members.computeIfAbsent(section,k->new ArrayList<>());continue;
             }
             if(isFavoriteBoardsRow(row)){section=null;loose.add(row);continue;}
-            String id=key(row);
             if(id==null){
                 if(row!=null){section=categoryKey(row);headings.putIfAbsent(section,row);members.computeIfAbsent(section,k->new ArrayList<>());}
                 else {section=null;loose.add(row);}
@@ -326,9 +406,15 @@ public final class HomeThreadOrder {
             else members.computeIfAbsent(section,k->new ArrayList<>()).add(row);
         }
         if(headings.isEmpty())return source;
-        Comparator<Object> comparator=Comparator
-            .comparing((Object row)->!pinned.contains(key(row)))
-            .thenComparingInt(row->ranks.getOrDefault(key(row),Integer.MAX_VALUE));
+        Comparator<Object> comparator=null;
+        if(!ranks.isEmpty()||!pinned.isEmpty()){
+            Map<Object,Long> sortKeys=new IdentityHashMap<>();
+            comparator=Comparator.comparingLong(row->sortKeys.computeIfAbsent(row,item->{
+                String id=keys.key(item);
+                long pinOrder=pinned.contains(id)?0L:1L<<32;
+                return pinOrder+ranks.getOrDefault(id,Integer.MAX_VALUE);
+            }));
+        }
         List<Object> result=new ArrayList<>(source.size());
         result.addAll(loose);
         List<String> order=new ArrayList<>(headings.keySet());
@@ -339,7 +425,10 @@ public final class HomeThreadOrder {
             Object heading=headings.get(key);if(heading==null)continue;
             result.add(heading);
             List<Object> threads=members.get(key);
-            if(threads!=null){threads.sort(comparator);result.addAll(threads);}
+            if(threads!=null){
+                if(comparator!=null)threads.sort(comparator);
+                result.addAll(threads);
+            }
         }
         expandedForDisplay.set(result);
         return respectFolds?refold(result,mode):result;
@@ -459,7 +548,10 @@ public final class HomeThreadOrder {
                 String setting="foldedCategories:"+Math.abs(mode);
                 Set<String> folded=new HashSet<>(prefs().getStringSet(setting,Collections.emptySet()));
                 if(folded.remove(categoryKey(row)))folded.add(row.getClass().getName()+"\n"+name);
-                prefs().edit().putString("labels:"+mode,labels.toString())
+                String manualKey="manualLabelOrder:"+mode;
+                Set<String> manualLabels=new HashSet<>(prefs().getStringSet(manualKey,Collections.emptySet()));
+                if(manualLabels.remove(oldName))manualLabels.add(name);
+                prefs().edit().putString("labels:"+mode,labels.toString()).putStringSet(manualKey,manualLabels)
                     .putString("labelOrder:"+mode,new JSONArray(order).toString()).putStringSet(setting,folded).apply();
                 BrowsingHistory.refreshVisible(activity);
             }).show();
@@ -510,7 +602,11 @@ public final class HomeThreadOrder {
             ||type.equals("o.getAvailabilityStatus$RemoteActionCompatParcelizer");
     }
     private static boolean boardDivider(Object row){
-        if(row==null||!isBoard(key(row)))return false;
+        return boardDivider(row,key(row));
+    }
+
+    private static boolean boardDivider(Object row,String id){
+        if(row==null||!isBoard(id))return false;
         for(java.lang.reflect.Field field:NativeFields.all(row.getClass()))if(field.getType()==boolean.class){
             try{field.setAccessible(true);return field.getBoolean(row);}catch(Exception ignored){}
         }
@@ -571,7 +667,10 @@ public final class HomeThreadOrder {
                 JSONObject labels=readLabels(mode);
                 if(!labels.has(name))return;
                 labels.remove(name);
-                prefs().edit().putString("labels:"+mode,labels.toString())
+                String manualKey="manualLabelOrder:"+mode;
+                Set<String> manualLabels=new HashSet<>(prefs().getStringSet(manualKey,Collections.emptySet()));
+                manualLabels.remove(name);
+                prefs().edit().putString("labels:"+mode,labels.toString()).putStringSet(manualKey,manualLabels)
                     .putString("labelOrder:"+mode,new JSONArray(orderedLabels(labels,mode)).toString()).apply();
                 BrowsingHistory.refreshVisible(activity);
             }).show();
@@ -760,7 +859,7 @@ public final class HomeThreadOrder {
             .setNegativeButton("キャンセル",null).setPositiveButton("戻す",(dialog,which)->{
                 int key=Math.abs(mode);
                 prefs().edit().remove("order:"+key).remove("categories:"+key)
-                    .remove("labelOrder:"+key).remove("sectionOrder:"+key).apply();
+                    .remove("labelOrder:"+key).remove("sectionOrder:"+key).remove("manualLabelOrder:"+key).apply();
                 BrowsingHistory.refreshVisible(activity);
             }).show();
     }
@@ -771,30 +870,37 @@ public final class HomeThreadOrder {
         if(key==null)return;Set<String> pins=new HashSet<>(prefs().getStringSet("pins:"+Math.abs(mode),Collections.emptySet()));
         if(!pins.remove(key))pins.add(key);prefs().edit().putStringSet("pins:"+Math.abs(mode),pins).apply();
     }
-    static boolean dropThread(Object thread,Object destination,int mode,boolean downward){
-        if(mode==107&&(!isBoard(key(thread))||!isBoard(key(destination))))return false;
-        List<?> source;
-        synchronized(latest){source=latest.get(mode);}
+    static boolean dropThread(Object thread,Object destination,int mode,boolean downward,List<?> source){
+        String threadKey=key(thread),destinationKey=key(destination);
+        if(threadKey==null||threadKey.equals(destinationKey))return false;
+        if(mode==107&&(!isBoard(threadKey)||!isBoard(destinationKey)))return false;
+        boolean useKeys=source!=null;
+        if(source==null)synchronized(latest){source=latest.get(mode);}
         if(source==null)return false;
         ArrayList<Object> rows=new ArrayList<>(apply(source,mode,false));
         int from=rows.indexOf(thread);
+        if(useKeys&&from<0){
+            for(int i=0;i<rows.size();i++)if(threadKey.equals(key(rows.get(i)))){from=i;break;}
+        }
         if(from<0)return false;
-        rows.remove(from);
+        Object moved=rows.remove(from);
         for(int i=0;i<rows.size();i++){
             Object row=rows.get(i);
-            if(row!=destination&&!sameHeading(row,destination))continue;
+            if(row!=destination&&!sameHeading(row,destination)
+                    &&!(useKeys&&destinationKey!=null&&destinationKey.equals(key(row))))continue;
             boolean heading=key(row)==null;
             int insertion=i+(heading||downward?1:0);
-            rows.add(insertion,thread);
-            saveDisplay(rows,mode);
+            rows.add(insertion,moved);
+            saveDisplay(rows,mode,threadKey);
             return true;
         }
         return false;
     }
 
-    private static void saveDisplay(List<?> rows,int mode){
+    private static void saveDisplay(List<?> rows,int mode,String movedThread){
         ArrayList<String> order=new ArrayList<>();JSONObject categories=new JSONObject();String category="";
         for(Object row:rows){String id=key(row);if(id==null){category=categoryKey(row);continue;}order.add(id);try{categories.put(id,category);}catch(JSONException ignored){}}
+        Set<String> manualLabels=new HashSet<>(prefs().getStringSet("manualLabelOrder:"+mode,Collections.emptySet()));
         JSONObject labels=readLabels(mode);
         Iterator<String> names=labels.keys();
         while(names.hasNext()){
@@ -802,6 +908,7 @@ public final class HomeThreadOrder {
             Object heading=labelHeading(rows,name);
             if(heading==null)continue;
             String target=categoryKey(heading);
+            if(target.equals(categories.optString(movedThread)))manualLabels.add(name);
             Set<String> members=new LinkedHashSet<>();
             JSONArray previous=labels.optJSONArray(name);
             if(previous!=null)for(int i=0;i<previous.length();i++)members.add(previous.optString(i));
@@ -816,6 +923,7 @@ public final class HomeThreadOrder {
             prefs().edit().putString("unreadInheritedOrder",new JSONArray(order).toString()).apply();
         prefs().edit().putString("order:"+Math.abs(mode),new JSONArray(order).toString())
             .putString("categories:"+Math.abs(mode),categories.toString())
+            .putStringSet("manualLabelOrder:"+mode,manualLabels)
             .putString("labels:"+mode,labels.toString()).apply();
     }
     static boolean sameHeading(Object first,Object second){

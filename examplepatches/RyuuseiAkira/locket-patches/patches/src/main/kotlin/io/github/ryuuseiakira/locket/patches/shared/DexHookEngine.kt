@@ -16,13 +16,16 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.Label
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Annotation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -72,6 +75,24 @@ internal const val LOCKET_CAMERA_PRO_CONTROLLER_CLASS =
     "Lio/github/ryuuseiakira/locket/extension/LocketCameraProController;"
 internal const val LOCKET_PHOTO_PROCESSOR_CLASS =
     "Lio/github/ryuuseiakira/locket/extension/LocketPhotoProcessor;"
+internal const val LOCKET_USERNAME_LOOKUP_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketUsernameLookup;"
+internal const val LOCKET_EXIF_SCRUBBER_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketExifScrubber;"
+internal const val LOCKET_VERSION_SPOOF_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketVersionSpoof;"
+internal const val LOCKET_PERFORMANCE_BOOST_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketPerformanceBoost;"
+internal const val LOCKET_DRAFT_STORE_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketDraftStore;"
+internal const val LOCKET_SHORTCUTS_MANAGER_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketShortcutsManager;"
+internal const val LOCKET_QUICK_SNAP_TILE_SERVICE_NAME =
+    "io.github.ryuuseiakira.locket.extension.LocketQuickSnapTileService"
+internal const val LOCKET_WIDGET_BLUR_TILE_SERVICE_NAME =
+    "io.github.ryuuseiakira.locket.extension.LocketWidgetBlurTileService"
+internal const val LOCKET_MEDIA_LISTENER_SERVICE_NAME =
+    "io.github.ryuuseiakira.locket.extension.LocketMediaListenerService"
 internal const val LOCKET_RESULT_ACTIVITY_NAME =
     "io.github.ryuuseiakira.locket.extension.LocketResultActivity"
 internal const val VOLUME_BUTTON_MODULE_CLASS =
@@ -162,6 +183,19 @@ internal object PatchFeatureId {
     const val MUSIC_CAPTION = "music_caption"
     const val GOLD_COLOR = "gold_color"
     const val CUSTOM_FONT = "custom_font"
+    const val USERNAME_LOOKUP_BYPASS = "username_lookup_bypass"
+    const val SHOW_EMAIL_LOGIN = "show_email_login"
+    const val ALWAYS_SHOW_ZOOM_BUTTON = "always_show_zoom_button"
+    const val PRIVACY_EXIF_SCRUBBER = "privacy_exif_scrubber"
+    const val DISABLE_PLAY_STORE_UPDATES = "disable_play_store_updates"
+    const val MUSIC_CAPTION_SPOOFER = "music_caption_spoofer"
+    const val POLL_STREAK_ZODIAC_CAPTIONS = "poll_streak_zodiac_captions"
+    const val HISTORY_SPEED_BOOST = "history_speed_boost"
+    const val VIDEO_SPEED_AND_MUTE = "video_speed_and_mute"
+    const val QUICK_TILE_SHORTCUTS = "quick_tile_shortcuts"
+    const val MOMENT_DRAFTS = "moment_drafts"
+    const val COVER_SCREEN_LAYOUT = "cover_screen_layout"
+    const val UNLOCK_GROUPS_ROLLCALL = "unlock_groups_rollcall"
 }
 
 /** Option IDs matching `LocketPatchOption.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
@@ -242,6 +276,32 @@ internal object PatchOptionId {
     const val ANTI_UNSEND_SHOW_LOCKET_BADGE = "anti_unsend_show_locket_badge"
     const val TORCH_FRONT_BRIGHTNESS_BOOST = "torch_front_brightness_boost"
     const val MIC_QUICK_TOGGLE = "mic_quick_toggle"
+    const val EXIF_STRIP_CAMERA_MODEL = "exif_strip_camera_model"
+    const val MUSIC_SPOOF_PROVIDER = "music_spoof_provider"
+    const val INCLUDE_POLL_CAPTION = "include_poll_caption"
+    const val INCLUDE_STREAK_CAPTION = "include_streak_caption"
+    const val INCLUDE_STAR_SIGN_CAPTION = "include_star_sign_caption"
+    const val ZODIAC_OVERRIDE_SIGN = "zodiac_override_sign"
+    const val JOURNAL_CACHED_MONTHS = "journal_cached_months"
+    const val VIDEO_EXPORT_SPEED = "video_export_speed"
+    const val VIDEO_MUTE_EXPORT = "video_mute_export"
+    const val CAMERA_LOW_LIGHT_BOOST = "camera_low_light_boost"
+    const val CAMERA_SMOOTH_AUTO_FOCUS = "camera_smooth_auto_focus"
+    const val CAMERA_DISTORTION_CORRECTION = "camera_distortion_correction"
+    const val CAMERA_TORCH_STRENGTH_PCT = "camera_torch_strength_pct"
+    const val DRAFTS_RETURN_TO_CAMERA = "drafts_return_to_camera"
+    const val DRAFTS_AUTO_DELETE_ON_SEND = "drafts_auto_delete_on_send"
+    const val DRAFTS_QUICK_TOGGLE = "drafts_quick_toggle"
+    const val COVER_SCREEN_MODE = "cover_screen_mode"
+    const val COVER_SCREEN_LAYOUT = "cover_screen_layout"
+    const val COVER_SCREEN_NAV_BAR = "cover_screen_nav_bar"
+    const val COVER_SCREEN_SWIPE_DOWN_HEADER = "cover_screen_swipe_down_header"
+    const val MUSIC_AUTO_SYNC_LIVE = "music_auto_sync_live"
+    const val WIDGET_PRIVACY_BLUR = "widget_privacy_blur"
+    const val WIDGET_BLUR_STRENGTH = "widget_blur_strength"
+    const val GROUPS_USER_LIMIT_CAP = "groups_user_limit_cap"
+    const val CLIENT_MAX_FRIENDS_CAP = "client_max_friends_cap"
+    const val UNLOCK_BIRTHDAY_CONFIG = "unlock_birthday_config"
 }
 
 internal val mainApplicationOnCreateFingerprint = Fingerprint(
@@ -321,10 +381,11 @@ internal fun MutableMethod.wideParameterRegisters(): Set<Int> {
 }
 
 /**
- * Wide-pair (`J`/`D`) and backward-branch-aware register liveness check: returns `true` if raw
+ * Wide-pair (`J`/`D`) and backward-edge-aware register liveness check: returns `true` if raw
  * Dalvik register [reg] (`0 until registerCount`) belongs to a wide parameter pair or may be read
- * at or after [startIndex] (scanning from `0` whenever any branch at or after [startIndex] jumps
- * backward before [startIndex]).
+ * at or after [startIndex] (scanning from `0` whenever any branch, `packed-switch`/`sparse-switch`
+ * target, or `try`/`catch` handler reachable from `[startIndex, end)` transfers control before
+ * [startIndex]).
  */
 internal fun MutableMethod.isRegisterReadFrom(startIndex: Int, reg: Int): Boolean {
     if (reg in wideParameterRegisters()) return true
@@ -333,17 +394,64 @@ internal fun MutableMethod.isRegisterReadFrom(startIndex: Int, reg: Int): Boolea
 
     val safeStart = startIndex.coerceAtLeast(0)
     val unitOffsets = IntArray(insns.size)
+    val unitToIndex = HashMap<Int, Int>(insns.size * 2)
     var unitPos = 0
     for (idx in insns.indices) {
         unitOffsets[idx] = unitPos
+        unitToIndex[unitPos] = idx
         unitPos += insns[idx].codeUnits
     }
     val startUnit = unitOffsets[safeStart]
-    val hasBackwardBranchBeforeStart = (safeStart until insns.size).any { idx ->
-        val offInsn = insns[idx] as? OffsetInstruction ?: return@any false
-        offInsn.codeOffset < 0 && (unitOffsets[idx] + offInsn.codeOffset) < startUnit
+
+    var hasBackwardEdgeBeforeStart = false
+    var hasBackwardEdgeToOrBeforeStart = false
+    for (idx in safeStart until insns.size) {
+        val insn = insns[idx]
+        val offInsn = insn as? OffsetInstruction ?: continue
+        val op = insn.opcode
+        if (op == Opcode.PACKED_SWITCH || op == Opcode.SPARSE_SWITCH) {
+            val payloadUnit = unitOffsets[idx] + offInsn.codeOffset
+            val payloadIdx = unitToIndex[payloadUnit]
+            val payload = if (payloadIdx != null) insns[payloadIdx] as? SwitchPayload else null
+            payload?.switchElements?.forEach { elem ->
+                val targetUnit = unitOffsets[idx] + elem.offset
+                if (targetUnit < startUnit) hasBackwardEdgeBeforeStart = true
+                if (targetUnit <= startUnit) hasBackwardEdgeToOrBeforeStart = true
+            }
+        } else if (offInsn.codeOffset < 0) {
+            val targetUnit = unitOffsets[idx] + offInsn.codeOffset
+            if (targetUnit < startUnit) hasBackwardEdgeBeforeStart = true
+            if (targetUnit <= startUnit) hasBackwardEdgeToOrBeforeStart = true
+        }
     }
-    val scanFrom = if (hasBackwardBranchBeforeStart) 0 else safeStart
+
+    val tryBlocks = implementation?.tryBlocks.orEmpty()
+    for (tryBlock in tryBlocks) {
+        val tryEndUnit = tryBlock.startCodeAddress + tryBlock.codeUnitCount
+        if (tryEndUnit > startUnit) {
+            for (handler in tryBlock.exceptionHandlers) {
+                if (handler.handlerCodeAddress < startUnit) hasBackwardEdgeBeforeStart = true
+                if (handler.handlerCodeAddress <= startUnit) hasBackwardEdgeToOrBeforeStart = true
+            }
+        }
+    }
+
+    // A local register that has never been written in `0 until safeStart` and cannot be reached
+    // via any backward branch/switch/catch-handler targeting `<= startUnit` is provably
+    // uninitialized (dead) at `safeStart` by Dalvik's definite-assignment rules.
+    if (!hasBackwardEdgeToOrBeforeStart && reg < localRegisterCount()) {
+        val writtenBeforeStart = (0 until safeStart).any { idx ->
+            val insn = insns[idx] as? OneRegisterInstruction ?: return@any false
+            val op = insn.opcode
+            (op.setsRegister() && insn.registerA == reg) ||
+                (op.setsWideRegister() && (insn.registerA == reg || insn.registerA + 1 == reg))
+        }
+        if (!writtenBeforeStart) {
+            return false
+        }
+    }
+
+    val scanFrom = if (hasBackwardEdgeBeforeStart) 0 else safeStart
 
     fun matchesSlot(baseReg: Int, wide: Boolean): Boolean =
         reg == baseReg || (wide && reg == baseReg + 1)
@@ -558,6 +666,9 @@ private fun escapeSmaliString(raw: String): String = buildString(raw.length + 8)
  * exclusively on the wrapper so `0`-local methods keep 100% live toggle & Master-Pause support.
  */
 internal fun MutableMethod.delegateOriginalBodyToSyntheticHelper(newLocalCount: Int): MutableMethod {
+    require(name != "<init>" && name != "<clinit>") {
+        "Cannot delegate constructor or static initializer $definingClass->$name to a synthetic helper."
+    }
     val origImpl = implementation
         ?: throw PatchException("Method $definingClass->$name has no implementation.")
     val hostClass = mutableClassDefBy(definingClass)
@@ -823,21 +934,11 @@ internal fun ensurePreviewGridDrawableHooked(managerClass: MutableClass) {
         ref != null && ref.definingClass == LOCKET_GRID_DRAWABLE_CLASS && ref.name == "attach"
     }
     if (!alreadyAttached) {
-        val returnIndices = createMethod.instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_OBJECT }
-            .map { it.index }
-            .reversed()
-        if (returnIndices.isEmpty()) {
-            throw PatchException("Expected return-object in $PREVIEW_VIEW_MANAGER_CLASS->createViewInstance.")
-        }
-        for (retIdx in returnIndices) {
-            val reg = (createMethod.instructions[retIdx] as? OneRegisterInstruction)?.registerA
+        createMethod.hookBeforeAllReturns(Opcode.RETURN_OBJECT) { _, retInsn ->
+            val reg = (retInsn as? OneRegisterInstruction)?.registerA
                 ?: throw PatchException("Unable to inspect return register in createViewInstance.")
             val regName = createMethod.smaliRegisterName(reg)
-            createMethod.addInstructions(
-                retIdx,
-                "invoke-static/range {$regName .. $regName}, $LOCKET_GRID_DRAWABLE_CLASS->attach($androidViewType)V",
-            )
+            "invoke-static/range {$regName .. $regName}, $LOCKET_GRID_DRAWABLE_CLASS->attach($androidViewType)V"
         }
     }
 
@@ -1089,25 +1190,28 @@ internal fun findRNFBGetAllValuesForAppMethod(): RNFBGetAllValuesMatch {
         }
         if (hasLastFetchTime) continue
 
-        // Find the `invoke-virtual {rc}, LFirebaseRC;->getAll()Map` call.
+        // Find the `invoke-virtual[/range] {rc}, LFirebaseRC;->getAll()Map` call.
         for (i in insns.indices) {
-            val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-            if (insns[i].opcode == Opcode.INVOKE_VIRTUAL &&
-                ref.returnType == MAP_TYPE &&
+            val insn = insns[i]
+            val op = insn.opcode
+            if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) continue
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            if (ref.returnType == MAP_TYPE &&
                 ref.parameterTypes.isEmpty() &&
                 !ref.definingClass.startsWith("Ljava/") &&
                 !ref.definingClass.startsWith("Landroid/")
             ) {
+                val receiverReg = when (insn) {
+                    is FiveRegisterInstruction -> if (insn.registerCount >= 1) insn.registerC else -1
+                    is RegisterRangeInstruction -> if (insn.registerCount >= 1) insn.startRegister else -1
+                    else -> -1
+                }
                 valuesMapMethod = method
                 firebaseRcType = ref.definingClass
                 getAllMethodName = ref.name
-                // Preceding instruction is `move-result-object vX` producing the FirebaseRC instance.
-                if (i > 0 && insns[i - 1].opcode == Opcode.MOVE_RESULT_OBJECT) {
-                    val move = insns[i - 1] as? OneRegisterInstruction
-                    if (move != null) {
-                        captureInstIndex = i
-                        captureInstRawReg = move.registerA
-                    }
+                if (receiverReg >= 0) {
+                    captureInstIndex = i
+                    captureInstRawReg = receiverReg
                 }
                 break
             }
@@ -1156,6 +1260,111 @@ internal fun MutableMethod.replaceAndShiftPreservingLabels(
     }
     replaceInstruction(index, trimmed)
     addInstructions(index + 1, displacedSmali)
+}
+
+/**
+ * Inserts one or more smali instructions (including internal or trailing labels) immediately BEFORE
+ * `instructions[index]` while migrating all pre-existing incoming `Label`s (branches, switch cases,
+ * try-block boundaries, and catch handlers) from `instructions[index]` onto the first inserted
+ * instruction. Any trailing label declared inside [smali] remains attached to the original
+ * instruction so internal skip-branches jump cleanly over the hook directly to the displaced op.
+ */
+internal fun MutableMethod.hookBeforeInstructionPreservingLabels(
+    index: Int,
+    smali: String,
+) {
+    val impl = implementation
+        ?: throw PatchException("Method $definingClass->$name has no implementation.")
+    val beforeSize = impl.instructions.size
+    if (index !in 0 until beforeSize) {
+        throw PatchException("Invalid hook index $index for $definingClass->$name (size=$beforeSize).")
+    }
+    val preExistingLabels = impl.instructions[index].location.labels.toList()
+    addInstructions(index, smali)
+    val insertedCount = impl.instructions.size - beforeSize
+    if (insertedCount <= 0 || preExistingLabels.isEmpty()) {
+        return
+    }
+    val newFirstLoc = impl.instructions[index].location
+    val shiftedOrigLoc = impl.instructions[index + insertedCount].location
+    val movedLabels = ArrayList<Label>(preExistingLabels.size)
+    val iter = shiftedOrigLoc.labels.iterator()
+    while (iter.hasNext()) {
+        val label = iter.next()
+        if (preExistingLabels.any { it === label }) {
+            iter.remove()
+            movedLabels.add(label)
+        }
+    }
+    for (label in movedLabels) {
+        newFirstLoc.labels.add(label)
+    }
+}
+
+/**
+ * Inserts the smali returned by [smaliProvider] before EVERY instruction matching [returnOpcode]
+ * in descending index order while preserving all incoming branch and try/catch labels via
+ * [hookBeforeInstructionPreservingLabels]. Returns the original matching indices (descending).
+ */
+internal fun MutableMethod.hookBeforeAllReturns(
+    returnOpcode: Opcode = Opcode.RETURN_VOID,
+    smaliProvider: (retIdx: Int, returnInsn: Instruction) -> String,
+): List<Int> {
+    val returnIndices = instructions.withIndex()
+        .filter { it.value.opcode == returnOpcode }
+        .map { it.index }
+        .sortedDescending()
+    if (returnIndices.isEmpty()) {
+        throw PatchException("Expected ${returnOpcode.name} in $definingClass->$name.")
+    }
+    for (retIdx in returnIndices) {
+        val retInsn = instructions[retIdx]
+        val smali = smaliProvider(retIdx, retInsn)
+        hookBeforeInstructionPreservingLabels(retIdx, smali)
+    }
+    return returnIndices
+}
+
+private val storagePutFileFingerprint = Fingerprint(
+    definingClass = "Lio/invertase/firebase/storage/ReactNativeFirebaseStorageModule;",
+    name = "putFile",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Lcom/facebook/react/bridge/ReadableMap;",
+        "I",
+        "Lcom/facebook/react/bridge/Promise;",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
+/**
+ * Idempotently hooks `ReactNativeFirebaseStorageModule.putFile(...)` once with deterministic
+ * execution order:
+ * 1. `LocketAutoSaveSent.onPutFile(appName, storageUrl, localPath)` runs FIRST and synchronously
+ *    snapshots the user's original local upload file before dispatching gallery persistence.
+ * 2. `LocketExifScrubber.scrubBeforeUpload(localPath)` runs SECOND so in-place EXIF/GPS scrubbing
+ *    never races `AutoSaveSent`'s file read while keeping uploaded media stripped of metadata.
+ *
+ * Both extension entry points check `LocketPatchesSettings.isApplied(...) && isActive(...)` at
+ * runtime, so enabling either patch independently or both together is completely safe.
+ */
+internal fun ensureStoragePutFileHooked() {
+    val putFile = storagePutFileFingerprint.method
+    val hasAutoSave = putFile.containsCallToMethod(LOCKET_AUTO_SAVE_SENT_CLASS, "onPutFile")
+    val hasExifScrub = putFile.containsCallToMethod(LOCKET_EXIF_SCRUBBER_CLASS, "scrubBeforeUpload")
+    if (hasAutoSave && hasExifScrub) {
+        return
+    }
+    putFile.addInstructions(
+        0,
+        """
+            invoke-static/range {p1 .. p3}, $LOCKET_AUTO_SAVE_SENT_CLASS->onPutFile(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+            invoke-static/range {p3 .. p3}, $LOCKET_EXIF_SCRUBBER_CLASS->scrubBeforeUpload(Ljava/lang/String;)V
+        """.trimIndent(),
+    )
 }
 
 /**
@@ -1234,5 +1443,64 @@ internal fun hookRNFBGetAllValuesForCustomCaptions(
             "invoke-static/range {$regName .. $regName}, $LOCKET_CAPTION_PRESETS_CLASS->applyCustomCaptionsToRNFBValuesMap($MAP_TYPE)V",
             "return-object $regName",
         )
+    }
+}
+
+private const val RNFB_FUNCTIONS_MODULE_CLASS =
+    "Lio/invertase/firebase/functions/ReactNativeFirebaseFunctionsModule;"
+
+private val RNFB_FUNCTIONS_CALLABLE_PARAMS = listOf(
+    "Ljava/lang/String;",
+    "Ljava/lang/String;",
+    "Ljava/lang/String;",
+    "Ljava/lang/Integer;",
+    "Ljava/lang/String;",
+    "Lcom/facebook/react/bridge/ReadableMap;",
+    "Lcom/facebook/react/bridge/ReadableMap;",
+    "Lcom/facebook/react/bridge/Promise;",
+)
+
+private val rnfbHttpsCallableFingerprint = Fingerprint(
+    definingClass = RNFB_FUNCTIONS_MODULE_CLASS,
+    name = "httpsCallable",
+    parameters = RNFB_FUNCTIONS_CALLABLE_PARAMS,
+    returnType = "V",
+)
+
+private val rnfbHttpsCallableFromUrlFingerprint = Fingerprint(
+    definingClass = RNFB_FUNCTIONS_MODULE_CLASS,
+    name = "httpsCallableFromUrl",
+    parameters = RNFB_FUNCTIONS_CALLABLE_PARAMS,
+    returnType = "V",
+)
+
+/**
+ * Idempotently hooks `ReactNativeFirebaseFunctionsModule.httpsCallable` and `httpsCallableFromUrl`
+ * into `LocketOverlayFallback.tryHandleCallable(String, Object, Object)Z` so Weather, Location,
+ * and live Now-Playing Music requests work independently whether either or both patches are enabled.
+ */
+internal fun installOverlayFallbackCallableHook() {
+    val interceptSmali = """
+        move-object/from16 v0, p5
+        move-object/from16 v1, p6
+        move-object/from16 v2, p8
+        invoke-static {v0, v1, v2}, $LOCKET_OVERLAY_FALLBACK_CLASS->tryHandleCallable(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Z
+        move-result v0
+        if-eqz v0, :cond_overlay_stock_callable
+        return-void
+        :cond_overlay_stock_callable
+    """.trimIndent()
+
+    for (fp in listOf(rnfbHttpsCallableFingerprint, rnfbHttpsCallableFromUrlFingerprint)) {
+        val method = fp.method
+        if (method.containsCallToMethod(LOCKET_OVERLAY_FALLBACK_CLASS, "tryHandleCallable")) {
+            continue
+        }
+        if (method.localRegisterCount() < 3) {
+            throw PatchException(
+                "${method.definingClass}->${method.name} needs >= 3 local registers for LocketOverlayFallback.",
+            )
+        }
+        method.addInstructions(0, interceptSmali)
     }
 }

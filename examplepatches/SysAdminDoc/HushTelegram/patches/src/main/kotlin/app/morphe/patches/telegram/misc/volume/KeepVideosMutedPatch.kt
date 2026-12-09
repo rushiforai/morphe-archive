@@ -62,6 +62,7 @@ val keepVideosMutedPatch = bytecodePatch(
         val upright = resolveVideoUpright(turn)
         val sound = resolveVideoSound()
         val tracks = resolveVideoTracks()
+        val seek = resolveVideoSeek()
         requireExternalVideoRuntime()
         val external = resolveExternalVideo()
         // Assembled on a copy first, so a refusal leaves the app untouched.
@@ -70,6 +71,7 @@ val keepVideosMutedPatch = bytecodePatch(
         upright.rehearse(this)
         sound.rehearse(this)
         tracks.rehearse(this)
+        seek.rehearse(this)
         writeStub(VOLUME_KEYS, "stockChatTakesKey", 1, """
             check-cast p0, ${site.handler.definingClass}
             invoke-virtual {p0}, ${site.handler}
@@ -101,6 +103,12 @@ val keepVideosMutedPatch = bytecodePatch(
             enableCapability("videoTracks")
         } else {
             patchLog.warning("Keep videos muted on volume keys: ${tracks.missing}. The patch goes on without the audio and subtitle track choice.")
+        }
+        if (seek.missing == null) {
+            seek.apply(this)
+            enableCapability("videoSeek")
+        } else {
+            patchLog.warning("Keep videos muted on volume keys: ${seek.missing}. The patch goes on without the double tap skip length.")
         }
         // Last: it goes in at the top of a method the edits above may also reach further down.
         if (external.missing == null) {

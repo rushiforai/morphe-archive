@@ -22,10 +22,10 @@ The command prints the fingerprint without the spaces.
 
 ## Key history
 
-This table lists every key the source has used. When the key changes, a workflow adds a row for the new key and records the date the old key stopped. Rows are never removed, and every change to the key file is also in its [commit history](https://github.com/semicoloncolonel/tv-morphe-patches/commits/main/morphe-signing.pub).
+This table lists every key the source has used. When the key changes, a workflow adds a row for the new key and records the date the old key stopped. Rows are never removed, and every change to the key file is also in its [commit history](https://github.com/semicoloncolonel/tv-stream-patches/commits/main/morphe-signing.pub).
 
 <!-- history:start -->
 | Fingerprint | Public key | In use from | In use until | Added in |
 |-------------|------------|-------------|--------------|----------|
-| `4c2b a5d2 28d4 532f` | `6sNE7CnUmEbvfVcaYklfOzJuN60m4+HH2LKlqlxhSN0=` | 2026-11-16 | current | [99dcbc0](https://github.com/semicoloncolonel/tv-morphe-patches/commit/99dcbc04e431b8c08f4888f2804518f8a8ff0910) |
+| `4c2b a5d2 28d4 532f` | `6sNE7CnUmEbvfVcaYklfOzJuN60m4+HH2LKlqlxhSN0=` | 2026-11-16 | current | [99dcbc0](https://github.com/semicoloncolonel/tv-stream-patches/commit/99dcbc04e431b8c08f4888f2804518f8a8ff0910) |
 <!-- history:end -->

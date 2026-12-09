@@ -12,16 +12,38 @@
 
 *Сфокусированный набор Morphe-патчей для Gboard без root-прав — объединяет движок ввода и подсказки Google с визуальными эффектами и кастомными звуками в стиле Samsung Keys Cafe, жестами Samsung, чистым AMOLED-чёрным фоном, цельным буфером обмена, текстовыми ярлыками и доработками, которых нет в стоковом Gboard.*
 
-[English](README.md) · [Русский](README.ru.md)
+[English](README.md) · **Русский**
 
-[![Добавить в Morphe](https://img.shields.io/badge/%D0%94%D0%BE%D0%B1%D0%B0%D0%B2%D0%B8%D1%82%D1%8C%20%D0%B2%20Morphe-%D0%B2%201%20%D1%82%D0%B0%D0%BF-1a73e8?style=for-the-badge&logo=android&logoColor=white)](https://morphe.software/add-source?github=vortexnode/GboardSamsung)
+<p>
+  <a href="https://morphe.software/add-source?github=vortexnode/GboardSamsung"><img src="https://img.shields.io/badge/Add%20to%20Morphe-1--Tap%20Install-1a73e8?style=for-the-badge&logo=android&logoColor=white" alt="Добавить в Morphe: в 1 тап" /></a>
+  <a href="#-%D0%BF%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D1%82%D1%8C-%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Boosty%20%E2%80%A2%20USDT%20%E2%80%A2%20BTC-F15F2C?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Поддержать автора: Boosty, USDT, BTC" /></a>
+  <a href="https://t.me/vortex_node"><img src="https://img.shields.io/badge/Telegram-%40vortex__node-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram: @vortex_node" /></a>
+</p>
 
-[![Последний релиз](https://img.shields.io/github/v/release/vortexnode/GboardSamsung?style=flat-square&label=release&color=00ACC1)](https://github.com/vortexnode/GboardSamsung/releases/latest)
-[![Скачивания](https://img.shields.io/github/downloads/vortexnode/GboardSamsung/total?style=flat-square&label=downloads&color=brightgreen)](https://github.com/vortexnode/GboardSamsung/releases)
-[![CI](https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml/badge.svg)](https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml)
-![Патчи](https://img.shields.io/badge/patches-42-blue?style=flat-square)
-![Целевой Gboard](https://img.shields.io/badge/Gboard-18.5.4%20APKM-informational?style=flat-square)
-[![Лицензия: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green?style=flat-square)](LICENSE)
+<details>
+<summary>☕ <b>Поддержать автора</b> · Boosty · USDT (TRC20 / TON) · Bitcoin (BTC)</summary>
+<br />
+
+| Способ | Адрес / Ссылка |
+| :--- | :--- |
+| **Boosty (Visa / Mastercard / PayPal / СБП)** | [boosty.to/vortexnode/donate](https://boosty.to/vortexnode/donate) |
+| **USDT (TRC20)** | `TL1dvN9DLJMgo1zoKQ682BoUNr2wVYB6rW` |
+| **USDT (TON)** | `UQBy-hdr5yjVBPV8W4cz-stesuYvvHRghALfqltCEyagM-8N` |
+| **Bitcoin (BTC)** | `17tzAY6JXuy6KzfZcDmb22DiHsxDKiNpx1` |
+
+</details>
+
+<br />
+
+<p>
+  <a href="https://github.com/vortexnode/GboardSamsung/releases/latest"><img src="https://img.shields.io/github/v/release/vortexnode/GboardSamsung?style=flat-square&label=release&color=00ACC1" alt="Последний релиз" /></a>
+  <a href="https://github.com/vortexnode/GboardSamsung/releases"><img src="https://img.shields.io/github/downloads/vortexnode/GboardSamsung/total?style=flat-square&label=downloads&color=brightgreen" alt="Скачивания" /></a>
+  <a href="https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml"><img src="https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/patches-44-blue?style=flat-square" alt="44 патча" />
+  <img src="https://img.shields.io/badge/Gboard-18.5.4%20APKM-1428A0?style=flat-square" alt="Целевой Gboard 18.5.4 APKM" />
+  <img src="https://img.shields.io/badge/languages-20-6f42c1?style=flat-square" alt="20 языков" />
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/vortexnode/GboardSamsung?style=flat-square&color=green" alt="Лицензия GPL-3.0" /></a>
+</p>
 
 <br/>
 
@@ -53,7 +75,7 @@
     </td>
     <td valign="top" width="50%">
       <h4>🎯 Вуаль «Управление курсором» для 2D-курсора <code>NEW</code></h4>
-      Встроена в патч свайпа по пробелу: при удержании пробела затемняет клавиатуру с минималистичной иконкой One UI и надписью на <b>языке текущей активной раскладки</b> (20 языков).
+      Встроена в патч свайпа по пробелу: при удержании пробела затемняет клавиатуру и область под кнопками навигации до самого низа экрана с минималистичной иконкой One UI и надписью на <b>языке текущей активной раскладки</b> (20 языков), а в переводчике Gboard двигает курсор без затемнения.
     </td>
   </tr>
   <tr>
@@ -121,6 +143,25 @@
 ---
 
 ## 📸 Внешний вид
+
+### ✨ v4.22.0 - Кнопка автозаполнения, полная вуаль курсора и ввод в переводчике
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/assets/preview-autofill-toolbar.jpg" alt="Кнопка автозаполнения на панели" width="260"/><br/>
+      <sub><b>Кнопка автозаполнения</b>: вызов сохранённых паролей и ключей доступа (Bitwarden, Google, Samsung Pass) в одно нажатие, даже если системное окно не появляется само (по умолчанию отключена в настройках патчей)</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/assets/preview-spacebar-cursor-veil.jpg" alt="Полная вуаль управления курсором" width="260"/><br/>
+      <sub><b>Полная вуаль курсора</b>: затемнение при удержании пробела теперь доходит до самого низа экрана, закрывая и область под кнопками навигации</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/assets/preview-spacebar-translate-cursor.jpg" alt="Управление курсором в переводчике" width="260"/><br/>
+      <sub><b>Курсор в переводчике</b>: перемещение курсора пробелом во встроенном переводчике Gboard работает прямо по переводимому тексту без затемнения экрана</sub>
+    </td>
+  </tr>
+</table>
 
 ### ✨ v4.20.0 — Эффекты Keys Cafe, кастомные звуки и студия анимаций подсказок
 

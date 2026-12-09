@@ -43,11 +43,18 @@ import java.io.InputStream;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.file.Files;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
@@ -106,6 +113,7 @@ public class ShareImageTest {
             File[] left = dir == null ? null : dir.listFiles();
             if (left != null) for (File file : left) file.delete();
         }
+        CopiedImages.forgetForTests();
     }
 
     @After public void tearDown() {
@@ -115,6 +123,7 @@ public class ShareImageTest {
         Settings.DOWNLOAD_PINS.save(false);
         PatchFamilyForTests.capabilities(null);
         PauseForTests.resume();
+        CopiedImages.forgetForTests();
     }
 
     @Test public void aTapSendsTheFullSizePictureItselfThroughAndroidsShareMenu() throws Exception {
@@ -195,10 +204,12 @@ public class ShareImageTest {
         CopyImage.Fetch fetched = CopyImage.fetch(media(), dir);
         assertEquals(CopyImage.Result.COPIED, fetched.result);
         assertFalse("the fetch clears a part left by a dead one", stale.exists());
+        assertFalse("and brings what an earlier run left down to the cap", older[0].exists());
         // Settling sweeps parts too, not only the fetch.
         Files.write(stale.toPath(), new byte[]{1});
+        assertEquals(6, dir.listFiles().length);
         assertTrue(ShareImage.publish(app, fetched));
-        assertEquals("opening the share menu deletes nothing", 7, dir.listFiles().length);
+        assertEquals("opening the share menu deletes nothing", 6, dir.listFiles().length);
         ShareImage.settle(fetched, true);
 
         assertTrue("the picture just shared stays", fetched.file.isFile());
@@ -337,6 +348,94 @@ public class ShareImageTest {
         assertEquals(2, table.asked.size());
     }
 
+    @Test public void anOwedSweepTakesAPictureThatNeverWentOutAndKeepsEveryRecentShare() throws Exception {
+        table.picture(ORIGINAL, "image/png", FileHostForTests.picture(8, 8, Bitmap.CompressFormat.PNG));
+        Set<String> shared = new TreeSet<>();
+        for (int i = 0; i < ShareImage.KEEP; i++) shared.add(share());
+        // The next picture arrives, then Share image is switched off while every worker is busy:
+        // nothing goes out, and the tidy-up after it can't be queued.
+        String dropped = fetchThenPublishWithEveryWorkerBusy(() -> Settings.SHARE_IMAGE.save(false));
+        Settings.SHARE_IMAGE.save(true);
+        assertNull(Shadows.shadowOf(app).getNextStartedActivity());
+        assertEquals("over the cap until the owed sweep runs", ShareImage.KEEP + 1, ownedShared());
+
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(CopiedImages.RETRY_MS));
+        Utils.awaitBackgroundTasksForTests();
+        assertFalse("the picture that never went out is gone", new File(CopiedImages.sharedDir(app), dropped).exists());
+        assertEquals("it never counted as a recent share", shared, owned());
+    }
+
+    @Test public void aShareStartedBeforeTheOwedSweepKeepsItsPartAndTheNewerShare() throws Exception {
+        File dir = CopiedImages.sharedDir(app);
+        table.picture(ORIGINAL, "image/png", FileHostForTests.picture(8, 8, Bitmap.CompressFormat.PNG));
+        List<String> shared = new ArrayList<>();
+        for (int i = 0; i < ShareImage.KEEP; i++) shared.add(share());
+        // One more goes out while every worker is busy, so the sweep that would keep the cap is owed.
+        String newer = fetchThenPublishWithEveryWorkerBusy(() -> { });
+        assertNotNull("the share menu opened", Shadows.shadowOf(app).getNextStartedActivity());
+        assertEquals(ShareImage.KEEP + 1, ownedShared());
+
+        // The next share starts before the owed sweep is tried again, and stops partway.
+        byte[] png = FileHostForTests.picture(40, 30, Bitmap.CompressFormat.PNG);
+        CountDownLatch reading = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        table.answer(ORIGINAL, url -> new FileHostForTests.Answer(url, 200, FileHostForTests.heldPartway(png, reading, release))
+                .header("Content-Type", "image/png").header("Content-Length", String.valueOf(png.length)));
+        Set<String> before = owned();
+        assertTrue(ShareImage.start(IMAGE_PIN, app));
+        File part;
+        try {
+            assertTrue("the download started", reading.await(10, TimeUnit.SECONDS));
+            assertFalse("its fetch swept first: the oldest share is past the cap", new File(dir, shared.get(0)).exists());
+            part = onlyPart(dir);
+            File dead = new File(dir, "0123456789abcdef0123456789abcdef.part");
+            Files.write(dead.toPath(), new byte[]{1});
+
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(CopiedImages.RETRY_MS));
+            waitUntil("the owed sweep takes a part no download is writing", () -> !dead.exists());
+            assertTrue("the share underway keeps its part", part.isFile());
+            assertTrue("the newer share stays", new File(dir, newer).isFile());
+            assertTrue(new File(dir, shared.get(1)).isFile());
+            assertTrue(new File(dir, shared.get(2)).isFile());
+        } finally {
+            release.countDown();
+        }
+        Utils.awaitBackgroundTasksForTests();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Utils.awaitBackgroundTasksForTests();
+        assertNotNull("the share menu opened", Shadows.shadowOf(app).getNextStartedActivity());
+        Set<String> made = owned();
+        made.removeAll(before);
+        assertEquals(1, made.size());
+        assertFalse(part.exists());
+        assertEquals("the newest three", new TreeSet<>(List.of(shared.get(2), newer, made.iterator().next())), owned());
+    }
+
+    @Test public void afterARestartTheFirstShareBringsLeftPicturesToTheCapEvenWhenItFails() throws Exception {
+        File dir = CopiedImages.sharedDir(app);
+        File[] left = new File[ShareImage.KEEP + 2];
+        long base = 1_700_000_000_000L;
+        for (int i = 0; i < left.length; i++) {
+            left[i] = new File(dir, String.format(java.util.Locale.ROOT, "%032d.jpg", i + 1));
+            Files.write(left[i].toPath(), new byte[]{1});
+            assertTrue(left[i].setLastModified(base + i * 60_000L));
+        }
+        File dead = new File(dir, "0123456789abcdef0123456789abcdef.part");
+        Files.write(dead.toPath(), new byte[]{1});
+
+        table.answer(ORIGINAL, url -> new FileHostForTests.Answer(url, 404, new FileHostForTests.Body(new byte[0])));
+        assertTrue(ShareImage.start(IMAGE_PIN, app));
+        Utils.awaitBackgroundTasksForTests();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(TOAST_FAILED, ShadowToast.getTextOfLatestToast());
+        assertFalse(dead.exists());
+        assertFalse(left[0].exists());
+        assertFalse(left[1].exists());
+        for (int i = 2; i < left.length; i++) assertTrue("the newest stay", left[i].isFile());
+        assertEquals(ShareImage.KEEP, ownedShared());
+    }
+
     @Test public void theProviderServesSharedPicturesReadOnlyAndOnlyFromTheirOwnFolder() throws Exception {
         File dir = CopiedImages.sharedDir(app);
         File picture = new File(dir, "0123456789abcdef0123456789abcdef.png");
@@ -396,6 +495,74 @@ public class ShareImageTest {
     private int ownedShared() {
         File dir = CopiedImages.sharedDir(app);
         return dir == null ? 0 : CopiedImages.count(dir);
+    }
+
+    /** The names of Share image's own files, parts included. */
+    private Set<String> owned() {
+        Set<String> names = new TreeSet<>();
+        File[] files = CopiedImages.sharedDir(app).listFiles();
+        if (files != null) {
+            for (File file : files) {
+                String name = file.getName();
+                if (CopiedImages.mime(name) != null || CopiedImages.isPart(name)) names.add(name);
+            }
+        }
+        return names;
+    }
+
+    /** A whole share through a tap, share menu included. The name of the picture it sent. */
+    private String share() throws Exception {
+        Set<String> before = owned();
+        assertTrue(ShareImage.start(IMAGE_PIN, app));
+        Utils.awaitBackgroundTasksForTests();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Utils.awaitBackgroundTasksForTests();
+        assertNotNull("the share menu opened", Shadows.shadowOf(app).getNextStartedActivity());
+        Set<String> made = owned();
+        made.removeAll(before);
+        assertEquals(1, made.size());
+        return made.iterator().next();
+    }
+
+    /**
+     * Taps Share image and lets the picture arrive, then runs [meanwhile] and opens the share menu
+     * (or doesn't) while every worker is busy, so the tidy-up after it can't be queued. The name of
+     * the picture it fetched.
+     */
+    private String fetchThenPublishWithEveryWorkerBusy(Runnable meanwhile) throws Exception {
+        Set<String> before = owned();
+        assertTrue(ShareImage.start(IMAGE_PIN, app));
+        Utils.awaitBackgroundTasksForTests();
+        Set<String> made = owned();
+        made.removeAll(before);
+        assertEquals("the picture arrived", 1, made.size());
+        try (WorkerPoolForTests full = WorkerPoolForTests.fill()) {
+            meanwhile.run();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+        }
+        return made.iterator().next();
+    }
+
+    private static File onlyPart(File dir) {
+        File found = null;
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (!CopiedImages.isPart(file.getName())) continue;
+                assertNull("one part at a time", found);
+                found = file;
+            }
+        }
+        assertNotNull("the download has a part", found);
+        return found;
+    }
+
+    private static void waitUntil(String what, BooleanSupplier done) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!done.getAsBoolean()) {
+            if (System.nanoTime() > deadline) fail(what);
+            Thread.sleep(5);
+        }
     }
 
     /** Answers the fetch from a table. An address with no answer gets a 404. */

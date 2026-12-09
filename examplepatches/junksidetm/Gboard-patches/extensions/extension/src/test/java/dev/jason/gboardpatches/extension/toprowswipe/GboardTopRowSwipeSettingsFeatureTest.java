@@ -22,46 +22,14 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
 public final class GboardTopRowSwipeSettingsFeatureTest {
     @Test
-    public void screenUsesEnglishCopyAcrossDeviceLocales() {
+    public void entryUsesEnglishCopyAcrossDeviceLocales() {
         Locale originalLocale = Locale.getDefault();
         Locale.setDefault(Locale.forLanguageTag("zh-Hant-TW"));
         try {
-            InMemorySharedPreferences preferences = new InMemorySharedPreferences();
-            GboardTopRowSwipeSettings.ensureDefaults(preferences);
-            CapturingHost host = new CapturingHost(preferences);
-
             GboardTopRowSwipeSettingsFeature feature =
                     new GboardTopRowSwipeSettingsFeature(null);
 
-            Assert.assertEquals("Custom Top Row", feature.getEntryTitle());
-            Assert.assertEquals(
-                    "Swipe the top row horizontally to open custom text and JavaScript slots.",
-                    feature.getEntrySummary());
-
-            GboardPatchesSettingsContract.Screen screen = feature.buildScreen(host);
-
-            GboardPatchesSettingsContract.ToggleRow enabledRow =
-                    (GboardPatchesSettingsContract.ToggleRow)
-                            screen.getSections().get(0).getItems().get(0);
-            GboardPatchesSettingsContract.ToggleRow englishRow =
-                    (GboardPatchesSettingsContract.ToggleRow)
-                            screen.getSections().get(1).getItems().get(0);
-            Assert.assertFalse(enabledRow.isChecked());
-            Assert.assertFalse(englishRow.isEnabled());
-            Assert.assertTrue(englishRow.isChecked());
-            Assert.assertEquals(
-                    Arrays.asList("Behavior", "Supported layouts", "JavaScript", "Slots",
-                            "Transfer", "Advanced", "JavaScript Guide"),
-                    sectionTitles(screen.getSections()));
-            Assert.assertEquals(
-                    "Enabled",
-                    screen.getSections().get(0).getItems().get(0).getTitle().toString());
-            Assert.assertEquals(
-                    "English QWERTY",
-                    screen.getSections().get(1).getItems().get(0).getTitle().toString());
-            Assert.assertEquals(
-                    "Global JavaScript",
-                    screen.getSections().get(2).getItems().get(0).getTitle().toString());
+            Assert.assertEquals("Snippets & Scripts", feature.getEntryTitle());
         } finally {
             Locale.setDefault(originalLocale);
         }
@@ -85,39 +53,18 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
     }
 
     @Test
-    public void enabledRowUsesSinglePreviewVideoAsset() throws Exception {
-        InMemorySharedPreferences preferences = new InMemorySharedPreferences();
-        GboardTopRowSwipeSettings.ensureDefaults(preferences);
-        CapturingHost host = new CapturingHost(preferences);
-
-        GboardPatchesSettingsContract.Screen screen =
-                new GboardTopRowSwipeSettingsFeature(null).buildScreen(host);
-
-        GboardPatchesSettingsContract.ToggleRow enabledRow = null;
-        for (GboardPatchesSettingsContract.Row row : screen.getRows()) {
-            if (row instanceof GboardPatchesSettingsContract.ToggleRow toggleRow
-                    && "Enabled".contentEquals(toggleRow.getTitle())) {
-                enabledRow = toggleRow;
-                break;
-            }
-        }
-        Assert.assertNotNull("Missing enabled row", enabledRow);
-        Assert.assertNotNull("Missing enabled preview", enabledRow.getPreviewSpec());
-        Assert.assertEquals("Custom Top Row", enabledRow.getPreviewSpec().getTitle());
-        Assert.assertEquals(1, enabledRow.getPreviewSpec().getMediaItems().size());
-        Assert.assertEquals(
-                "settings-previews/keyboard/gboard_top_row_swipe_enabled_preview.mp4",
-                assetPath(enabledRow.getPreviewSpec().getMediaItems().get(0)));
-        Assert.assertEquals("",
-                enabledRow.getPreviewSpec().getMediaItems().get(0).getCaption());
-    }
-
-    @Test
-    public void enabledPreviewVideoAssetExists() {
+    public void toolbarPanelPreviewImageIsPackagedAndReferenced() throws Exception {
+        String previewPath = "settings-previews/keyboard/gboard_top_row_toolbar_panel_preview.png";
         Assert.assertTrue(Files.exists(java.nio.file.Path.of(
+                "..", "..", "patches", "src", "main", "resources", previewPath)));
+        Assert.assertFalse(Files.exists(java.nio.file.Path.of(
                 "..", "..", "patches", "src", "main", "resources",
-                "settings-previews", "keyboard",
-                "gboard_top_row_swipe_enabled_preview.mp4")));
+                "settings-previews", "keyboard", "gboard_top_row_swipe_enabled_preview.mp4")));
+        String slotRows = new String(Files.readAllBytes(java.nio.file.Path.of(
+                "src/main/java/dev/jason/gboardpatches/extension/toprowswipe/"
+                        + "GboardTopRowSwipeSlotRows.java")),
+                java.nio.charset.StandardCharsets.UTF_8);
+        Assert.assertTrue(slotRows.contains("\"" + previewPath + "\""));
     }
 
     private static String assetPath(GboardPatchesSettingsContract.PreviewMedia previewMedia)

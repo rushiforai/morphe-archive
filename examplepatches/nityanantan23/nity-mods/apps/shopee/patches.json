@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "name": "Shopee MY 3.87.12 Nity rewards",
+  "version": "0.4.0-beta.2",
+  "package": "com.shopee.my",
+  "appName": "Shopee",
+  "appVersion": "3.87.12",
+  "versionCode": "38712",
+  "apkSha256": "040e1309f88b24f1cdcc8ab70a27e781823af3f65333a9b9602cc810eb276c37",
+  "patches": [
+    {
+      "id": "rewards_dashboard",
+      "name": "Nity rewards dashboard",
+      "description": "Add the Coin rewards shortcut, local reminders and manual coin journal. This dashboard does not change account balances.",
+      "type": "local_rewards",
+      "default": true,
+      "fields": {
+        "title": "Shopee Nity rewards",
+        "appName": "Shopee",
+        "metricName": "Coins",
+        "dailyTask": "Review rewards available in Shopee. The journal is a local record, separate from the account balance.",
+        "reminderMessage": "Open Shopee on your unlocked phone to run supported reward actions.",
+        "featureSelection": true
+      }
+    },
+    {
+      "id": "reward_engine",
+      "name": "Accessibility reward engine (legacy)",
+      "description": "Add the opt-in Accessibility runner and Stop control. Only separately selected claim features can act. Screenshots stay in memory. Requires manually enabling Accessibility.",
+      "type": "shopee_claim_assist",
+      "default": false,
+      "dependencies": [
+        "rewards_dashboard"
+      ],
+      "fields": {}
+    },
+    {
+      "id": "direct_coins",
+      "name": "Direct Coins navigation",
+      "description": "Open the registered /shopee-coins page directly. Validated in the installed 3.86.41 app; the route module is identical in this 3.87.12 package.",
+      "type": "shopee_reward_feature",
+      "default": true,
+      "dependencies": [
+        "rewards_dashboard"
+      ],
+      "fields": {
+        "feature": "direct_coins"
+      }
+    },
+    {
+      "id": "daily",
+      "name": "Daily reward queue (Malaysia time)",
+      "description": "Opt-in once-daily foreground attempt at a chosen Malaysia time, default 09:00.",
+      "type": "shopee_reward_feature",
+      "default": true,
+      "dependencies": [
+        "inapp_engine"
+      ],
+      "fields": {
+        "feature": "daily"
+      }
+    },
+    {
+      "id": "checkin",
+      "name": "Daily check-in assist (experimental)",
+      "description": "Attempt an explicitly labelled check-in control on the recognized Coins screen. Unclaimed-day runtime testing is still pending.",
+      "type": "shopee_reward_feature",
+      "default": false,
+      "dependencies": [
+        "reward_engine"
+      ],
+      "fields": {
+        "feature": "checkin"
+      }
+    },
+    {
+      "id": "farm_harvest",
+      "name": "Farm harvest assist",
+      "description": "Tap Harvest Now only when the inspected Farm artwork and harvest control match. End on the reward confirmation. Requires the supported portrait layout.",
+      "type": "shopee_reward_feature",
+      "default": false,
+      "dependencies": [
+        "reward_engine"
+      ],
+      "fields": {
+        "feature": "farm_harvest"
+      }
+    },
+    {
+      "id": "farm_plant",
+      "name": "Farm 5-coin seed assist",
+      "description": "Select and plant the available 5-coin seed on the recognized seed picker. Does not purchase seeds or guarantee a harvest time.",
+      "type": "shopee_reward_feature",
+      "default": false,
+      "dependencies": [
+        "reward_engine"
+      ],
+      "fields": {
+        "feature": "farm_plant"
+      }
+    },
+    {
+      "id": "farm_rain",
+      "name": "Farm rainwater assist",
+      "description": "Collect the recognized free rainwater prompt. Unknown follow-up screens stop the runner.",
+      "type": "shopee_reward_feature",
+      "default": false,
+      "dependencies": [
+        "reward_engine"
+      ],
+      "fields": {
+        "feature": "farm_rain"
+      }
+    },
+    {
+      "id": "farm_water",
+      "name": "Farm watering assist",
+      "description": "Allow up to three watering-control taps per session on the recognized own 5-coin plant. Stops on unknown or purchase prompts.",
+      "type": "shopee_reward_feature",
+      "default": false,
+      "dependencies": [
+        "reward_engine"
+      ],
+      "fields": {
+        "feature": "farm_water"
+      }
+    },
+    {
+      "id": "farm_friends",
+      "name": "Farm visible-friends assist",
+      "description": "Give water only to recognized eligible game-friend controls visible on the first friends page. Does not sync contacts or send invitations. Scrolled layouts may stop the runner.",
+      "type": "shopee_reward_feature",
+      "default": false,
+      "dependencies": [
+        "reward_engine"
+      ],
+      "fields": {
+        "feature": "farm_friends"
+      }
+    },
+    {
+      "id": "inapp_engine",
+      "name": "In-app reward runner",
+      "default": true,
+      "implementation": "patches/src/main/kotlin/app/nity/inapp/InAppPatches.kt",
+      "dependencies": [
+        "rewards_dashboard"
+      ]
+    },
+    {
+      "id": "inapp_checkin",
+      "name": "In-app daily check-in",
+      "default": true,
+      "dependencies": [
+        "inapp_engine"
+      ]
+    },
+    {
+      "id": "inapp_farm",
+      "name": "In-app Farm harvest and watering",
+      "default": true,
+      "dependencies": [
+        "inapp_engine"
+      ]
+    },
+    {
+      "id": "inapp_draw",
+      "name": "In-app Tap & Win free taps",
+      "description": "Free taps for the manually joined Trip.com campaign through 12 Dec 2026. Start on its visible page; no paid taps.",
+      "default": false,
+      "dependencies": [
+        "inapp_engine"
+      ],
+      "implementation": "patches/src/main/kotlin/app/nity/inapp/InAppPatches.kt"
+    }
+  ],
+  "buildBackend": "scripts/build_mpp.py (custom in-app Kotlin source included)"
+}

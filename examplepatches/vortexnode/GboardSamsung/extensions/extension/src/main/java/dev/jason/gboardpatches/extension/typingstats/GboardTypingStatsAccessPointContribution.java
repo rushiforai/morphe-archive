@@ -76,7 +76,7 @@ public final class GboardTypingStatsAccessPointContribution {
             active.builderTokenMethod.invoke(builder, TOKEN);
             active.builderIconField.set(builder, createStatsIcon(safeContext));
             active.builderLabelTextField.set(
-                    builder, GboardSettingsText.get(safeContext, R.string.gboard_patches_typing_stats_tile_label));
+                    builder, dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime.resolveKeyboardTileLabel(safeContext, R.string.gboard_patches_typing_stats_tile_label));
             active.builderRunnableMethod.invoke(builder, new OpenAction(safeContext));
             Object descriptor = active.builderBuildMethod.invoke(builder);
             active.controllerRegisterMethod.invoke(controller, descriptor, false);

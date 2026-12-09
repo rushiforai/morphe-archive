@@ -22,6 +22,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.view.View;
 import android.widget.TextView;
@@ -493,6 +494,117 @@ public class SettingsEntryTest {
         new android.widget.FrameLayout(RuntimeEnvironment.getApplication()).addView(logo);
         SettingsEntry.onDashboardLogo(logo);
         org.junit.Assert.assertFalse("a press with no screen to open over was taken", logo.performLongClick());
+    }
+
+    /**
+     * Tumblr's bottom bar gives every tab one listener for both its tap and its long press, and the
+     * patch asks the settings entry first thing in the long press. This listener does the same:
+     * the hook first, then Tumblr's own body, which takes every press and opens search on Explore.
+     */
+    private static final class BarListener implements View.OnClickListener, View.OnLongClickListener {
+        int taps;
+        int tumblrsPresses;
+
+        @Override public void onClick(View tab) {
+            taps++;
+        }
+
+        @Override public boolean onLongClick(View tab) {
+            if (SettingsEntry.onTabLongPress(tab)) return true;
+            tumblrsPresses++;
+            return true;
+        }
+    }
+
+    private static final int HOME_TAB = 0x7f0b0001;
+    private static final int EXPLORE_TAB = 0x7f0b0002;
+
+    private static View tab(Context context, int id, BarListener listener) {
+        View tab = new android.widget.FrameLayout(context);
+        tab.setId(id);
+        tab.setOnClickListener(listener);
+        tab.setOnLongClickListener(listener);
+        return tab;
+    }
+
+    @Test public void aLongPressOnTheHomeTabOpensTheScreenAndATapStaysTumblrs() {
+        ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class).setup();
+        SettingsEntry.homeTabIdForTests = HOME_TAB;
+        try {
+            BarListener bar = new BarListener();
+            // Reorder the bottom bar moves Home to the end; the tab is still known by its id.
+            android.widget.LinearLayout row = new android.widget.LinearLayout(activity.get());
+            row.addView(tab(activity.get(), EXPLORE_TAB, bar));
+            View home = tab(activity.get(), HOME_TAB, bar);
+            row.addView(home);
+
+            home.performClick();
+            ShadowLooper.idleMainLooper();
+            org.junit.Assert.assertEquals("the tap stopped being Tumblr's", 1, bar.taps);
+            assertNull("a tap on Home opened the screen", dialogOver(activity.get()));
+
+            // A page a restart left waiting doesn't decide where Home's screen opens.
+            SettingsEntry.reopenOn("Links");
+            assertTrue("the long press wasn't taken", home.performLongClick());
+            ShadowLooper.idleMainLooper();
+            SettingsDialog dialog = (SettingsDialog) dialogOver(activity.get());
+            assertNotNull("a long press on Home didn't open the screen", dialog);
+            org.junit.Assert.assertEquals("Home's screen opened on another page", "", dialog.startPage());
+            org.junit.Assert.assertEquals("Tumblr's long press ran too", 0, bar.tumblrsPresses);
+            org.junit.Assert.assertEquals("the long press counted as a tap too", 1, bar.taps);
+        } finally {
+            SettingsEntry.homeTabIdForTests = null;
+            SettingsEntry.onClosedByUser();
+            activity.close();
+        }
+    }
+
+    @Test public void aLongPressOnAnotherTabStaysTumblrs() {
+        ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class).setup();
+        SettingsEntry.homeTabIdForTests = HOME_TAB;
+        try {
+            BarListener bar = new BarListener();
+            View explore = tab(activity.get(), EXPLORE_TAB, bar);
+            assertTrue(explore.performLongClick());
+            ShadowLooper.idleMainLooper();
+            org.junit.Assert.assertEquals("Explore's own long press didn't run", 1, bar.tumblrsPresses);
+            assertNull("a long press on Explore opened the screen", dialogOver(activity.get()));
+            org.junit.Assert.assertFalse("no tab was taken for Home", SettingsEntry.onTabLongPress(null));
+        } finally {
+            SettingsEntry.homeTabIdForTests = null;
+            activity.close();
+        }
+    }
+
+    @Test public void withoutTumblrsHomeIdNoTabIsTakenForHome() {
+        ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            // The test app names no dashboard_button_wrapper, so the lookup finds nothing, and a tab
+            // with no id or id 0 must not pass for Home.
+            BarListener bar = new BarListener();
+            View unnamed = tab(activity.get(), View.NO_ID, bar);
+            View zero = tab(activity.get(), 0, bar);
+            assertTrue(unnamed.performLongClick());
+            assertTrue(zero.performLongClick());
+            ShadowLooper.idleMainLooper();
+            org.junit.Assert.assertEquals(2, bar.tumblrsPresses);
+            assertNull("a tab that isn't Home opened the screen", dialogOver(activity.get()));
+        } finally {
+            activity.close();
+        }
+    }
+
+    @Test public void aHomeTabOutsideAnActivityLeavesTheLongPressToTumblr() {
+        SettingsEntry.homeTabIdForTests = HOME_TAB;
+        try {
+            BarListener bar = new BarListener();
+            View home = tab(RuntimeEnvironment.getApplication(), HOME_TAB, bar);
+            assertTrue(home.performLongClick());
+            org.junit.Assert.assertEquals("Tumblr's long press didn't run when there was no screen to open over",
+                    1, bar.tumblrsPresses);
+        } finally {
+            SettingsEntry.homeTabIdForTests = null;
+        }
     }
 
     @SuppressWarnings("deprecation")

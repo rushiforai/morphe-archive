@@ -1,6 +1,6 @@
 # Attribution and licensing
 
-Rambler Bangla v40.1.0 is a unified **GNU GPL v3.0** Morphe 2.6 patch suite for Gboard 18.5.4+.
+Rambler Bangla v40.10.0 is a unified **GNU GPL v3.0** Morphe 2.6 patch suite for Gboard 18.5.4+.
 It builds on, integrates, modifies, and explicitly credits the following open-source projects
 in full compliance with their respective source licenses (GNU GPL v3.0 Sections 5a/5b/7c, Apache-2.0,
 MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
@@ -9,14 +9,14 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
 
 - **Gboard Patches / GboardWu** by Jason Wu (`@jasonwu1994`) —
   https://github.com/jasonwu1994/Gboard-patches — **GNU GPL v3.0**
-  (upgraded from v4.6.0 `ac288df` through v4.7.0 + v5.0 Emoji Kitchen Browse, 2026-12-07; modified 2026-11-27 to 2026-12-07 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v40.1.0`: Second Toolbar Row + Material 3 sliders, Snippets & Scripts QuickJS-NG v0.18.0 floating panel, Hide Long-Press Accents, Custom Clipboard Columns 1–10, `GboardUnlockRestart`, Emoji Kitchen Browse (`*`), upgraded `Patches` settings with live status badges, named subsections & 1-tap App Updates, Rambler battery/rotation fixes, SwiftKey strip Shift session sync, SBG availability caching, and Calculator 2.0).
+  (upgraded from v4.6.0 `ac288df` through v4.7.0 + v5.0 Emoji Kitchen Browse, 2026-12-07; modified 2026-11-27 to 2026-12-08 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v40.10.0`: Second Toolbar Row + Material 3 sliders, Snippets & Scripts QuickJS-NG v0.18.0 floating panel, Hide Long-Press Accents, Custom Clipboard Columns 1–10, `GboardUnlockRestart`, Emoji Kitchen Browse (`*`), upgraded `Patches` settings with live status badges, named subsections & 1-tap App Updates, Rambler battery/rotation fixes, SwiftKey strip Shift session sync, SBG availability caching, and Calculator 2.0).
   All 48 Gboard keyboard, clipboard, theme, Frosted Glass, Web Clipboard, LAN FTP,
   Calculator, Advanced Voice Typing, OCR, Backup & Restore, Toolbar Editing, Second Toolbar Row,
   Snippets & Scripts, Hide Long-Press Accents, Package Rename, and Signature Bypass patches, along
   with the target-binding compiler and extension framework.
 - **Gboard Rambler Enhancements** by `@abotmaker` —
   https://github.com/abotmaker/gboard-rambler-enhancements — **GNU GPL v3.0**
-  (upgraded from v1.3.8 `e1e7406` through v1.3.9–v2.0.0-dev.2, 2026-12-07; modified 2026-11-27 to 2026-12-07 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v40.1.0`: Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb with GTA 5 radial wheel & animated perimeter waveform border, 5 procedural 44.1 kHz Dictation Sounds + Cancel/Error haptics, Strict Name & Word Guard, Dual-Stream Phonetic Arbitration, Per-Language Custom Instructions with Bangla presets, bidirectional Remember Corrected Words + `MUSE_STATS` `USER_ADDED` sync, unified lazy `RamblerWaveformEngine` with 9 new zero-alloc waveform styles + 280 ms Commit Sweep & pinned preview, lossless DEX table compression, `RBLM v5` + `RBLR v2` + true Viterbi `RBPN v2` + leak-free `RBCS v2` in 14.43 MB flat primitive arrays, Live Hub Settings Search, Live Dictation Playground, Personalized Strip 2.0, Fix & Learn 2.0, Insights 2.0, Direct-Boot CE-only & ReDoS hardening, atomic two-phase clipboard reorder, and single-flight SHA-256 OTA).
+  (upgraded from v1.3.8 `e1e7406` through v1.3.9–v2.0.0-dev.2, 2026-12-07; modified 2026-11-27 to 2026-12-08 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v40.10.0`: Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb with live keyboard theme sync, mini backspace chip, live EN/Bangla voice commands, GTA 5 radial wheel & animated perimeter waveform border, 5 procedural 44.1 kHz Dictation Sounds + Cancel/Error haptics, Strict Name & Word Guard, Dual-Stream Phonetic Arbitration, Per-Language Custom Instructions with Bangla presets, bidirectional Remember Corrected Words + `MUSE_STATS` `USER_ADDED` sync, unified lazy `RamblerWaveformEngine` with 9 new zero-alloc waveform styles + 280 ms Commit Sweep & pinned preview, lossless DEX table compression, `RBLM v5` + `RBLR v2` + true Viterbi `RBPN v2` + leak-free `RBCS v2` in 14.43 MB flat primitive arrays, Live Hub Settings Search, Live Dictation Playground, Personalized Strip 2.0, Fix & Learn 2.0, Insights 2.0, Direct-Boot CE-only & ReDoS hardening, atomic two-phase clipboard reorder, and single-flight SHA-256 OTA).
   All 7 Rambler power-user patches (Hex Waveform Animation, Custom Instructions & Per-App
   Rules, Personal Dictionary `MUSE_STATS`, Contact Names Sync, Cursor-Aware & Append-Only
   Editing, App Context, and Rambler Productivity Tools including Smart Search Bars, Spacebar

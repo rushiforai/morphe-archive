@@ -3,6 +3,8 @@ package app.morphe.patches.youtube.layout.fullscreen
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.patch
 
+private const val TABLET_WATCH_PREFERENCE_KEY = "morphe_yt_tablet_watch_entry"
+
 @Suppress("unused")
 val tabletLandscapeWatchLayoutPatch = patch(
     name = "Tablet landscape watch layout",
@@ -12,7 +14,21 @@ val tabletLandscapeWatchLayoutPatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE_ANY)
     extendWith("extensions/ytfullscreen.mpe")
 
+    execute {
+        registerYouTubeAddonPreference(
+            targetScreenKey = "morphe_player_screen",
+            preferenceKey = TABLET_WATCH_PREFERENCE_KEY,
+            title = "Tablet landscape watch layout"
+        )
+    }
+
     finalize {
+        injectYouTubeAddonPreferenceIntoPrefs(
+            targetScreenKeys = arrayOf("morphe_player_screen"),
+            preferenceKey = TABLET_WATCH_PREFERENCE_KEY,
+            title = "Tablet landscape watch layout"
+        )
+
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()
             it.method.addInstruction(

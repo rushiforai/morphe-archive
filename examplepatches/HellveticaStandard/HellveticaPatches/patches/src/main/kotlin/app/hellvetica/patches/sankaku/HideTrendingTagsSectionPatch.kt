@@ -32,6 +32,15 @@ import app.morphe.patcher.patch.rawResourcePatch
  * - `TrendingTags` render function at bundle offset 0x010405EC (683 bytes),
  *   identified by hermes_dec as function #20448.
  * - Same 14-byte prologue pattern as rc100, unique in the bundle; only offsets shifted.
+ *
+ * 4.30-rc107:
+ * - Sankaku refactored `TrendingTags` into a component now named `SearchFocusPanelContent`
+ *   (hermes func #20691, 1389 bytes) at bundle offset 0x010520DF. Identified via the unique i18n key
+ *   'common-title__trending_tags' usage plus its trending tags props ('onPressTrendingTag',
+ *   'onPressViewAll') and 'trending-up' header icon; it is still the only renderer of that section.
+ * - New frame registers (GetParentEnvironment r18 + CreateFunctionEnvironment r15, r15) break the
+ *   rc100 prologue, so a new 14-byte target below was derived. Verified unique in the bundle and
+ *   absent from every older release (rc91..rc103). Same LoadConstNull/Ret neutralization trick.
  */
 @Suppress("unused")
 val hideTrendingTagsSectionPatch = rawResourcePatch(
@@ -82,7 +91,35 @@ val hideTrendingTagsSectionPatch = rawResourcePatch(
             0xE2.toByte(),                 // dead code (original byte 13)
         )
 
+        // 4.30-rc107: the TrendingTags render component was refactored into `SearchFocusPanelContent`
+        // (hermes func #20691, 1389 bytes) at bundle offset 0x010520DF with different frame registers.
+        // The 14-byte prefix is unique in the bundle and absent from all older Sankaku bundles.
+        val rc107TrendingTagsTargetPattern = byteArrayOf(
+            0x34, 0x12, 0x00,           // GetParentEnvironment r18, 0
+            0x40, 0x0F, 0x0F,           // CreateFunctionEnvironment r15, r15 / frame setup
+            0x89.toByte(), 0x04, 0x01,   // (internal setup)
+            0x45, 0x0A, 0x04, 0x00,      // GetByIdShort-like load of props ('cardWidth')
+            0xCB.toByte(),               // (next instruction byte)
+        )
+
+        val rc107TrendingTagsReplacementPattern = byteArrayOf(
+            0x94.toByte(), 0x00,          // LoadConstNull r0
+            0x76, 0x00,                   // Ret r0  (returns null → React renders nothing)
+            0x0F, 0x0F,                   // dead code (original bytes 4-5, size parity)
+            0x89.toByte(), 0x04, 0x01,    // dead code (original bytes 6-8)
+            0x45, 0x0A, 0x04, 0x00,       // dead code (original bytes 9-12)
+            0xCB.toByte(),                // dead code (original byte 13)
+        )
+
         val patchTargets = listOf(
+            // rc107: refactored SearchFocusPanelContent render function; new prologue target pattern.
+            "4.30-rc107" to listOf(
+                BundlePatch(
+                    "hide TrendingTags render",
+                    rc107TrendingTagsTargetPattern,
+                    rc107TrendingTagsReplacementPattern,
+                ),
+            ),
             // rc103: same TrendingTags prologue pattern as rc100; only bundle offset shifted.
             "4.29-rc103" to listOf(
                 BundlePatch(

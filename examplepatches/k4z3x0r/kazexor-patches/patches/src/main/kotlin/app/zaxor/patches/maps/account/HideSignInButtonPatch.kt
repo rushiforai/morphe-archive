@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import app.zaxor.patches.maps.shared.Constants.COMPATIBILITY_MAPS
 import app.zaxor.patches.maps.microg.MicrogSelection
+import app.zaxor.patches.shared.isParamIntact
 
 internal val hideSignInButtonPatch = bytecodePatch(
     description = "Removes the \"Sign in\" pill from the account sheet.",
@@ -17,8 +18,9 @@ internal val hideSignInButtonPatch = bytecodePatch(
         // them and is dead by the time the constructor returns, so it can hold
         // the GONE constant without adding a register.
         SignInButtonWrapperFingerprint.classDef.methods
-            .filter { it.name == "<init>" }
+            .filter { it.name == "<init>" && it.isParamIntact(0) }
             .forEach { constructor ->
+                if (app.zaxor.patches.shared.isParamRegisterClobbered(constructor, 0)) return@forEach
                 val returns = constructor.implementation!!.instructions
                     .withIndex()
                     .filter { it.value.opcode == Opcode.RETURN_VOID }

@@ -2,13 +2,13 @@
 
 How a Rambler Bangla release is built, verified, signed, and published.
 
-## Release checklist (`v40.1.0` Morphe 2.6 Suite)
+## Release checklist (`v40.10.0` Morphe 2.6 Suite)
 
 1. **Bump version & sync metadata:**
    - Update `version` in `gradle.properties`.
    - Update `CURRENT_VERSION` in `extensions/rambler-enhancements/src/main/java/dev/abotmaker/ramblerenhancements/RamblerAutoUpdater.java` and its unit-test assertion in `RamblerBanglaRuntimeTest.java`.
    - Update `patches-bundle.json` (`version`, `description`, `download_url`) and `patches-list.json` (`version`).
-   - Update `CHANGELOG.md`, `ATTRIBUTION.md`, `README.md`, `docs/index.html`, `docs/banner.svg`, and `docs/feature-showcase.svg`.
+   - Update `CHANGELOG.md`, `ATTRIBUTION.md`, `README.md`, `docs/index.html`, `docs/banner.svg`, `docs/orb-toolbar-showcase.svg`, `docs/bangla-modes-waveforms.svg`, `docs/feature-showcase.svg`, and re-render 2× retina PNGs in `docs/assets/`.
 2. **Run local Python & selftest guards:**
 
    ```bash
@@ -42,13 +42,14 @@ How a Rambler Bangla release is built, verified, signed, and published.
        --tests "dev.jason.gboardpatches.extension.swiftkey.*"
      ```
 
-   - Patch a verified Gboard `18.5.4.993608717-release-arm64-v8a` base APK with `morphe-cli` (`v2.6.3`, `68/68` patches applied cleanly).
-   - Verify generated `patches-list.json` matches the built patch inventory, check `classes*.dex` for zero duplicate class definitions, and confirm zero personal/private strings in both `.mpp` and DEX outputs.
+   - **Zero-Colab Local Patching:** Download the CI-built `morphe-patches-mpp-<run_id>` artifact (`patches-<version>.mpp` + `patches-list.json`) from `.github/workflows/ci.yml` and patch a verified Gboard `18.5.4.993608717-release-arm64-v8a` base APK locally with `morphe-cli` (`v2.6.3` on JDK 21, `68/68` patches applied cleanly in ~30 s — zero cloud GPU/Colab compute required).
+   - Verify generated `patches-list.json` matches the repository byte-for-byte, check `classes*.dex` for zero duplicate class definitions, and confirm zero personal/private strings in both `.mpp` and DEX outputs.
    - Wait for `.github/workflows/ci.yml` and `.github/workflows/tests.yml` to turn green, then merge the PR.
 4. **Sign & publish the GitHub Release:**
    - Create a **draft** GitHub Release tagged `v<version>` on `main` with clean public release notes.
    - Upload `patches-<version>.mpp` and the unsigned patched APK as `input.apk`.
    - Dispatch `.github/workflows/private-test-build.yml` against `main` with `draft_tag`, `input_asset=input.apk`, and `output_name=RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk`. That workflow verifies the maintainer certificate (`679cfdec6cef6ab17a9778cde4d3bbf3b8ccfe6ae2380d3da11679aae01e2e78`), aligns (16 KiB `.so` page alignment) and signs the APK, deletes `input.apk`, and generates `SHA256SUMS.txt`.
+   - **Pre-publish Android 15 KVM emulator verification (free on GitHub Actions):** Dispatch `.github/workflows/android-smoke.yml` and `.github/workflows/orb-e2e.yml` against `main` with `release_tag=v<version>` (reads the signed draft APK + verifies `SHA256SUMS.txt` directly via `GITHUB_TOKEN`) to verify real ART `dex2oat` compilation, IME inflation, `<512 MB` PSS memory, and live Orb Mode 3.0 (Auto-Hide Split Wings, Side-Dock Handle, Top-Split Toolbar/Settings Wheel, Idle Dim Slider, Toolbar `⚙` Settings & Reset Order, and Language Hold → `+ Langs`) before publishing.
    - Confirm all 3 assets (`RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk`, `patches-<version>.mpp`, `SHA256SUMS.txt`) are present on the draft, publish the release (`draft: false`), and verify HTTP 200 downloads + `SHA256SUMS.txt` digest resolution.
 5. **Post-release manifest sync PR:**
    - Set `"created_at"` in `patches-bundle.json` to the exact UTC `published_at` timestamp (without trailing `Z`) of the published GitHub Release and merge via PR.

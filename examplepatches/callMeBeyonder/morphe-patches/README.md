@@ -5,7 +5,7 @@
 Custom patches by beyonder for apps I like.
 
 > [!IMPORTANT]
-> **Root required: StrongLifts, MacroFactor, MacroFactor Workouts.** These apps are signature-bound (StrongLifts is also shielded by Google Play PairIP), so the patched build must be mounted over the genuine Play-signed install — a normal sideload will not run.
+> **Root required: StrongLifts, MacroFactor, MacroFactor Workouts, Apneo.** These apps must be mounted over the genuine Play-signed install — a normal sideload will not work (StrongLifts is also shielded by Google Play PairIP; Apneo's Google Sign-In is bound to the original signing certificate).
 
 ### How to use these patches
 
@@ -16,15 +16,18 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.25.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.25.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;38 patches total
+> **[v1.29.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.29.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;44 patches total
 
 **Apps at a glance:**
 
 | App | Versions | Input | Root | Patches |
 | --- | --- | :---: | :---: | :---: |
 | [Alpha Progression](#app-alpha-progression) | 7.7.1 | APKM |  | 2 |
+| [Apneo](#app-apneo) | 1.5.13827 | XAPK | 🔒 | 1 |
 | [Boostcamp](#app-boostcamp) | 267 | XAPK |  | 1 |
 | [C25K](#app-c25k) | 144.27 | APK |  | 1 |
+| [Calisteniapp](#app-calisteniapp) | 26.11.0 | XAPK |  | 1 |
+| [Calisthenics Lab](#app-calisthenics-lab) | 2026.11.9 | APK |  | 2 |
 | [Carbon](#app-carbon) | 2.77.6010 | XAPK |  | 1 |
 | [Couch to 10K](#app-couch-to-10k) | 117.19 | APK |  | 1 |
 | [CRICFy TV](#app-cricfy-tv) | 7.5 | APK |  | 5 |
@@ -35,6 +38,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [Home workouts BeStronger](#app-home-workouts-bestronger) | 7.6.9 | XAPK |  | 1 |
 | [JuggernautAI](#app-juggernautai) | 3.1.0 | APKS |  | 2 |
 | [Jump Rope Challenge](#app-jump-rope-challenge) | 1.8.1 | XAPK |  | 1 |
+| [KBMH+ - Kettlebell Workouts](#app-kbmh-kettlebell-workouts) | 5.2.1 | XAPK |  | 2 |
 | [MacroFactor](#app-macrofactor) | 5.8.13 | XAPK | 🔒 | 2 |
 | [MacroFactor Workouts](#app-macrofactor-workouts) | 1.5.0 | XAPK | 🔒 | 1 |
 | [Marathon 26.2](#app-marathon-26-2) | 2.58 | APK |  | 1 |
@@ -60,6 +64,22 @@ Patches are pinned to the versions shown below. A newer app version may not work
 |----------|----------------|-----------|
 | **Bypass PairIP checks**<br>*(off by default)* | Disables PairIP's native VM, signature check and Play licence verdicts so a re-signed build does not open the Play Store listing or crash, and restores the VM-relocated string literals captured from the genuine build. Experimental: three VM-virtualized receiver/background methods fall back to default return values. |  |
 | **Unlock Pro** | Unlocks all Pro features by forcing the web app's own client-side subscription gate (`proVersion.isActive` and the `pro-version` body class) to active. RevenueCat, Play Billing and the account's real server-side entitlement are left untouched. |  |
+
+</details>
+
+<a id="app-apneo"></a>
+<details>
+<summary>Apneo&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;XAPK&nbsp;&nbsp;•&nbsp;&nbsp;🔒 root</summary>
+<br>
+
+**Supported versions:**
+
+| 1.5.13827 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Unlock Apneo Pro (Root)** | Unlocks all Pro features by forcing the web app's profile funnel (`fromRemoteUserProfile`) to report `subscriptionState=Subscribed` and `lockState=Unlocked`, regardless of the server-computed entitlement. Also falls back to Firebase guest sign-in (anonymous, then a generated email/password account) when Google Sign-In fails (e.g. on re-signed builds whose SHA-1 is not registered in the developer's Firebase project). Server-side receipt validation is left untouched. Requires root: use a mount install so Google Sign-In still sees the original signing certificate (standalone re-signed builds fail its SHA-1 check, and this project's Anonymous/Email providers are disabled). |  |
 
 </details>
 
@@ -92,6 +112,39 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | **Unlock Premium** | Unlocks the Zen Unlimited Pass features: removes ads and enables workout stats, workouts, music, height/weight and achievement stats. |  |
+
+</details>
+
+<a id="app-calisteniapp"></a>
+<details>
+<summary>Calisteniapp&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;XAPK</summary>
+<br>
+
+**Supported versions:**
+
+| 26.11.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Unlock Calisteniapp Pro** | Unlocks Calisteniapp Pro by redirecting the Pro flag of the Dart AOT snapshot (libapp.so) from the locked pool object to the unlocked one. arm64-v8a only; the stock snapshot words are verified before patching. |  |
+
+</details>
+
+<a id="app-calisthenics-lab"></a>
+<details>
+<summary>Calisthenics Lab&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;APK</summary>
+<br>
+
+**Supported versions:**
+
+| 2026.11.9 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Disable PairIP license check** | Disables the PairIP Play licence and installer check so a re-signed build launches instead of opening the Play Store listing or shutting itself down after 30 seconds. Required for every build of this app. |  |
+| **Unlock Calisthenics Lab Pro** | Unlocks Calisthenics Lab Pro by injecting an active `Pro` RevenueCat entitlement into the `CustomerInfo` map the `purchases_flutter` bridge already serialises for every Dart-side call. The real customer info, RevenueCat's native paywall UI and the account's server-side entitlement are left untouched. Requires the PairIP patch to launch. |  |
 
 </details>
 
@@ -262,6 +315,23 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | **Unlock Premium** | Unlocks all premium content by forcing every premium gate ("true"===this.state.premium) and every premium flag seed to true in the web bundle. |  |
+
+</details>
+
+<a id="app-kbmh-kettlebell-workouts"></a>
+<details>
+<summary>KBMH+ - Kettlebell Workouts&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;XAPK</summary>
+<br>
+
+**Supported versions:**
+
+| 5.2.1 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Disable PairIP license check** | Disables the PairIP Play licence and installer check so a re-signed build launches instead of opening the Play Store listing or shutting itself down after 30 seconds. Required for every build of this app. |  |
+| **Unlock Premium** | Unlocks KBMH+ premium features that are gated on RevenueCat entitlements by injecting active entitlement entries into the `EntitlementInfos` and `CustomerInfo` maps the `purchases_flutter` bridge serialises for Dart, and by appending synthetic product ids to `activeSubscriptions`. The account's real server-side entitlement is left untouched. Requires the PairIP patch to launch. |  |
 
 </details>
 

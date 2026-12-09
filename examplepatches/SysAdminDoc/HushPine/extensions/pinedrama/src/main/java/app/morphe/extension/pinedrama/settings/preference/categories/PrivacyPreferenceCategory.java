@@ -37,7 +37,7 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
     }
 
     private static boolean hasTracking() {
-        return SettingsStatus.ghostModeEnabled
+        return SettingsStatus.disableTelemetryEnabled || SettingsStatus.ghostModeEnabled
                 || SettingsStatus.searchHistoryEnabled || SettingsStatus.watchHistoryEnabled
                 || SettingsStatus.aiProfilingEnabled;
     }
@@ -66,6 +66,16 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
     public void addPreferences(Context context) {
         if (hasTracking()) {
             addPreference(new SectionHeadingPreference(context, "Tracking"));
+        }
+        if (SettingsStatus.disableTelemetryEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Stop analytics and tracking",
+                    "Stops PineDrama from sending usage and crash reports to TikTok and the ad trackers "
+                            + "it uses. Its own diagnostic tools go quiet too. The settings it "
+                            + "downloads to check its own requests still come through.",
+                    Settings.DISABLE_ANALYTICS
+            ));
         }
         if (SettingsStatus.aiProfilingEnabled) {
             addPreference(new TogglePreference(

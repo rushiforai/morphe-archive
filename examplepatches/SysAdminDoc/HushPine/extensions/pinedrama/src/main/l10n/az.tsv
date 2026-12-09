@@ -144,6 +144,8 @@ Refreshing PineDrama's current values…	PineDrama-nın cari dəyərləri yenil�
 Restart PineDrama to apply this	Tətbiq üçün PineDrama-nı yenidən başladın
 Save report	Hesabatı saxla
 Stay on the video in full screen	Tam ekranda videoda qalın
+Stop video looping	Video təkrarını dayandırın
+Stop videos at the end instead of replaying them.	Videoları təkrar oynatmaq əvəzinə sonunda dayandırın.
 Stickers can't be saved to the folder in that file, so your sticker folder was kept	Stikerlər həmin fayldakı qovluğa saxlanıla bilmir, ona görə stiker qovluğunuz saxlanıldı
 Stop PineDrama's speed tests	PineDrama-nın sürət testlərini dayandır
 Skipped a creator pattern that could stall: %1$s	Donma riski olan yaradıcı şablonu atlandı: %1$s
@@ -362,6 +364,12 @@ Keep For You on a Home tap	Ana səhifəyə toxunanda Sənin üçün nişanında 
 Keep For You on a pull down	Aşağı çəkəndə Sənin üçün nişanında qalın
 Keep long press from quick sharing	Uzun basmanın sürətli paylaşmanı işə salmasının qarşısını alın
 Keep long press from reposting	Uzun basmanın yenidən paylaşmanı işə salmasının qarşısını alın
+Confirm before following	İzləməzdən əvvəl təsdiq istəyin
+Confirm before liking	Bəyənməzdən əvvəl təsdiq istəyin
+Confirm before liking a comment	Şərhi bəyənməzdən əvvəl təsdiq istəyin
+Tap the feed Follow button twice within %1$d seconds.	Lentdəki İzlə düyməsinə %1$d saniyə ərzində iki dəfə toxunun.
+Tap the like heart twice within %1$d seconds. Removing a like stays immediate.	Bəyənmə ürəyinə %1$d saniyə ərzində iki dəfə toxunun. Bəyənməni geri götürmək dərhal olur.
+Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.	Şərhin ürəyinə %1$d saniyə ərzində iki dəfə toxunun. Şərhə iki dəfə toxunmaq üçün də ikinci toxunuş lazımdır. Bəyənməni geri götürmək dərhal olur.
 Disabled	Qapalıb
 Discard edits	Redaktələri ləğv edin
 Dismissed %1$s suggested accounts	%1$s təklif olunan hesab bağlandı
@@ -451,6 +459,26 @@ Gate data unavailable	Qapı məlumatları əlçatan deyil
 Gate details	Qapı təfərrüatları
 Generated defaults	Yaradılmış defoltlar
 Gestures	Jestlər
+Double tap	İki dəfə toxunma
+Like or unlike the video	Videonu bəyənin və ya bəyənməni geri alın
+Open comments	Şərhləri açın
+Do nothing	Heç nə etməyin
+Save the original sound	Orijinal səsi saxlayın
+Copy the video link	Videonun keçidini kopyalayın
+Copy the sound link	Səsin keçidini kopyalayın
+Find the sound on YouTube Music	Səsi YouTube Music-də tapın
+Set a sleep timer that closes PineDrama	PineDrama-nı bağlayan yuxu taymeri qurun
+Save the frame on screen as a photo	Ekrandakı kadrı foto kimi saxlayın
+Save the video's cover	Videonun örtüyünü saxlayın
+Open the search page	Axtarış səhifəsini aç
+Speed up this video, double tap again to undo	Bu videonu sürətləndir, geri qaytarmaq üçün yenə iki dəfə toxun
+Turn Clear display on or off	Təmiz ekranı aç və ya bağla
+Double tap by corner	Küncə görə iki dəfə toxunma
+Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.	Videonun hər dörddə birinə öz iki dəfə toxunma seçimini verin. Bu söndürüləndə yuxarıdakı İki dəfə toxunma sətri işləyir.
+Top left double tap	Yuxarı sol iki dəfə toxunma
+Top right double tap	Yuxarı sağ iki dəfə toxunma
+Bottom left double tap	Aşağı sol iki dəfə toxunma
+Bottom right double tap	Aşağı sağ iki dəfə toxunma
 Ghost mode	Xəyal rejimi
 Hand-off	Ötürmə
 Handle or id	İstifadəçi adı və ya ID
@@ -598,6 +626,14 @@ Loading gates…	Qapılar yüklənir…
 Location-tagged videos	Məkan etiketli videolar
 Lock today's budget	Bugünkü büdcəni kilidləyin
 Long press	Uzun basma
+Like the video	Videonu bəyənin
+Only on the sides of the video	Yalnız videonun yanlarında
+Your Long press choice runs only on the left and right thirds of the video. A press in the middle still does what PineDrama does. It needs a Long press choice other than PineDrama default.	Uzun basma seçiminiz yalnız videonun sol və sağ üçdə birində işləyir. Ortada basmaq yenə də PineDrama-nın etdiyini edir. Bunun üçün Uzun basma seçimi PineDrama defoltundan fərqli olmalıdır.
+Seek from the edges	Kənarlardan irəli-geri çəkmə
+Press and hold the left or right third of the screen to jump back or forward. The middle third keeps the Long press action.	Geri və ya irəli keçmək üçün ekranın sol və ya sağ üçdə birini basıb saxlayın. Orta üçdə bir Uzun basma əməliyyatını saxlayır.
+Seek by	İrəli-geri çəkmə addımı
+How far each edge press moves the video.	Hər kənar basışının videonu nə qədər irəli çəkdiyi.
+%1$s s	%1$s san
 Lowest	Ən aşağı
 Manager	Menecer
 Marked as not interested	Maraqlı deyil kimi qeyd edilib
@@ -1027,6 +1063,8 @@ No link to send, so PineDrama saves it instead	Göndəriləcək keçid yoxdur, P
 This video has no original sound to save	Bu videoda saxlanılacaq orijinal səs yoxdur
 This video has no sound of its own	Bu videonun öz səsi yoxdur
 PineDrama default	PineDrama defoltu
+Swipe left	Sola sürüşdürün
+PineDrama default (open the creator's profile)	PineDrama defoltu (yaradıcının profilini açın)
 Didn't block %1$s. Try again in a moment.	%1$s bloklanmadı. Təkrar edin.
 Didn't unblock %1$s. Try again in a moment.	PineDrama %1$s blokdan çıxarmadı. Təkrar edin.
 PineDrama didn't accept the feedback. Try again later.	PineDrama rəyi qəbul etmədi. Sonra yenidən cəhd edin.
@@ -1889,9 +1927,45 @@ TikTok's help page for banned accounts	TikTok-un bloklanmış hesablar üçün k
 # context: the help sheet behind a switch's ?. On names a switch's on state under its picture; the Picture line is read aloud by screen readers: the setting's name, then its two ends (Off, then On)
 On	Açıq
 Picture: %1$s, %2$s, then %3$s	Şəkil: %1$s, %2$s, sonra %3$s
-# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far
-TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.	TikTok, PineDrama-nın arxasında duran şirkət, öz tətbiqlərinin bu kimi dəyişdirilmiş versiyalarına icazə vermir. İndiyədək HushPine istifadə etdiyinə görə bloklanan PineDrama hesabı barədə heç bir bildiriş görməmişik. Qırmızı ! olan açarlar tətbiqin TikTok-a dediklərini dəyişir, ona görə də onlar açıq olanda TikTok bunu görə bilər. Ehtiyatlı olmaq istəyirsinizsə, onları söndürülmüş saxlayın.
+# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far. The switches that say so are the ones whose red line says they might get the account banned
+TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on, and the ones that say so might get your account banned. Leave those off if you'd rather play it safe.	TikTok, PineDrama-nın arxasında duran şirkət, öz tətbiqlərinin bu kimi dəyişdirilmiş versiyalarına icazə vermir. İndiyədək HushPine istifadə etdiyinə görə bloklanan PineDrama hesabı barədə heç bir bildiriş görməmişik. Qırmızı ! olan açarlar tətbiqin TikTok-a dediklərini dəyişir, ona görə də onlar açıq olanda TikTok bunu görə bilər, bunu deyənlər isə hesabınızın bloklanmasına səbəb ola bilər. Ehtiyatlı olmaq istəyirsinizsə, onları söndürülmüş saxlayın.
 # context: the steps under If your account gets suspended. Appeal is the button on PineDrama's ban notice, written as TikTok labels it in this language; the help page below is TikTok's, since PineDrama has none
 Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.	PineDrama-da bloklama bildirişini açın və təklif edirsə, Appeal düyməsinə toxunun. PineDrama-nı TikTok hazırlayır və onun aşağıdakı kömək səhifəsi yoxlamanın necə getdiyini izah edir. Gözləyərkən HushPine-i durdurun.
 # context: what screen readers say for a setting an update added, next to its dot; %1$s is the setting's title
 %1$s, new	%1$s, yeni
+# context: Privacy, the switch that stops PineDrama's analytics and crash reports
+Stop analytics and tracking	Analitikanı və izləməni dayandırın
+Stops PineDrama from sending usage and crash reports to TikTok and the ad trackers it uses. Its own diagnostic tools go quiet too. The settings it downloads to check its own requests still come through.	PineDrama-nın istifadə və çökmə hesabatlarını TikTok-a və istifadə etdiyi reklam izləyicilərinə göndərməsinin qarşısını alır. Onun öz diaqnostika alətləri də susur. Öz sorğularını yoxlamaq üçün endirdiyi ayarlar isə yenə gəlir.
+# context: Feed screen, the switch that skips the CAPTCHA puzzle PineDrama shows while browsing
+Hide CAPTCHA popups	CAPTCHA pəncərələrini gizlədin
+Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.	PineDrama-nın sən sadəcə gəzərkən göstərdiyi tapmacanı keçir. Bəyənmə, izləmə və ya şərhdən dərhal sonra gələn tapmaca yenə göstərilir, giriş, SMS və iki addımlı yoxlamalar da. Nəsə işləməyi dayandırsa, bunu söndür.
+# context: a one-time toast over a PineDrama puzzle while Hide CAPTCHA popups is off; names that switch, which would have skipped the puzzle
+Hide CAPTCHA popups in HushPine skips these	Bunu keçmək üçün: CAPTCHA pəncərələrini gizlədin
+# context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
+Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	İlişsə, söndürün: CAPTCHA pəncərələrini gizlədin.
+# context: Inbox, the heading over the rows for messages someone unsent
+Unsent messages	Geri götürülən mesajlar
+Keep unsent messages	Geri götürülən mesajları saxlayın
+When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Kimsə mesajı geri götürəndə, o yox olmaq əvəzinə söhbətinizdə qalır. Özünüzün geri götürdüyünüz mesajlar yenə də silinir.
+# context: the status line under Keep unsent messages; %1$d is how many messages are kept
+Kept so far: %1$d	İndiyə qədər saxlanan: %1$d
+Mark kept messages	Saxlanan mesajları işarələ
+Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Saxlanan mesajın mətninin sonuna (geri götürülüb) əlavə edir ki, onu digərlərindən ayıra biləsiniz.
+# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
+(unsent)	(geri götürülüb)
+# context: Inbox, the row that removes every kept message, and its toasts
+Clear kept messages	Saxlanan mesajları təmizlə
+Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Saxlanan bütün mesajları silir. Hər söhbətdə PineDrama-nın mesajın geri götürüldüyünü bildirən adi bildirişi görünür.
+Nothing has been kept	Heç nə saxlanmayıb
+Removing the kept messages	Saxlanan mesajlar silinir
+# context: toast after Clear kept messages removed them all; %1$d is how many
+Removed: %1$d	Silindi: %1$d
+# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
+Some are still there. Open your Inbox, then try again.	Bəziləri qaldı. Gələnləri açıb yenidən yoxlayın.
+# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
+PineDrama isn't ready. Open your Inbox first.	PineDrama hazır deyil. Əvvəlcə Gələnləri açın.
+# context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
+TikTok can see this. Using it might get your account banned.	TikTok bunu görə bilər. Bundan istifadə hesabınızın bloklanmasına səbəb ola bilər.
+# context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
+Hide the share prompt after a like	Bəyəndikdən sonra paylaşma təklifini gizlədin
+Stop the bubble that asks you to share a video with friends after you like it.	Videonu bəyəndikdən sonra onu dostlarla paylaşmağı təklif edən qabarcığı dayandırın.

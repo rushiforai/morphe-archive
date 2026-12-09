@@ -171,6 +171,18 @@ public final class RamblerVoiceOrbLanguageBridge {
      *         {@code null} if fewer than 2 enabled languages exist or switching fails.
      */
     public static LanguageOption cycleNextLanguage(Context context) {
+        return cycleLanguage(context, 1);
+    }
+
+    /**
+     * Cycles Gboard's active keyboard entry forward ({@code delta >= 0}) or backward
+     * ({@code delta < 0}) through {@link #getEnabledLanguages}, wrapping around cleanly and
+     * immediately syncing {@link GboardRamblerScriptFix}.
+     *
+     * @return the newly active {@link LanguageOption} (with {@code active == true}), or
+     *         {@code null} if fewer than 2 enabled languages exist or switching fails.
+     */
+    public static LanguageOption cycleLanguage(Context context, int delta) {
         List<LanguageOption> enabled = getEnabledLanguages(context);
         int size = enabled.size();
         if (size < 2) {
@@ -196,7 +208,9 @@ public final class RamblerVoiceOrbLanguageBridge {
                 }
             }
         }
-        int nextIndex = activeIndex >= 0 ? (activeIndex + 1) % size : 1;
+        int step = delta < 0 ? -1 : 1;
+        int baseIndex = activeIndex >= 0 ? activeIndex : 0;
+        int nextIndex = (baseIndex + step + size) % size;
         LanguageOption target = enabled.get(nextIndex);
         if (!switchTo(context, target)) {
             return null;

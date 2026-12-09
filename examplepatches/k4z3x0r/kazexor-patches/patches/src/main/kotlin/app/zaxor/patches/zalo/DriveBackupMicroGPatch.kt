@@ -39,7 +39,7 @@ private val driveCompatibility = Compatibility(
     description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x0068FF,
-    targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
+    targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
 )
 
 private object BackupConfiguration : Fingerprint(
@@ -306,9 +306,9 @@ val driveBackupMicroGPatch = patch(
         refreshStub.addInstructions(0, "const-string v0, \"$resolvedRefresh\"\nreturn-object v0")
         wrapDriveTokenRefresh(DriveTokenGetter.also { check(it.matchAll(1..1).size == 1) }.method,
             DriveTokenRefresher.classDef.type, DriveTokenRefresher.method.name)
-        wrapDriveGetToken(DriveTokenRefresher.method, GoogleAuthTokenService.originalClassDef)
+        val extraAuthHooks = wrapDriveGetToken(DriveTokenRefresher.method, GoogleAuthTokenService.originalClassDef)
         registerHooks(PatchId.DRIVE_BACKUP_VIA_MICROG, BackupConfiguration.method, eligibility, *modified.toTypedArray(),
-            DriveTokenGetter.method, DriveTokenRefresher.method)
+            DriveTokenGetter.method, DriveTokenRefresher.method, *extraAuthHooks.toTypedArray())
     }
 }
 
@@ -339,9 +339,14 @@ private val GET_TOKEN_SIGNATURES = setOf(
 // Minimum Play services version (17895000) GoogleAuthUtil requires before using its GoogleApi token client.
 private const val GMS_TOKEN_API_MIN_VERSION = 17895000L
 
+// Minimum Play services version (8400000) GoogleAuthUtil.ensurePlayServicesAvailable checks.
+private const val GMS_AUTH_AVAILABILITY_MIN_VERSION = 8400000L
+
 // Routes the refresher's GoogleAuthUtil.getToken calls through DriveTokenRecovery.getToken, which calls the
 // original and rethrows its exception unchanged but logs the cause that Zalo's catch blocks swallow.
-private fun wrapDriveGetToken(refresher: MutableMethod, authUtil: ClassDef) {
+// Also forces GoogleAuthUtil's token/clearToken path to always bind microG-RE (legacy-bind) instead of real
+// com.google.android.gms, and replaces ensurePlayServicesAvailable with a microG-RE availability check (#27).
+private fun wrapDriveGetToken(refresher: MutableMethod, authUtil: ClassDef): List<MutableMethod> {
     fun isStatic(m: Method) = m.accessFlags and AccessFlags.STATIC.value != 0
     val getTokens = authUtil.methods.filter {
         isStatic(it) && it.returnType == "Ljava/lang/String;" && it.parameterTypes.joinToString("") in GET_TOKEN_SIGNATURES
@@ -367,14 +372,54 @@ private fun wrapDriveGetToken(refresher: MutableMethod, authUtil: ClassDef) {
             "$DRIVE_TOKEN_RECOVERY->getToken($parameters)Ljava/lang/String;")
     }
 
-    // Bake the GoogleAuthUtil class, getToken overload and token-path check into the extension for the
-    // failure log. The path check is optional: without it the log says path=unknown.
+    val extraModified = mutableListOf<MutableMethod>()
+    val mutableAuthUtil = mutableClassDefBy(authUtil.type)
+
+    // 1. Force GoogleAuthUtil's GMS GoogleApiClient path check (17895000) to return false so both getToken()
+    //    and clearToken() always bind microG-RE's GetToken service instead of real com.google.android.gms (#27).
     val pathCheck = authUtil.methods.filter { method ->
         isStatic(method) && method.returnType == "Z" && method.parameterTypes.joinToString("") == "Landroid/content/Context;" &&
             method.implementation?.instructions?.any {
                 (it as? WideLiteralInstruction)?.wideLiteral == GMS_TOKEN_API_MIN_VERSION
             } == true
     }
+    check(pathCheck.size == 1) { "Expected one GoogleAuthUtil GMS path check (17895000), found ${pathCheck.size}" }
+    val pathCheckMethod = mutableAuthUtil.methods.single {
+        it.name == pathCheck.single().name && it.parameterTypes == pathCheck.single().parameterTypes &&
+            it.returnType == pathCheck.single().returnType
+    }
+    replaceBody(pathCheckMethod, 1, "const/4 v0, 0x0\nreturn v0")
+    extraModified += pathCheckMethod
+
+    // 2. Guard GoogleAuthUtil.ensurePlayServicesAvailable (8400000) to validate microG-RE instead of real GMS,
+    //    so de-Googled / Huawei devices work cleanly while genuine missing-microG states still fail cleanly (#27).
+    val availCheck = authUtil.methods.filter { method ->
+        isStatic(method) && method.returnType == "V" && method.parameterTypes.joinToString("") == "Landroid/content/Context;" &&
+            method.implementation?.instructions?.any {
+                (it as? WideLiteralInstruction)?.wideLiteral == GMS_AUTH_AVAILABILITY_MIN_VERSION
+            } == true
+    }
+    check(availCheck.size == 1) { "Expected one GoogleAuthUtil availability check (8400000), found ${availCheck.size}" }
+    val availMethod = mutableAuthUtil.methods.single {
+        it.name == availCheck.single().name && it.parameterTypes == availCheck.single().parameterTypes &&
+            it.returnType == availCheck.single().returnType
+    }
+    val availImpl = checkNotNull(availMethod.implementation) { "Missing ensurePlayServicesAvailable body" }
+    check(availImpl.registerCount >= 2) {
+        "GoogleAuthUtil availability check lacks local register v0: regs=${availImpl.registerCount}"
+    }
+    availMethod.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static/range { p0 .. p0 }, $MICROG_SUPPORT->ensureMicroGAvailable(Landroid/content/Context;)Z
+            move-result v0
+            if-eqz v0, :zaxor_microg_gms_fallback
+            return-void
+        """.trimIndent(),
+        app.morphe.patcher.util.smali.ExternalLabel("zaxor_microg_gms_fallback", availImpl.instructions.first()),
+    )
+    extraModified += availMethod
+
     val recovery = mutableClassDefBy(DRIVE_TOKEN_RECOVERY)
     fun bakeString(stub: String, value: String) {
         val method = recovery.methods.single { it.name == stub && it.parameterTypes.isEmpty() }
@@ -383,5 +428,6 @@ private fun wrapDriveGetToken(refresher: MutableMethod, authUtil: ClassDef) {
     }
     bakeString("googleAuthUtilClass", authUtil.type.removePrefix("L").removeSuffix(";").replace('/', '.'))
     bakeString("googleAuthGetTokenMethod", getTokenName)
-    if (pathCheck.size == 1) bakeString("googleAuthPathMethod", pathCheck.single().name)
+    bakeString("googleAuthPathMethod", pathCheck.single().name)
+    return extraModified
 }

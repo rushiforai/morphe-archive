@@ -289,7 +289,8 @@ public class QuickSendTest {
 
     /**
      * #889: the update prompt and the feed's flag that end a hold on a post before the row come back
-     * as Instagram read them, paused too, and only a yes is counted and logged.
+     * as Instagram read them, paused too, and only a yes is counted and logged. Paused, nothing is
+     * counted or logged (#991).
      */
     @Test
     public void theChecksBeforeTheRowPassThroughAndCountAYes() {
@@ -302,26 +303,66 @@ public class QuickSendTest {
         assertEquals(1, QuickSend.pageAway(1));
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertEquals(1, QuickSend.updateDialog(1));
+        assertEquals(1, QuickSend.pageAway(1));
         assertEquals(0, QuickSend.pageAway(0));
-        assertEquals(QuickSend.UPDATE_PROMPT + " 2, " + QuickSend.FEED_BUSY + " 1", counted());
+        assertEquals(QuickSend.UPDATE_PROMPT + " 1, " + QuickSend.FEED_BUSY + " 1", counted());
         String log = LogBufferManager.buildExportText();
-        assertEquals(log, 2, occurrences(log, "showed Instagram's update prompt instead of the row"));
+        assertEquals(log, 1, occurrences(log, "showed Instagram's update prompt instead of the row"));
         assertEquals(log, 1, occurrences(log, "the feed turned a hold on a post's Share away"));
     }
 
-    /** #889: where the row takes its people from comes back as Instagram read it, counted and logged with the test's id. */
+    /**
+     * #991: paused, every Quick send hook hands back Instagram's own answer and the row it kept,
+     * and counts and logs nothing, so a paused start reads as stock.
+     */
     @Test
-    public void whereTheRowsPeopleComeFromIsCounted() {
+    public void pausedEveryHookIsInstagramsAndSilent() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Settings.QUICK_SEND.save(true);
+        PopupWindow stale = new PopupWindow(Utils.getActivity());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("Instagram's no", QuickSend.enabled(0));
+        assertTrue("Instagram's yes", QuickSend.enabled(1));
+        assertSame("the row Instagram kept", stale, QuickSend.keptRowAt(stale, 60_000));
+        assertNull(QuickSend.keptRowAt(null, 60_000));
+        assertEquals(1, QuickSend.updateDialog(1));
+        assertEquals(1, QuickSend.pageAway(1));
+        assertTrue(QuickSend.fetched(1));
+        assertFalse(QuickSend.fetched(0));
+        assertEquals("", counted());
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 0, occurrences(log, "Quick send"));
+    }
+
+    /** #889: with both switches off, where the row's faces come from stays as Instagram read it, counted and logged with the test's id. */
+    @Test
+    public void whereTheRowsFacesComeFromIsCounted() {
         BaseSettings.DEBUG.save(true);
         LogBufferManager.clearLogBuffer();
         assertFalse(QuickSend.fetched(0));
         assertTrue(QuickSend.fetched(1));
-        Settings.QUICK_SEND.save(true);
-        assertFalse("the switch leaves it", QuickSend.fetched(0));
-        assertEquals(QuickSend.FROM_SHEET + " 2, " + QuickSend.FETCHED + " 1", counted());
+        assertEquals("row apps from the share sheet 1, " + QuickSend.FETCHED + " 1", counted());
         String log = LogBufferManager.buildExportText();
-        assertEquals(log, 2, occurrences(log, "test " + QuickSend.FETCH_TEST + " said no, so the row takes its people from the top of the share sheet's list"));
+        assertEquals(log, 1, occurrences(log, "test " + QuickSend.FETCH_TEST + " said no, so the row takes the share sheet's app buttons"));
         assertEquals(log, 1, occurrences(log, "test " + QuickSend.FETCH_TEST + " said yes"));
+    }
+
+    /**
+     * #889: on a no, Instagram's row takes the first four of the share sheet's buttons (WhatsApp,
+     * Copy link and the other apps), not people. While either Hold Share switch is on, the row takes
+     * Instagram's other way, the one that fetches the people to send to after the hold.
+     */
+    @Test
+    public void eitherSwitchHasTheRowFetchPeopleInPlaceOfApps() {
+        Settings.QUICK_SEND.save(true);
+        assertTrue("Turn on Hold Share to send", QuickSend.fetched(0));
+        Settings.QUICK_SEND.save(false);
+        Settings.MORE_QUICK_SEND_PEOPLE.save(true);
+        assertTrue("More people when you hold Share", QuickSend.fetched(0));
+        assertTrue("Instagram's yes stays", QuickSend.fetched(1));
+        assertEquals("row people fetched in place of apps 2, " + QuickSend.FETCHED + " 1", counted());
     }
 
     /** #889: each hold that reaches the row is counted, and so is what Instagram's kept row did to it. */

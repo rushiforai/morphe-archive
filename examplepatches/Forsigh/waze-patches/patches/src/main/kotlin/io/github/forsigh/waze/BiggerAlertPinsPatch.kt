@@ -294,6 +294,7 @@ val biggerAlertPinsPatch: Patch = bytecodePatch(
     )
 
     execute {
+        markPresent("bigger-alert-pins")
         // The manager hands back the visible label ("2x"), the CLI can hand back either, so accept both.
         val value = size!!.trim().lowercase().removeSuffix("x")
         requireChoice("biggerAlertPinsPatch", "size", value, setOf("stock", "1.25", "1.5", "2", "3"))

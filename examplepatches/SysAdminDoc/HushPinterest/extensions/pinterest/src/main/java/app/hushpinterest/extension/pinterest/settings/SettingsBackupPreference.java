@@ -469,6 +469,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_ads": return L10n.t("Hide ads");
             case "hushpinterest_hide_ai_pins": return L10n.t("Hide AI-labeled pins");
             case "hushpinterest_hide_ai_self_described": return L10n.t("Hide pins that say they're AI");
+            case "hushpinterest_early_ai_label": return L10n.t("Show the AI label right away");
             case "hushpinterest_hide_shopping": return L10n.t("Hide shopping and product pins");
             case "hushpinterest_hide_paid_links": return L10n.t("Hide Paid link pins");
             case "hushpinterest_hide_video_pins": return L10n.t("Hide video pins");
@@ -478,6 +479,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_seen_pins_search": return L10n.t("Hide seen pins in search");
             case "hushpinterest_hide_home_suggestions": return L10n.t("Hide Home suggestions");
             case "hushpinterest_hide_refine_search": return L10n.t("Hide Refine your search");
+            case "hushpinterest_hide_blocked_people": return L10n.t("Hide pins from people you've blocked");
             case "hushpinterest_keep_home_feed": return L10n.t("Keep Home feed");
             case "hushpinterest_back_leaves_home": return L10n.t("Back leaves Home right away");
             case "hushpinterest_hide_refresh_pill": return L10n.t("Hide the refresh pill");
@@ -528,6 +530,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_black_toasts": return L10n.t("Black toasts");
             case "hushpinterest_black_buttons": return L10n.t("Black buttons");
             case "hushpinterest_transparent_gesture_bar": return L10n.t("Transparent gesture bar");
+            case "hushpinterest_transparent_status_bar": return L10n.t("Transparent status bar");
             case "hushpinterest_hide_closeup_back": return L10n.t("Hide back arrow on pins");
             case "hushpinterest_hide_closeup_lens": return L10n.t("Hide lens button on pins");
             case "hushpinterest_hide_closeup_search_label": return L10n.t("Hide Search image label on pins");

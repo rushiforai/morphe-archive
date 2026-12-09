@@ -11,7 +11,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarri
 import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
-// 18.8 renamed the Latin IME service to Lafae;. It still directly extends InputMethodService and
+// 18.8.3 release renamed the Latin IME service to Lpki;. It still directly extends InputMethodService and
 // declares a single public final onCreate()V, which is where the extension learns the live service,
 // and a single public final onDestroy()V, which is where that reference is released again.
 private const val LATIN_IME_SERVICE_CLASS = "Lpki;"

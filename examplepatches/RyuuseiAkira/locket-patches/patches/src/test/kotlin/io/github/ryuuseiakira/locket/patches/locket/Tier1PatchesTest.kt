@@ -8,12 +8,10 @@ import io.github.ryuuseiakira.locket.patches.locket.camera.ALLOWED_AUTO_SAVE_SEN
 import io.github.ryuuseiakira.locket.patches.locket.camera.autoSaveSentMomentsPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.fixWeatherLocationOverlaysPatch
 import io.github.ryuuseiakira.locket.patches.locket.history.monthlyRewind247Patch
-import io.github.ryuuseiakira.locket.patches.locket.misc.keepScreenAwakePatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.ALLOWED_NOTIF_PRIVACY_MODES
 import io.github.ryuuseiakira.locket.patches.locket.privacy.ALLOWED_NOTIF_PRIVACY_TEXTS
 import io.github.ryuuseiakira.locket.patches.locket.privacy.bypassRecaptchaGatesPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.notificationPrivacyShieldPatch
-import io.github.ryuuseiakira.locket.patches.locket.privacy.recentsPrivacyShieldPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.usernameInFriendListsPatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.ALLOWED_HIGH_REFRESH_RATE_MODES
@@ -31,20 +29,18 @@ import kotlin.test.assertTrue
 class Tier1PatchesTest {
 
     @Test
-    fun `all 10 Wave B Tier 1 patches declare expected names, categories, defaults, compatibility, and dependencies`() {
+    fun `all 8 surviving Wave B Tier 1 patches declare expected names, categories, defaults, compatibility, and dependencies`() {
         val specs = listOf(
-            Triple(fixWeatherLocationOverlaysPatch, "Fix Weather & Location overlays", Constants.CATEGORY_CAPTIONS),
+            Triple(fixWeatherLocationOverlaysPatch, "Fix & spoof Weather & Location overlays", Constants.CATEGORY_CAPTIONS),
             Triple(bypassRecaptchaGatesPatch, "Bypass remaining reCAPTCHA gates", Constants.CATEGORY_WIDGETS_SYSTEM),
             Triple(autoSaveSentMomentsPatch, "Auto-save sent moments", Constants.CATEGORY_CAMERA_MEDIA),
             Triple(notificationPrivacyShieldPatch, "Notification privacy shield", Constants.CATEGORY_FEED_PRIVACY),
-            Triple(recentsPrivacyShieldPatch, "Hide Locket in Recents", Constants.CATEGORY_FEED_PRIVACY),
             Triple(cleanMinimalWidgetPatch, "Minimalist home-screen widget", Constants.CATEGORY_WIDGETS_SYSTEM),
             Triple(highRefreshRatePatch, "High refresh rate & fast gallery", Constants.CATEGORY_APPEARANCE),
             Triple(monthlyRewind247Patch, "Monthly Rewind 24/7", Constants.CATEGORY_FEED_PRIVACY),
             Triple(usernameInFriendListsPatch, "Show usernames in friend lists", Constants.CATEGORY_FEED_PRIVACY),
-            Triple(keepScreenAwakePatch, "Keep screen awake", Constants.CATEGORY_WIDGETS_SYSTEM),
         )
-        assertEquals(10, specs.size)
+        assertEquals(8, specs.size)
 
         for ((patch, expectedName, expectedCategory) in specs) {
             assertEquals(expectedName, patch.name)
@@ -87,7 +83,9 @@ class Tier1PatchesTest {
         assertEquals(false, cleanMinimalWidgetPatch.options["hideSenderAvatar"]?.default)
         assertEquals(true, cleanMinimalWidgetPatch.options["hideBadges"]?.default)
         assertEquals(false, cleanMinimalWidgetPatch.options["hideFrame"]?.default)
-        assertEquals(4, cleanMinimalWidgetPatch.options.size)
+        assertEquals(false, cleanMinimalWidgetPatch.options["privacyBlur"]?.default)
+        assertEquals(75, cleanMinimalWidgetPatch.options["privacyBlurStrength"]?.default)
+        assertEquals(6, cleanMinimalWidgetPatch.options.size)
 
         // High refresh rate & fast gallery (2 options)
         val refreshOption = checkNotNull(highRefreshRatePatch.options["refreshMode"])
@@ -97,13 +95,13 @@ class Tier1PatchesTest {
         assertEquals(true, highRefreshRatePatch.options["flashListGallery"]?.default)
         assertEquals(2, highRefreshRatePatch.options.size)
 
-        // Option-less Tier 1 patches (6 patches)
-        assertTrue(fixWeatherLocationOverlaysPatch.options.isEmpty())
+        // Fix & spoof Weather & Location overlays (5 merged spoofer options)
+        assertEquals(5, fixWeatherLocationOverlaysPatch.options.size)
+
+        // Option-less Tier 1 patches (3 surviving standalone patches; KeepScreenAwake & RecentsPrivacyShield folded into LocketSettingsMenuPatch)
         assertTrue(bypassRecaptchaGatesPatch.options.isEmpty())
-        assertTrue(recentsPrivacyShieldPatch.options.isEmpty())
         assertTrue(monthlyRewind247Patch.options.isEmpty())
         assertTrue(usernameInFriendListsPatch.options.isEmpty())
-        assertTrue(keepScreenAwakePatch.options.isEmpty())
     }
 
     @Test

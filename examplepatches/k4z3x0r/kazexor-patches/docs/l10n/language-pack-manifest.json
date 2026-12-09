@@ -1,0 +1,777 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T16:54:51Z",
+  "packFormat": "json.gz",
+  "executableCodeAllowed": false,
+  "packCount": 96,
+  "packs": [
+    {
+      "bcp47": "en",
+      "file": "docs/l10n/packs/en.json.gz",
+      "uncompressedBytes": 9029,
+      "compressedBytes": 3673,
+      "sha256": "457459f91f0ec27b02cc1ee9dc4c703f74bf4b4c08a55f61c4431871ac925cc4",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "vi",
+      "file": "docs/l10n/packs/vi.json.gz",
+      "uncompressedBytes": 10782,
+      "compressedBytes": 4278,
+      "sha256": "a1fcc408eb88b2521ca7b9ec9cbefdfa8229a8bcad30cb6f216e5a0715ce66b3",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "tr",
+      "file": "docs/l10n/packs/tr.json.gz",
+      "uncompressedBytes": 9655,
+      "compressedBytes": 4101,
+      "sha256": "1cc4893baaaaae9427d6f435d5b0a12eeece59422a3bfed2ce78a2a532d834f0",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "es",
+      "file": "docs/l10n/packs/es.json.gz",
+      "uncompressedBytes": 9831,
+      "compressedBytes": 4047,
+      "sha256": "3db08b05171554eb0ca759c9fc3e20f418efb5727932cc3a18602d57d6ea884b",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "pt-BR",
+      "file": "docs/l10n/packs/pt-BR.json.gz",
+      "uncompressedBytes": 9740,
+      "compressedBytes": 4002,
+      "sha256": "a4b723ab3ad3790a53ce8d83f03c1205682d0f17c9f9bd86bf63e36afdb62b8f",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "pt-PT",
+      "file": "docs/l10n/packs/pt-PT.json.gz",
+      "uncompressedBytes": 9908,
+      "compressedBytes": 4029,
+      "sha256": "1642a407650dbafdfdf269e860698a704c8b9917f79ee9406e430beab849dc73",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "fr",
+      "file": "docs/l10n/packs/fr.json.gz",
+      "uncompressedBytes": 9887,
+      "compressedBytes": 4114,
+      "sha256": "38b671f65e9d27726bbb9677e05c52edc630a22dc84668087800296e24dbab08",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "de",
+      "file": "docs/l10n/packs/de.json.gz",
+      "uncompressedBytes": 9741,
+      "compressedBytes": 4078,
+      "sha256": "5b1e9fc6a9fb55902ef8769c5ee3d242a24c3d91f4be0c2cf711952c2040d57a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "it",
+      "file": "docs/l10n/packs/it.json.gz",
+      "uncompressedBytes": 9475,
+      "compressedBytes": 3882,
+      "sha256": "854899aaffdec7259e5ec9452fc39682b62b42353d7d61157b75428fcfced588",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "nl",
+      "file": "docs/l10n/packs/nl.json.gz",
+      "uncompressedBytes": 9369,
+      "compressedBytes": 3921,
+      "sha256": "394ddc9c309259597a82861e18ca59e780cd414e407437ca9bba270eb66ad05c",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ru",
+      "file": "docs/l10n/packs/ru.json.gz",
+      "uncompressedBytes": 13243,
+      "compressedBytes": 4777,
+      "sha256": "9c9fa19f1937576506079012525393155547ed4086e31b5c20c4f8233b46ded4",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "uk",
+      "file": "docs/l10n/packs/uk.json.gz",
+      "uncompressedBytes": 13119,
+      "compressedBytes": 4693,
+      "sha256": "c61b622b96c814df829099809a2e1fb7e1a0b95edf1982f05d5368039203ea73",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "pl",
+      "file": "docs/l10n/packs/pl.json.gz",
+      "uncompressedBytes": 9635,
+      "compressedBytes": 4181,
+      "sha256": "d6a8722b06a4299c76e128bb0c419e122eda947e155e5c9a29f79ac0e5e67364",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ro",
+      "file": "docs/l10n/packs/ro.json.gz",
+      "uncompressedBytes": 9773,
+      "compressedBytes": 4038,
+      "sha256": "6ff93d69fa9b8a2afc4986db0b854b87538acef76d39390b5a4143f547ec73b3",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "cs",
+      "file": "docs/l10n/packs/cs.json.gz",
+      "uncompressedBytes": 9670,
+      "compressedBytes": 4179,
+      "sha256": "d70641b341d9e58ca5d4d0cc0630c04b7df1b6c3a716caa3d94a97ae825f7014",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "hu",
+      "file": "docs/l10n/packs/hu.json.gz",
+      "uncompressedBytes": 10128,
+      "compressedBytes": 4279,
+      "sha256": "9ab7f1366cb524b8791c08a7e918e3df11443cd8a0e0c801caccb7a5fa05f983",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "el",
+      "file": "docs/l10n/packs/el.json.gz",
+      "uncompressedBytes": 14395,
+      "compressedBytes": 5046,
+      "sha256": "4664cd0d219d64dbfe8daec7b8d7748b2a3baa043a2dfa96017d3cef28dbd766",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "sv",
+      "file": "docs/l10n/packs/sv.json.gz",
+      "uncompressedBytes": 9303,
+      "compressedBytes": 3885,
+      "sha256": "afb50a88b2d20d4b59a679390b3297d3c53d53d22fa0b0a8e2a38b65ddb1d5fc",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "nb",
+      "file": "docs/l10n/packs/nb.json.gz",
+      "uncompressedBytes": 9206,
+      "compressedBytes": 3843,
+      "sha256": "802bbf77d37e6469654ebc6132f64f1793d643ced52e8985b9546b87cb0ace70",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "da",
+      "file": "docs/l10n/packs/da.json.gz",
+      "uncompressedBytes": 9203,
+      "compressedBytes": 3852,
+      "sha256": "36af01f97b663fc9d606d4ef35a0bc05de15a707b912486e9d4855f166c6e426",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "fi",
+      "file": "docs/l10n/packs/fi.json.gz",
+      "uncompressedBytes": 9612,
+      "compressedBytes": 4058,
+      "sha256": "611f5de841d1d0cf5b2bf6cf054092b437dc55e67649703d11c2f11a929a24dd",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "bg",
+      "file": "docs/l10n/packs/bg.json.gz",
+      "uncompressedBytes": 13691,
+      "compressedBytes": 4819,
+      "sha256": "fd87c234e36135681d54f5a3044587ebfe6babc737a32e239d7418d9c08054e2",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "hr",
+      "file": "docs/l10n/packs/hr.json.gz",
+      "uncompressedBytes": 9549,
+      "compressedBytes": 4055,
+      "sha256": "c73dfe237395038f745d36c95e4bd6d02c948938c96ee0b2581576980be51f46",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "zh-CN",
+      "file": "docs/l10n/packs/zh-CN.json.gz",
+      "uncompressedBytes": 9030,
+      "compressedBytes": 4276,
+      "sha256": "48bc2e77db5a403a417cf54cb6532d27ca80e654a439c668f80f9b17f51492cd",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "zh-TW",
+      "file": "docs/l10n/packs/zh-TW.json.gz",
+      "uncompressedBytes": 9023,
+      "compressedBytes": 4251,
+      "sha256": "7ccf381f5e4a6aa63b203e54b09bebf6b12bbaf62e0b7b9698eeb6554813bd76",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ja",
+      "file": "docs/l10n/packs/ja.json.gz",
+      "uncompressedBytes": 11020,
+      "compressedBytes": 4659,
+      "sha256": "491487d9192401da7f51b1940198a57c9305b127fa818065ddd93898d0f06b33",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ko",
+      "file": "docs/l10n/packs/ko.json.gz",
+      "uncompressedBytes": 10361,
+      "compressedBytes": 4465,
+      "sha256": "9334e932013315da51042d6b76e2f48bab5f89677f49bd63e8618c32a68fb37a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "id",
+      "file": "docs/l10n/packs/id.json.gz",
+      "uncompressedBytes": 9311,
+      "compressedBytes": 3863,
+      "sha256": "2418ea9feef6ca10a7085178c008f4fafdcad1fe123e021aa755763bd11e2bde",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ms",
+      "file": "docs/l10n/packs/ms.json.gz",
+      "uncompressedBytes": 9326,
+      "compressedBytes": 3909,
+      "sha256": "ffe3ded9604f52fe27558f3ab36a584d7528fead56aa46e74875096df7c4bd1b",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "th",
+      "file": "docs/l10n/packs/th.json.gz",
+      "uncompressedBytes": 17177,
+      "compressedBytes": 4894,
+      "sha256": "bae42c4e9b5e09dee36254b9102337ff69a38148995354fb359ddab4c3696998",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "fil",
+      "file": "docs/l10n/packs/fil.json.gz",
+      "uncompressedBytes": 9639,
+      "compressedBytes": 3907,
+      "sha256": "1947442c92eaa6c539c611ec4469d6d62a06ef97547cc89ef7d7bb598152a1c7",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "hi",
+      "file": "docs/l10n/packs/hi.json.gz",
+      "uncompressedBytes": 16202,
+      "compressedBytes": 4750,
+      "sha256": "33a567921304516736fa742593dfcef4ff949f512fe4b36feeb6308e3be5a073",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "bn",
+      "file": "docs/l10n/packs/bn.json.gz",
+      "uncompressedBytes": 17326,
+      "compressedBytes": 4759,
+      "sha256": "46839503636aaabb84c212e1fc010310fc6a6d9ae727486ed844360239ecd46c",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ar",
+      "file": "docs/l10n/packs/ar.json.gz",
+      "uncompressedBytes": 12129,
+      "compressedBytes": 4513,
+      "sha256": "adc6b6f7d693176f7754a8d3c7f00d20a8c4282f6a839aeb94b52a1837d6c46e",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "fa",
+      "file": "docs/l10n/packs/fa.json.gz",
+      "uncompressedBytes": 12276,
+      "compressedBytes": 4409,
+      "sha256": "d637df8af9669f778a9f6fac4a0374275f5b41554243c7fde534fcca8cacc8ec",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "he",
+      "file": "docs/l10n/packs/he.json.gz",
+      "uncompressedBytes": 11216,
+      "compressedBytes": 4162,
+      "sha256": "dd4002c1bb240595967952488a46cc1f471ef473ef738682cb0b4a33a23a9d19",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ur",
+      "file": "docs/l10n/packs/ur.json.gz",
+      "uncompressedBytes": 12181,
+      "compressedBytes": 4460,
+      "sha256": "e4f316fdf970d52ecab889900b6b46d42e13e7e0a00fab31112b9626fbaed49a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "sw",
+      "file": "docs/l10n/packs/sw.json.gz",
+      "uncompressedBytes": 9647,
+      "compressedBytes": 3961,
+      "sha256": "cbd6df4509f1e310c76ab0d4d3d0c4d43ab49e2d46d5065252a1566883d0d91b",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "sk",
+      "file": "docs/l10n/packs/sk.json.gz",
+      "uncompressedBytes": 10159,
+      "compressedBytes": 4379,
+      "sha256": "7521719b9f46451efc58dc9dcf42ee3ef1271c55a46300750bdde85259a0e2d3",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "sr",
+      "file": "docs/l10n/packs/sr.json.gz",
+      "uncompressedBytes": 14204,
+      "compressedBytes": 4908,
+      "sha256": "ae73e1bce33d60e1475137845f813b290717395110a3b245d3c7d58859e4f1ea",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "my",
+      "file": "docs/l10n/packs/my.json.gz",
+      "uncompressedBytes": 23082,
+      "compressedBytes": 5098,
+      "sha256": "f5d53e99940bc3158cb33fd540b9f952d347609bc1a4da476d9142d0c58e52b9",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "km",
+      "file": "docs/l10n/packs/km.json.gz",
+      "uncompressedBytes": 18621,
+      "compressedBytes": 4937,
+      "sha256": "f1bbcb4eeadfa5506850af6e638f9345d70f9094317902398d22126a6499ea8d",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "lo",
+      "file": "docs/l10n/packs/lo.json.gz",
+      "uncompressedBytes": 17833,
+      "compressedBytes": 4905,
+      "sha256": "0895ba427ccc8c8dad96938e68420a0d04fa03766df254d729b964dd71f28a64",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ta",
+      "file": "docs/l10n/packs/ta.json.gz",
+      "uncompressedBytes": 20102,
+      "compressedBytes": 4914,
+      "sha256": "3dfa51901185e9f7df23033c042db91e81d25249b14104cf670d57bb68ba81fe",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "te",
+      "file": "docs/l10n/packs/te.json.gz",
+      "uncompressedBytes": 19405,
+      "compressedBytes": 5078,
+      "sha256": "3eacd0eb759aa3266b98e19373205db346312ccc0959a454b63244f3dde22b08",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "mr",
+      "file": "docs/l10n/packs/mr.json.gz",
+      "uncompressedBytes": 17034,
+      "compressedBytes": 4868,
+      "sha256": "c80d5e5e53a4c05bc58d209562ba5b6170076e63c500d7106cecd1476d92c780",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "gu",
+      "file": "docs/l10n/packs/gu.json.gz",
+      "uncompressedBytes": 17006,
+      "compressedBytes": 4859,
+      "sha256": "bd95fd72da89e1b72a6a41fc3732f708c11486faef1358248d5f589c2e763a9e",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "pa",
+      "file": "docs/l10n/packs/pa.json.gz",
+      "uncompressedBytes": 16721,
+      "compressedBytes": 4828,
+      "sha256": "993afe951b3fe6eaaa8fa94fff6ea303f4abaf9f9427c50a55c878b78146ff81",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "kn",
+      "file": "docs/l10n/packs/kn.json.gz",
+      "uncompressedBytes": 19123,
+      "compressedBytes": 4974,
+      "sha256": "c98648cb9019aabc6575b3a56308dfa4c1540ebe91efb28a8ea55bde139175e4",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ml",
+      "file": "docs/l10n/packs/ml.json.gz",
+      "uncompressedBytes": 20960,
+      "compressedBytes": 5252,
+      "sha256": "947869a438958e89c6f11340b680e89f505c136175fd1d44d11d58b96288cbba",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ne",
+      "file": "docs/l10n/packs/ne.json.gz",
+      "uncompressedBytes": 18100,
+      "compressedBytes": 4769,
+      "sha256": "f275b29b8307635785fa50f56c091bee5c936d4e0f4c65fc74177acc7175482a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "si",
+      "file": "docs/l10n/packs/si.json.gz",
+      "uncompressedBytes": 18258,
+      "compressedBytes": 4957,
+      "sha256": "da433089f17b7a6f10c4ff332bcd38ca871fba29486efabef4cd3b497c84cc5f",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "am",
+      "file": "docs/l10n/packs/am.json.gz",
+      "uncompressedBytes": 13578,
+      "compressedBytes": 4819,
+      "sha256": "3c7c97c6d09b6ce468bbd1c52e4a9441e4ec50d1ef45c5cda2f0ad7707c46a94",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "sq",
+      "file": "docs/l10n/packs/sq.json.gz",
+      "uncompressedBytes": 10332,
+      "compressedBytes": 4266,
+      "sha256": "c6ea3f12330da1ec8aef1f896f18ce586cb26f14e543c349794d2b73ca7a234a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "hy",
+      "file": "docs/l10n/packs/hy.json.gz",
+      "uncompressedBytes": 14682,
+      "compressedBytes": 4881,
+      "sha256": "e39bb59bb7f75e1f98190807746cb4d061ba6a431cf8a483381c6a5d4fe1a5a1",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "az",
+      "file": "docs/l10n/packs/az.json.gz",
+      "uncompressedBytes": 10388,
+      "compressedBytes": 4284,
+      "sha256": "1f5c0e78008e5c8afa51ee9ec5f6343ec6b311848a64f569a3711ca8e7ad7482",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "eu",
+      "file": "docs/l10n/packs/eu.json.gz",
+      "uncompressedBytes": 10044,
+      "compressedBytes": 4108,
+      "sha256": "82a6083eb1761cb1eedfe9e693f70e16e49fbf2c938b2e2c3c91816c8efcb9ae",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "be",
+      "file": "docs/l10n/packs/be.json.gz",
+      "uncompressedBytes": 14204,
+      "compressedBytes": 5021,
+      "sha256": "d329ea5ca7d551100ca2fda261445211bb33d9a3e7bd49ed17d93040912667a9",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "bs",
+      "file": "docs/l10n/packs/bs.json.gz",
+      "uncompressedBytes": 9893,
+      "compressedBytes": 4183,
+      "sha256": "178f288e6bf301dbcecab41b6996788dcae790b573e49e41181300e3946429b7",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ca",
+      "file": "docs/l10n/packs/ca.json.gz",
+      "uncompressedBytes": 10212,
+      "compressedBytes": 4195,
+      "sha256": "1503ddca53d2e193f66dbbc7d176094a9db26ae441e5466d9a3e98db76bd8685",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "et",
+      "file": "docs/l10n/packs/et.json.gz",
+      "uncompressedBytes": 9688,
+      "compressedBytes": 4052,
+      "sha256": "b48281487c7521b604f5c78ed32b02acba414f6932976adc53a86efc0fd6e065",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "gl",
+      "file": "docs/l10n/packs/gl.json.gz",
+      "uncompressedBytes": 10207,
+      "compressedBytes": 4177,
+      "sha256": "b6b725c2ec6daa69785cbaaf5cf4d21eaf4df10e1b18dad03a61262cfc41e798",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ka",
+      "file": "docs/l10n/packs/ka.json.gz",
+      "uncompressedBytes": 19491,
+      "compressedBytes": 4850,
+      "sha256": "346c8a204e4de6e47a1c89d520b17632f14f82271d95a983a1031afc8208d2ce",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "is",
+      "file": "docs/l10n/packs/is.json.gz",
+      "uncompressedBytes": 9791,
+      "compressedBytes": 4197,
+      "sha256": "1dbdbec4ce7f91b672968d38a2cf1e607f9c80d8642d28ee6916c5786bc32497",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ga",
+      "file": "docs/l10n/packs/ga.json.gz",
+      "uncompressedBytes": 10451,
+      "compressedBytes": 4252,
+      "sha256": "3a5d9d1079bde314a51717052119feb6cc4c583f548533fdeadcbe3818bccfa1",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "lv",
+      "file": "docs/l10n/packs/lv.json.gz",
+      "uncompressedBytes": 10250,
+      "compressedBytes": 4261,
+      "sha256": "c930410b4da2cdd1a07cd1592d59afe485ce89520c415c8b749c02e5a576893b",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "lt",
+      "file": "docs/l10n/packs/lt.json.gz",
+      "uncompressedBytes": 10352,
+      "compressedBytes": 4297,
+      "sha256": "6855dedc7b399c172f21aa5ae8146285d20d6a4cae6bb837705f57593482fd91",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "lb",
+      "file": "docs/l10n/packs/lb.json.gz",
+      "uncompressedBytes": 10114,
+      "compressedBytes": 4193,
+      "sha256": "a63507a05a80903c7f640fe65e3155fa1f9aaf437963dd977cd7e0bd26543819",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "mk",
+      "file": "docs/l10n/packs/mk.json.gz",
+      "uncompressedBytes": 14546,
+      "compressedBytes": 4886,
+      "sha256": "1eeb6925d90b925dad57d0f497d438447e2c44b1d2dd38290a918a95cd533311",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "mt",
+      "file": "docs/l10n/packs/mt.json.gz",
+      "uncompressedBytes": 10231,
+      "compressedBytes": 4228,
+      "sha256": "6e9fc5bf5d8d2fa77cc36f5d6a9725da75fc8bdbe4a2db543ff027bb053ace7d",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "sl",
+      "file": "docs/l10n/packs/sl.json.gz",
+      "uncompressedBytes": 9833,
+      "compressedBytes": 4141,
+      "sha256": "60463588ddaee1b3dbe40f914b5185bafb4d1e54c756bbdabcc488af7957a64f",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "cy",
+      "file": "docs/l10n/packs/cy.json.gz",
+      "uncompressedBytes": 9729,
+      "compressedBytes": 4101,
+      "sha256": "f731ef0dbafce5ee602c1b5a74f5ff9a5f663fefcb5273dd661c9eb850fe6516",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ps",
+      "file": "docs/l10n/packs/ps.json.gz",
+      "uncompressedBytes": 12678,
+      "compressedBytes": 4548,
+      "sha256": "114f858669716c3ff2ede67c4794068e729ab4b54235e0c18a098d9171991b14",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ckb",
+      "file": "docs/l10n/packs/ckb.json.gz",
+      "uncompressedBytes": 13903,
+      "compressedBytes": 4542,
+      "sha256": "4d2e530b7bfcf1a04969362d2bc70d6ea1598fa7881b710280af12ebddde7527",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "sd",
+      "file": "docs/l10n/packs/sd.json.gz",
+      "uncompressedBytes": 12277,
+      "compressedBytes": 4440,
+      "sha256": "bb93678293a94499cc5d1b5b35f530c4997cf8e2146834456c188aec5b85adfa",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ug",
+      "file": "docs/l10n/packs/ug.json.gz",
+      "uncompressedBytes": 14231,
+      "compressedBytes": 4709,
+      "sha256": "3c231093c4e5ccf3c875f0665de0294d9ebd1709c2fa7fbde1c7e0f0aa6766d1",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "yi",
+      "file": "docs/l10n/packs/yi.json.gz",
+      "uncompressedBytes": 15428,
+      "compressedBytes": 4739,
+      "sha256": "46e89860a72ce963d929a6dbbd74298f6d1e0233f7a49ff333af2e8a898e639c",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ceb",
+      "file": "docs/l10n/packs/ceb.json.gz",
+      "uncompressedBytes": 10260,
+      "compressedBytes": 4097,
+      "sha256": "97123c967b79b5b8621b19547c52cc2244259bd5ff997b8ffc982016826fa5d6",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "jv",
+      "file": "docs/l10n/packs/jv.json.gz",
+      "uncompressedBytes": 9671,
+      "compressedBytes": 4023,
+      "sha256": "101641e492a1715b950c152e30f1b53551c31bc6cfeedf4b2ea4220ed2d6599a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "su",
+      "file": "docs/l10n/packs/su.json.gz",
+      "uncompressedBytes": 9735,
+      "compressedBytes": 4003,
+      "sha256": "a88daaf3cfd198edfdeca93178e446e2201dc091adcd370c2adcbd03e4cf11b4",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "kk",
+      "file": "docs/l10n/packs/kk.json.gz",
+      "uncompressedBytes": 14401,
+      "compressedBytes": 4931,
+      "sha256": "3520fb5bedf06ee159ef1c19714cf6a57e6ce33172b15206e9420b3eb3391b2a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ky",
+      "file": "docs/l10n/packs/ky.json.gz",
+      "uncompressedBytes": 14519,
+      "compressedBytes": 5030,
+      "sha256": "8049243bf5a9006525ff6129195a429cf2d708bc698b5dd4bff654716f9a5844",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "mn",
+      "file": "docs/l10n/packs/mn.json.gz",
+      "uncompressedBytes": 14215,
+      "compressedBytes": 4835,
+      "sha256": "4652927ac14dec8c8e223d459de19884c4a149f415cfbf0236df46060d4f1fd3",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "tg",
+      "file": "docs/l10n/packs/tg.json.gz",
+      "uncompressedBytes": 14392,
+      "compressedBytes": 4869,
+      "sha256": "c8309c7b618672ca85ed6374fbc348cfa6b0a2ce3999e8c589c5aef33b389b6a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "uz",
+      "file": "docs/l10n/packs/uz.json.gz",
+      "uncompressedBytes": 10147,
+      "compressedBytes": 4128,
+      "sha256": "be6983f411eddb1213164cb6dac4dc251cebbf58419ded63ef32ed17d524acab",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "or",
+      "file": "docs/l10n/packs/or.json.gz",
+      "uncompressedBytes": 17830,
+      "compressedBytes": 4817,
+      "sha256": "53516dc6dd24436cf0f953817f68cbd92280efed249d4c5c2511315444226f39",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "mi",
+      "file": "docs/l10n/packs/mi.json.gz",
+      "uncompressedBytes": 10228,
+      "compressedBytes": 3998,
+      "sha256": "c96c5a4f47fda2a31f12af31ed6e71c3e8452aadaff5fbdf9aeaa19e756a9ac5",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "af",
+      "file": "docs/l10n/packs/af.json.gz",
+      "uncompressedBytes": 9680,
+      "compressedBytes": 4064,
+      "sha256": "5ff57bc0f735906855ebcdd08c85618b642f7bd70ebad4e4b7efd2c39f2b3ad7",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ha",
+      "file": "docs/l10n/packs/ha.json.gz",
+      "uncompressedBytes": 9841,
+      "compressedBytes": 4014,
+      "sha256": "c114aa2d195b2cb81ab741be83795f86418af1c7aee9275664327a93a442e754",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ig",
+      "file": "docs/l10n/packs/ig.json.gz",
+      "uncompressedBytes": 10265,
+      "compressedBytes": 3935,
+      "sha256": "8c47ae0dc0238d0efee72209fc718ade561fad98deccfd876804db93fe6bd33a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "mg",
+      "file": "docs/l10n/packs/mg.json.gz",
+      "uncompressedBytes": 10545,
+      "compressedBytes": 4000,
+      "sha256": "f6be805ae6e9dbe18f652452ad204df38054d2d8eb7a4ff06b027bfee60769b5",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "so",
+      "file": "docs/l10n/packs/so.json.gz",
+      "uncompressedBytes": 10270,
+      "compressedBytes": 4169,
+      "sha256": "a42f88b45a774ac5b34b1b358336b8c17b3dfc761b63634fcc084726775cde0a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "yo",
+      "file": "docs/l10n/packs/yo.json.gz",
+      "uncompressedBytes": 11529,
+      "compressedBytes": 4372,
+      "sha256": "f85ef64972b0bd6fe235624b86c6d6e9bcd4f1452ca7cfa41884d18a13dd227a",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "zu",
+      "file": "docs/l10n/packs/zu.json.gz",
+      "uncompressedBytes": 10681,
+      "compressedBytes": 4267,
+      "sha256": "f35b33e2e366ff6fccee154589e1f0d8a45670e5f79d41b94886c32ef910c943",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "ht",
+      "file": "docs/l10n/packs/ht.json.gz",
+      "uncompressedBytes": 9424,
+      "compressedBytes": 3946,
+      "sha256": "89f82717e9c013f8cf2a38bc5add3e9d4885ed30fbbc08f4a1bcb226be92ee8f",
+      "status": "VERIFIED"
+    },
+    {
+      "bcp47": "eo",
+      "file": "docs/l10n/packs/eo.json.gz",
+      "uncompressedBytes": 9759,
+      "compressedBytes": 4110,
+      "sha256": "a51f7bc23abea83dc0d74cd7df7ba9f769adc6ef4afeaf622737dcfc80d0777d",
+      "status": "VERIFIED"
+    }
+  ]
+}

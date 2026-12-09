@@ -1,0 +1,428 @@
+package app.mapsvoice.extension.patchlog;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Log;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.io.RandomAccessFile;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The "Patch log" patch: when turned on, records the app's log (everything it writes to Android's log, including
+ * what the other patches write, and crashes) to a file in the app's own storage, so problems can be checked later.
+ *
+ * Recording starts when the app starts ({@link PatchLogStarter}). The log screen ({@link PatchLogActivity}, the
+ * "... log" icon) turns it on or off, shows the log, saves it to the Download folder, shares or clears it.
+ */
+public final class PatchLog {
+    static final String TAG = "PatchLog";
+    private static final String PREFS = "app_mapsvoice_patch_log";
+    private static final String KEY_ON = "on";
+    /** Size of one log file; one older file is kept, so the log is at most twice this. */
+    private static final long MAX_BYTES = 2_000_000;
+    private static final int THEME = android.R.style.Theme_DeviceDefault_Dialog_Alert;
+    private static final Pattern TIME = Pattern.compile("^(\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d\\d\\d)");
+
+    private static Thread reader;
+    private static Process logcat;
+    private static OutputStream out;
+    private static boolean crashCatcher;
+
+    private PatchLog() {
+    }
+
+    // Recording.
+
+    static boolean isOn(Context context) {
+        return prefs(context).getBoolean(KEY_ON, false);
+    }
+
+    static void setOn(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_ON, on).commit();
+        if (on) {
+            start(context);
+        } else {
+            write(context.getApplicationContext() != null ? context.getApplicationContext() : context,
+                    stamp() + " ----- Patch log turned off -----");
+            stop();
+        }
+    }
+
+    /** Starts recording if it is turned on. Called when the app starts. */
+    static synchronized void start(Context context) {
+        if (reader != null || !isOn(context)) return;
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        catchCrashes(app);
+        Thread thread = new Thread(() -> record(app), "PatchLog");
+        thread.setDaemon(true);
+        reader = thread;
+        thread.start();
+    }
+
+    static synchronized void stop() {
+        reader = null;
+        if (logcat != null) logcat.destroy();
+        logcat = null;
+        closeFile();
+    }
+
+    /**
+     * Copies the app's log lines (Android only gives an app its own) into the file as they come. After a restart it
+     * continues from the last line in the file, so lines written just before a crash are still picked up.
+     */
+    private static void record(Context app) {
+        dir(app).mkdirs();
+        String first = lastTime(current(app));
+        write(app, stamp() + " ----- " + about(app) + " -----");
+        // Android sometimes cuts the log reader off ("read: unexpected EOF!"): start it again, from the last line.
+        long pause = 1_000;
+        boolean firstRun = true;
+        while (reader == Thread.currentThread()) {
+            long started = System.currentTimeMillis();
+            // The first run starts from the file's last line before this start (or the whole buffer).
+            readLog(app, firstRun ? first : lastTime(current(app)));
+            firstRun = false;
+            if (reader != Thread.currentThread()) break;
+            pause = System.currentTimeMillis() - started > 60_000 ? 1_000 : Math.min(pause * 2, 60_000);
+            try {
+                Thread.sleep(pause);
+            } catch (InterruptedException stop) {
+                break;
+            }
+        }
+    }
+
+    private static void readLog(Context app, String since) {
+        Process process = null;
+        try {
+            List<String> command = new ArrayList<>();
+            command.add("logcat");
+            command.add("-v");
+            command.add("threadtime");
+            if (since != null) {
+                command.add("-T");
+                command.add(since);
+            }
+            process = new ProcessBuilder(command).redirectErrorStream(true).start();
+            synchronized (PatchLog.class) {
+                if (reader != Thread.currentThread()) {
+                    process.destroy();
+                    return;
+                }
+                logcat = process;
+            }
+            BufferedReader lines = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+            String line;
+            while ((line = lines.readLine()) != null) {
+                if (reader != Thread.currentThread()) break;
+                write(app, line);
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "log reader stopped", error);
+            // No time at the start: the restart continues from the last real log line.
+            write(app, "----- Patch log reader stopped: " + error + " (restarting) -----");
+        } finally {
+            if (process != null) process.destroy();
+        }
+    }
+
+    /** Writes a crash to the file at once (the app may be gone before its log lines are read). */
+    private static synchronized void catchCrashes(Context app) {
+        if (crashCatcher) return;
+        crashCatcher = true;
+        Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            try {
+                if (isOn(app)) {
+                    StringWriter trace = new StringWriter();
+                    error.printStackTrace(new PrintWriter(trace));
+                    write(app, stamp() + " ----- CRASH in thread " + thread.getName() + " -----\n" + trace);
+                }
+            } catch (Throwable ignored) {
+                // Never get in the way of the crash itself.
+            }
+            if (previous != null) previous.uncaughtException(thread, error);
+        });
+    }
+
+    private static synchronized void write(Context app, String line) {
+        try {
+            File file = current(app);
+            if (out == null) {
+                dir(app).mkdirs();
+                out = new FileOutputStream(file, true);
+            }
+            out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            if (file.length() > MAX_BYTES) {
+                closeFile();
+                File older = previous(app);
+                older.delete();
+                file.renameTo(older);
+            }
+        } catch (Throwable error) {
+            closeFile();
+        }
+    }
+
+    private static synchronized void closeFile() {
+        try {
+            if (out != null) out.close();
+        } catch (Throwable ignored) {
+        }
+        out = null;
+    }
+
+    /** The time of the last log line in the file, in logcat's -T format, or null. */
+    private static String lastTime(File file) {
+        if (!file.exists()) return null;
+        String tail = tail(file, 8192);
+        String found = null;
+        for (String line : tail.split("\n")) {
+            Matcher match = TIME.matcher(line);
+            if (match.find()) found = match.group(1);
+        }
+        return found;
+    }
+
+    // The log screen.
+
+    /** The menu of the log screen. [done] runs when the person leaves the screen. */
+    static void showMenu(Activity host, Runnable done) {
+        boolean on = isOn(host);
+        long size = current(host).length() + previous(host).length();
+        String[] items = {
+                on ? "Recording: ON  (tap to turn off)" : "Recording: OFF  (tap to turn on)",
+                "View log",
+                "Save to Download folder",
+                "Share",
+                "Clear log",
+        };
+        new AlertDialog.Builder(host, THEME)
+                .setTitle(appName(host) + " patch log (" + (size + 1023) / 1024 + " KB)")
+                .setItems(items, (dialog, which) -> {
+                    switch (which) {
+                        case 0:
+                            setOn(host, !on);
+                            showMenu(host, done);
+                            break;
+                        case 1:
+                            showLog(host, done);
+                            break;
+                        case 2:
+                            saveToDownloads(host, done);
+                            break;
+                        case 3:
+                            share(host, done);
+                            break;
+                        default:
+                            confirmClear(host, done);
+                    }
+                })
+                .setNegativeButton("Close", (dialog, which) -> done.run())
+                .setOnCancelListener(dialog -> done.run())
+                .show();
+    }
+
+    private static void showLog(Activity host, Runnable done) {
+        String text = read(host, 64 * 1024);
+        TextView view = new TextView(host);
+        view.setText(text.isEmpty() ? "The log is empty." + (isOn(host) ? "" : " Turn recording on, then restart the app.") : text);
+        view.setTypeface(Typeface.MONOSPACE);
+        view.setTextSize(11);
+        view.setTextIsSelectable(true);
+        int pad = (int) (12 * host.getResources().getDisplayMetrics().density);
+        view.setPadding(pad, pad, pad, pad);
+        ScrollView scroll = new ScrollView(host);
+        scroll.addView(view);
+        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+        new AlertDialog.Builder(host, THEME)
+                .setTitle("Patch log (newest at the end)")
+                .setView(scroll)
+                .setPositiveButton("Back", (dialog, which) -> showMenu(host, done))
+                .setNeutralButton("Refresh", (dialog, which) -> showLog(host, done))
+                .setOnCancelListener(dialog -> done.run())
+                .show();
+    }
+
+    private static void saveToDownloads(Activity host, Runnable done) {
+        String name = appName(host).toLowerCase(Locale.ROOT).replace(' ', '-') + "-patch-log-"
+                + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".txt";
+        byte[] bytes = (about(host) + "\n\n" + read(host, Integer.MAX_VALUE)).getBytes(StandardCharsets.UTF_8);
+        String where;
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentResolver resolver = host.getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) throw new IllegalStateException("Android refused the new file");
+                try (OutputStream stream = resolver.openOutputStream(uri)) {
+                    stream.write(bytes);
+                }
+                where = "Download/" + name;
+            } else {
+                File file = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), name);
+                try (OutputStream stream = new FileOutputStream(file)) {
+                    stream.write(bytes);
+                }
+                where = file.getPath();
+            }
+        } catch (Throwable error) {
+            // Fall back to the app's own folder on the shared storage (Android/data/<app>/files).
+            try {
+                File folder = host.getExternalFilesDir(null);
+                File file = new File(folder, name);
+                try (OutputStream stream = new FileOutputStream(file)) {
+                    stream.write(bytes);
+                }
+                where = file.getPath() + "\n\n(The Download folder refused it: " + error.getMessage() + ")";
+            } catch (Throwable second) {
+                where = null;
+                message(host, done, "Save failed", second.toString());
+            }
+        }
+        if (where != null) message(host, done, "Saved", "The log is saved as:\n" + where);
+    }
+
+    private static void share(Activity host, Runnable done) {
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, appName(host) + " patch log")
+                .putExtra(Intent.EXTRA_TEXT, about(host) + "\n\n" + read(host, 60 * 1024));
+        try {
+            host.startActivity(Intent.createChooser(send, "Share the log"));
+            showMenu(host, done);
+        } catch (ActivityNotFoundException error) {
+            message(host, done, "Share", "No app can receive it. Use \"Save to Download folder\" instead.");
+        }
+    }
+
+    private static void confirmClear(Activity host, Runnable done) {
+        new AlertDialog.Builder(host, THEME)
+                .setTitle("Clear log")
+                .setMessage("Delete the recorded log?")
+                .setPositiveButton("Clear", (dialog, which) -> {
+                    synchronized (PatchLog.class) {
+                        closeFile();
+                        current(host).delete();
+                        previous(host).delete();
+                    }
+                    showMenu(host, done);
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> showMenu(host, done))
+                .setOnCancelListener(dialog -> done.run())
+                .show();
+    }
+
+    private static void message(Activity host, Runnable done, String title, String text) {
+        new AlertDialog.Builder(host, THEME)
+                .setTitle(title)
+                .setMessage(text)
+                .setPositiveButton("Back", (dialog, which) -> showMenu(host, done))
+                .setOnCancelListener(dialog -> done.run())
+                .show();
+    }
+
+    // Helpers.
+
+    /** The last [limit] bytes of the log (older file first). */
+    private static synchronized String read(Context context, int limit) {
+        File older = previous(context);
+        File newer = current(context);
+        long newerSize = newer.length();
+        StringBuilder text = new StringBuilder();
+        if (newerSize < limit && older.exists()) text.append(tail(older, (int) (limit - newerSize)));
+        if (newer.exists()) text.append(tail(newer, limit));
+        return text.toString();
+    }
+
+    private static String tail(File file, int limit) {
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            long length = in.length();
+            long start = Math.max(0, length - limit);
+            byte[] bytes = new byte[(int) (length - start)];
+            in.seek(start);
+            in.readFully(bytes);
+            String text = new String(bytes, StandardCharsets.UTF_8);
+            if (start > 0) {
+                int lineStart = text.indexOf('\n');
+                if (lineStart >= 0) text = text.substring(lineStart + 1);
+            }
+            return text;
+        } catch (Throwable error) {
+            return "";
+        }
+    }
+
+    private static String about(Context context) {
+        String version = "?";
+        try {
+            version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+        } catch (Throwable ignored) {
+        }
+        return context.getPackageName() + " " + version + " started (Android " + Build.VERSION.RELEASE
+                + ", SDK " + Build.VERSION.SDK_INT + ", " + Build.MANUFACTURER + " " + Build.MODEL + ")";
+    }
+
+    static String appName(Context context) {
+        String name = context.getPackageName();
+        if (name.contains("youtube.music")) return "YouTube Music";
+        if (name.contains("nbu.files")) return "Files";
+        if (name.contains("android.apps.maps")) return "Maps";
+        try {
+            return context.getApplicationInfo().loadLabel(context.getPackageManager()).toString();
+        } catch (Throwable error) {
+            return "App";
+        }
+    }
+
+    private static String stamp() {
+        return new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.ROOT).format(new Date());
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static File dir(Context context) {
+        return new File(context.getFilesDir(), "patch-log");
+    }
+
+    private static File current(Context context) {
+        return new File(dir(context), "log.txt");
+    }
+
+    private static File previous(Context context) {
+        return new File(dir(context), "log-old.txt");
+    }
+}

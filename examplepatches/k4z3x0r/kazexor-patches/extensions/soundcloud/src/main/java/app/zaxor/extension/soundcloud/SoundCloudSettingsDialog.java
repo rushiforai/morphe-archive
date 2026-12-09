@@ -799,6 +799,15 @@ public final class SoundCloudSettingsDialog extends Dialog {
             added++;
         }
 
+        if (isAnyApplied("sc_local_queue_snapshot")) {
+            if (added > 0) card.addView(divider());
+            addToolRow(card,
+                    SoundCloudI18n.t("Queue Snapshot Backup & Restore", "Sao lưu & Khôi phục Hàng đợi JSON"),
+                    SoundCloudWaveVController.getQueueSnapshotSummary(),
+                    v -> showQueueSnapshotDialog());
+            added++;
+        }
+
         if (added > 0) {
             listContainer.addView(card, cardLp);
         }
@@ -933,6 +942,115 @@ public final class SoundCloudSettingsDialog extends Dialog {
     }
 
     // ---- Sub-dialogs ----
+
+    private void showQueueSnapshotDialog() {
+        if (!SoundCloudSettings.isActive("sc_local_queue_snapshot")) {
+            Toast.makeText(host, SoundCloudI18n.t(
+                    "Enable 'Local queue & track metadata JSON exporter' first",
+                    "Hãy bật 'Xuất JSON hàng đợi & siêu dữ liệu cục bộ' trước"),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        List<SoundCloudWaveVController.TrackSnapshot> live = SoundCloudWaveVController.getLiveQueueSnapshots();
+        List<SoundCloudWaveVController.TrackSnapshot> saved = SoundCloudWaveVController.loadSavedQueueSnapshot();
+        List<SoundCloudWaveVController.TrackSnapshot> display = !live.isEmpty() ? live : saved;
+
+        ScrollView scroll = new ScrollView(host);
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(14), dp(18), dp(14));
+        scroll.addView(box);
+
+        box.addView(label(
+                SoundCloudI18n.t(
+                        "Live captured: " + live.size() + " · Saved local snapshot: " + saved.size(),
+                        "Đang bắt được: " + live.size() + " · Đã lưu cục bộ: " + saved.size()),
+                12.5f, subColor, false));
+
+        if (display.isEmpty()) {
+            box.addView(label(
+                    SoundCloudI18n.t(
+                            "Play tracks to capture your live queue, or paste/restore an existing queue JSON snapshot below.",
+                            "Hãy phát nhạc để ghi nhận hàng đợi, hoặc dán/khôi phục JSON hàng đợi bên dưới."),
+                    12f, subColor, false), topMargin(8));
+        } else {
+            StringBuilder preview = new StringBuilder();
+            int maxShow = Math.min(display.size(), 10);
+            for (int i = 0; i < maxShow; i++) {
+                SoundCloudWaveVController.TrackSnapshot t = display.get(i);
+                preview.append(i + 1).append(". ")
+                        .append(t.title.isEmpty() ? t.urn : t.title);
+                if (!t.artist.isEmpty()) preview.append(" — ").append(t.artist);
+                preview.append('\n');
+            }
+            if (display.size() > maxShow) {
+                preview.append("… +").append(display.size() - maxShow).append(" more");
+            }
+            box.addView(label(preview.toString().trim(), 12f, textColor, false), topMargin(8));
+        }
+
+        EditText jsonInput = new EditText(host);
+        jsonInput.setHint(SoundCloudI18n.t("Paste zaxor-sc-queue-v1 JSON to restore…", "Dán JSON zaxor-sc-queue-v1 để khôi phục…"));
+        jsonInput.setTextColor(textColor);
+        jsonInput.setHintTextColor(subColor);
+        jsonInput.setMinLines(3);
+        jsonInput.setMaxLines(6);
+        box.addView(jsonInput, topMargin(10));
+
+        AlertDialog dlg = new AlertDialog.Builder(host)
+                .setTitle(SoundCloudI18n.t("Queue Snapshot Backup & Restore", "Sao lưu & Khôi phục Hàng đợi JSON"))
+                .setView(scroll)
+                .setPositiveButton(SoundCloudI18n.t("Export & Copy JSON", "Xuất & Chép JSON"), (d, w) -> {
+                    List<SoundCloudWaveVController.TrackSnapshot> source = !live.isEmpty() ? live : saved;
+                    String json = SoundCloudWaveVController.saveQueueSnapshot(source, System.currentTimeMillis());
+                    if (json.isEmpty()) {
+                        Toast.makeText(host, SoundCloudI18n.t("Export unavailable", "Không thể xuất JSON"), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    try {
+                        ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            ClipData clip = ClipData.newPlainText("SoundCloud X0R Queue Snapshot", json);
+                            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                                android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                                extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                                clip.getDescription().setExtras(extras);
+                            }
+                            cm.setPrimaryClip(clip);
+                        }
+                        Toast.makeText(host, SoundCloudI18n.t(
+                                "Copied queue snapshot (" + source.size() + " tracks)",
+                                "Đã sao chép bản sao lưu hàng đợi (" + source.size() + " bài)"),
+                                Toast.LENGTH_SHORT).show();
+                        populateList();
+                    } catch (Throwable ignored) {
+                    }
+                })
+                .setNeutralButton(SoundCloudI18n.t("Restore JSON", "Khôi phục JSON"), (d, w) -> {
+                    String raw = jsonInput.getText() != null ? jsonInput.getText().toString().trim() : "";
+                    if (raw.isEmpty()) {
+                        try {
+                            ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
+                            ClipData clip = cm != null ? cm.getPrimaryClip() : null;
+                            CharSequence txt = (clip != null && clip.getItemCount() > 0) ? clip.getItemAt(0).getText() : null;
+                            if (txt != null) raw = txt.toString().trim();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    int count = SoundCloudWaveVController.restoreQueueSnapshotFromJson(raw);
+                    Toast.makeText(host, count > 0
+                            ? SoundCloudI18n.t("Restored " + count + " tracks into local queue snapshot",
+                                    "Đã khôi phục " + count + " bài vào bản sao lưu hàng đợi")
+                            : SoundCloudI18n.t("Invalid or empty queue snapshot JSON",
+                                    "JSON sao lưu hàng đợi không hợp lệ hoặc trống"),
+                            Toast.LENGTH_SHORT).show();
+                    if (count > 0) populateList();
+                })
+                .setNegativeButton(SoundCloudI18n.t("Close", "Đóng"), null)
+                .create();
+        SoundCloudAppLock.secureAndTrackDialog(dlg);
+        dlg.show();
+    }
 
     private void showAudioStudioDialog() {
         ScrollView scroll = new ScrollView(host);

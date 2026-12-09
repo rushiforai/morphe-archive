@@ -12,6 +12,7 @@ import android.content.Intent;
 import app.fakh.extension.shared.Features;
 import app.fakh.extension.shared.AppRuntime;
 import app.fakh.extension.shared.AtlassianColors;
+import app.fakh.extension.shared.HostedScreens;
 
 /**
  * Material You and pitch black for Confluence, whose screens are React Native. Its JavaScript paints with Atlassian
@@ -102,13 +103,13 @@ public final class MaterialYou {
         } catch (ReflectiveOperationException ignored) {
             // The page opens in a task of its own below.
         }
-        Intent intent = new Intent();
+        int flags = 0;
         if (from == null) {
             from = context();
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK;
         }
         if (from == null) return false;
-        from.startActivity(intent.setClassName(from, FakhPatchesActivity.class.getName()));
+        from.startActivity(HostedScreens.intent(from, FakhPatchesActivity.class).addFlags(flags));
         return true;
     }
 

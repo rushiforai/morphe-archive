@@ -19,7 +19,7 @@ compiler, and extension framework:
 - **Author:** Jason Wu (`@jasonwu1994`)
 - **Upstream Snapshot:** v4.6.0 (`ac288df`) through v4.7.0 + v5.0 Emoji Kitchen Browse (2026-12-07)
 - **License:** **GNU General Public License v3.0** (with Morphe Section 7c notice)
-- **Modifications (2026-11-27 to 2026-12-07, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.1.0`),
+- **Modifications (2026-11-27 to 2026-12-08, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.10.0`),
   forced `enable_agentic_dictation` unconditionally true in `GboardRamblerStockPolicy`,
   added Rambler battery fix (`isRamblerSelectedForProcess()`), `2500 ms` rotation deactivation grace,
   SwiftKey strip Shift session synchronization, and SBG coalescing, upgraded `Patches` settings
@@ -45,14 +45,14 @@ settings hub, and dynamic bytecode resolver:
 - **Author:** `@abotmaker`
 - **Upstream Snapshot:** v1.3.8 (`e1e7406`) through v1.3.9–v2.0.0-dev.2 (2026-12-07)
 - **License:** **GNU General Public License v3.0**
-- **Modifications (2026-11-27 to 2026-12-07, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.1.0`),
+- **Modifications (2026-11-27 to 2026-12-08, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.10.0`),
   extended `RamblerFlagRuntime`, `RamblerTextPipeline`, `RamblerEnhancementsActivity`, and
   `RamblerSharedPatches` with Bengali phonetic/orthography, `RBLM v5` Context LM (`116` BanglaBERT
   zero-FP confusables), `RBLR v2` Loanword Repair (`16,412` pairs), Pure-Java leak-free `RBCS v2`
   Code-Switch & true 4-state PyTorch Viterbi `RBPN v2` Auto-Punctuation CRFs in `14.43 MB` flat
   primitive arrays, `-127.6 KB` lossless DEX table compression, expanded Spoken Bangla ITN & Spoken
   Edit Commands, Live Dictation Playground, Live Hub Settings Search, `nl-morphe-patches` 18.5.4
-  ports, Movable Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb (GTA 5 radial wheel + animated perimeter waveform border + bottom-popup suppression), Personalized Strip 2.0 (`@mentions`, `#hashtags`,
+  ports, Movable Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb (live keyboard theme sync + mini backspace chip + live EN/Bangla voice commands + GTA 5 radial wheel + animated perimeter waveform border + bottom-popup suppression), Personalized Strip 2.0 (`@mentions`, `#hashtags`,
   `/commands`, `/snippets`, dynamic `/date`/`/time`/`/now`/`/bdate` macros, pinning & Strip
   Manager), Fix & Learn 2.0, Insights 2.0, 5 procedural 44.1 kHz Dictation Sounds + Cancel/Error
   haptics, Strict Name Guard, Per-Language Custom Instructions (`bn`/`bn-bd`/`bn-in`), unified lazy

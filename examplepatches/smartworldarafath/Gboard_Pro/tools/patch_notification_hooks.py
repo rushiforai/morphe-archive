@@ -29,7 +29,7 @@ else:
     print("SettingsActivity.smali already patched")
 
 # 3. Patch GboardPatchesSettingsActivity.java
-path_patch_act = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java'
+path_patch_act = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsActivity.java'
 with open(path_patch_act, 'r', encoding='utf-8') as f:
     act_code = f.read()
 

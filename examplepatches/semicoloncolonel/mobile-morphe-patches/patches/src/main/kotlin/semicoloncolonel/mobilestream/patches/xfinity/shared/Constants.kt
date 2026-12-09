@@ -12,6 +12,6 @@ object Constants {
         description = "The Xfinity app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x6138F5,
-        targets = listOf(AppTarget("6.14.0-2"), devTarget("6.16.0-2", versionCode = 61600002))
+        targets = listOf(AppTarget("6.14.0-2"), AppTarget("6.16.0-2", versionCode = 61600002), devTarget("6.16.1-4", versionCode = 61601004))
     )
 }

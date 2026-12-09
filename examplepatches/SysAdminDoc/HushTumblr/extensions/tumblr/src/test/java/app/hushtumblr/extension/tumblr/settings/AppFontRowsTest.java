@@ -17,7 +17,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.preference.Preference;
-import android.widget.ListView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -130,17 +129,13 @@ public class AppFontRowsTest {
             assertEquals("Font file saved.\nRestart Tumblr to apply this change.",
                     SettingsFeedbackTest.message(page.findPreference(FILE_ROW)));
             assertTrue(AbstractPreferenceFragment.restartPending.contains(TextSettings.APP_FONT_FILE.key));
-            assertTrue("the restart row", showsRestartRow(dialog));
+            assertTrue("the green restart button", showsRestartButton(dialog));
         }
     }
 
-    private static boolean showsRestartRow(SettingsDialog dialog) {
-        ListView list = dialog.getView().findViewById(android.R.id.list);
-        for (int i = 0; i < list.getCount(); i++) {
-            Object item = list.getItemAtPosition(i);
-            if (item instanceof Preference && SettingsNavigation.RESTART.equals(((Preference) item).getKey())) return true;
-        }
-        return false;
+    private static boolean showsRestartButton(SettingsDialog dialog) {
+        android.view.View button = dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR);
+        return button != null && button.getVisibility() == android.view.View.VISIBLE;
     }
 
     @Test

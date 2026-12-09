@@ -67,7 +67,7 @@ private const val COROUTINE_CONTEXT = "Lzd6;"
 val revealAllowedMatureContentPatch = bytecodePatch(
     name = PATCH,
     description = "Removes mature-content covers only when Tumblr explicitly allows them for the signed-in adult account. " +
-        "Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
+        "Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. Tumblr can see this one.",
     default = true,
 ) {
     category("Posts")

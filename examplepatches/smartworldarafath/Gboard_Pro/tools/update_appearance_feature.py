@@ -1,4 +1,4 @@
-with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppearanceFeature.java', 'r', encoding='utf-8') as f:
+with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppearanceFeature.java', 'r', encoding='utf-8') as f:
     text = f.read()
 
 # Update themeSwatches
@@ -20,7 +20,7 @@ new_swatches = '''        int[][] themeSwatches = {
 
 if old_swatches in text:
     text = text.replace(old_swatches, new_swatches)
-    with open('pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppearanceFeature.java', 'w', encoding='utf-8') as f:
+    with open('gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppearanceFeature.java', 'w', encoding='utf-8') as f:
         f.write(text)
     print("Updated GboardAppearanceFeature.java swatches!")
 else:

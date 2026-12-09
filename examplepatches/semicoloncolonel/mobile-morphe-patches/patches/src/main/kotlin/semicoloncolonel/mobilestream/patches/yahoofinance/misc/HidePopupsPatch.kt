@@ -3,6 +3,9 @@ package semicoloncolonel.mobilestream.patches.yahoofinance.misc
 import semicoloncolonel.mobilestream.patches.shared.misc.isOptionOn
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import semicoloncolonel.mobilestream.patches.shared.misc.prependGate
 import semicoloncolonel.mobilestream.patches.yahoofinance.shared.FINANCE_FLAGS
 import semicoloncolonel.mobilestream.patches.yahoofinance.shared.offFlags
@@ -12,8 +15,9 @@ import semicoloncolonel.mobilestream.patches.yahoofinance.shared.offFlags
 //
 // Rating requests, announcements, tours, and coach marks are steps that
 // register with one arbiter (onboarding/arbiter/c), which shows at most one at
-// a time and skips any step that is not registered. Its register method m(b)
-// now drops every step except FORCE_UPGRADE, PRIVACY_TRAPS (privacy and
+// a time and skips any step that is not registered. Its register method (m(b)
+// in 26.23.0, o(b) in 26.24.0, found as the method that takes a step and puts
+// it in the arbiter's map) now drops every step except FORCE_UPGRADE, PRIVACY_TRAPS (privacy and
 // consent), and ATT (tracking permission). Dropped steps include the
 // "Enjoying Yahoo Finance?" drawer, the store review request, the AlphaSpace
 // promo banner, the announcement sheets, and the coach marks.
@@ -29,9 +33,16 @@ private const val STEP_ID = "Lcom/yahoo/mobile/client/android/finance/onboarding
 
 internal object RegisterStepFingerprint : Fingerprint(
     definingClass = ARBITER,
-    name = "m",
     parameters = listOf(STEP),
     returnType = "V",
+    custom = { method, _ ->
+        method.implementation?.instructions?.any {
+            it.opcode == Opcode.INVOKE_INTERFACE &&
+                ((it as ReferenceInstruction).reference as MethodReference).let { reference ->
+                    reference.definingClass == "Ljava/util/Map;" && reference.name == "put"
+                }
+        } == true
+    },
 )
 
 // Part of hidePromptsAndPopupsPatch: runs only when its "popUps" option is on.

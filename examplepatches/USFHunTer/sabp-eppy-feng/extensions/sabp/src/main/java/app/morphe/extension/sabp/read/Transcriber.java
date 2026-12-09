@@ -18,8 +18,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -856,31 +854,7 @@ public final class Transcriber {
 
     private void writeSrt(EppyBook b, FileTranscript ft) {
         try {
-            String name = baseName(ft.name) + ".transcript.srt";
-            byte[] data = ft.toSrt().getBytes(StandardCharsets.UTF_8);
-            Uri folder = Uri.parse(b.folderUri);
-            if ("file".equals(folder.getScheme()) || b.folderUri.startsWith("/")) {
-                File f = new File(folder.getPath() != null ? folder.getPath() : b.folderUri, name);
-                try (FileOutputStream out = new FileOutputStream(f)) {
-                    out.write(data);
-                }
-                return;
-            }
-            Uri target = SpeechSync.fileUri(b.folderUri, name);
-            boolean exists;
-            try (android.database.Cursor cur = app.getContentResolver().query(target, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
-                exists = cur != null && cur.moveToFirst();
-            } catch (Throwable t) {
-                exists = false;
-            }
-            if (!exists) {
-                Uri dirDoc = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getDocumentId(folder));
-                target = DocumentsContract.createDocument(app.getContentResolver(), dirDoc, "application/x-subrip", name);
-                if (target == null) return;
-            }
-            try (OutputStream out = app.getContentResolver().openOutputStream(target, "wt")) {
-                if (out != null) out.write(data);
-            }
+            SpeechSync.writeFile(app, b.folderUri, baseName(ft.name) + ".transcript.srt", "application/x-subrip", ft.toSrt().getBytes(StandardCharsets.UTF_8));
         } catch (Throwable t) {
             EppyDiag.error("transcribe", "srt write failed: " + t);
         }

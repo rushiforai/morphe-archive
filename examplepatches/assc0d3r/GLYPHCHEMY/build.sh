@@ -264,34 +264,51 @@ if [ ! -f "${R8_JAR}" ]; then
 fi
 
 JAVAC_BIN="${JAVA//java/javac}"
+
+# Compile only the custom runtime sources (dev/custom/) that don't need the
+# gboard-patches.rve settings package. These produce the colorwheel.dex extension
+# needed by colorwheel-dependent patches (theme builder, glide trail, etc.).
+CUSTOM_JAVA_DIR="src/main/java/dev/custom"
 JAVA_BUILD_DIR="${BUILD_DIR}/java_output"
 mkdir -p "${JAVA_BUILD_DIR}"
-mapfile -t JAVA_SOURCES < <(find "src/main/java" -name "*.java" 2>/dev/null | sort)
-if [ ${#JAVA_SOURCES[@]} -gt 0 ]; then
-    echo "Compiling Java extension sources (${#JAVA_SOURCES[@]} files)..."
-    # Java extension sources require Android resource classes (R, GboardPatchesSettingsContract)
-    # from the extension module's Android Gradle project. They are already compiled into
-    # gboard-patches.rve, so a standalone javac failure here is non-fatal.
-    "${JAVAC_BIN}" -cp "${ANDROID_JAR}" -d "${JAVA_BUILD_DIR}" "${JAVA_SOURCES[@]}" 2>/dev/null || {
-        echo "warning: Java extension sources could not be compiled standalone (missing Android R class / settings contract)."
-        echo "         The prebuilt gboard-patches.rve already contains these classes."
+mapfile -t CUSTOM_JAVA_SOURCES < <(find "${CUSTOM_JAVA_DIR}" -name "*.java" 2>/dev/null | sort)
+if [ ${#CUSTOM_JAVA_SOURCES[@]} -gt 0 ]; then
+    echo "Compiling custom Java runtime sources (${#CUSTOM_JAVA_SOURCES[@]} files)..."
+    "${JAVAC_BIN}" -cp "${ANDROID_JAR}" -d "${JAVA_BUILD_DIR}" "${CUSTOM_JAVA_SOURCES[@]}" 2>/dev/null || {
+        echo "warning: custom Java sources could not be compiled standalone."
         rm -rf "${JAVA_BUILD_DIR}"
     }
-    if [ -d "${JAVA_BUILD_DIR}" ]; then
-        echo "Compiling colorwheel.dex with D8..."
-        CW_DEX_DIR="${BUILD_DIR}/dex_cw"
-        rm -rf "${CW_DEX_DIR}"
-        mkdir -p "${CW_DEX_DIR}"
-        mapfile -t JAVA_CLASSES < <(find "${JAVA_BUILD_DIR}" -name "*.class")
-        "${JAVA}" -cp "${R8_JAR}" com.android.tools.r8.D8 \
-            --release \
-            --min-api 26 \
-            --output "${CW_DEX_DIR}" \
-            "${JAVA_CLASSES[@]}" \
-            --lib "${ANDROID_JAR}"
-        cp "${CW_DEX_DIR}/classes.dex" "${BUILD_DIR}/colorwheel.dex"
-        rm -rf "${CW_DEX_DIR}" "${JAVA_BUILD_DIR}"
-    fi
+fi
+
+# Attempt extension sources (dev/jason/gboardpatches/extension/) separately;
+# these need the gboard-patches.rve settings contract and may fail standalone.
+EXTENSION_JAVA_DIR="src/main/java/dev/jason/gboardpatches/extension"
+EXTENSION_BUILD_DIR="${BUILD_DIR}/java_extension_output"
+mkdir -p "${EXTENSION_BUILD_DIR}"
+mapfile -t EXTENSION_JAVA_SOURCES < <(find "${EXTENSION_JAVA_DIR}" -name "*.java" 2>/dev/null | sort)
+if [ ${#EXTENSION_JAVA_SOURCES[@]} -gt 0 ]; then
+    echo "Compiling extension Java sources (${#EXTENSION_JAVA_SOURCES[@]} files)..."
+    "${JAVAC_BIN}" -cp "${ANDROID_JAR}" -d "${EXTENSION_BUILD_DIR}" "${EXTENSION_JAVA_SOURCES[@]}" 2>/dev/null || {
+        echo "warning: extension Java sources could not be compiled standalone (missing Android R class / settings contract)."
+        echo "         The prebuilt gboard-patches.rve already contains these classes."
+        rm -rf "${EXTENSION_BUILD_DIR}"
+    }
+fi
+
+if [ -d "${JAVA_BUILD_DIR}" ]; then
+    echo "Compiling colorwheel.dex with D8..."
+    CW_DEX_DIR="${BUILD_DIR}/dex_cw"
+    rm -rf "${CW_DEX_DIR}"
+    mkdir -p "${CW_DEX_DIR}"
+    mapfile -t JAVA_CLASSES < <(find "${JAVA_BUILD_DIR}" -name "*.class")
+    "${JAVA}" -cp "${R8_JAR}" com.android.tools.r8.D8 \
+        --release \
+        --min-api 26 \
+        --output "${CW_DEX_DIR}" \
+        "${JAVA_CLASSES[@]}" \
+        --lib "${ANDROID_JAR}"
+    cp "${CW_DEX_DIR}/classes.dex" "${BUILD_DIR}/colorwheel.dex"
+    rm -rf "${CW_DEX_DIR}" "${JAVA_BUILD_DIR}"
 fi
 
 # 6. Create Manifest
@@ -379,8 +396,10 @@ for resource_name in ${RESOURCE_ROOTS[@]+"${RESOURCE_ROOTS[@]}"}; do
 done
 "${JAR_BIN}" -cfm "${MPP_OUTPUT}" "${MANIFEST_FILE}" ${CLASS_DIRS[@]+"${CLASS_DIRS[@]}"} -C "${BUILD_DIR}" classes.dex ${JAR_RESOURCE_ARGS[@]+"${JAR_RESOURCE_ARGS[@]}"}
 if [ -f "${BUILD_DIR}/colorwheel.dex" ]; then
-    echo "Adding colorwheel.dex to patch bundle..."
-    "${JAR_BIN}" -uf "${MPP_OUTPUT}" -C "${BUILD_DIR}" colorwheel.dex
+    echo "Adding colorwheel.dex to patch bundle (under extensions/)..."
+    mkdir -p "${BUILD_DIR}/extensions"
+    cp "${BUILD_DIR}/colorwheel.dex" "${BUILD_DIR}/extensions/colorwheel.dex"
+    "${JAR_BIN}" -uf "${MPP_OUTPUT}" -C "${BUILD_DIR}" extensions/colorwheel.dex
 fi
 if [ -d "${BUILD_DIR}/META-INF" ]; then
     "${JAR_BIN}" -uf "${MPP_OUTPUT}" -C "${BUILD_DIR}" META-INF

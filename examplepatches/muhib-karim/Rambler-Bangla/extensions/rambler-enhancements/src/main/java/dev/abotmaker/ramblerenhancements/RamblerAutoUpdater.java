@@ -57,12 +57,20 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class RamblerAutoUpdater {
     private static final String TAG = "RamblerUpdater";
-    public static final String CURRENT_VERSION = "40.1.0";
+    public static final String CURRENT_VERSION = "40.10.0";
     public static final String REPO_SLUG = "muhib-karim/Rambler-Bangla";
     public static final String RELEASE_API_URL =
             "https://api.github.com/repos/" + REPO_SLUG + "/releases/latest";
+    public static final String LATEST_WEB_RELEASE_URL =
+            "https://github.com/" + REPO_SLUG + "/releases/latest";
+    private static final String RELEASE_TAG_PATH_PREFIX =
+            "/" + REPO_SLUG + "/releases/tag/";
     public static final String ALLOWED_DOWNLOAD_PREFIX =
             "https://github.com/" + REPO_SLUG + "/releases/download/";
+    private static final String GITHUB_API_VERSION = "2022-11-28";
+    private static final long DEFAULT_RATE_LIMIT_COOLDOWN_MS = 15L * 60L * 1000L;
+    private static final long MIN_RATE_LIMIT_COOLDOWN_MS = 60L * 1000L;
+    private static final long MAX_RATE_LIMIT_COOLDOWN_MS = 60L * 60L * 1000L;
     public static final String ACTION_INSTALL_RESULT =
             "dev.abotmaker.ramblerenhancements.ACTION_UPDATE_INSTALL_RESULT";
     public static final long AUTO_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L; // 12 hours
@@ -84,6 +92,103 @@ public final class RamblerAutoUpdater {
     private static final AtomicBoolean INSTALL_IN_PROGRESS = new AtomicBoolean(false);
     private static final AtomicReference<VerifiedApkRecord> LAST_VERIFIED_APK =
             new AtomicReference<VerifiedApkRecord>();
+    private static volatile UpdateHttpClient httpClientOverrideForTesting;
+
+    /** Minimal HTTP response snapshot used for ETag caching and zero-quota fallback checks. */
+    static final class HttpResult {
+        final int statusCode;
+        final String body;
+        final String location;
+        final String etag;
+        final String rateLimitRemaining;
+        final String rateLimitReset;
+
+        HttpResult(
+                int statusCode,
+                String body,
+                String location,
+                String etag,
+                String rateLimitRemaining,
+                String rateLimitReset) {
+            this.statusCode = statusCode;
+            this.body = body == null ? "" : body;
+            this.location = location == null ? "" : location;
+            this.etag = etag == null ? "" : etag;
+            this.rateLimitRemaining = rateLimitRemaining == null ? "" : rateLimitRemaining;
+            this.rateLimitReset = rateLimitReset == null ? "" : rateLimitReset;
+        }
+    }
+
+    /** Injectable update metadata transport for deterministic offline tests. */
+    interface UpdateHttpClient {
+        HttpResult fetchReleaseApi(String url, String ifNoneMatch) throws IOException;
+
+        HttpResult fetchLatestRedirect(String url) throws IOException;
+
+        String fetchText(String url, String accept) throws IOException;
+
+        long fetchContentLength(String url) throws IOException;
+    }
+
+    private static final UpdateHttpClient DEFAULT_HTTP_CLIENT = new UpdateHttpClient() {
+        @Override
+        public HttpResult fetchReleaseApi(String url, String ifNoneMatch) throws IOException {
+            HttpURLConnection conn = openSafeConnectionFollowingRedirects(
+                    url, "application/vnd.github+json", null, ifNoneMatch, true);
+            try {
+                int code = conn.getResponseCode();
+                String etag = conn.getHeaderField("ETag");
+                String remaining = conn.getHeaderField("X-RateLimit-Remaining");
+                String reset = conn.getHeaderField("X-RateLimit-Reset");
+                if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                    return new HttpResult(code, "", "", etag, remaining, reset);
+                }
+                if (code != HttpURLConnection.HTTP_OK) {
+                    return new HttpResult(code, "", "", etag, remaining, reset);
+                }
+                String body = readBoundedResponseText(conn.getInputStream(), null);
+                return new HttpResult(code, body, "", etag, remaining, reset);
+            } finally {
+                conn.disconnect();
+            }
+        }
+
+        @Override
+        public HttpResult fetchLatestRedirect(String url) throws IOException {
+            HttpURLConnection conn = openSingleHopConnection(
+                    new URL(url), "text/html", null, false);
+            try {
+                int code = conn.getResponseCode();
+                String location = conn.getHeaderField("Location");
+                return new HttpResult(code, "", location, "", "", "");
+            } finally {
+                conn.disconnect();
+            }
+        }
+
+        @Override
+        public String fetchText(String url, String accept) throws IOException {
+            return httpGetText(url, accept);
+        }
+
+        @Override
+        public long fetchContentLength(String url) throws IOException {
+            HttpURLConnection conn = openSafeHeadConnectionFollowingRedirects(url);
+            try {
+                int code = conn.getResponseCode();
+                if (code == HttpURLConnection.HTTP_OK) {
+                    return conn.getContentLengthLong();
+                }
+                return -1L;
+            } finally {
+                conn.disconnect();
+            }
+        }
+    };
+
+    static void setHttpClientForTesting(UpdateHttpClient client) {
+        httpClientOverrideForTesting = client;
+    }
 
     private static final class DownloadAttempt {
         final AtomicBoolean cancelled;
@@ -251,9 +356,14 @@ public final class RamblerAutoUpdater {
     }
 
     static boolean isAllowedRedirectUrl(URL url) {
-        return url != null
-                && "https".equalsIgnoreCase(url.getProtocol())
-                && isAllowedHost(url.getHost());
+        if (url == null
+                || !"https".equalsIgnoreCase(url.getProtocol())
+                || !isAllowedHost(url.getHost())
+                || url.getUserInfo() != null) {
+            return false;
+        }
+        int port = url.getPort();
+        return port == -1 || port == 443;
     }
 
     private static int parseIntSafe(String part) {
@@ -394,6 +504,284 @@ public final class RamblerAutoUpdater {
         return null;
     }
 
+    /**
+     * Extracts the primary APK filename listed in {@code SHA256SUMS.txt}, preferring
+     * {@code RamblerBangla-*.apk} and strictly validating both its 64-hex SHA-256 digest and a
+     * path-traversal-free filename.
+     */
+    public static String parsePrimaryApkNameFromSha256Sums(String sumsText) {
+        if (sumsText == null || sumsText.trim().isEmpty()) {
+            return null;
+        }
+        String fallbackApk = null;
+        for (String rawLine : sumsText.split("\\r?\\n")) {
+            String line = rawLine.trim();
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            String[] parts = line.split("\\s+", 2);
+            if (parts.length != 2) {
+                continue;
+            }
+            String digest = parts[0].trim().toLowerCase(Locale.US);
+            String name = parts[1].trim();
+            if (name.startsWith("*")) {
+                name = name.substring(1).trim();
+            }
+            if (!digest.matches("[0-9a-f]{64}") || !isSafeReleaseAssetApkName(name)) {
+                continue;
+            }
+            if (name.startsWith("RamblerBangla-")) {
+                return name;
+            }
+            if (fallbackApk == null) {
+                fallbackApk = name;
+            }
+        }
+        return fallbackApk;
+    }
+
+    static boolean isSafeReleaseAssetApkName(String name) {
+        if (name == null) {
+            return false;
+        }
+        String trimmed = name.trim();
+        if (trimmed.isEmpty()
+                || trimmed.length() > 160
+                || !trimmed.toLowerCase(Locale.US).endsWith(".apk")
+                || trimmed.contains("..")
+                || trimmed.indexOf('/') >= 0
+                || trimmed.indexOf('\\') >= 0
+                || trimmed.indexOf('?') >= 0
+                || trimmed.indexOf('#') >= 0) {
+            return false;
+        }
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            boolean ok = (c >= 'a' && c <= 'z')
+                    || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9')
+                    || c == '.'
+                    || c == '-'
+                    || c == '_';
+            if (!ok) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Parses a verified release tag from the {@code Location} redirect returned by
+     * {@code https://github.com/muhib-karim/Rambler-Bangla/releases/latest}.
+     */
+    public static String parseReleaseTagFromRedirectLocation(String location) {
+        if (location == null || location.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            URL resolved = new URL(new URL(LATEST_WEB_RELEASE_URL), location.trim());
+            int port = resolved.getPort();
+            if (!"https".equalsIgnoreCase(resolved.getProtocol())
+                    || !"github.com".equalsIgnoreCase(resolved.getHost())
+                    || resolved.getUserInfo() != null
+                    || (port != -1 && port != 443)
+                    || resolved.getQuery() != null
+                    || resolved.getRef() != null) {
+                return null;
+            }
+            String path = resolved.getPath();
+            if (path == null || !path.startsWith(RELEASE_TAG_PATH_PREFIX)) {
+                return null;
+            }
+            String tag = path.substring(RELEASE_TAG_PATH_PREFIX.length()).trim();
+            if (tag.isEmpty() || tag.length() > 64 || tag.contains("..") || tag.indexOf('/') >= 0) {
+                return null;
+            }
+            if (!tag.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")) {
+                return null;
+            }
+            return tag;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Fetches the latest {@link ReleaseInfo} using ETag-cached GitHub REST API with automatic
+     * zero-API-quota fallback to {@code github.com/.../releases/latest} + {@code SHA256SUMS.txt}
+     * whenever {@code api.github.com} returns HTTP 403/429 (shared mobile CGNAT / IP rate limit)
+     * or any transient API error.
+     */
+    static ReleaseInfo fetchLatestReleaseInfo(Context appCtx, long nowMs) throws IOException {
+        UpdateHttpClient client = httpClientOverrideForTesting != null
+                ? httpClientOverrideForTesting
+                : DEFAULT_HTTP_CLIENT;
+        String cachedEtag = appCtx == null
+                ? ""
+                : RamblerEnhancementsSettings.readUpdateApiEtag(appCtx);
+        String cachedJson = appCtx == null
+                ? ""
+                : RamblerEnhancementsSettings.readUpdateCachedJson(appCtx);
+        long rateLimitResetMs = appCtx == null
+                ? 0L
+                : RamblerEnhancementsSettings.readUpdateRateLimitResetMs(appCtx);
+
+        int apiStatus = 0;
+        boolean apiRateLimited = false;
+        IOException apiException = null;
+
+        boolean inCooldown = rateLimitResetMs > nowMs
+                && (rateLimitResetMs - nowMs) <= MAX_RATE_LIMIT_COOLDOWN_MS;
+        if (!inCooldown) {
+            try {
+                String etagToSend = (cachedEtag != null && !cachedEtag.isEmpty()
+                        && cachedJson != null && !cachedJson.isEmpty())
+                        ? cachedEtag
+                        : null;
+                HttpResult apiResp = client.fetchReleaseApi(RELEASE_API_URL, etagToSend);
+                apiStatus = apiResp == null ? 0 : apiResp.statusCode;
+                if (apiResp != null && apiResp.statusCode == HttpURLConnection.HTTP_OK) {
+                    ReleaseInfo parsed = parseLatestReleaseJson(apiResp.body);
+                    if (parsed != null) {
+                        if (appCtx != null) {
+                            RamblerEnhancementsSettings.writeUpdateApiCache(
+                                    appCtx, apiResp.etag, apiResp.body);
+                        }
+                        return parsed;
+                    }
+                    apiException = new IOException("Could not parse GitHub release metadata.");
+                } else if (apiResp != null
+                        && apiResp.statusCode == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                    ReleaseInfo cached = parseLatestReleaseJson(cachedJson);
+                    if (cached != null) {
+                        return cached;
+                    }
+                    apiException = new IOException("Cached release metadata was invalid.");
+                } else if (apiResp != null
+                        && (apiResp.statusCode == HttpURLConnection.HTTP_FORBIDDEN
+                                || apiResp.statusCode == 429)) {
+                    apiRateLimited = true;
+                    if (appCtx != null) {
+                        long nextReset = computeRateLimitCooldownEpochMs(
+                                nowMs, apiResp.rateLimitRemaining, apiResp.rateLimitReset);
+                        RamblerEnhancementsSettings.writeUpdateRateLimitResetMs(appCtx, nextReset);
+                    }
+                    apiException = new IOException("HTTP " + apiResp.statusCode);
+                } else {
+                    apiException = new IOException("HTTP " + apiStatus);
+                }
+            } catch (IOException err) {
+                apiException = err;
+            }
+        } else {
+            apiRateLimited = true;
+            apiStatus = HttpURLConnection.HTTP_FORBIDDEN;
+        }
+
+        // Zero-API-quota fallback: github.com/releases/latest (302 -> tag) + SHA256SUMS.txt.
+        IOException fallbackException = null;
+        try {
+            ReleaseInfo webFallback = fetchLatestReleaseViaWebFallback(client);
+            if (webFallback != null) {
+                return webFallback;
+            }
+        } catch (IOException fallbackErr) {
+            Log.w(TAG, "GitHub web release fallback failed", fallbackErr);
+            fallbackException = fallbackErr;
+            if (apiException == null) {
+                apiException = fallbackErr;
+            }
+        }
+
+        if (inCooldown && fallbackException != null) {
+            throw fallbackException;
+        }
+        if (apiRateLimited || apiStatus == HttpURLConnection.HTTP_FORBIDDEN || apiStatus == 429) {
+            throw new IOException(
+                    "GitHub rate-limited this network IP (HTTP "
+                            + (apiStatus > 0 ? apiStatus : 403)
+                            + "). Switch network/Wi-Fi, retry in a few minutes, or tap Open GitHub Releases.");
+        }
+        if (apiException != null) {
+            throw apiException;
+        }
+        throw new IOException("Could not reach GitHub Releases.");
+    }
+
+    static long computeRateLimitCooldownEpochMs(
+            long nowMs, String remainingHeader, String resetEpochSecondsHeader) {
+        if (resetEpochSecondsHeader != null && !resetEpochSecondsHeader.trim().isEmpty()) {
+            try {
+                long resetSec = Long.parseLong(resetEpochSecondsHeader.trim());
+                if (resetSec > 0L && resetSec <= Long.MAX_VALUE / 1000L) {
+                    long resetMs = resetSec * 1000L;
+                    if (resetMs > nowMs) {
+                        long delta = Math.max(
+                                MIN_RATE_LIMIT_COOLDOWN_MS,
+                                Math.min(MAX_RATE_LIMIT_COOLDOWN_MS, resetMs - nowMs));
+                        return nowMs + delta;
+                    }
+                }
+            } catch (NumberFormatException ignored) {
+                // Fall back to default cooldown.
+            }
+        }
+        return nowMs + DEFAULT_RATE_LIMIT_COOLDOWN_MS;
+    }
+
+    private static ReleaseInfo fetchLatestReleaseViaWebFallback(UpdateHttpClient client)
+            throws IOException {
+        HttpResult redirect = client.fetchLatestRedirect(LATEST_WEB_RELEASE_URL);
+        if (redirect == null) {
+            return null;
+        }
+        if (redirect.statusCode != HttpURLConnection.HTTP_MOVED_PERM
+                && redirect.statusCode != HttpURLConnection.HTTP_MOVED_TEMP
+                && redirect.statusCode != HttpURLConnection.HTTP_SEE_OTHER
+                && redirect.statusCode != 307
+                && redirect.statusCode != 308) {
+            throw new IOException("Unexpected redirect status HTTP " + redirect.statusCode);
+        }
+        String tag = parseReleaseTagFromRedirectLocation(redirect.location);
+        if (tag == null) {
+            throw new IOException("Could not resolve verified release tag from GitHub redirect.");
+        }
+        String htmlUrl = "https://github.com/" + REPO_SLUG + "/releases/tag/" + tag;
+        String sumsUrl = ALLOWED_DOWNLOAD_PREFIX + tag + "/SHA256SUMS.txt";
+        if (!isAllowedDownloadUrl(sumsUrl)) {
+            throw new IOException("Blocked untrusted SHA256SUMS URL.");
+        }
+        String sumsText = client.fetchText(sumsUrl, "text/plain");
+        String apkName = parsePrimaryApkNameFromSha256Sums(sumsText);
+        if (apkName == null) {
+            throw new IOException("Release SHA256SUMS.txt did not list a verified APK.");
+        }
+        String apkUrl = ALLOWED_DOWNLOAD_PREFIX + tag + "/" + apkName;
+        if (!isAllowedDownloadUrl(apkUrl)) {
+            throw new IOException("Blocked untrusted APK download URL.");
+        }
+        long apkSize = 0L;
+        try {
+            long contentLen = client.fetchContentLength(apkUrl);
+            if (contentLen > 0L && contentLen <= MAX_APK_BYTES) {
+                apkSize = contentLen;
+            }
+        } catch (Throwable ignored) {
+            // Optional size preview; download still enforces MAX_APK_BYTES & SHA-256.
+        }
+        return new ReleaseInfo(
+                tag,
+                normalizeVersion(tag),
+                htmlUrl,
+                apkName,
+                apkUrl,
+                apkSize,
+                sumsUrl,
+                "Latest release " + tag
+                        + " (verified via GitHub Releases with full SHA-256 check).");
+    }
+
     static boolean shouldAutoCheckNow(long lastMs, long nowMs) {
         if (lastMs <= 0L) {
             return true;
@@ -437,8 +825,7 @@ public final class RamblerAutoUpdater {
             String resultError = null;
             try {
                 cleanupStaleCachedApk(appCtx, null);
-                String json = httpGetText(RELEASE_API_URL, "application/vnd.github+json");
-                ReleaseInfo info = parseLatestReleaseJson(json);
+                ReleaseInfo info = fetchLatestReleaseInfo(appCtx, System.currentTimeMillis());
                 if (info == null) {
                     resultError = "Could not parse GitHub release metadata.";
                 } else {
@@ -1132,7 +1519,8 @@ public final class RamblerAutoUpdater {
         }
     }
 
-    private static HttpURLConnection openSingleHopConnection(URL url, String accept)
+    private static HttpURLConnection openSingleHopConnection(
+            URL url, String accept, String ifNoneMatch, boolean includeApiVersion)
             throws IOException {
         if (!isAllowedRedirectUrl(url)) {
             throw new IOException("Blocked request to untrusted host.");
@@ -1145,17 +1533,81 @@ public final class RamblerAutoUpdater {
         if (accept != null) {
             conn.setRequestProperty("Accept", accept);
         }
+        if (includeApiVersion && "api.github.com".equalsIgnoreCase(url.getHost())) {
+            conn.setRequestProperty("X-GitHub-Api-Version", GITHUB_API_VERSION);
+        }
+        if (ifNoneMatch != null) {
+            String trimmedEtag = ifNoneMatch.trim();
+            if (!trimmedEtag.isEmpty()
+                    && trimmedEtag.length() <= 256
+                    && trimmedEtag.indexOf('\r') < 0
+                    && trimmedEtag.indexOf('\n') < 0) {
+                conn.setRequestProperty("If-None-Match", trimmedEtag);
+            }
+        }
         return conn;
+    }
+
+    private static HttpURLConnection openSafeHeadConnectionFollowingRedirects(String rawUrl)
+            throws IOException {
+        URL currentUrl = new URL(rawUrl);
+        for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
+            HttpURLConnection conn = openSingleHopConnection(currentUrl, "*/*", null, false);
+            conn.setRequestMethod("HEAD");
+            boolean keepOpen = false;
+            try {
+                int code = conn.getResponseCode();
+                if (code == HttpURLConnection.HTTP_MOVED_PERM
+                        || code == HttpURLConnection.HTTP_MOVED_TEMP
+                        || code == HttpURLConnection.HTTP_SEE_OTHER
+                        || code == 307
+                        || code == 308) {
+                    String location = conn.getHeaderField("Location");
+                    if (location == null || location.trim().isEmpty()) {
+                        throw new IOException("Redirect missing Location header.");
+                    }
+                    URL nextUrl = new URL(currentUrl, location.trim());
+                    if (!isAllowedRedirectUrl(nextUrl)) {
+                        throw new IOException("Blocked redirect to untrusted host.");
+                    }
+                    currentUrl = nextUrl;
+                    continue;
+                }
+                if (!isAllowedRedirectUrl(conn.getURL())) {
+                    throw new IOException("Blocked redirect to untrusted host.");
+                }
+                keepOpen = true;
+                return conn;
+            } finally {
+                if (!keepOpen) {
+                    conn.disconnect();
+                }
+            }
+        }
+        throw new IOException("Too many redirects.");
     }
 
     private static HttpURLConnection openSafeConnectionFollowingRedirects(
             String rawUrl, String accept, DownloadAttempt attempt) throws IOException {
+        return openSafeConnectionFollowingRedirects(rawUrl, accept, attempt, null, false);
+    }
+
+    private static HttpURLConnection openSafeConnectionFollowingRedirects(
+            String rawUrl,
+            String accept,
+            DownloadAttempt attempt,
+            String ifNoneMatch,
+            boolean includeApiVersion) throws IOException {
         URL currentUrl = new URL(rawUrl);
         for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
             if (attempt != null && attempt.isCancelled()) {
                 throw new IOException("Cancelled");
             }
-            HttpURLConnection conn = openSingleHopConnection(currentUrl, accept);
+            HttpURLConnection conn = openSingleHopConnection(
+                    currentUrl,
+                    accept,
+                    hops == 0 ? ifNoneMatch : null,
+                    includeApiVersion);
             boolean keepOpen = false;
             try {
                 if (attempt != null) {
@@ -1213,27 +1665,32 @@ public final class RamblerAutoUpdater {
             if (code != HttpURLConnection.HTTP_OK) {
                 throw new IOException("HTTP " + code);
             }
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            try (InputStream in = new BufferedInputStream(conn.getInputStream())) {
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) != -1) {
-                    if (attempt != null && attempt.isCancelled()) {
-                        throw new IOException("Cancelled");
-                    }
-                    out.write(buf, 0, n);
-                    if (out.size() > 512 * 1024) {
-                        throw new IOException("Response too large");
-                    }
-                }
-            }
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            return readBoundedResponseText(conn.getInputStream(), attempt);
         } finally {
             if (attempt != null) {
                 attempt.clearConnection(conn);
             }
             conn.disconnect();
         }
+    }
+
+    private static String readBoundedResponseText(InputStream stream, DownloadAttempt attempt)
+            throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (InputStream in = new BufferedInputStream(stream)) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                if (attempt != null && attempt.isCancelled()) {
+                    throw new IOException("Cancelled");
+                }
+                out.write(buf, 0, n);
+                if (out.size() > 512 * 1024) {
+                    throw new IOException("Response too large");
+                }
+            }
+        }
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
     }
 
     private static String toHex(byte[] bytes) {

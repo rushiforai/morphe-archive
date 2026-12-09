@@ -13,6 +13,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -42,7 +44,9 @@ import org.robolectric.shadows.ShadowPopupMenu;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.hushgram.extension.instagram.feed.ConfirmDialog;
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.ScreenColors;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -77,6 +81,8 @@ public class GlassMenuTest {
         GlassMenu.resetForTests();
         HookStatus.clear();
         Settings.GLASS_MENUS.resetToDefault();
+        Settings.GLASS_MENU_RIM.resetToDefault();
+        Settings.GLASS_DIALOGS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
     }
@@ -245,6 +251,104 @@ public class GlassMenuTest {
         assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
         GradientDrawable pane = (GradientDrawable) GlassMenu.shownFor(popup).getWindow().getDecorView().getBackground();
         assertEquals(GlassMenu.tint(GlassMenu.DARK, true), pane.getColor().getDefaultColor());
+    }
+
+    /**
+     * Brighter rim on glass menus (D#966): a dark menu's edge comes up clearly off a black screen while the pane
+     * inside stays as it was. It waits on Glass menus, so a chat's More menu on glass through Glass in chats alone
+     * keeps the hairline.
+     */
+    @Test
+    public void aBrighterRimLiftsADarkMenusEdgeOffABlackScreen() {
+        RuntimeEnvironment.setQualifiers("+night");
+        GlassMenu.blursForTests = true;
+        assertEquals(Boolean.FALSE, Settings.GLASS_MENU_RIM.defaultValue);
+        Settings.GLASS_MENUS.save(true);
+        PopupMenu popup = menu();
+        Bitmap plain = paneOnBlack(popup);
+
+        Settings.GLASS_MENU_RIM.save(true);
+        assertTrue(GlassMenu.brightRim());
+        Bitmap bright = paneOnBlack(popup);
+        assertTrue("the edge: " + Integer.toHexString(plain.getPixel(100, 0)) + " then "
+                        + Integer.toHexString(bright.getPixel(100, 0)),
+                Color.red(bright.getPixel(100, 0)) > Color.red(plain.getPixel(100, 0)) + 40);
+        assertTrue("the side too", Color.red(bright.getPixel(0, 50)) > Color.red(plain.getPixel(0, 50)) + 40);
+        assertEquals("the pane inside is as it was", plain.getPixel(100, 50), bright.getPixel(100, 50));
+        assertEquals(GlassMenu.BRIGHT_RIM_LIGHT, GlassMenu.rim(false, true));
+        assertEquals(GlassMenu.RIM_LIGHT, GlassMenu.rim(false, false));
+
+        Settings.GLASS_MENUS.save(false);
+        assertFalse("it waits on Glass menus", GlassMenu.brightRim());
+        assertEquals("a chat's More menu on glass keeps the hairline", plain.getPixel(100, 0),
+                paneOnBlack(popup).getPixel(100, 0));
+    }
+
+    /**
+     * Glass dialogs (D#1075): the Refresh this list? question, asked through the same {@link ConfirmDialog#ask} the
+     * Following feed's refresh asks through, keeps its solid panel while the switch is off or Glass menus is, and opens
+     * on the menus' glass, over the look's own dialog surface, once both are on. The dim behind it stays.
+     */
+    @Test
+    public void glassDialogsPutHushGramsOwnQuestionsOnTheMenusGlass() {
+        GlassMenu.blursForTests = true;
+        menu();
+        float density = activity.getResources().getDisplayMetrics().density;
+        int surface = ScreenColors.current().dialog;
+        assertEquals(Boolean.FALSE, Settings.GLASS_DIALOGS.defaultValue);
+        GradientDrawable plain = askedPane();
+        assertEquals("off, the solid panel", surface, plain.getColor().getDefaultColor());
+        assertEquals(12 * density, plain.getCornerRadius(), 0.5f);
+
+        Settings.GLASS_DIALOGS.save(true);
+        assertFalse("it waits on Glass menus", GlassMenu.glassDialogs());
+        assertEquals(surface, askedPane().getColor().getDefaultColor());
+        String report = HookStatus.report().toString();
+        assertFalse(report, report.contains(GlassMenu.COUNT_DIALOGS));
+
+        Settings.GLASS_MENUS.save(true);
+        assertTrue(GlassMenu.glassDialogs());
+        GradientDrawable glass = askedPane();
+        assertEquals(GlassMenu.tint(surface, true), glass.getColor().getDefaultColor());
+        assertEquals(GlassMenu.GLASS_ALPHA, Color.alpha(glass.getColor().getDefaultColor()));
+        assertEquals("the menus' corners", GlassMenu.CORNER_DP * density, glass.getCornerRadius(), 0.5f);
+        assertTrue(reportLine(FamilyNames.GLASS_TAB_BAR), reportLine(FamilyNames.GLASS_TAB_BAR)
+                .contains(GlassMenu.COUNT_DIALOGS + " 1"));
+
+        GlassMenu.blursForTests = false;
+        assertEquals("nearly solid without a blur", GlassMenu.CLEAR_ALPHA,
+                Color.alpha(askedPane().getColor().getDefaultColor()));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused, the solid panel", surface, askedPane().getColor().getDefaultColor());
+    }
+
+    /** The panel behind a Refresh this list? question asked over [activity], then the question closed. */
+    private GradientDrawable askedPane() {
+        android.app.AlertDialog question = ConfirmDialog.ask(activity, "Refresh this list?", "Refresh", () -> { }, null,
+                gone -> { });
+        assertNotNull(question);
+        assertTrue(question.isShowing());
+        assertTrue("the dim behind a question stays",
+                (question.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0);
+        GradientDrawable pane = (GradientDrawable) question.getWindow().getDecorView().getBackground();
+        question.dismiss();
+        ShadowLooper.idleMainLooper();
+        return pane;
+    }
+
+    /** [popup] shown as glass, its pane drawn 200 by 100 over black, then closed. */
+    private Bitmap paneOnBlack(PopupMenu popup) {
+        assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
+        GradientDrawable pane = (GradientDrawable) GlassMenu.shownFor(popup).getWindow().getDecorView().getBackground();
+        Bitmap bitmap = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(Color.BLACK);
+        pane.setBounds(0, 0, 200, 100);
+        pane.draw(canvas);
+        GlassMenu.dismiss(popup);
+        return bitmap;
     }
 
     @Test

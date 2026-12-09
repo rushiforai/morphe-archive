@@ -40,6 +40,7 @@ object MessengerConstants {
     const val APPEARANCE_W3_CLASS = "${EXTENSION_PREFIX}MessengerAppearanceWave3Helpers;"
     const val LINK_CLEANER_CLASS = "${EXTENSION_PREFIX}MessengerLinkCleaner;"
     const val APP_LOCK_CLASS = "${EXTENSION_PREFIX}MessengerAppLock;"
+    const val WAVE_V_CLASS = "${EXTENSION_PREFIX}MessengerWaveVHelpers;"
 
     const val SETTINGS_ACTIVITY_NAME = "app.zaxor.extension.messenger.MessengerSettingsActivity"
     const val GALLERY_ACTIVITY_NAME = "app.zaxor.extension.messenger.MessengerGalleryActivity"
@@ -273,4 +274,14 @@ internal object MessengerFeatureId {
     const val STOP_MQTT_TELEMETRY = "stop_mqtt_telemetry"
     const val STOP_PHONEID_SYNC = "stop_phoneid_sync"
     const val SPOOF_PACKAGE_VERSION = "spoof_package_version"
+
+    // Wave V Non-Root Original & Hardening (8)
+    const val MINICHAT_BOUNDS_ROTATION_GUARD = "minichat_bounds_rotation_guard"
+    const val PRE_SEND_EXIF_SCRUBBER = "pre_send_exif_scrubber"
+    const val VOICE_SPEED_MEMORY = "voice_speed_memory"
+    const val METERED_MEDIA_PRELOAD_GUARD = "metered_media_preload_guard"
+    const val COMPACT_REPLY_QUOTE_PREVIEW = "compact_reply_quote_preview"
+    const val HIGH_CONTRAST_CHAT_TIMESTAMPS = "high_contrast_chat_timestamps"
+    const val DOUBLE_BACK_EXIT_GUARD = "double_back_exit_guard"
+    const val THERMAL_SCROLL_GOVERNOR = "thermal_scroll_governor"
 }

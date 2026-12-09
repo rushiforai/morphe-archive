@@ -108,6 +108,25 @@ private val carAppManifestPatch = resourcePatch(
 
             application.appendChild(service)
 
+            // Android Auto discovers navigation intent support on the phone's handler, then
+            // delivers the destination to the Car App Library Session while projecting.
+            val mapsActivity = (0 until application.childNodes.length).map { application.childNodes.item(it) }
+                .filterIsInstance<Element>()
+                .singleOrNull { it.tagName == "activity" &&
+                    it.getAttribute("android:name") == "com.google.android.maps.MapsActivity" }
+                ?: throw PatchException("Maps activity not found for Android Auto navigation intents")
+            val navigate = manifest.createElement("intent-filter")
+            navigate.appendChild(manifest.createElement("action").apply {
+                setAttribute("android:name", "androidx.car.app.action.NAVIGATE")
+            })
+            navigate.appendChild(manifest.createElement("category").apply {
+                setAttribute("android:name", "android.intent.category.DEFAULT")
+            })
+            navigate.appendChild(manifest.createElement("data").apply {
+                setAttribute("android:scheme", "geo")
+            })
+            mapsActivity.appendChild(navigate)
+
             // Waze Mod's Data API (speed, limit and alerts over the car UI): Maps must see the service and the
             // permission screen (Android 11+ package visibility), and opens that screen from the phone.
             val queries = manifest.createElement("queries")
@@ -274,7 +293,7 @@ val carAppServicePatch = bytecodePatch(
     description = "Adds a Car App Library service so Android Auto lists Maps as a navigation app and shows " +
         "Maps' own car UI on it. Sends directions to supported vehicle displays. " +
         "Adds speed and alert overlays from Waze Mod, the stock VIETMAP LIVE 3.4.3 widget, or WYN, " +
-        "plus xADAS distance on Android Auto. Off by default.",
+        "plus xADAS distance and an optional flashing border when speeding on Android Auto. Off by default.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -282,7 +301,10 @@ val carAppServicePatch = bytecodePatch(
 
     execute {
         markPatched("phoneSpeedLimitPatched")
+        bridgeOverspeedBorder()
+        addCarSettings()
         useBundledCarAppLibrary()
+        bridgeCarIconCompat()
         forwardCarGuidance()
 
         // AppInfo.create reads the library version from a string resource of the Car App Library's AAR.

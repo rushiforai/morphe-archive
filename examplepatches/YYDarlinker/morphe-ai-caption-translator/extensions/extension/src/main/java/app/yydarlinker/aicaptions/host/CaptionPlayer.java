@@ -24,7 +24,7 @@ public final class CaptionPlayer {
     private static String video = "", playerType = "";
     private static volatile long epoch;
     private static int state = UNKNOWN;
-    private static boolean surfaceDirty, shortsKnown, shortsOpen, shortsOwner;
+    private static boolean surfaceDirty, shortsKnown, shortsOpen, shortsOwner, layoutHidden;
     private static Probe probe;
     private static View layoutWatch;
     private static ViewTreeObserver shortsLayouts;
@@ -53,7 +53,18 @@ public final class CaptionPlayer {
     }
 
     public static boolean displayPermitted() {
-        return state == REGULAR && ownerValid() && (!shortsOwner || CaptionSurface.isShorts());
+        return state == REGULAR && ownerValid() && !inPip()
+                && (!shortsOwner || CaptionSurface.isShorts());
+    }
+
+    static boolean maskPermitted() {
+        return ownerValid() && !inPip()
+                && (state == REGULAR || state == TRANSITIONING_TO_REGULAR || layoutHidden);
+    }
+
+    private static boolean inPip() {
+        return "WATCH_WHILE_PICTURE_IN_PICTURE".equals(playerType)
+                || ownerValid() && activity().isInPictureInPictureMode();
     }
 
     static boolean transitioning() {
@@ -88,7 +99,7 @@ public final class CaptionPlayer {
     private static void newVisit(int next) {
         epoch++;
         playerType = "";
-        shortsOwner = false;
+        shortsOwner = layoutHidden = false;
         resetClock();
         cancelProbe();
         stopWaitingForShorts();
@@ -121,7 +132,7 @@ public final class CaptionPlayer {
     }
 
     static boolean recoverShorts() {
-        if (!shortsRecoveryCandidate()) return false;
+        if (inPip() || !shortsRecoveryCandidate()) return false;
         if (state == REGULAR && CaptionSurface.isShorts()) return true;
         if (!CaptionSurface.shortsSurfaceNow()) return false;
         noteShortsSurface();
@@ -153,7 +164,7 @@ public final class CaptionPlayer {
     }
 
     public static void noteShortsSurface() {
-        if (!shortsSurfaceAllowed() || !ownerValid()) return;
+        if (!shortsSurfaceAllowed() || !ownerValid() || inPip()) return;
         stopWaitingForShorts();
         boolean newlyFound = !shortsOwner;
         shortsOwner = true;
@@ -167,7 +178,11 @@ public final class CaptionPlayer {
         boolean changed = !next.equals(playerType);
         playerType = next;
         surfaceDirty = true;
+        // During an in-player relayout the overlay can be hidden while the window stays masked.
+        boolean pip = inPip();
+        layoutHidden = !pip && ("HIDDEN".equals(next) || "NONE".equals(next)) && maskPermitted();
         if (!ownerValid()) moveTo(CLOSED);
+        else if (pip) moveTo(COMPACT);
         else if (shortsSurfaceAllowed() && (CaptionSurface.isShorts()
                 || "NONE".equals(next) && CaptionSurface.shortsSurfaceNow())) noteShortsSurface();
         else if (isCompactType(next)) moveTo(COMPACT);
@@ -193,6 +208,7 @@ public final class CaptionPlayer {
             case "WATCH_WHILE_MINIMIZED":
             case "WATCH_WHILE_PICTURE_IN_PICTURE":
             case "WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED":
+            case "WATCH_WHILE_SLIDING_FULLSCREEN_DISMISSED":
                 return true;
             default:
                 return false;
@@ -200,9 +216,10 @@ public final class CaptionPlayer {
     }
 
     private static void moveTo(int next) {
-        if (state == next) return;
+        int previous = state;
         state = next;
         NativeCaptionBridge.syncDrawOwnership();
+        if (previous == next) return;
         cancelProbe();
         if (next == REGULAR) {
             CaptionOverlay.requestPlayerRender();
@@ -269,8 +286,15 @@ public final class CaptionPlayer {
             moveTo(CLOSED);
             return;
         }
+        if (activity().isInPictureInPictureMode()) {
+            layoutHidden = false;
+            moveTo(COMPACT);
+            return;
+        }
         String type = Official.playerType();
-        if (!type.isEmpty() && !"NONE".equals(type) && !playerType.equals(type)) onNotification(type);
+        if (!type.isEmpty() && !"NONE".equals(type)
+                && (!playerType.equals(type) || state == COMPACT && !isCompactType(type)))
+            onNotification(type);
     }
 
     static void reconcileCurrentPlayerTypeIfUnsettled() {
@@ -395,6 +419,6 @@ public final class CaptionPlayer {
         video = playerType = clockVideo = "";
         epoch = lastPosition = lastMovementAt = 0;
         state = UNKNOWN;
-        surfaceDirty = shortsKnown = shortsOpen = shortsOwner = advancing = false;
+        surfaceDirty = shortsKnown = shortsOpen = shortsOwner = layoutHidden = advancing = false;
     }
 }

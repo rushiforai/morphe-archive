@@ -41,6 +41,8 @@ public class BoardSheetTest {
 
     private static final int SCREEN = 2000;
     private static final int HEADER = 100;
+    /** The Profile tile, when it sits above the list rather than in it. */
+    private static final int PROFILE = 120;
     /** Pinterest's sheet fills its box once it's laid out, as its list's layout makes it. */
     private static final int NATURAL = 1900;
 
@@ -169,6 +171,37 @@ public class BoardSheetTest {
         });
     }
 
+    /**
+     * #48: Fit your boards opened as tall as Full screen. Before the list holds every row, its range
+     * is the rows it laid out times how many there are, which runs past the real height when the
+     * rows differ in height. Once the sheet grew and the list holds them all, the real height wins.
+     */
+    @Test public void fitDropsTheListsGuessOnceItHoldsEveryRow() throws Exception {
+        onSheet(views -> {
+            Settings.EXPAND_BOARD_LIST.save(true);
+            BoardSheet.SIZE.save(BoardSheet.FIT);
+            views.list.rangeForTests = 2600;
+            UiHooks.boardSheetState(new Fragment(views.root), BoardSheet.COLLAPSED);
+            views.layout();
+            assertEquals("a guess past the screen fills it", SCREEN, views.asked());
+
+            views.list.rangeForTests = 450;
+            views.layout();
+            assertEquals("the list holds every row: their real height", HEADER + 450, views.asked());
+            views.layout();
+            assertEquals(HEADER + 450, views.sheet.getHeight());
+            assertEquals("laying out again keeps it", HEADER + 450, views.asked());
+
+            views.list.rangeForTests = 300;
+            views.layout();
+            assertEquals("a search narrowing the list still doesn't shrink it", HEADER + 450, views.asked());
+
+            views.list.rangeForTests = 700;
+            views.layout();
+            assertEquals("more rows grow it", HEADER + 700, views.asked());
+        });
+    }
+
     @Test public void anEmptyListKeepsTheSheetAsItIsUntilRowsCome() throws Exception {
         onSheet(views -> {
             Settings.EXPAND_BOARD_LIST.save(true);
@@ -214,5 +247,51 @@ public class BoardSheetTest {
         assertEquals(BoardSheet.FULL, BoardSheet.size());
         BoardSheet.SIZE.save(BoardSheet.FIT);
         assertEquals(BoardSheet.FIT, BoardSheet.size());
+        BoardSheet.SIZE.save(BoardSheet.OWN);
+        assertEquals(BoardSheet.OWN, BoardSheet.size());
+    }
+
+    @Test public void pinterestsOwnHeightLeavesTheSheetWherePinterestOpensIt() throws Exception {
+        onSheet(views -> {
+            Settings.EXPAND_BOARD_LIST.save(true);
+            BoardSheet.SIZE.save(BoardSheet.OWN);
+            views.list.rangeForTests = 500;
+            assertEquals("part way up, as Pinterest asked", BoardSheet.COLLAPSED,
+                    UiHooks.boardSheetState(new Fragment(views.root), BoardSheet.COLLAPSED));
+            assertEquals(BoardSheet.EXPANDED, UiHooks.boardSheetState(new Fragment(views.root), BoardSheet.EXPANDED));
+            assertEquals(NATURAL, views.asked());
+            assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, views.box.getLayoutParams().height);
+            views.layout();
+            assertEquals("no fitter came along", NATURAL, views.asked());
+            assertEquals("the grid sheet keeps its height too", 73, UiHooks.saveSheetHeight(73));
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains("list sheet left at Pinterest's height"));
+        });
+    }
+
+    @Test public void fitCountsProfileAndTheListsPaddingAndStopsAtTheTopOfTheScreen() throws Exception {
+        onSheet(views -> {
+            Settings.EXPAND_BOARD_LIST.save(true);
+            BoardSheet.SIZE.save(BoardSheet.FIT);
+            View profile = new View(views.sheet.getContext());
+            views.sheet.addView(profile, 1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, PROFILE));
+            views.list.setPadding(0, 24, 0, 40);
+            views.list.rangeForTests = 500;
+            views.layout();
+            UiHooks.boardSheetState(new Fragment(views.root), BoardSheet.COLLAPSED);
+            int fitted = HEADER + PROFILE + 24 + 500 + 40;
+            assertEquals("the header, Profile, the list's padding and every row", fitted, views.asked());
+            views.layout();
+            assertEquals(fitted, views.sheet.getHeight());
+            assertEquals("the list then holds every row with nothing to scroll", 24 + 500 + 40, views.list.getHeight());
+            views.layout();
+            assertEquals("laying out again keeps it", fitted, views.asked());
+
+            views.box.setPadding(0, 30, 0, 0);
+            ((ViewGroup.MarginLayoutParams) views.sheet.getLayoutParams()).topMargin = 50;
+            views.list.rangeForTests = 9000;
+            views.layout();
+            assertEquals("a list longer than the screen stops at the box's top", SCREEN - 30 - 50, views.asked());
+        });
     }
 }

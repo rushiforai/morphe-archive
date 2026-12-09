@@ -713,6 +713,35 @@ public class OriginalPhotoTest {
         assertEquals(true, paused.get(OriginalPhoto.NATIVE_TRANSCODER));
     }
 
+    @Test public void anHdPhotoThatTakesTheJavaTranscoderIsEncodedAtHighQuality() {
+        Bitmap full = Bitmap.createBitmap(1200, 1600, Bitmap.Config.ARGB_8888);
+        Map<String, Object> plain = hd();
+        plain.remove("IS_ARMADILLO");
+        assertEquals("the switch off keeps Messenger's quality", 45, OriginalPhoto.transcodeQuality(45, full, plain));
+        assertEquals(0, Settings.lastActive(OriginalPhoto.KEY));
+        switchOn();
+        assertEquals(OriginalPhoto.HD_QUALITY, OriginalPhoto.transcodeQuality(45, full, plain));
+        assertTrue(logs().contains("Original photo: quality 45 raised to " + OriginalPhoto.HD_QUALITY));
+        assertTrue("a better photo counts as a use", Settings.lastActive(OriginalPhoto.KEY) > 0);
+        Settings.activeAt.clear();
+
+        assertEquals("a higher quality is never lowered", 98, OriginalPhoto.transcodeQuality(98, full, plain));
+        Map<String, Object> normal = new HashMap<>();
+        normal.put("IS_HD", false);
+        assertEquals("a normal send keeps Messenger's", 70, OriginalPhoto.transcodeQuality(70, full, normal));
+        Map<String, Object> preview = hd();
+        preview.put("IS_PREVIEW", true);
+        assertEquals(45, OriginalPhoto.transcodeQuality(45, full, preview));
+        assertEquals("a thumbnail keeps Messenger's", 45,
+            OriginalPhoto.transcodeQuality(45, Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888), plain));
+        assertEquals(45, OriginalPhoto.transcodeQuality(45, null, plain));
+        assertEquals(45, OriginalPhoto.transcodeQuality(45, full, null));
+        assertEquals("unchanged sends aren't a use", 0, Settings.lastActive(OriginalPhoto.KEY));
+        Settings.preferences.edit().putBoolean("paused", true).commit();
+        assertEquals(45, OriginalPhoto.transcodeQuality(45, full, plain));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
     @Test public void anHdDecodeOfALargerJpegKeepsItsFullSize() throws Exception {
         File photo = jpeg(4200, 300);
         switchOn();

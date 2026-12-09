@@ -13,11 +13,15 @@ import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.junit.After;
@@ -235,6 +239,60 @@ public class TabIconsTest {
             assertFalse(standard.isChecked());
             assertEquals("Tab icons at 80% once Messenger restarts", ShadowToast.getTextOfLatestToast());
             assertEquals("the bar is built as Messenger opens", View.VISIBLE, restart.getVisibility());
+        }
+    }
+
+    /** The settings page's picture rows, by tag, top to bottom. */
+    private static List<Object> rows(View root) {
+        ViewGroup list = root.findViewWithTag("tab_icons_list");
+        assertNotNull(list);
+        List<Object> rows = new ArrayList<>();
+        for (int i = 0; i < list.getChildCount(); i++) rows.add(list.getChildAt(i).getTag());
+        return rows;
+    }
+
+    @Test public void theFriendsTabHasARowForAPictureOfItsOwn() throws Exception {
+        on();
+        try (var page = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            assertTrue("a row for Messenger's Friends (Instants) tab",
+                rows(page.get().getWindow().getDecorView()).contains("tab_icons_row_closefriends"));
+        }
+        assertEquals("Friends (Instants)", new SettingsText(Locale.ENGLISH).get("tab_icons_tab_closefriends"));
+        // Messenger draws that tab's own icon from a photo, so only a picture of your own sets it apart.
+        save("closefriends", picture(SIDE, SIDE, new Rect(0, 0, SIDE, SIDE), Color.RED));
+        Rect drawn = extent(icon("closefriends"));
+        assertNear("drawn at the picked size", expected(TabIcons.STANDARD), drawn.width(), 1);
+        assertCentered("closefriends", drawn);
+    }
+
+    @Test public void theRowsFollowTheTabsTheBarDraws() throws Exception {
+        on();
+        save("calls", picture(SIDE, SIDE, new Rect(0, 0, SIDE, SIDE), Color.RED));
+        // Messenger's People tab can go by Stories, with the Stories icon, and that bar has no Stories tab of its own.
+        String[] bar = {"inbox", "people", "closefriends", "jewel", "more"};
+        for (int round = 0; round < 2; round++) for (String tab : bar) TabIcons.tabIcon(new Stock(Color.BLACK), tab);
+        try (var page = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            assertEquals("the bar's tabs in its order, then one that still has a picture saved",
+                List.of("tab_icons_row_inbox", "tab_icons_row_people", "tab_icons_row_closefriends", "tab_icons_row_jewel",
+                    "tab_icons_row_more", "tab_icons_row_calls"),
+                rows(page.get().getWindow().getDecorView()));
+        }
+        assertEquals("People or Stories", new SettingsText(Locale.ENGLISH).get("tab_icons_tab_people"));
+        // A bar that loses a tab loses its row once it's drawn again.
+        for (String tab : new String[] {"inbox", "people", "jewel", "more", "inbox"}) TabIcons.tabIcon(new Stock(Color.BLACK), tab);
+        try (var page = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            assertEquals(List.of("tab_icons_row_inbox", "tab_icons_row_people", "tab_icons_row_jewel", "tab_icons_row_more",
+                "tab_icons_row_calls"), rows(page.get().getWindow().getDecorView()));
+        }
+        assertTrue(Settings.hookErrors.toString(), Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void untilTheBarIsDrawnEveryTabHasARow() {
+        on();
+        try (var page = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            List<Object> rows = rows(page.get().getWindow().getDecorView());
+            assertEquals(TabIcons.SHOWN.length, rows.size());
+            for (String key : TabIcons.SHOWN) assertTrue(key, rows.contains("tab_icons_row_" + key));
         }
     }
 

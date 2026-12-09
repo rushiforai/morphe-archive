@@ -105,6 +105,24 @@ public class RemoveContactTest {
         }
     }
 
+    /** The chat list's press-and-hold menu as 588 builds it (KDa): its chat, the screen, the account and the other person. */
+    public static final class ChatMenu {
+        public ChatHidingTest.Summary chat;
+        final Context A01;
+        final FbUserSession A04;
+        final User A0D;
+
+        ChatMenu(ChatHidingTest.Summary chat, User person) {
+            this.chat = chat;
+            A01 = RuntimeEnvironment.getApplication();
+            A04 = new FbUserSession(ME);
+            A0D = person;
+        }
+    }
+
+    /** Hide chosen chats' route with this test's chat menu in it. */
+    private static final String CHAT_ROUTE = ChatHidingTest.ROUTE.replace("ChatHidingTest$Menu;->chat:", "RemoveContactTest$ChatMenu;->chat:");
+
     private static final String THEM = "100042";
     private static final String ME = "100001";
     private static final int HIDE_CONTACT = 8;
@@ -135,13 +153,78 @@ public class RemoveContactTest {
             return startFails ? null : new Object[] {removed, fetched};
         };
         RemoveContact.worker = Runnable::run;
+        ChatHiding.resetForTests();
     }
 
     @After public void restore() {
         RemoveContact.removal = savedRemoval;
         RemoveContact.worker = savedWorker;
         StrangerSend.resetForTests();
+        ChatHiding.resetForTests();
         Settings.hookErrors.clear();
+    }
+
+    /** A chat with these people in it, each given as an id. */
+    private static ChatHidingTest.Summary chat(String... ids) {
+        ChatHidingTest.Summary chat = new ChatHidingTest.Summary("t" + String.join("-", ids));
+        for (String id : ids) chat.people.add(new ChatHidingTest.Participant(id, id.equals(ME) ? "Me" : "Pat"));
+        return chat;
+    }
+
+    /** The chat menu's rows after the chat menu hook: Mute, then two empty slots Messenger padded it with. */
+    private ArrayList<Object> chatMenuRows(ChatMenu menu) throws Exception {
+        ChatHiding.route = ChatHiding.Route.of(CHAT_ROUTE, RemoveContactTest.class.getClassLoader());
+        ArrayList<Object> rows = new ArrayList<>(java.util.Arrays.asList(MUTE, null, null));
+        ChatHiding.menuRows(menu, rows);
+        return rows;
+    }
+
+    private static final Object MUTE = new Object();
+
+    @Test public void aChatWithOneNonFriendGetsTheRowInTheChatListsMenu() throws Exception {
+        ArrayList<Object> rows = chatMenuRows(new ChatMenu(chat(ME, THEM), person(Bond.CAN_REQUEST, Kind.FACEBOOK, "User")));
+        assertSame(MUTE, rows.get(0));
+        ChatHidingTest.Built row = (ChatHidingTest.Built) rows.get(1);
+        assertNull(rows.get(2));
+        assertEquals(RemoveContact.ROW_ID, row.builder.id);
+        assertEquals("hush_remove_contact", row.name);
+        assertEquals("Remove contact", row.builder.label.toString());
+        assertEquals(ChatHidingTest.Icons.FRIEND_GENERIC_MINUS, row.builder.picture);
+        assertTrue(Settings.lastActive(RemoveContact.KEY) > 0);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void friendsGroupsPagesAndOtherPeoplesChatsGetNoChatMenuRow() throws Exception {
+        java.util.List<Object> stock = java.util.Arrays.asList(MUTE, null, null);
+        assertEquals("A friend", stock, chatMenuRows(new ChatMenu(chat(ME, THEM), person(Bond.ARE_FRIENDS, Kind.FACEBOOK, "User"))));
+        assertEquals("A page", stock, chatMenuRows(new ChatMenu(chat(ME, THEM), person(Bond.CAN_REQUEST, Kind.PAGE, "User"))));
+        assertEquals("A group with them in it", stock,
+            chatMenuRows(new ChatMenu(chat(ME, THEM, "100077"), person(Bond.CAN_REQUEST, Kind.FACEBOOK, "User"))));
+        assertEquals("A chat they aren't in", stock, chatMenuRows(new ChatMenu(chat(ME, "100077"), person(Bond.CAN_REQUEST, Kind.FACEBOOK, "User"))));
+        assertEquals("No person", stock, chatMenuRows(new ChatMenu(chat(ME, THEM), null)));
+        assertEquals(0, Settings.lastActive(RemoveContact.KEY));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void theChatMenuRowFollowsTheSwitch() throws Exception {
+        Settings.preferences.edit().putBoolean(RemoveContact.KEY, false).commit();
+        ChatMenu menu = new ChatMenu(chat(ME, THEM), person(Bond.CAN_REQUEST, Kind.FACEBOOK, "User"));
+        assertEquals(java.util.Arrays.asList(MUTE, null, null), chatMenuRows(menu));
+        assertTrue("Our id never reaches Messenger", ChatHiding.menuTapped(menu, RemoveContact.ROW_ID));
+        assertTrue(started.isEmpty());
+    }
+
+    @Test public void theChatMenuRowsTapRemovesTheChatsOtherPerson() throws Exception {
+        ChatMenu menu = new ChatMenu(chat(ME, THEM), person(Bond.CAN_REQUEST, Kind.FACEBOOK, "User"));
+        chatMenuRows(menu);
+        assertTrue(ChatHiding.menuTapped(menu, RemoveContact.ROW_ID));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, started.size());
+        assertSame("The menu's own screen", menu.A01, started.get(0)[0]);
+        assertSame("The menu's own account", menu.A04, started.get(0)[1]);
+        assertEquals(THEM, started.get(0)[2]);
+        assertEquals(text(RemoveContact.DONE), ShadowToast.getTextOfLatestToast());
+        assertTrue(Settings.hookErrors.isEmpty());
     }
 
     private static User person(Bond bond, Kind kind, String typeName) {

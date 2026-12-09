@@ -14,6 +14,10 @@ public final class Hits {
         NezumiLog.hit(Patch.AMOLED_DARK_THEME);
     }
 
+    public static void backupFrequency() {
+        NezumiLog.hit(Patch.BACKUP_FREQUENCY);
+    }
+
     public static void bugLog() {
         NezumiLog.hit(Patch.BUG_LOG);
     }
@@ -43,7 +47,7 @@ public final class Hits {
     }
 
     public static void customAppIcon() {
-        NezumiLog.hit(Patch.CUSTOM_APP_ICON);
+        NezumiLog.hit(Patch.CUSTOM_APP_ICON_AND_NAME);
     }
 
     public static void customFont() {

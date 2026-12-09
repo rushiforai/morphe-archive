@@ -136,7 +136,7 @@ public final class StoryDownloadButton {
      * a press and hold (#745). Never throws.
      */
     public static void bind(Object item, Object holder, Object reel, Object session) {
-        show(item, holder, reel, session, PATCHED, StoryDownloadButton::switchedOn, StoryButtonRows::byThumb,
+        show(item, holder, reel, session, PATCHED, StoryDownloadButton::onTheStory, StoryButtonRows::byThumb,
                 StoryDownload::saveStory, StoryDownload::askStories);
         StoryTextButton.bind(item, holder, PATCHED, StoryTextButton::switchedOn);
     }
@@ -276,6 +276,14 @@ public final class StoryDownloadButton {
         return Utils.settingsReady() && Settings.DOWNLOAD_BUTTON_ON_STORIES.get();
     }
 
+    /**
+     * Whether the button shows on the story: its switch is on and the buttons don't sit in the
+     * story's menu, where the menu's Download row stands for it (#1012).
+     */
+    static boolean onTheStory() {
+        return switchedOn() && StoryButtonsPlace.now() != StoryButtonsPlace.MENU;
+    }
+
     /** Forgets the ids looked up and that a button was added. */
     static void resetForTests() {
         IDS.clear();
@@ -336,6 +344,8 @@ public final class StoryDownloadButton {
         params.bottomMargin = overhang;
         params.gravity = Gravity.CENTER;
         row.addView(button, at, params);
+        // A narrow header shrinks these boxes so the name keeps its room (#1052).
+        StoryNameRoom.added(row, button);
     }
 
     private static ImageView create(Context context, Reader reader, BooleanSupplier on,

@@ -56,7 +56,7 @@ public class L10nTest {
 
     @Test
     public void everyLanguageTheBundleCarriesHasATableWithTheKey() {
-        assertEquals(Arrays.asList("de", "es", "in", "pt-rbr", "tr"), Arrays.asList(L10nTranslations.LANGUAGES));
+        assertEquals(Arrays.asList("de", "es", "in", "pt-rbr", "ru", "tr"), Arrays.asList(L10nTranslations.LANGUAGES));
         for (String language : L10nTranslations.LANGUAGES) {
             Map<String, String> table = L10nTranslations.of(language);
             assertNotNull(language, table);
@@ -226,9 +226,36 @@ public class L10nTest {
         Map<String, String> polish = new java.util.HashMap<>();
         polish.put(other, "o");
         polish.put(other + "|few", "f");
-        assertEquals("f", L10n.pluralRow("few", one, other, polish));
-        assertEquals("o", L10n.pluralRow("many", one, other, polish));
-        assertEquals(one, L10n.pluralRow("one", one, other, polish));
+        assertEquals("f", L10n.pluralRow("few", 2, one, other, polish));
+        assertEquals("o", L10n.pluralRow("many", 5, one, other, polish));
+        assertEquals(one, L10n.pluralRow("one", 1, one, other, polish));
+        // A |one row is for the counts past 1 a language still calls one; 1 keeps the one row.
+        polish.put(other + "|one", "c");
+        assertEquals("c", L10n.pluralRow("one", 21, one, other, polish));
+        assertEquals(one, L10n.pluralRow("one", 1, one, other, polish));
+    }
+
+    @Test
+    public void russianCountsTakeOneFewAndManyAndTwentyOneKeepsItsCount() {
+        Context russian = in(new Locale("ru", "RU"));
+        Map<String, String> ru = table("ru");
+        String one = "Forgot one blocked account.";
+        String other = "Forgot %d blocked accounts.";
+        assertEquals(ru.get(one), L10n.quantity(russian, 1, one, other));
+        assertEquals(String.format(ru.get(other + "|few"), 2), L10n.quantity(russian, 2, one, other));
+        assertEquals(String.format(ru.get(other + "|many"), 5), L10n.quantity(russian, 5, one, other));
+        assertEquals(String.format(ru.get(other + "|many"), 11), L10n.quantity(russian, 11, one, other));
+        // Russian calls 21 "one" as well, and the one row says 1 in words, so 21 takes the counted row.
+        assertEquals("one", L10n.pluralCategory(russian, 21));
+        String twentyOne = L10n.quantity(russian, 21, one, other);
+        assertEquals(String.format(ru.get(other + "|one"), 21), twentyOne);
+        assertTrue(twentyOne, twentyOne.contains("21"));
+        // A pair whose one form carries the count needs no |one row: 21 reads the one row.
+        String counted = "%1$d switch will change.";
+        String counts = "%1$d switches will change.";
+        assertNull(ru.get(counts + "|one"));
+        assertEquals(String.format(ru.get(counted), 21), L10n.quantity(russian, 21, counted, counts));
+        assertEquals(String.format(ru.get(counts + "|few"), 22), L10n.quantity(russian, 22, counted, counts));
     }
 
     @Test

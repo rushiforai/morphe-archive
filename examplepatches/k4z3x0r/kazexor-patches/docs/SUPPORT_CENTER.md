@@ -1,6 +1,6 @@
-# Global In-App Support & Feedback Center (`Aurora X0R v3.0`)
+# Global In-App Support & Diagnostics Center (`Aurora X0R v3.5`)
 
-Every one of the **14 patched applications** in KazeXor Patches ships an identical, privacy-preserving, 38-language & RTL-aware **In-App Support & Feedback Center** accessible directly from the top-level Aurora Settings Hub and About modal.
+Every one of the **15 patched applications** in KazeXor Patches (including **CapCut X0R**) ships an identical, privacy-preserving, **53-language & 4-RTL-aware** **Smart Support & Diagnostics Center** accessible directly from the top-level Aurora Settings Hub and About modal.
 
 ## Verified Support Channels (`AuroraSupportConfig.java`)
 - **GitHub Issues (Bug Reports & Feature Requests)**: `https://github.com/k4z3x0r/kazexor-patches/issues` (new issue composer at `/issues/new`, zero embedded GitHub tokens or credentials).
@@ -23,5 +23,10 @@ Every one of the **14 patched applications** in KazeXor Patches ships an identic
    - Email reports always open the user's own email composer for explicit review — never transmitted silently in the background.
    - If no email client or browser is installed, the recipient/link and sanitized report are copied safely to the clipboard with a clear notification.
 
+## 3. Smart Diagnostics, Crash Recovery & Export (`AuroraDiagnosticReport.java` v3.5)
+- **Persistent Redacted Error History Ring (20 entries):** Records fatal/non-fatal errors after passing every line through $O(N)$ `AuroraRedactor`.
+- **Previous-Session Crash Recovery:** Chained `UncaughtExceptionHandler` + outlined API 30+ `Api30ExitReasons` (`ApplicationExitInfo`) surfaces a previous-crash recovery banner on next launch without risking verification errors on Android 7–10.
+- **Multi-Format Export & Deletion:** Supports structured **TXT**, **JSON**, and **ZIP** export (with explicit Android 18 `FLAG_GRANT_READ_URI_PERMISSION` compliance), plus 1-tap **Delete All Saved Diagnostic Reports** and **Safe Recovery Mode** toggle (`KEY_SAFE_RECOVERY`), plus interactive built-in Troubleshooting Guide.
+
 ## Automated Verification (`scripts/support_center_gate.py --strict`)
-CI enforces exact endpoint integrity, zero fabricated Telegram links, full 16-category redactor coverage, and 14/14 app wiring (`Chess`, `Discord`, `Facebook`, `Instagram`, `Locket`, `Maps`, `Messenger`, `Netflix`, `Photos`, `SoundCloud`, `Spotify`, `Threads`, `Tinder`, `Zalo`).
+CI enforces exact endpoint integrity, zero fabricated Telegram links, full 16-category redactor coverage, and **15/15** app wiring (`CapCut`, `Chess`, `Discord`, `Facebook`, `Instagram`, `Locket`, `Maps`, `Messenger`, `Netflix`, `Photos`, `SoundCloud`, `Spotify`, `Threads`, `Tinder`, `Zalo`).

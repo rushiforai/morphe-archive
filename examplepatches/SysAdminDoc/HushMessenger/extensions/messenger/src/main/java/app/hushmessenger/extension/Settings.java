@@ -371,7 +371,7 @@ public final class Settings {
         }
     }
 
-    private static boolean heldBottomTab(String key) {
+    static boolean heldBottomTab(String key) {
         // putIfAbsent keeps whichever answer landed first, so two first askers can't get different answers. wouldUse runs
         // outside the map's lock because it can reach HostScreens.initializeLate, which takes a lock of its own.
         Boolean held = bottomTabs.get(key);
@@ -805,7 +805,8 @@ public final class Settings {
         }
         Boolean held = "meta_ai".equals(key) ? metaAiTab : "emoji_drawer".equals(key) ? oldEmojiDrawer
             : SEARCH_BAR.equals(key) ? keptSearchBar : LANDSCAPE.equals(key) ? landscape : OwnFont.KEY.equals(key) ? customFont
-            : FLOATING_TAB_BAR.equals(key) ? floatingBar : TAB_BAR_SCROLL_AWAY.equals(key) ? scrollAwayBar : bottomTabs.get(key);
+            : FLOATING_TAB_BAR.equals(key) ? floatingBar : TAB_BAR_SCROLL_AWAY.equals(key) ? scrollAwayBar
+            : BOTTOM_TABS.contains(key) ? bottomTabs.get(key) : PluginGate.held.get(key);
         return held == null || held == wouldUse(key) ? null : held;
     }
 
@@ -1602,6 +1603,18 @@ public final class Settings {
         }
     }
 
+    /**
+     * A chat's voice bubble, just built from its message's id, the time it was sent and the clip's address (#239). An
+     * encrypted chat's notification names a voice message by its words alone, so this is where the log finds its file.
+     */
+    public static void encryptedVoiceBubble(Object bubble) {
+        try {
+            if (wouldUse(MessageLog.KEY)) MessageLogAttachment.voiceBubble(bubble);
+        } catch (Throwable unreadable) {
+            hookFailedPrivately(MessageLog.KEY, "Can't read a voice message's clip", unreadable);
+        }
+    }
+
     static MessageLogAttachment.Found takeIncomingMessageMedia() {
         MessageLogAttachment.Found found = INCOMING_MEDIA.get();
         INCOMING_MEDIA.remove();
@@ -2001,6 +2014,22 @@ public final class Settings {
         }
     }
 
+    /**
+     * Hide read receipts: the chat's reaction bar calls this first with its sender. Most reactions leave through the
+     * Mailbox SDK and never reach the mutation sender [reactionSent] sits in (#287), so the chat comes from the sender,
+     * and the Seen held back for it goes out. When the mutation sender sees the same reaction, nothing is left to send.
+     */
+    public static void reactionSentBy(Object sender) {
+        if (sender == null || MarkReadButton.replaying() || !enabled("hide_read_receipts")) return;
+        try {
+            Object thread = MarkReadButton.threadOf(sender);
+            if (thread == null) throw new IllegalStateException("No chat in " + sender.getClass().getName());
+            MarkReadButton.reacted(thread);
+        } catch (Throwable error) {
+            hookFailed("hide_read_receipts", "Can't send Seen for the chat you reacted in", error);
+        }
+    }
+
     /** Hide Delivered, the sub-option under Hide read receipts. */
     static final String HIDE_DELIVERED = "hide_delivered";
 
@@ -2092,10 +2121,24 @@ public final class Settings {
         if (chat == null) return;
         try {
             if (!enabled(LOCAL_READ_KEY)) return;
-            rememberChatRead(chat);
+            String key = String.valueOf(chat);
+            // #286: as with Mark as read here, Messenger's own data didn't change, so its chat list kept a row it drew
+            // unread until the list was left and opened again. Only a row the list last drew unread needs that, which
+            // keeps the read in an open chat, which runs again with each new message, from reloading the list each time.
+            boolean drawnUnread = askedUnread(key);
+            if (drawnUnread) markChanging(key);
+            if (rememberChatRead(chat) && drawnUnread) ChatHiding.refreshLists();
         } catch (RuntimeException error) {
             hookFailed(LOCAL_READ_KEY, "Can't keep a chat read on this phone", error);
         }
+    }
+
+    /** Whether a row the chat list asked about lately for [key] got unread for an answer. */
+    private static boolean askedUnread(String key) {
+        Asked[] seen = askedLately.get(key);
+        if (seen == null) return false;
+        for (Asked asked : seen) if (!asked.read) return true;
+        return false;
     }
 
     /** Keeps the chat as read here from this moment on. False for a chat with no key to keep it under. */

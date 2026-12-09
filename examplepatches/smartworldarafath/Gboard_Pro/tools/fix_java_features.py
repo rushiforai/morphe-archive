@@ -1,7 +1,7 @@
 import os
 
 # 1. GboardSettingsText.java
-path_gst = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardSettingsText.java'
+path_gst = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardSettingsText.java'
 with open(path_gst, 'r', encoding='utf-8') as f:
     gst = f.read()
 
@@ -47,7 +47,7 @@ with open(path_gst, 'w', encoding='utf-8') as f:
 print("Updated GboardSettingsText.java")
 
 # 2. GboardAboutFeature.java
-path_about = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAboutFeature.java'
+path_about = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAboutFeature.java'
 about_code = """package com.akshaykadam.pixelboard.extension.settings;
 
 import android.content.Context;
@@ -174,7 +174,7 @@ with open(path_about, 'w', encoding='utf-8') as f:
 print("Updated GboardAboutFeature.java")
 
 # 3. GboardAppearanceFeature.java
-path_app = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppearanceFeature.java'
+path_app = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardAppearanceFeature.java'
 appearance_code = """package com.akshaykadam.pixelboard.extension.settings;
 
 import android.content.ComponentName;
@@ -365,7 +365,7 @@ with open(path_app, 'w', encoding='utf-8') as f:
 print("Updated GboardAppearanceFeature.java")
 
 # 4. GboardBoardUiFeature.java
-path_board = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardBoardUiFeature.java'
+path_board = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/settings/GboardBoardUiFeature.java'
 board_code = """package com.akshaykadam.pixelboard.extension.settings;
 
 import android.content.Context;
@@ -489,7 +489,7 @@ with open(path_board, 'w', encoding='utf-8') as f:
 print("Updated GboardBoardUiFeature.java")
 
 # 5. PixelBoardUpdateFeature.java
-path_update = 'pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java'
+path_update = 'gboardpro-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/updater/PixelBoardUpdateFeature.java'
 with open(path_update, 'r', encoding='utf-8') as f:
     upd = f.read()
 

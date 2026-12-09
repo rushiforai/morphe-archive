@@ -31,7 +31,7 @@ private const val HEADER_CLICK = "$READS_MENU->headerClick(Ljava/lang/Object;I)Z
 private const val OBJECT = "Ljava/lang/Object;"
 
 /** The item's number, which Telegram's header menu may never use, after Chat reveal's two. */
-internal const val READS_MENU_ITEM = 0x4854540E
+internal const val READS_MENU_ITEM = -67
 
 /** The chat screen [chat] and its menu at the top [header], where Send read receipts goes (#69). */
 internal class ReadsMenuSite(val chat: String, val header: ChatHeader)

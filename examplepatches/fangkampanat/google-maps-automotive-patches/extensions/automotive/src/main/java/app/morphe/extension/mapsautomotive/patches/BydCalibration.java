@@ -30,7 +30,7 @@ import java.util.Locale;
  * {@link #TRIP_FROM_KM} into a route the traction factor sent follows that route's own use instead while
  * Maps takes it (checked at every change, {@link #TRIP_FOLLOWS}), and every factor sent is times
  * {@link #SAFE_MARGIN}; the evidence divides by the factor Maps had, so neither is learned. A long open-road route
- * starts instead with the factor this car's long drives give for the speed Maps expects of it (see
+ * starts instead with the factor this car's long drives give for Maps' traction per km on it (see
  * {@link #SPEED_FROM_KM}), and the route's own comparison counts from {@link #TRIP_SKIP_KM}.
  * Routes with more than one stop are not used, nor a stretch shortly after a model change or one whose
  * distance does not match the odometer, one with a speed reading missing, or one with the car charging (standing with
@@ -54,10 +54,12 @@ final class BydCalibration {
      * The rules the saved traction evidence was measured with, the s line's third field: 1 (a test build that writes none
      * and ignores it, so it still loads the file) BMS steps with Maps' re-pricing at standstill, 2 the 10 s current with
      * standing stretches left out, 3 BMS steps with Maps' change at standstill not counted, 4 BMS steps with Maps' change
-     * counted at standstill too, 5 as 4 with the speed relation's sums (the v line). A file of other rules
-     * loads as a fresh calibration that relearns from the drive records (so a rules 4 file gets the relation at once).
+     * counted at standstill too, 5 as 4 with the speed relation's sums (the v line) on Maps' speed, 6 as 5 with the
+     * relation on Maps' traction per km. A file of other rules loads as a fresh calibration that relearns from the drive
+     * records (so a rules 5 file gets the new relation at once). The fallback model's ({@link #withoutAux}) replays no
+     * records: it keeps a rules 5 file's factor, the same evidence, and drops only the relation.
      */
-    static final int RULES = 5;
+    static final int RULES = 6;
     /** BYD's statistic current: raw − this is 0.1 A, discharge positive (measured on the Dolphin). */
     static final int CURRENT_ZERO_RAW = 5000;
     static final double AMPS_PER_RAW = 0.1;
@@ -131,49 +133,62 @@ final class BydCalibration {
     static final long TRIP_CHECK_MS = 5 * 60000L, TRIP_QUIET_MS = 10 * 60000L, TAG_QUIET_MS = 15000;
     /** The S line's tag writes the factor sent with 3 decimals: a replay accepts it this far past the bounds. */
     static final double TAG_ROUNDING = 0.0005;
+    /** The lowest share of the plain factor a long route's start sent in any build (0.2.1: 0.80), for old tags. */
+    static final double TAG_SPEED_MIN_RATIO = 0.80;
     /**
-     * The speed relation. On the open road a driver may keep a steady pace whatever Maps expects: a route
-     * Maps expects to be slow is then driven faster than Maps prices it and uses more, a fast one less (the Dolphin, 14
-     * drives of 30 km or more: the factor a drive needed 0.89–1.24, correlation −0.64 with Maps' expected speed, while
-     * its moving speed stayed 73 ± 6 km/h). Learned from each route counted over at least {@link #RELATION_KM} km whose
+     * The speed relation (0.2.1 learned it on Maps' expected speed; rules 6 on Maps' traction per km). On the open road
+     * the car uses about the same traction per km whatever Maps prices a route at:
+     * the Dolphin's long drives used 109–129 Wh/km where Maps' traction at factor 1 was 92–138, so
+     * a route Maps prices light needs a higher factor and a heavy one a lower. Maps' traction per km followed the factor a
+     * drive needed more closely than Maps' speed did (correlation −0.85 against −0.71; temperature, night and the
+     * battery's temperature 0.44 or less). Learned from each route counted over at least {@link #RELATION_KM} km whose
      * first forecast (one stop) expected {@link #RELATION_MIN_KMH} to {@link #RELATION_MAX_KMH} km/h (distance / time): the
-     * slope b of log factor against log speed (falling: log factor = a − b log(speed / {@link #RELATION_PIVOT_KMH})),
-     * weighted by the route's Maps traction at factor 1, older routes halved per {@link #RELATION_HALVE_WH} (a driving
-     * habit; the plain factor follows the day), b shrunk toward 0 by {@link #RELATION_RIDGE} (a driver who keeps to
-     * Maps' speeds learns no slope) and kept within 0 and {@link #RELATION_MAX_SLOPE}; used from
-     * {@link #RELATION_MIN_ROUTES} such routes. The Dolphin's records give b 0.36 (about 1.10 at 60 km/h, 0.96 at 90,
-     * times the plain factor at its mean speed of 70).
+     * slope b of log factor against log of Maps' traction per km at factor 1 at that forecast (falling: log factor = a − b
+     * log(traction per km / {@link #RELATION_PIVOT_WH_KM})), weighted by the route's Maps traction at factor 1, older
+     * routes halved per {@link #RELATION_HALVE_WH} (a driving habit; the plain factor follows the day), b within 0 and
+     * {@link #RELATION_MAX_SLOPE} (1: the car's use per km does not follow Maps' at all), and 0 while the routes' traction
+     * per km spreads less than {@link #RELATION_MIN_SPREAD} (sd of its log: a few routes close together would set the
+     * slope from their day-to-day noise; the Dolphin's 12 routes spread 0.10, and with 4 routes a bar of 0.06 took the
+     * slope from some of its replayed trips); used from {@link #RELATION_MIN_ROUTES} such routes (on the Dolphin's records
+     * 4 and 6 err the same). The Dolphin's newest 8 record files give b 0.88 from 12 routes. Routes from 30 km with b shrunk toward 0
+     * (0.2.1's) did worse in the replay below (2 min after departure 2.52 points rms against 1.95). The dialog and the report
+     * show the start at the routes' mean traction per km and {@link #RELATION_SHOWN_SPREAD} either side of it.
      */
-    static final double RELATION_KM = 30, RELATION_MIN_KMH = 50, RELATION_MAX_KMH = 130, RELATION_PIVOT_KMH = 75,
-            RELATION_HALVE_WH = 80000, RELATION_RIDGE = 0.004, RELATION_MAX_SLOPE = 1.0;
-    static final int RELATION_MIN_ROUTES = 4;
+    static final double RELATION_KM = 60, RELATION_MIN_KMH = 50, RELATION_MAX_KMH = 130, RELATION_PIVOT_WH_KM = 110,
+            RELATION_HALVE_WH = 80000, RELATION_MAX_SLOPE = 1.0, RELATION_MIN_SPREAD = 0.05, RELATION_SHOWN_SPREAD = 0.15;
+    static final int RELATION_MIN_ROUTES = 6;
     /**
      * A route whose first forecast (one stop, the car within {@link #SPEED_START_KM} of the route's start) is at least
      * {@link #SPEED_FROM_KM} km at {@link #SPEED_MIN_KMH} km/h or more (the open road) starts with the plain factor moved by
-     * the relation's slope from the relation's mean speed to the route's (at most {@link #SPEED_MAX_KMH}), within
-     * {@link #SPEED_MIN_RATIO}–{@link #SPEED_MAX_RATIO} of the plain factor: a change sent right after that forecast when
-     * Maps' re-pricing of the route left {@link #SPEED_CHECK_KM} on (where the check compares) would be at least
+     * the relation's slope from its routes' mean traction per km to this route's (Maps' at factor 1 at that forecast),
+     * within {@link #SPEED_MIN_RATIO}–{@link #SPEED_MAX_RATIO} of the plain factor: a change sent right after that forecast
+     * when Maps' re-pricing of the route left {@link #SPEED_CHECK_KM} on (where the check compares) would be at least
      * {@link #SPEED_SEEN_WH}, checked as any ({@link #TRIP_FOLLOWS}), the route's own comparison then relative to it. A
      * relation without a slope changes nothing. (Maps re-prices the rest by itself too: within a minute, in the first 6 min
      * of 16 long routes in the Dolphin's records, at most 361 Wh, so half of SPEED_SEEN_WH is above it; a route the check
-     * misreads would teach the relation a wrong point.) This code live over the Dolphin's records (7 long guided
-     * trips; the relation learned as it went, Maps re-pricing at the factor sent): Maps' figure 2 min after departure
-     * 3.96 → 3.17 points rms against the arrival, over the whole trips 2.37 → 1.98, above the arrival by more than 1 point
-     * 12% → 13% of the time; with a Maps that never takes a change the learned factor is the one without changes. (The
-     * relation's own level instead of the plain factor's, with a 400 Wh bar: 3.87 and 2.30, one trip 2.6 points lower.)
-     * City routes keep the plain factor (in town the car moves as Maps expects; drives of 8–30 km would err 0.41 → 0.96
-     * points with the relation).
+     * misreads would teach the relation a wrong point.) This code over the Dolphin's records (13 long guided trips,
+     * 62–281 km; the relation learned as it went, Maps re-pricing at the factor sent), against 0.2.1's start on
+     * Maps' speed: Maps' figure 2 min after departure 2.95 → 2.12 points rms against the arrival, over the whole trips
+     * 1.93 → 1.57, above the arrival by more than 1 point 20% → 11% of the time; the first figure stays (the change goes
+     * out after it). A 400 Wh bar gained 0.01–0.03; a floor at the plain factor kept most of the error (1.78); a floor
+     * of 0.9 bounds a wrong start on a climb the records do not have (a mountain road) to a tenth of the traction until the
+     * route's own comparison. City routes keep the plain factor (in town the car moves as Maps expects; trips of 5–60 km
+     * err the same with this start: 0.35–0.55 points rms).
      */
-    static final double SPEED_FROM_KM = 50, SPEED_MIN_KMH = 55, SPEED_MAX_KMH = 95, SPEED_START_KM = 2,
-            SPEED_MIN_RATIO = 0.80, SPEED_MAX_RATIO = 1.25, SPEED_SEEN_WH = 750, SPEED_CHECK_KM = 5;
+    static final double SPEED_FROM_KM = 50, SPEED_MIN_KMH = 55, SPEED_START_KM = 2,
+            SPEED_MIN_RATIO = 0.9, SPEED_MAX_RATIO = 1.25, SPEED_SEEN_WH = 750, SPEED_CHECK_KM = 5;
     /**
      * Wider bounds once the evidence is large and consistent: at least this many routes and this much traction energy
      * (Wh), and the speed bands (else BYD's trip log) on the same side (above {@link #AGREE_ABOVE} for a factor above
      * {@link #MAX_FACTOR}, below {@link #AGREE_BELOW} for one below {@link #MIN_FACTOR}); with neither, this much
      * traction energy alone ({@link #WIDE_ALONE_WH}). A car that uses 1.5–2× BYD's table (model 128, one owner's report)
-     * could never get past 1.25 before.
+     * could never get past 1.25 before. Up to 0.2.1 the upper bound was 2.0: model 128 on table 81_1 (an owner's report on 0.2.0)
+     * learned 2.58 over 7 routes and 485 km, its three long guided trips needed 2.5–2.8 and, held at 2.0, arrived 3.4–9.4
+     * kWh below Maps' first figure (218 km: 35% shown, 21% at the end); its 17 km trip needed about 2.4 too. Most of that
+     * came from the table: 2.1.0's 81_1 stores its drag in km/h units and was read as m/s (converted from 0.2.2,
+     * {@link BydVehicleEnergyFile#KMH_DRAG_BELOW}).
      */
-    static final double WIDE_MIN_FACTOR = 0.6, WIDE_MAX_FACTOR = 2.0, WIDE_MIN_WH = 3000, WIDE_ALONE_WH = 8000;
+    static final double WIDE_MIN_FACTOR = 0.6, WIDE_MAX_FACTOR = 3.0, WIDE_MIN_WH = 3000, WIDE_ALONE_WH = 8000;
     static final double AGREE_ABOVE = 1.15, AGREE_BELOW = 0.95;
     static final int WIDE_MIN_ROUTES = 2;
     /**
@@ -240,18 +255,21 @@ final class BydCalibration {
         /** During a route: whether Maps took its last change, "none" (no change yet), "pending", "follows" or "ignores". */
         String tripMaps = "none";
         /**
-         * During a route: Maps' expected speed at its first forecast (km/h; NaN: none yet), the speed relation's factor
-         * sent for it (NaN: none, without the margin), and whether Maps took it: "none", "pending", "follows" or
-         * "not_taken" (also a check the route changed under).
+         * During a route: Maps' expected speed and its traction per km at factor 1 at the route's first forecast (km/h,
+         * Wh/km; NaN: none yet), the speed relation's factor sent for it (NaN: none, without the margin), and whether Maps
+         * took it: "none", "pending", "follows" or "not_taken" (also a check the route changed under).
          */
-        double routeSpeedKmh = Double.NaN, routeSpeedFactor = Double.NaN;
+        double routeSpeedKmh = Double.NaN, routeWhKm = Double.NaN, routeSpeedFactor = Double.NaN;
         String speedStart = "none";
         /**
-         * The speed relation: the routes learned, its slope (NaN until used) and the factor a long open-road route would
-         * start with when Maps expects 60, 75 and 90 km/h (NaN until used; within the bounds against the plain factor).
+         * The speed relation: the routes learned, its slope and its routes' mean traction per km at factor 1 (Wh/km), and
+         * the factor a long open-road route would start with when Maps' traction at factor 1 is {@link #RELATION_SHOWN_SPREAD}
+         * below that mean, at it (the plain factor) and above it (all NaN until used; within the bounds against the plain
+         * factor).
          */
         int relationRoutes;
-        double relationSlope = Double.NaN, relationAt60 = Double.NaN, relationAt75 = Double.NaN, relationAt90 = Double.NaN;
+        double relationSlope = Double.NaN, relationMeanWhKm = Double.NaN, relationAtLow = Double.NaN,
+                relationAtMean = Double.NaN, relationAtHigh = Double.NaN;
         /** The factor's centre (1, or from BYD's trip log), the trip log's and the speed bands' ratios (NaN: none). */
         double center = 1, tripLogRatio = Double.NaN, speedRatio = Double.NaN;
         /** The wider bounds apply; the factor is still learning (fewer routes or less traction energy than they need). */
@@ -308,7 +326,8 @@ final class BydCalibration {
     // The traction factor's evidence: actual traction energy, Maps' traction at factor 1, distance; routes used.
     private double actualTractionWh, mapsTractionWh, evidenceKm, lastRouteRatio = Double.NaN;
     private int routes;
-    // The speed relation's sums (RELATION_*): weight, x = log(speed / pivot), y = log(factor), x², xy; routes learned.
+    // The speed relation's sums (RELATION_*): weight, x = log(Maps' traction per km / pivot), y = log(factor), x², xy;
+    // routes learned.
     private double relationW, relationX, relationY, relationXX, relationXY;
     private int relationRoutes;
     private boolean seeded;
@@ -340,10 +359,11 @@ final class BydCalibration {
     private int routeStartMileage = -1;
     private double tripFactor = Double.NaN, tripTaken = Double.NaN, tripChangedKm;
     private double tripActualTractionWh, tripMapsTractionWh;
-    // Transient: the route's first forecast was seen (speedStart); Maps' expected speed at it (NaN: unknown), the speed
-    // relation's factor sent for it (NaN: none) and Maps' answer (TRIP_*); the change waiting is that one.
+    // Transient: the route's first forecast was seen (speedStart); Maps' expected speed and traction per km at factor 1 at
+    // it (NaN: unknown), the speed relation's factor sent for it (NaN: none) and Maps' answer (TRIP_*); the change waiting
+    // is that one.
     private boolean speedSeen, speedDecided, checkSpeed;
-    private double routeSpeedKmh = Double.NaN, routeSpeedFactor = Double.NaN;
+    private double routeSpeedKmh = Double.NaN, routeWhKm = Double.NaN, routeSpeedFactor = Double.NaN;
     private int speedState = TRIP_NONE;
     // Transient: the check of the route's first change (TRIP_*): Maps' remaining use, the odometer, the time and Maps'
     // price per km at the change, the factor sent after it over the one before; no stretch counts before quietUntil.
@@ -468,6 +488,12 @@ final class BydCalibration {
                 // The factor is relative to the table's traction: another table starts it again.
                 loaded.clearFactor();
                 loaded.notes.add("calib_table_changed;factor_cleared");
+            } else if (rules == 5 && noAux && relationLine) {
+                // The fallback model replays no records (withoutAux): its rules 5 factor is the same evidence, and only the
+                // relation, learned on Maps' speed, goes.
+                loaded.clearRelation();
+                loaded.notes.add("calib_rules_changed;rules=5->" + RULES + ";relation_cleared");
+                loaded.changed = true;
             } else if (rules != RULES) {
                 // Evidence measured with other rules is not mixed in. A fresh calibration replays the drive records on the
                 // car (BydBatteryPatch seeds one that is not seeded), so the factor is relearned at once with these rules;
@@ -746,16 +772,19 @@ final class BydCalibration {
         s.tripKm = route ? routeDrivenKm() : Double.NaN;
         s.tripMaps = route ? tripMapsText(tripMaps) : "none";
         s.routeSpeedKmh = route ? routeSpeedKmh : Double.NaN;
+        s.routeWhKm = route ? routeWhKm : Double.NaN;
         s.routeSpeedFactor = route ? routeSpeedFactor : Double.NaN;
         s.speedStart = route ? speedStartText(speedState) : "none";
         s.relationRoutes = relationRoutes;
         double[] fit = relationFit();
         if (fit != null) {
             double plain = factorLocked();
+            double mean = RELATION_PIVOT_WH_KM * Math.exp(fit[1]);
             s.relationSlope = fit[0];
-            s.relationAt60 = speedFactor(fit, 60, plain);
-            s.relationAt75 = speedFactor(fit, 75, plain);
-            s.relationAt90 = speedFactor(fit, 90, plain);
+            s.relationMeanWhKm = mean;
+            s.relationAtLow = perKmFactor(fit, mean * (1 - RELATION_SHOWN_SPREAD), plain);
+            s.relationAtMean = perKmFactor(fit, mean, plain);
+            s.relationAtHigh = perKmFactor(fit, mean * (1 + RELATION_SHOWN_SPREAD), plain);
         }
         s.center = center;
         s.tripLogRatio = tripLogRatio;
@@ -847,9 +876,10 @@ final class BydCalibration {
             while (end < text.length() && (Character.isDigit(text.charAt(end)) || text.charAt(end) == '-')) end++;
             double factor = Double.parseDouble(text.substring(0, slash));
             double watts = Integer.parseInt(text.substring(slash + 1, end));
-            // A factor sent: the learned one within the wide bounds, times the speed relation's ratio, a route's own
-            // ratio and the margin; the tag has 3 decimals (the widest, 3.21875, reads "3.219").
-            if (!(factor >= WIDE_MIN_FACTOR * SPEED_MIN_RATIO * TRIP_MIN_RATIO - TAG_ROUNDING
+            // A factor sent: the learned one within the wide bounds, times the speed relation's ratio (as low as an older
+            // build sent it), a route's own ratio and the margin; the tag has 3 decimals (the widest, 4.828125, reads
+            // "4.828").
+            if (!(factor >= WIDE_MIN_FACTOR * TAG_SPEED_MIN_RATIO * TRIP_MIN_RATIO - TAG_ROUNDING
                     && factor <= WIDE_MAX_FACTOR * SPEED_MAX_RATIO * TRIP_MAX_RATIO * SAFE_MARGIN + TAG_ROUNDING)
                     || watts < 0 || watts > MAX_AUX_W) return null;
             return new double[] {factor, watts};
@@ -986,7 +1016,7 @@ final class BydCalibration {
         checkWall = quietUntil = 0;
         checkSignature = "";
         speedSeen = speedDecided = checkSpeed = false;
-        routeSpeedKmh = routeSpeedFactor = Double.NaN;
+        routeSpeedKmh = routeWhKm = routeSpeedFactor = Double.NaN;
         speedState = TRIP_NONE;
     }
 
@@ -995,7 +1025,7 @@ final class BydCalibration {
         route = false;
         frozen = null;
         previous = null;
-        double trip = tripFactor, speedKmh = routeSpeedKmh, speedSent = routeSpeedFactor;
+        double trip = tripFactor, speedKmh = routeSpeedKmh, whKm = routeWhKm, speedSent = routeSpeedFactor;
         String maps = tripMapsText(tripMaps), speed = speedStartText(speedState);
         clearTrip();
         routeStartMileage = -1;
@@ -1012,15 +1042,14 @@ final class BydCalibration {
             }
             routes++;
             lastRouteRatio = routePredictedWh > 0 ? routeActualWh / routePredictedWh : Double.NaN;
-            related = learnRelation(speedKmh, routeKm, routeActualTractionWh, routeMapsTractionWh);
+            related = learnRelation(speedKmh, whKm, routeKm, routeActualTractionWh, routeMapsTractionWh);
         }
         notes.add(String.format(Locale.ROOT,
                 "calib_route;end=%s;used=%b;stretches=%d;standing=%d;km=%.1f;actual_wh=%.0f;maps_wh=%.0f;traction_wh=%.0f/%.0f;ratio=%.3f;%s;trip=%s;maps=%s"
-                        + ";speed_kmh=%s;speed_factor=%s;speed=%s;related=%b",
+                        + ";speed_kmh=%s;wh_km=%s;speed_factor=%s;speed=%s;related=%b",
                 why, used, routeStretches, routeStanding, routeKm, routeActualWh, routePredictedWh, routeActualTractionWh,
                 routeMapsTractionWh, routePredictedWh > 0 ? routeActualWh / routePredictedWh : Double.NaN, describeLocked(),
-                ratioText(trip), maps, Double.isNaN(speedKmh) ? "none" : String.format(Locale.ROOT, "%.1f", speedKmh),
-                ratioText(speedSent), speed, related));
+                ratioText(trip), maps, oneDecimal(speedKmh), oneDecimal(whKm), ratioText(speedSent), speed, related));
         changed = true;
     }
 
@@ -1033,15 +1062,17 @@ final class BydCalibration {
     }
 
     // A used route into the speed relation (RELATION_*): counted over RELATION_KM or more, Maps' expected speed at its first
-    // forecast within the bounds, its factor (actual over Maps' traction at factor 1) one a route could have. True if taken.
-    private boolean learnRelation(double speedKmh, double km, double actualTraction, double mapsTraction) {
-        if (!(km >= RELATION_KM) || !(speedKmh >= RELATION_MIN_KMH && speedKmh <= RELATION_MAX_KMH) || !(mapsTraction > 0)) {
+    // forecast within the bounds and its traction per km at factor 1 there known, its factor (actual over Maps' traction at
+    // factor 1) one a route could have. True if taken.
+    private boolean learnRelation(double speedKmh, double whKm, double km, double actualTraction, double mapsTraction) {
+        if (!(km >= RELATION_KM) || !(speedKmh >= RELATION_MIN_KMH && speedKmh <= RELATION_MAX_KMH)
+                || !(whKm > 0 && known(whKm)) || !(mapsTraction > 0)) {
             return false;
         }
         double f = actualTraction / mapsTraction;
         if (!(f >= WIDE_MIN_FACTOR * TRIP_MIN_RATIO && f <= WIDE_MAX_FACTOR * TRIP_MAX_RATIO)) return false;
         double keep = Math.pow(0.5, mapsTraction / RELATION_HALVE_WH);
-        double x = Math.log(speedKmh / RELATION_PIVOT_KMH), y = Math.log(f);
+        double x = Math.log(whKm / RELATION_PIVOT_WH_KM), y = Math.log(f);
         relationW = relationW * keep + mapsTraction;
         relationX = relationX * keep + mapsTraction * x;
         relationY = relationY * keep + mapsTraction * y;
@@ -1051,30 +1082,36 @@ final class BydCalibration {
         return true;
     }
 
-    // The speed relation {b, mean x}: its slope (log factor against log speed, falling), shrunk by RELATION_RIDGE and within 0
-    // and RELATION_MAX_SLOPE, and its routes' mean log(speed / RELATION_PIVOT_KMH); null before RELATION_MIN_ROUTES routes.
+    // The speed relation {b, mean x}: its slope (log factor against log of Maps' traction per km, falling) within 0 and
+    // RELATION_MAX_SLOPE, 0 while x spreads less than RELATION_MIN_SPREAD, and its routes' mean
+    // log(traction per km / RELATION_PIVOT_WH_KM); null before RELATION_MIN_ROUTES routes.
     private double[] relationFit() {
         if (relationRoutes < RELATION_MIN_ROUTES || !(relationW > 0)) return null;
         double mx = relationX / relationW, my = relationY / relationW;
         double vx = Math.max(0, relationXX / relationW - mx * mx), cxy = relationXY / relationW - mx * my;
-        double b = Math.max(0, Math.min(RELATION_MAX_SLOPE, -cxy / (vx + RELATION_RIDGE)));
+        double b = vx >= RELATION_MIN_SPREAD * RELATION_MIN_SPREAD ? Math.max(0, Math.min(RELATION_MAX_SLOPE, -cxy / vx)) : 0;
         return known(b) && known(mx) ? new double[] {b, mx} : null;
     }
 
-    // The factor a long open-road route starts with when Maps expects speedKmh: the plain factor moved by the relation's
-    // slope from its mean speed to this one (at most SPEED_MAX_KMH), within SPEED_MIN_RATIO–SPEED_MAX_RATIO of the plain.
-    private static double speedFactor(double[] fit, double speedKmh, double plain) {
-        double f = plain * Math.exp(-fit[0] * (Math.log(Math.min(speedKmh, SPEED_MAX_KMH) / RELATION_PIVOT_KMH) - fit[1]));
+    // The factor a long open-road route starts with when Maps' traction at factor 1 is whKm per km: the plain factor moved
+    // by the relation's slope from its routes' mean to this one, within SPEED_MIN_RATIO–SPEED_MAX_RATIO of the plain.
+    private static double perKmFactor(double[] fit, double whKm, double plain) {
+        double f = plain * Math.exp(-fit[0] * (Math.log(whKm / RELATION_PIVOT_WH_KM) - fit[1]));
         return Math.max(plain * SPEED_MIN_RATIO, Math.min(plain * SPEED_MAX_RATIO, f));
     }
 
-    // At the route's first one-stop forecast (onForecast): Maps' expected speed for the route (distance / time); on a long
-    // open-road route, with the relation ready and the car still near the route's start, the relation's factor for that
-    // speed is sent as a change checked as any (checkTrip). Not in a replay of the records: their tags hold what Maps had.
+    // At the route's first one-stop forecast (onForecast): Maps' expected speed for the route (distance / time) and its
+    // traction per km at factor 1 (its use less the auxiliary power it was sent over its time, over the factor it had); on
+    // a long open-road route, with the relation ready and the car still near the route's start, the relation's factor for
+    // that traction per km is sent as a change checked as any (checkTrip). Not in a replay of the records: their tags hold
+    // what Maps had (the replay learns the relation from the same values).
     private void speedStart(Forecast c) {
         if (!speedSeen) {
             speedSeen = true;
             routeSpeedKmh = c.distanceM > 0 && c.timeS > 0 ? c.distanceM / 1000.0 * 3600 / c.timeS : Double.NaN;
+            routeWhKm = c.distanceM > 0 && c.factor > 0 && c.batteryWh >= 0 && !Double.isNaN(c.auxAssumedW)
+                    ? (c.batteryWh - (double) c.arrivalWh - c.auxAssumedW * c.timeS / 3600.0) / c.factor / (c.distanceM / 1000.0)
+                    : Double.NaN;
         }
         speedDecided = true;
         if (seeding || frozen == null || table || c.table) return;
@@ -1094,19 +1131,22 @@ final class BydCalibration {
         if (!(km >= SPEED_FROM_KM) || !(routeSpeedKmh >= SPEED_MIN_KMH)) return;
         double[] fit = relationFit();
         double plain = frozen.factor, driven = routeDrivenKm();
-        double target = fit != null ? speedFactor(fit, routeSpeedKmh, plain) : Double.NaN;
+        double target = fit != null && routeWhKm > 0 && known(routeWhKm) ? perKmFactor(fit, routeWhKm, plain) : Double.NaN;
         double use = c.batteryWh - (double) c.arrivalWh, rest = use - c.auxAssumedW * c.timeS / 3600.0;
         double q = target * SAFE_MARGIN / c.factor;
         String made = fit == null ? "not_ready"
-                : c.mileage01km < 0 || c.batteryWh < 0 || Double.isNaN(c.auxAssumedW) || !(c.factor > 0) ? "no_reading"
+                : c.mileage01km < 0 || c.batteryWh < 0 || Double.isNaN(c.auxAssumedW) || !(c.factor > 0) || Double.isNaN(routeWhKm)
+                ? "no_reading"
+                // Maps' use no more than the auxiliary power it was sent (a long descent): no traction to scale.
+                : Double.isNaN(target) ? "no_load"
                 : !(driven < SPEED_START_KM) ? "driven"
                 // One whose re-pricing would show above Maps' own (SPEED_SEEN_WH) when the check compares, a few km on.
                 : !(Math.abs(q - 1) >= TRIP_STEP) || !(rest * Math.max(0, km - SPEED_CHECK_KM) / km * Math.abs(q - 1) >= SPEED_SEEN_WH)
                 ? "small"
                 : "sent";
-        notes.add(String.format(Locale.ROOT, "calib_speed;km=%.1f;kmh=%.1f;plain=%.3f;factor=%.3f;sent=%.3f;slope=%s"
-                        + ";relation_routes=%d;made=%s", km, routeSpeedKmh, plain, target, target * SAFE_MARGIN,
-                fit != null ? String.format(Locale.ROOT, "%.2f", fit[0]) : "none", relationRoutes, made));
+        notes.add(String.format(Locale.ROOT, "calib_speed;km=%.1f;kmh=%.1f;wh_km=%s;plain=%.3f;factor=%.3f;sent=%.3f;slope=%s"
+                        + ";relation_routes=%d;made=%s", km, routeSpeedKmh, oneDecimal(routeWhKm), plain, target,
+                target * SAFE_MARGIN, fit != null ? String.format(Locale.ROOT, "%.2f", fit[0]) : "none", relationRoutes, made));
         if (!"sent".equals(made)) return;
         checkFirst = true;
         checkSpeed = true;
@@ -1274,6 +1314,10 @@ final class BydCalibration {
         actualTractionWh = mapsTractionWh = evidenceKm = 0;
         routes = 0;
         lastRouteRatio = Double.NaN;
+        clearRelation();
+    }
+
+    private void clearRelation() {
         relationW = relationX = relationY = relationXX = relationXY = 0;
         relationRoutes = 0;
     }
@@ -1395,15 +1439,19 @@ final class BydCalibration {
                 mapsTractionWh > 0 ? String.format(Locale.ROOT, "%.3f", actualTractionWh / mapsTractionWh) : "none",
                 mapsTractionWh, evidenceKm, routes, center, ratioText(tripLogRatio), ratioText(speedRatio), wide(rawFactor()),
                 wideBy(rawFactor()) != null ? wideBy(rawFactor()) : "none",
-                // The relation's slope and its routes' mean speed (where a route starts with the plain factor), the routes
-                // and their weight.
+                // The relation's slope and its routes' mean traction per km at factor 1 (where a route starts with the plain
+                // factor), the routes and their weight.
                 String.format(Locale.ROOT, "%s(routes=%d,weight=%.0fWh)", fit == null ? "none"
-                        : String.format(Locale.ROOT, "b=%.3f,mean_kmh=%.1f", fit[0], RELATION_PIVOT_KMH * Math.exp(fit[1])),
+                        : String.format(Locale.ROOT, "b=%.3f,mean_wh_km=%.1f", fit[0], RELATION_PIVOT_WH_KM * Math.exp(fit[1])),
                         relationRoutes, relationW));
     }
 
     private static String ratioText(double ratio) {
         return Double.isNaN(ratio) ? "none" : String.format(Locale.ROOT, "%.3f", ratio);
+    }
+
+    private static String oneDecimal(double value) {
+        return Double.isNaN(value) ? "none" : String.format(Locale.ROOT, "%.1f", value);
     }
 
     private static boolean known(double value) {

@@ -137,6 +137,11 @@ fun signBundle(bundle: File, privateKey: String?, publicKey: String): Boolean {
  * way to move compressed bytes across without decoding them. That makes the output differ from
  * what the plugin first wrote, which does not matter: what matters is that two runs of this
  * produce the same bytes, and they do, because nothing here reads a clock.
+ *
+ * <p>Every entry also gets the manifest entry's time. Gradle writes all of the jar's entries at
+ * one fixed time, but the patches plugin (2.2.0 and later) adds META-INF/morphe/patch-classes to
+ * the finished jar stamped with the clock, which would keep the build time in the bundle and give
+ * two builds of one commit different hashes.
  */
 fun pinBundleTimestamp(bundle: File, epochSeconds: Long) {
     val stampMillis = epochSeconds * 1000L
@@ -164,13 +169,14 @@ fun pinBundleTimestamp(bundle: File, epochSeconds: Long) {
         throw GradleException("The bundle manifest has no Timestamp line to pin: $bundle")
     }
     contents[manifestName] = pinned.toByteArray(Charsets.UTF_8)
+    val entryTime = times.getValue(manifestName)
 
     val rebuilt = ByteArrayOutputStream()
     ZipOutputStream(rebuilt).use { out ->
         for (name in names) {
             val bytes = contents.getValue(name)
             val entry = ZipEntry(name)
-            entry.time = times.getValue(name)
+            entry.time = entryTime
             entry.method = methods.getValue(name)
             if (entry.method == ZipEntry.STORED) {
                 entry.size = bytes.size.toLong()
@@ -613,9 +619,11 @@ abstract class WriteReleaseSbom : DefaultTask() {
         }
 
         // Written by the plugin itself: the manifest by the jar task, which leaves every library's
-        // own out, and classes.dex by buildAndroid. Every library jar has a manifest too, so a
-        // library would otherwise count as carried on the strength of a file that isn't its.
-        val generated = setOf("META-INF/MANIFEST.MF", "classes.dex")
+        // own out, classes.dex by buildAndroid, and (from 2.2.0) META-INF/morphe/patch-classes, the
+        // list of classes that declare patches, which it adds to the finished jar. Every library jar
+        // has a manifest too, so a library would otherwise count as carried on the strength of a
+        // file that isn't its.
+        val generated = setOf("META-INF/MANIFEST.MF", "classes.dex", "META-INF/morphe/patch-classes")
         val own = ownOutput.files.filter { it.isDirectory }.flatMap { root ->
             root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
         }.toSet()
@@ -965,7 +973,7 @@ val fixtureTest = tasks.register<Test>("fixtureTest") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     include(fixtureTestClasses)
-    // TestFilter has no public getter for --tests patterns in Gradle 9.8.1. The selection is read
+    // TestFilter has no public getter for --tests patterns in Gradle 9.9.3. The selection is read
     // as an input before snapshotting and applied just before the tests run.
     inputs.property("suiteSelection", provider {
         (tasks.test.get().filter as DefaultTestFilter).commandLineIncludePatterns.sorted()

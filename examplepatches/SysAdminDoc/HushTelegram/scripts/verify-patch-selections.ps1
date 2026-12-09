@@ -42,15 +42,16 @@ function Get-SelectionStatusModel {
         }
         [pscustomobject]@{ Enum = $match.Groups[1].Value; Name = $names[$match.Groups[1].Value]; Status = $match.Groups[3].Value }
     })
-    # A row-only capability carries a fourth argument, true. Its flag follows its family like the rest.
+    # A row-only capability carries a fourth argument, true, and Plus Messenger's storage rows a fifth.
+    # Its flag follows its family like the rest.
     $capabilities = @(foreach ($match in [regex]::Matches($familyText,
-        '(?m)^\s+([A-Z_]+)\(([A-Z_]+), "([^"]+)", "[^"]*"(?:, (?:true|false))?\)[,;]')) {
+        '(?m)^\s+([A-Z_]+)\(([A-Z_]+), "([^"]+)", "[^"]*"(?:, (?:true|false))*\)[,;]')) {
         [pscustomobject]@{ Enum = $match.Groups[1].Value; Family = $match.Groups[2].Value; Status = $match.Groups[3].Value }
     })
     $all = @($families.Status) + @($capabilities.Status)
     $declared = @([regex]::Matches((Get-Content (Join-Path $source 'SettingsStatus.java') -Raw),
         'public static boolean ([A-Za-z]+)\(\)') | ForEach-Object { $_.Groups[1].Value })
-    if ($families.Count -ne 77 -or $all.Count -ne @($all | Sort-Object -Unique).Count -or
+    if ($families.Count -ne 76 -or $all.Count -ne @($all | Sort-Object -Unique).Count -or
         (Compare-Object ($all | Sort-Object) ($declared | Sort-Object))) { throw 'STATUS_MODEL_INVALID' }
     [pscustomobject]@{ Families = $families; Capabilities = $capabilities; StatusNames = $all }
 }
@@ -64,7 +65,7 @@ function Get-PatchSelectionCases {
     $all = @($Catalog.patches.name)
     $defaults = @($Catalog.patches | Where-Object { $_.use -is [bool] -and $_.use } | ForEach-Object { $_.name })
     $required = @($StatusModel.Families.Name) + @('HushTelegram settings', $api, $maps, $icon, $logo)
-    if ($all.Count -ne 82 -or $defaults.Count -ne 78 -or $defaults -ccontains $api -or $defaults -ccontains $maps -or $defaults -ccontains $icon -or $defaults -ccontains $logo -or
+    if ($all.Count -ne 81 -or $defaults.Count -ne 77 -or $defaults -ccontains $api -or $defaults -ccontains $maps -or $defaults -ccontains $icon -or $defaults -ccontains $logo -or
         @($Catalog.patches | Where-Object { $_.use -isnot [bool] }).Count -or
         (Compare-Object ($all | Sort-Object) ($required | Sort-Object) -CaseSensitive)) { throw 'CATALOG_INVALID' }
     $syntheticApiId = '19077001'
@@ -79,8 +80,8 @@ function Get-PatchSelectionCases {
             ApiConfigured = $ApiConfigured; MapsConfigured = $MapsConfigured; Default = $Default; Malformed = $Malformed
             ApiId = $syntheticApiId; ApiHash = $hash; MapsKey = $key; Canaries = @($syntheticApiId, $hash, $key, $sentinel) }
     }
-    New-SelectionCase 'default78' $defaults -Default $true
-    New-SelectionCase 'full82' $all
+    New-SelectionCase 'default77' $defaults -Default $true
+    New-SelectionCase 'full81' $all
     New-SelectionCase 'settings-only' @('HushTelegram settings')
     foreach ($family in $StatusModel.Families) {
         New-SelectionCase ('single-' + $family.Enum.ToLowerInvariant().Replace('_', '-')) @($family.Name)
@@ -345,7 +346,7 @@ function Invoke-PatchSelectionMatrix {
     $plans = @(Get-PatchSelectionCases -Catalog $catalog -StatusModel $model)
     if ($Case.Count) {
         if (@($Case | Where-Object { $plans.Id -cnotcontains $_ }).Count) { throw 'CASE_INVALID' }
-        if ($Case -ccontains 'full-configured' -and $Case -cnotcontains 'full82') { $Case += 'full82' }
+        if ($Case -ccontains 'full-configured' -and $Case -cnotcontains 'full81') { $Case += 'full81' }
         $plans = @($plans | Where-Object { $Case -ccontains $_.Id })
     }
     $stock = Get-ApkManifestFacts -Apk $Apk -Aapt2 $Aapt2
@@ -450,7 +451,7 @@ function Invoke-PatchSelectionMatrix {
                 $compiledPath = Join-Path $caseDir 'compiled-private.json'
                 $request = @($output, $expectationPath, $compiledPath)
                 if ($selection.Id -ceq 'full-configured') {
-                    $baseline = Join-Path $run 'full82-private.apk'
+                    $baseline = Join-Path $run 'full81-private.apk'
                     if (-not (Test-Path -LiteralPath $baseline -PathType Leaf)) { throw 'FULL_BASELINE_MISSING' }
                     $request += $baseline
                 }
@@ -479,7 +480,7 @@ function Invoke-PatchSelectionMatrix {
                     changedMethods = $facts.changedMethods; addedMethods = $facts.addedMethods; structuralFindings = $facts.structuralFindings
                     nativeEntries = $native.NativeLibraries.stock.nativeEntryCount; zipalignPassed = $native.ZipAlignment.passed })
                 $casePassed = $true
-                if ($selection.Id -ceq 'full82') { Copy-Item -LiteralPath $output -Destination (Join-Path $run 'full82-private.apk') }
+                if ($selection.Id -ceq 'full81') { Copy-Item -LiteralPath $output -Destination (Join-Path $run 'full81-private.apk') }
                 Write-Host "[selections] $($selection.Id) SELECTION_PASSED"
             } catch {
                 # CLI and Java failures can contain option values. Only this fixed code reaches the console.

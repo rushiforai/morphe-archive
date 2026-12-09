@@ -40,7 +40,7 @@ public class FeedInterestSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -48,7 +48,7 @@ public class FeedInterestSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.HIDE_FEED_INTEREST.resetToDefault();
         Settings.HIDE_REEL_INTEREST.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -95,7 +95,7 @@ public class FeedInterestSettingsTest {
             if (Settings.HIDE_REEL_FOLLOW_BUTTON.key.equals(key)) followAt = i;
         }
         assertTrue("the line under names is on Reels", lineAt >= 0);
-        assertEquals("right after the line under names", lineAt + 1, at);
+        assertEquals("right after the line under names and its pick (#771)", lineAt + 2, at);
         assertEquals("right before the Follow button", at + 1, followAt);
         assertFalse(Settings.HIDE_REEL_INTEREST.get());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_REEL_INTEREST.key));

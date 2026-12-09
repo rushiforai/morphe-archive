@@ -33,6 +33,8 @@ import android.preference.SwitchPreference;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
 
+import app.hushpinterest.extension.pinterest.ads.BlockedPeople;
+import app.hushpinterest.extension.pinterest.ads.BlockedPeopleForTests;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.settings.BaseSettings;
@@ -319,6 +321,7 @@ public class HushPinterestPreferenceFragmentTest {
                         assertTrue(other.getKey().label + " was disabled", row.isEnabled());
                         String kept = String.valueOf(row.getSummary());
                         assertTrue(kept, kept.startsWith(other.getValue() == Settings.TRANSPARENT_GESTURE_BAR
+                                || other.getValue() == Settings.TRANSPARENT_STATUS_BAR
                                 ? "Lets the page show through " : "In dark mode, paints "));
                         assertFalse(kept, kept.contains("This build"));
                     }
@@ -347,7 +350,8 @@ public class HushPinterestPreferenceFragmentTest {
                             + L10n.join(Arrays.asList("promoted pins in lists", "ad-only views", "Google ad SDK start", "Meta ad SDK",
                                     "full-screen ads when opening a pin")) + ".",
                     String.valueOf(page.findPreference(Settings.HIDE_ADS.key).getSummary()));
-            assertEquals("This build doesn't include the parts that handle AI-labeled pins in lists and AI label.",
+            assertEquals("This build doesn't include the parts that handle "
+                            + L10n.join(Arrays.asList("AI-labeled pins in lists", "AI label", "AI label with the pin")) + ".",
                     String.valueOf(page.findPreference(Settings.HIDE_AI_PINS.key).getSummary()));
         }
     }
@@ -604,6 +608,7 @@ public class HushPinterestPreferenceFragmentTest {
         keyOf.put(PatchFamily.Capability.GRID_TITLES, Settings.HIDE_GRID_TITLES.key);
         keyOf.put(PatchFamily.Capability.GRID_MENU_BUTTON, Settings.HIDE_GRID_MENU_BUTTON.key);
         keyOf.put(PatchFamily.Capability.AI_LABEL, "action_ai_label");
+        keyOf.put(PatchFamily.Capability.AI_LABEL_FIRST, Settings.AI_LABEL_FIRST.key);
         keyOf.put(PatchFamily.Capability.IMAGE_SIZE, "action_image_size_shows");
         for (Map.Entry<PatchFamily.Capability, String> missing : keyOf.entrySet()) {
             Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
@@ -627,6 +632,11 @@ public class HushPinterestPreferenceFragmentTest {
             assertEquals(description + 2, indexOfKey(rows, Settings.HIDE_GRID_MENU_BUTTON.key));
             assertEquals(indexOfKey(rows, Settings.SHOW_IMAGE_SIZE.key) + 1, indexOfKey(rows, "action_image_size_shows"));
             assertEquals(indexOfKey(rows, "action_pinterest_ai_setting") + 1, indexOfKey(rows, "action_ai_label"));
+            assertEquals(indexOfKey(rows, "action_ai_label") + 1, indexOfKey(rows, Settings.AI_LABEL_FIRST.key));
+            SwitchPreference first = (SwitchPreference) page.findPreference(Settings.AI_LABEL_FIRST.key);
+            assertEquals("Show the AI label right away", String.valueOf(first.getTitle()));
+            assertTrue(String.valueOf(first.getSummary()), String.valueOf(first.getSummary()).contains("Restart Pinterest"));
+            assertFalse("Show the AI label right away starts off", first.isChecked());
             SwitchPreference titles = (SwitchPreference) page.findPreference(Settings.HIDE_GRID_TITLES.key);
             assertEquals("Hide titles under grid pins", String.valueOf(titles.getTitle()));
             assertFalse("Hide titles under grid pins starts off", titles.isChecked());
@@ -1000,6 +1010,7 @@ public class HushPinterestPreferenceFragmentTest {
         barOnly.remove(PatchFamily.Capability.BLACK_SETTINGS_CARD);
         barOnly.remove(PatchFamily.Capability.BLACK_SEARCH_BUBBLES);
         barOnly.remove(PatchFamily.Capability.TRANSPARENT_GESTURE_BAR);
+        barOnly.remove(PatchFamily.Capability.TRANSPARENT_STATUS_BAR);
         PatchFamily.capabilitiesForTests = barOnly;
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushPinterestPreferenceFragment page = pageOf(controller);
@@ -1011,6 +1022,7 @@ public class HushPinterestPreferenceFragmentTest {
             assertNull(page.findPreference(Settings.BLACK_TOASTS.key));
             assertNull(page.findPreference(Settings.BLACK_BUTTONS.key));
             assertNull("no see-through navigation check in Pinterest", page.findPreference(Settings.TRANSPARENT_GESTURE_BAR.key));
+            assertNull("no window watch for the status bar", page.findPreference(Settings.TRANSPARENT_STATUS_BAR.key));
             assertNotNull(page.findPreference(Settings.BLACK_BOTTOM_BAR.key));
             assertNotNull("the strip rides on the bar's hook", page.findPreference(Settings.BLACK_GESTURE_STRIP.key));
         }
@@ -1068,6 +1080,11 @@ public class HushPinterestPreferenceFragmentTest {
             assertEquals("Transparent gesture bar", String.valueOf(gestureBar.getTitle()));
             assertFalse("Transparent gesture bar starts off", gestureBar.isChecked());
             assertEquals(bar + 9, indexOfKey(rows, Settings.TRANSPARENT_GESTURE_BAR.key));
+            // #56: the status bar's switch sits right under the gesture bar's and starts off.
+            SwitchPreference statusBar = (SwitchPreference) page.findPreference(Settings.TRANSPARENT_STATUS_BAR.key);
+            assertEquals("Transparent status bar", String.valueOf(statusBar.getTitle()));
+            assertFalse("Transparent status bar starts off", statusBar.isChecked());
+            assertEquals(bar + 10, indexOfKey(rows, Settings.TRANSPARENT_STATUS_BAR.key));
         }
     }
 
@@ -1133,6 +1150,7 @@ public class HushPinterestPreferenceFragmentTest {
         rows.put(PatchFamily.Capability.BLACK_SETTINGS_CARD, Settings.BLACK_BUTTONS);
         rows.put(PatchFamily.Capability.BLACK_SEARCH_BUBBLES, Settings.BLACK_BUTTONS);
         rows.put(PatchFamily.Capability.TRANSPARENT_GESTURE_BAR, Settings.TRANSPARENT_GESTURE_BAR);
+        rows.put(PatchFamily.Capability.TRANSPARENT_STATUS_BAR, Settings.TRANSPARENT_STATUS_BAR);
         return rows;
     }
 
@@ -1300,6 +1318,60 @@ public class HushPinterestPreferenceFragmentTest {
         PatchFamily.inBuildForTests = EnumSet.complementOf(EnumSet.of(PatchFamily.HIDE_AI_PINS));
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             assertEquals(-1, indexOfKey(rowsOf(controller), "action_pinterest_ai_setting"));
+        }
+    }
+
+    /**
+     * Hide pins from people you've blocked (#65) follows Muted words, starts off and says how many
+     * accounts it knows; the Forget row under it forgets them with a toast, the next tap brings them
+     * back, and both rows count again. Neither row shows in a build without its hooks.
+     */
+    @Test
+    public void blockedPeopleFollowsMutedWordsCountsWhoItKnowsAndForgetsWithUndo() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        BlockedPeopleForTests.clear();
+        try {
+            assertFalse(Settings.HIDE_BLOCKED_PEOPLE.get());
+            Settings.HIDE_BLOCKED_PEOPLE.save(true);
+            BlockedPeople.changed(null, "41", 1);
+            BlockedPeople.changed(null, "42", 1);
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                HushPinterestPreferenceFragment page = pageOf(controller);
+                List<Preference> rows = new ArrayList<>();
+                collect(page.getPreferenceScreen(), rows);
+                int toggle = indexOfKey(rows, Settings.HIDE_BLOCKED_PEOPLE.key);
+                assertEquals(indexOfKey(rows, "action_muted_words") + 1, toggle);
+                assertEquals(toggle + 1, indexOfKey(rows, "action_forget_blocked_people"));
+                Preference blocked = rows.get(toggle);
+                Preference forget = rows.get(toggle + 1);
+                assertEquals("Hide pins from people you've blocked", String.valueOf(blocked.getTitle()));
+                assertTrue(String.valueOf(blocked.getSummary()), String.valueOf(blocked.getSummary()).endsWith("\n\nKnows 2 blocked accounts."));
+                assertEquals("Tap to forget the accounts it knows, so their pins can show again.", String.valueOf(forget.getSummary()));
+
+                forget.getOnPreferenceClickListener().onPreferenceClick(forget);
+                assertEquals("Forgot 2 blocked accounts.", ShadowToast.getTextOfLatestToast());
+                assertEquals(0, BlockedPeople.remembered());
+                assertEquals("Forgot 2 accounts. Tap again to bring them back.", String.valueOf(forget.getSummary()));
+                assertTrue(String.valueOf(blocked.getSummary()), String.valueOf(blocked.getSummary()).endsWith("\n\nKnows no blocked accounts yet."));
+
+                forget.getOnPreferenceClickListener().onPreferenceClick(forget);
+                assertEquals("Brought back 2 blocked accounts.", ShadowToast.getTextOfLatestToast());
+                assertEquals(2, BlockedPeople.remembered());
+                assertEquals("Tap to forget the accounts it knows, so their pins can show again.", String.valueOf(forget.getSummary()));
+                assertTrue(String.valueOf(blocked.getSummary()), String.valueOf(blocked.getSummary()).endsWith("\n\nKnows 2 blocked accounts."));
+            }
+
+            PatchFamily.capabilitiesForTests = EnumSet.complementOf(EnumSet.of(PatchFamily.Capability.FEED_BLOCKED_PEOPLE));
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                List<Preference> rows = rowsOf(controller);
+                assertEquals(-1, indexOfKey(rows, Settings.HIDE_BLOCKED_PEOPLE.key));
+                assertEquals(-1, indexOfKey(rows, "action_forget_blocked_people"));
+                assertTrue(indexOfKey(rows, "action_muted_words") >= 0);
+            }
+        } finally {
+            Settings.HIDE_BLOCKED_PEOPLE.resetToDefault();
+            BlockedPeopleForTests.clear();
         }
     }
 

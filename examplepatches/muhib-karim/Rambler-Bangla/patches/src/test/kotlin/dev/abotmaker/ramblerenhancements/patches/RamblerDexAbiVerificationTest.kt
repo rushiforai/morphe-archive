@@ -44,9 +44,9 @@ class RamblerDexAbiVerificationTest {
     fun `every Rambler patch method descriptor exists as public static in rambler-enhancements DEX`() {
         val dex = loadRamblerExtensionDex()
         val dexMethods = hashMapOf<MethodSignature, Int>()
-        val dexClasses = hashSetOf<String>()
+        val dexClasses = hashMapOf<String, Int>()
         for (classDef in dex.classes) {
-            dexClasses += classDef.type
+            dexClasses[classDef.type] = classDef.accessFlags
             for (method in classDef.methods) {
                 val descriptor = method.parameterTypes.joinToString(
                     prefix = "(",
@@ -67,6 +67,10 @@ class RamblerDexAbiVerificationTest {
 
         val mismatches = mutableListOf<String>()
         for (ref in referencedMethods.sortedBy(MethodSignature::toString)) {
+            val ownerFlags = dexClasses[ref.owner]
+            if (ownerFlags != null && !AccessFlags.PUBLIC.isSet(ownerFlags)) {
+                mismatches += "OWNER CLASS NOT PUBLIC in rambler-enhancements.rve: ${ref.owner} (referenced by $ref)"
+            }
             val accessFlags = dexMethods[ref]
             if (accessFlags == null) {
                 val sameName = dexMethods.keys

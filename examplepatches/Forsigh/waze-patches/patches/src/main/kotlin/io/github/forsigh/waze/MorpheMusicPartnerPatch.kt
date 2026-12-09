@@ -139,6 +139,7 @@ val morpheMusicSupportPatch = resourcePatch(
     category("Audio & Partners")
 
     execute {
+    markPresent("youtube-music-as-a-waze-audio-partner")
         document("AndroidManifest.xml").use { dom ->
             val queries = dom.getElementsByTagName("queries").item(0) as? Element
                 ?: throw PatchException(

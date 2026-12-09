@@ -68,7 +68,6 @@
 7 days	7 أيام
 90 days	90 يومًا
 A bold font with serifs, like a newspaper's.	خط عريض له زخارف حروف، كما في الصحف.
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	تبدأ الاستراحة أيضًا بعد مشاهدة 20 ريل، إن جاء ذلك أولًا. يُحسب الريل بعد تشغيله 3 ثوانٍ، ولا تُحسب الإعلانات والفيديوهات المباشرة.
 A break starts after %1$s of Home, Feeds, Video and Reels.	تبدأ الاستراحة بعد %1$s من الرئيسية والخلاصات والفيديو والريلز.
 A change shows the next time you pull down to refresh.	يظهر التغيير في المرة التالية التي تسحب فيها للأسفل للتحديث.
 A color code (#RRGGBB) for dark mode's backgrounds, like #0D1117. Grays up to about %1$s work. Leave it blank for %2$s, the color Hushfacebook was patched with.	رمز لون (#RRGGBB) لخلفيات الوضع الداكن، مثل #0D1117. تعمل درجات الرمادي حتى نحو %1$s. اتركه فارغًا لـ %2$s، اللون الذي عُدّل به Hushfacebook.
@@ -239,7 +238,6 @@ All	الكل
 All comments	كل التعليقات
 Allow screenshots	السماح بلقطات الشاشة
 Already in the reel queue	موجود بالفعل في قائمة انتظار الريل
-Also after 20 reels	أيضًا بعد 20 ريل
 Also hide posts labeled as AI	إخفاء المنشورات الموسومة بالذكاء الاصطناعي أيضًا
 Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	يخفي أيضًا المنشورات التي وسمها ناشرها بأنها مصنوعة بالذكاء الاصطناعي، لا فقط التي يكتشفها فيسبوك بنفسه. متوقف افتراضيًا، لأنه لم يُجرَّب على خلاصة حقيقية بعد.
 Always use Clean mode	استخدم الوضع النظيف دائمًا
@@ -2670,3 +2668,52 @@ Fewest likes	أقل عدد من الإعجابات
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	تغادر المقاطع التي لديها إعجابات أقل من هذا العدد تبويب ريلز أثناء تشغيل إخفاء مقاطع ريلز ذات الإعجابات القليلة، من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	تغادر المقاطع التي لديها أقل من %1$s إعجاب تبويب ريلز.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	السماح بـ 5 دقائق إضافية
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	5 دقائق إضافية
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	ستعود استراحتك بعد 5 دقائق.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	يضيف زر 5 دقائق إضافية إلى شاشة الاستراحة. يعمل مرة واحدة في كل استراحة، ثم تعود الاستراحة بطولها الكامل.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	عنوان الإيقاف المؤقت
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	كلماتك الخاصة في أعلى شاشة الإيقاف المؤقت عند الفتح، حتى %1$d حرفًا. اتركه فارغًا لعرض السؤال المعتاد.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	يسألك الإيقاف المؤقت إن كنت لا تزال تريد فتح فيسبوك. اكتب كلماتك الخاصة لعرضها بدلًا منه.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	يعرض الإيقاف المؤقت %1$s في الأعلى.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	فتحت فيسبوك %1$d مرة اليوم.
+You've opened Facebook %1$d times today.	فتحت فيسبوك %1$d مرات اليوم.
+You've opened Facebook %1$d times today.|few	فتحت فيسبوك %1$d مرات اليوم.
+You've opened Facebook %1$d times today.|many	فتحت فيسبوك %1$d مرة اليوم.
+You've opened Facebook %1$d times today.|two	فتحت فيسبوك مرتين اليوم (%1$d).
+You've opened Facebook %1$d times today.|zero	فتحت فيسبوك %1$d مرة اليوم.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	أيضًا بعد عدد من الريل
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	تبدأ الاستراحة أيضًا بعد مشاهدة عدد الريل الذي تختاره، إن جاء ذلك أولًا. يُحسب الريل بعد تشغيله 3 ثوانٍ، ولا تُحسب الإعلانات والفيديوهات المباشرة.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	عدد الريل قبل الاستراحة
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	تبدأ الاستراحة بعد مشاهدة %1$d من مقاطع الريل المختلفة.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	إطالة كل استراحة للريل
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	كل استراحة يبدؤها الريل تدوم طول استراحة إضافيًا عن السابقة، حتى ساعة. إغلاق فيسبوك تمامًا يعيدها من البداية.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	مع تشغيل أيضًا بعد عدد من الريل، ستبدأ الاستراحة بعد %1$d من مقاطع الريل.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	إخفاء المنتجات التي تُشحن فقط
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	يخفي المنتجات التي لا يمكن الحصول عليها إلا بالشحن، وهي التي تعرض تكلفة الشحن تحت السعر، من موجز Marketplace ونتائج البحث. يبقى المنتج الذي يمكنك استلامه بنفسك أيضًا.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	إخفاء منتجات eBay في Marketplace
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	يخفي المنتجات التي يجلبها Facebook من eBay من موجز Marketplace ونتائج البحث. تبقى المنتجات التي ينشرها الأشخاص على Facebook.
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	إخفاء زر استكشاف في المجموعات
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	يزيل استكشاف من الأزرار أعلى تبويب المجموعات. إذا كان التبويب يفتح على استكشاف، فسيفتح على أول زر متبقٍ.

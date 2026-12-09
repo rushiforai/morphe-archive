@@ -8,12 +8,18 @@ import android.content.Context;
 import android.preference.PreferenceScreen;
 
 
+import app.morphe.extension.pinedrama.interaction.TapConfirmation;
+import app.morphe.extension.pinedrama.settings.L10n;
 import app.morphe.extension.pinedrama.settings.Settings;
 import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.settings.preference.ChoicePreference;
 import app.morphe.extension.pinedrama.settings.preference.NumberInputPreference;
 import app.morphe.extension.pinedrama.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.pinedrama.settings.preference.TogglePreference;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Everything drawn on the feed itself, grouped by where it sits: the right column, the buttons
@@ -37,11 +43,16 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                 || SettingsStatus.hideFeedSearchButtonEnabled
                 || SettingsStatus.feedFilterEnabled
                 || SettingsStatus.promotionalBannersEnabled
+                || SettingsStatus.captchaPopupSuppressionEnabled
                 || SettingsStatus.sensitiveWarningsEnabled
                 || SettingsStatus.automaticClearDisplayEnabled
+                || SettingsStatus.doubleTapEnabled
+                || SettingsStatus.swipeLeftEnabled
+                || SettingsStatus.longPressEnabled
                 || SettingsStatus.longPressSpeedLockEnabled
                 || SettingsStatus.disableLongPressQuickShareEnabled
-                || SettingsStatus.disableLongPressRepostEnabled;
+                || SettingsStatus.disableLongPressRepostEnabled
+                || SettingsStatus.confirmInteractionsEnabled;
     }
 
     @Override
@@ -196,11 +207,18 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Hide the friend recommendation card and the other cards PineDrama slots between videos.",
                     Settings.HIDE_INSERTED_CARDS
             ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide the share prompt after a like",
+                    "Stop the bubble that asks you to share a video with friends after you like it.",
+                    Settings.HIDE_SHARE_GUIDE
+            ));
         }
     }
 
     private void addPopups(Context context) {
         boolean any = SettingsStatus.promotionalBannersEnabled
+                || SettingsStatus.captchaPopupSuppressionEnabled
                 || SettingsStatus.sensitiveWarningsEnabled;
         if (!any) return;
         addPreference(new SectionHeadingPreference(context, "Popups"));
@@ -210,6 +228,16 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Hide floating promotions",
                     "Hide floating promotion badges, coins, and timer banners on the feed.",
                     Settings.HIDE_HOMEPAGE_COIN
+            ));
+        }
+        if (SettingsStatus.captchaPopupSuppressionEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide CAPTCHA popups",
+                    "Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after "
+                            + "you like, follow or comment still shows, and so do sign-in, SMS and "
+                            + "two-step checks. If something stops working, turn this off.",
+                    Settings.HIDE_CAPTCHA_POPUPS
             ));
         }
         if (SettingsStatus.sensitiveWarningsEnabled) {
@@ -268,11 +296,86 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
     }
 
     private void addGestures(Context context) {
-        boolean any = SettingsStatus.longPressSpeedLockEnabled
+        boolean any = SettingsStatus.doubleTapEnabled
+                || SettingsStatus.swipeLeftEnabled
+                || SettingsStatus.longPressEnabled
+                || SettingsStatus.longPressSpeedLockEnabled
                 || SettingsStatus.disableLongPressQuickShareEnabled
-                || SettingsStatus.disableLongPressRepostEnabled;
+                || SettingsStatus.disableLongPressRepostEnabled
+                || SettingsStatus.confirmInteractionsEnabled;
         if (!any) return;
         addPreference(new SectionHeadingPreference(context, "Gestures"));
+        if (SettingsStatus.doubleTapEnabled) {
+            // Long press's actions, which GestureActions runs the same way for both gestures. The
+            // speed toggle changes the playing video's speed, so it needs the Playback speed patch's
+            // player bridge, and Clear display goes through Remember clear display's bridge (#136).
+            // Like or unlike is the double tap's own: PineDrama's default already likes, and only
+            // ever likes (#248).
+            List<String> tapLabels = new ArrayList<>(Arrays.asList("PineDrama default", "Do nothing",
+                    "Like or unlike the video", "Open comments",
+                    "Save the original sound", "Copy the video link", "Copy the sound link",
+                    "Find the sound on YouTube Music", "Set a sleep timer that closes PineDrama",
+                    "Save the frame on screen as a photo", "Save the video's cover", "Open the search page"));
+            List<String> tapValues = new ArrayList<>(Arrays.asList("default", "nothing", "like_toggle", "comments",
+                    "original_sound", "copy_link", "copy_sound_link", "youtube_music", "sleep_timer", "save_frame",
+                    "save_cover", "open_search"));
+            if (SettingsStatus.liveSpeedEnabled) {
+                tapLabels.add("Speed up this video, double tap again to undo");
+                tapValues.add("speed_toggle");
+            }
+            if (SettingsStatus.automaticClearDisplayEnabled) {
+                tapLabels.add("Turn Clear display on or off");
+                tapValues.add("clear_display");
+            }
+            String[] tapLabelArray = tapLabels.toArray(new String[0]);
+            String[] tapValueArray = tapValues.toArray(new String[0]);
+            addPreference(new ChoicePreference(context, "Double tap", Settings.DOUBLE_TAP_ACTION,
+                    tapLabelArray, tapValueArray));
+            // Four corners with the same choices, after OmerKurdi79's version (#232).
+            addPreference(new TogglePreference(context, "Double tap by corner",
+                    "Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.",
+                    Settings.DOUBLE_TAP_SPLIT_ZONES));
+            addPreference(new ChoicePreference(context, "Top left double tap",
+                    Settings.DOUBLE_TAP_TOP_LEFT_ACTION, tapLabelArray, tapValueArray));
+            addPreference(new ChoicePreference(context, "Top right double tap",
+                    Settings.DOUBLE_TAP_TOP_RIGHT_ACTION, tapLabelArray, tapValueArray));
+            addPreference(new ChoicePreference(context, "Bottom left double tap",
+                    Settings.DOUBLE_TAP_BOTTOM_LEFT_ACTION, tapLabelArray, tapValueArray));
+            addPreference(new ChoicePreference(context, "Bottom right double tap",
+                    Settings.DOUBLE_TAP_BOTTOM_RIGHT_ACTION, tapLabelArray, tapValueArray));
+        }
+        if (SettingsStatus.swipeLeftEnabled) {
+            addPreference(new ChoicePreference(context, "Swipe left", Settings.SWIPE_LEFT_ACTION,
+                    new String[]{"PineDrama default (open the creator's profile)", "Do nothing", "Open comments"},
+                    new String[]{"default", "nothing", "comments"}));
+        }
+        if (SettingsStatus.longPressEnabled) {
+            // Double tap's actions and a like, which PineDrama's own double tap already does.
+            List<String> pressLabels = new ArrayList<>(Arrays.asList("PineDrama default",
+                    "Do nothing", "Like the video", "Open comments", "Save the original sound",
+                    "Copy the video link", "Copy the sound link", "Find the sound on YouTube Music",
+                    "Set a sleep timer that closes PineDrama", "Save the frame on screen as a photo",
+                    "Save the video's cover", "Open the search page"));
+            List<String> pressValues = new ArrayList<>(Arrays.asList("default", "nothing", "like", "comments",
+                    "original_sound", "copy_link", "copy_sound_link", "youtube_music", "sleep_timer", "save_frame",
+                    "save_cover", "open_search"));
+            if (SettingsStatus.automaticClearDisplayEnabled) {
+                pressLabels.add("Turn Clear display on or off");
+                pressValues.add("clear_display");
+            }
+            addPreference(new ChoicePreference(context, "Long press", Settings.LONG_PRESS_ACTION,
+                    pressLabels.toArray(new String[0]), pressValues.toArray(new String[0])));
+            addPreference(new TogglePreference(context, "Only on the sides of the video",
+                    "Your Long press choice runs only on the left and right thirds of the video. "
+                            + "A press in the middle still does what PineDrama does. "
+                            + "It needs a Long press choice other than PineDrama default.",
+                    Settings.LONG_PRESS_SIDES_ONLY));
+            addPreference(new TogglePreference(context, "Seek from the edges",
+                    "Press and hold the left or right third of the screen to jump back or forward. "
+                            + "The middle third keeps the Long press action.", Settings.EDGE_SEEK));
+            addPreference(new NumberInputPreference(context, "Seek by",
+                    "How far each edge press moves the video.", Settings.EDGE_SEEK_SECONDS, "%1$s s"));
+        }
         // Three more long presses, each its own patch. They sat under Player on the App page,
         // two pages away from the Long press row they belong beside.
         if (SettingsStatus.longPressSpeedLockEnabled) {
@@ -299,6 +402,20 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Stop a long press on Like from opening PineDrama's repost action.",
                     Settings.DISABLE_LONG_PRESS_REPOST
             ));
+        }
+        if (SettingsStatus.confirmInteractionsEnabled) {
+            addPreference(new TogglePreference(context, "Confirm before following",
+                    L10n.f(context, "Tap the feed Follow button twice within %1$d seconds.",
+                            TapConfirmation.CONFIRM_WINDOW_SECONDS),
+                    Settings.CONFIRM_FOLLOW));
+            addPreference(new TogglePreference(context, "Confirm before liking",
+                    L10n.f(context, "Tap the like heart twice within %1$d seconds. Removing a like stays immediate.",
+                            TapConfirmation.CONFIRM_WINDOW_SECONDS),
+                    Settings.CONFIRM_LIKE));
+            addPreference(new TogglePreference(context, "Confirm before liking a comment",
+                    L10n.f(context, "Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.",
+                            TapConfirmation.CONFIRM_WINDOW_SECONDS),
+                    Settings.CONFIRM_COMMENT_LIKE));
         }
     }
 }

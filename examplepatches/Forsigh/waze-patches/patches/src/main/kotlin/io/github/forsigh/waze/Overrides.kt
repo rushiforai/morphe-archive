@@ -21,6 +21,13 @@ internal object Overrides {
     /** `CONFIG_VALUE_*` Long keys and the value to force. */
     val longs = LinkedHashMap<String, Long>()
 
+    /**
+     * Static methods `(Ljava/lang/Object;)Ljava/lang/Long;` the Long getter asks before anything
+     * else, for values chosen at runtime rather than at patch time. A delegate gets the getter's
+     * ConfigValue and returns null when it has no opinion, which falls through to the fixed values.
+     */
+    val longDelegates = mutableListOf<String>()
+
     /** `CONFIG_VALUE_*` String keys and the value to force. */
     val strings = LinkedHashMap<String, String>()
 

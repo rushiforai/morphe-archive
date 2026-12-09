@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.media;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -13,9 +14,15 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 
+import app.hushgram.extension.instagram.direct.ViewerChat;
+import app.hushgram.extension.instagram.direct.ViewerConfigs;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -23,10 +30,16 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
-/** Each switch that reads video, or wants it off HDR, keeps it on a TextureView. With none on, Instagram chooses. */
+/**
+ * Each switch that reads video, or wants it off HDR, keeps it on a TextureView. With none on, Instagram chooses.
+ * A chat's reel viewer is kept on one only for the switches that act there (#1029).
+ */
 @RunWith(RobolectricTestRunner.class)
 public class VideoSurfaceTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
+
+    /** The Reels tab's module name, as its player asks with it. */
+    private final String tab = new String("clips_viewer_clips_tab");
 
     private static BooleanSetting[] readers() {
         return new BooleanSetting[] {
@@ -38,6 +51,7 @@ public class VideoSurfaceTest {
                 Settings.BLUR_REEL_BARS,
                 Settings.AMBIENT_LIGHT,
                 Settings.AMBIENT_LIGHT_STORIES,
+                Settings.GLASS_REEL_EDGES,
         };
     }
 
@@ -46,25 +60,42 @@ public class VideoSurfaceTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         for (BooleanSetting reader : readers()) reader.save(false);
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(false);
+        Settings.ROUNDED_POST_CORNERS.save(false);
+        Settings.WHOLE_REEL_IN_REEL_MENU.save(false);
+        Built.refreshRate = true;
+        ViewerConfigs.install();
         HookStatus.clear();
     }
 
     @After
     public void restore() {
         for (BooleanSetting reader : readers()) reader.resetToDefault();
+        Settings.SMOOTH_VIDEO_PLAYBACK.resetToDefault();
+        Settings.ROUNDED_POST_CORNERS.resetToDefault();
+        Settings.WHOLE_REEL_IN_REEL_MENU.resetToDefault();
+        Built.refreshRate = true;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
+        ViewerConfigs.reset();
         HookStatus.clear();
     }
 
-    private static void assertKeptFor(BooleanSetting reader, String family) {
+    private void assertKeptFor(BooleanSetting reader, String family) {
         reader.save(true);
-        assertTrue(reader.key, VideoSurface.textureOnly());
+        assertTrue(reader.key, VideoSurface.textureOnly(tab));
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains(family));
         assertTrue(report, report.contains(VideoSurface.KEPT + " 1"));
         reader.save(false);
         HookStatus.clear();
+    }
+
+    /** A module name built by a viewer opened from a chat, the way Instagram builds a new one for each viewer. */
+    private static String chatViewer(ViewerConfigs.Config config) {
+        String module = new String(config == ViewerConfigs.CHATS_BLEND ? "clips_viewer_clips_blend" : "clips_viewer_direct");
+        ViewerChat.moduleBuilt(module, config);
+        return module;
     }
 
     /** #85: HDR only renders on a SurfaceView, so holding HDR back keeps video off one. */
@@ -90,17 +121,256 @@ public class VideoSurfaceTest {
         assertKeptFor(Settings.AMBIENT_LIGHT_STORIES, FamilyNames.AMBIENT_LIGHT);
     }
 
+    /**
+     * #1029, #912: a reel's frosted edges blur the video, and over a SurfaceView, which the blur can't read, they
+     * fall back to a dark shade over its top and bottom. So they keep the video on a TextureView too.
+     */
+    @Test
+    public void theReelEdgesKeepVideoOnATexture() {
+        assertKeptFor(Settings.GLASS_REEL_EDGES, FamilyNames.GLASS_TAB_BAR);
+    }
+
+    /**
+     * #1029: a reel opened from a chat looked dim next to the same reel in the Reels tab, and fine with HushGram
+     * paused. The glass bars, the chat glass, the home top bar and ambient light draw nothing in a chat's reel
+     * viewer, so there the choice stays Instagram's, as it is while paused, and the rest of the app keeps its
+     * TextureView. The report counts each choice left alone under the switch that would have taken it.
+     */
+    @Test
+    public void aChatsReelViewerKeepsInstagramsViewForSwitchesThatDontDrawThere() {
+        String chat = chatViewer(ViewerConfigs.CHAT);
+        String chatsBlend = chatViewer(ViewerConfigs.CHATS_BLEND);
+        BooleanSetting[] elsewhere = {
+                Settings.GLASS_TAB_BAR,
+                Settings.GLASS_CHAT,
+                Settings.GLASS_STORY_REPLY_BOX,
+                Settings.SEE_THROUGH_HOME_TOP_BAR,
+                Settings.AMBIENT_LIGHT,
+                Settings.AMBIENT_LIGHT_STORIES,
+        };
+        for (BooleanSetting reader : elsewhere) {
+            reader.save(true);
+            assertFalse(reader.key + ": a chat's viewer", VideoSurface.textureOnly(chat));
+            assertFalse(reader.key + ": a chat's viewer opened as its Blend's", VideoSurface.textureOnly(chatsBlend));
+            assertTrue(reader.key + ": the Reels tab", VideoSurface.textureOnly(tab));
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(VideoSurface.CHAT_LEFT + " 2"));
+            assertTrue(report, report.contains(VideoSurface.KEPT + " 1"));
+            assertFalse(report, report.contains(VideoSurface.CHAT_KEPT));
+            reader.save(false);
+            HookStatus.clear();
+        }
+    }
+
+    /**
+     * #1029: holding HDR back, the reel bars' blur and the reel edges all act in a chat's reel viewer, so it stays on
+     * a TextureView for them, counted apart from the rest of the app's videos. A Blend opened from the inbox holds
+     * no chat and is kept like any other screen.
+     */
+    @Test
+    public void aChatsReelViewerStaysOnATextureForTheSwitchesThatActThere() {
+        String chat = chatViewer(ViewerConfigs.CHAT);
+        String inboxBlend = new String("clips_viewer_clips_blend");
+        ViewerChat.moduleBuilt(inboxBlend, ViewerConfigs.BLEND);
+        BooleanSetting[] there = {Settings.TURN_OFF_HDR_BOOSTS, Settings.BLUR_REEL_BARS, Settings.GLASS_REEL_EDGES};
+        String[] families = {FamilyNames.HDR_BOOST, FamilyNames.REEL_BLUR_BARS, FamilyNames.GLASS_TAB_BAR};
+        for (int at = 0; at < there.length; at++) {
+            there[at].save(true);
+            Settings.GLASS_TAB_BAR.save(at != 2);
+            assertTrue(there[at].key + ": a chat's viewer", VideoSurface.textureOnly(chat));
+            assertTrue(there[at].key + ": a Blend from the inbox", VideoSurface.textureOnly(inboxBlend));
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(families[at]));
+            assertTrue(report, report.contains(VideoSurface.CHAT_KEPT + " 1"));
+            assertTrue(report, report.contains(VideoSurface.KEPT + " 1"));
+            assertFalse(report, report.contains(VideoSurface.CHAT_LEFT));
+            there[at].save(false);
+            Settings.GLASS_TAB_BAR.save(false);
+            HookStatus.clear();
+        }
+    }
+
     @Test
     public void withEverySwitchOffInstagramChooses() {
-        assertFalse(VideoSurface.textureOnly());
+        assertFalse(VideoSurface.textureOnly(tab));
+        assertFalse(VideoSurface.textureOnly(chatViewer(ViewerConfigs.CHAT)));
+        assertFalse(VideoSurface.textureOnly(null));
         assertFalse(String.join("\n", HookStatus.report()).contains(VideoSurface.KEPT));
     }
 
     @Test
     public void whilePausedInstagramChooses() {
+        String chat = chatViewer(ViewerConfigs.CHAT);
         for (BooleanSetting reader : readers()) reader.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        assertFalse(VideoSurface.textureOnly());
-        assertFalse(String.join("\n", HookStatus.report()).contains(VideoSurface.KEPT));
+        assertFalse(VideoSurface.textureOnly(tab));
+        assertFalse(VideoSurface.textureOnly(chat));
+        String report = String.join("\n", HookStatus.report());
+        assertFalse(report, report.contains(VideoSurface.KEPT));
+        assertFalse(report, report.contains(VideoSurface.CHAT_LEFT));
+    }
+
+    /** What the patched choice answers [module], the way the hook asks: TextureView, SurfaceView or Instagram's own. */
+    private static String hook(String module) {
+        if (VideoSurface.textureOnly(module)) return "texture";
+        return VideoSurface.surfaceOnly(module) ? "surface" : "instagram";
+    }
+
+    private static String report() {
+        return String.join("\n", HookStatus.report());
+    }
+
+    /**
+     * #868: a TextureView shows the newest frame it holds each time the window draws, so two frames landing in one
+     * refresh drop the first and show the next twice. With Smoother video playback on, reels and feed videos go on a
+     * SurfaceView, whose frames the screen times, and the report counts each one under the patch the switch is in.
+     */
+    @Test
+    @Config(shadows = Built.class)
+    public void smootherPlaybackPutsReelsAndFeedVideosOnASurface() {
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
+        assertEquals("the Reels tab", "surface", hook(tab));
+        assertEquals("Home's feed", "surface", hook(new String("feed_timeline")));
+        assertEquals("a reel opened from Explore", "surface", hook(new String("clips_viewer_explore")));
+        String report = report();
+        assertTrue(report, report.contains(FamilyNames.REFRESH_RATE));
+        assertTrue(report, report.contains(VideoSurface.SURFACE + " 3"));
+        assertFalse(report, report.contains(VideoSurface.SURFACE_LEFT));
+    }
+
+    /** A story, or a screen that names none, keeps Instagram's choice: the switch is for reels and feed videos. */
+    @Test
+    @Config(shadows = Built.class)
+    public void storiesAndOtherScreensKeepInstagramsChoice() {
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
+        assertEquals("instagram", hook(new String("reel_feed_timeline")));
+        assertEquals("instagram", hook(null));
+        assertFalse(report(), report().contains(VideoSurface.SURFACE));
+    }
+
+    /**
+     * #868: the glass, the blur, ambient light and Turn off HDR brightness boosts need the video on a TextureView, so
+     * each of them wins over Smoother video playback, and the report counts which one kept it there, under the patch
+     * Smoother video playback is in.
+     */
+    @Test
+    @Config(shadows = Built.class)
+    public void aSwitchThatNeedsATextureWinsOverSmootherPlayback() {
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
+        BooleanSetting[] readers = readers();
+        String[] families = {
+                FamilyNames.HDR_BOOST, FamilyNames.GLASS_TAB_BAR, FamilyNames.GLASS_CHAT, FamilyNames.GLASS_CHAT,
+                FamilyNames.HOME_TOP_BAR, FamilyNames.REEL_BLUR_BARS, FamilyNames.AMBIENT_LIGHT, FamilyNames.AMBIENT_LIGHT,
+                FamilyNames.GLASS_TAB_BAR,
+        };
+        for (int at = 0; at < readers.length; at++) {
+            readers[at].save(true);
+            assertEquals(readers[at].key, "texture", hook(tab));
+            assertEquals(readers[at].key + ": a story isn't the switch's", "texture", hook(new String("reel_feed_timeline")));
+            String report = report();
+            assertTrue(report, report.contains(VideoSurface.SURFACE_LEFT + families[at] + " 1"));
+            assertFalse(report, report.contains(VideoSurface.SURFACE + " "));
+            readers[at].save(false);
+            HookStatus.clear();
+        }
+    }
+
+    /**
+     * #868: Rounded corners on posts rounds a feed video with its frame, which cuts a TextureView but not a
+     * SurfaceView, and Whole reel in the reel menu scales a reel's TextureView. Instagram's own choice suits both, so
+     * neither keeps a video off a SurfaceView Instagram picks, but each wins over Smoother video playback for the
+     * videos it acts on, and the report names it.
+     */
+    @Test
+    @Config(shadows = Built.class)
+    public void roundedCornersAndTheReelMenusWholeReelKeepTheirVideosFromSmootherPlayback() {
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
+        String feed = new String("feed_timeline");
+        Settings.ROUNDED_POST_CORNERS.save(true);
+        assertEquals("Home's feed", "instagram", hook(feed));
+        assertEquals("the Reels tab isn't rounded", "surface", hook(tab));
+        String report = report();
+        assertTrue(report, report.contains(VideoSurface.SURFACE_LEFT + FamilyNames.ROUNDED_POST_CORNERS + " 1"));
+        assertTrue(report, report.contains(VideoSurface.SURFACE + " 1"));
+        Settings.ROUNDED_POST_CORNERS.save(false);
+        HookStatus.clear();
+
+        Settings.WHOLE_REEL_IN_REEL_MENU.save(true);
+        assertEquals("the Reels tab", "instagram", hook(tab));
+        assertEquals("a reel opened from Explore", "instagram", hook(new String("clips_viewer_explore")));
+        assertEquals("Home's feed has no reel menu", "surface", hook(feed));
+        report = report();
+        assertTrue(report, report.contains(VideoSurface.SURFACE_LEFT + VideoSurface.WHOLE_REEL_MENU + " 2"));
+        assertTrue(report, report.contains(VideoSurface.SURFACE + " 1"));
+        Settings.WHOLE_REEL_IN_REEL_MENU.save(false);
+        HookStatus.clear();
+
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(false);
+        Settings.ROUNDED_POST_CORNERS.save(true);
+        Settings.WHOLE_REEL_IN_REEL_MENU.save(true);
+        assertEquals("instagram", hook(feed));
+        assertEquals("instagram", hook(tab));
+        assertFalse("off, nothing is counted", report().contains(VideoSurface.SURFACE_LEFT));
+    }
+
+    /**
+     * #868 with #1029: in a chat's reel viewer only holding HDR back, the reel bars' blur and the reel edges act, so
+     * the glass bars leave it to Smoother video playback there while the Reels tab stays on a TextureView for them.
+     */
+    @Test
+    @Config(shadows = Built.class)
+    public void inAChatsReelViewerOnlyTheSwitchesThatActThereWin() {
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
+        String chat = chatViewer(ViewerConfigs.CHAT);
+        Settings.GLASS_TAB_BAR.save(true);
+        assertEquals("a chat's viewer", "surface", hook(chat));
+        assertEquals("the Reels tab", "texture", hook(tab));
+        String report = report();
+        assertTrue(report, report.contains(VideoSurface.SURFACE + " 1"));
+        assertTrue(report, report.contains(VideoSurface.SURFACE_LEFT + FamilyNames.GLASS_TAB_BAR + " 1"));
+        Settings.GLASS_TAB_BAR.save(false);
+        HookStatus.clear();
+
+        Settings.TURN_OFF_HDR_BOOSTS.save(true);
+        assertEquals("a chat's viewer", "texture", hook(chat));
+        report = report();
+        assertTrue(report, report.contains(VideoSurface.SURFACE_LEFT + FamilyNames.HDR_BOOST + " 1"));
+        assertFalse(report, report.contains(VideoSurface.SURFACE + " "));
+    }
+
+    /** Off, paused or left out of the build, Smoother video playback leaves every choice to Instagram and counts none. */
+    @Test
+    @Config(shadows = Built.class)
+    public void offPausedOrOutOfTheBuildInstagramChooses() {
+        assertEquals("off", "instagram", hook(tab));
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
+        Built.refreshRate = false;
+        assertEquals("not in the build", "instagram", hook(tab));
+        Settings.GLASS_TAB_BAR.save(true);
+        assertEquals("not in the build, the glass still wins", "texture", hook(tab));
+        Settings.GLASS_TAB_BAR.save(false);
+        Built.refreshRate = true;
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", "instagram", hook(tab));
+        String report = report();
+        assertFalse(report, report.contains(VideoSurface.SURFACE));
+        assertFalse(report, report.contains(VideoSurface.SURFACE_LEFT));
+    }
+
+    /** Before Android 11 Instagram never plays on a SurfaceView, and the switch doesn't start it. */
+    @Test
+    @Config(sdk = 28, shadows = Built.class)
+    public void beforeAndroid11InstagramChooses() {
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
+        assertEquals("instagram", hook(tab));
+        assertFalse(report(), report().contains(VideoSurface.SURFACE));
+    }
+
+    /** This build has Use the highest refresh rate, as the patch writes its status method, unless a test says not. */
+    @Implements(value = SettingsStatus.class, isInAndroidSdk = false)
+    public static class Built {
+        static boolean refreshRate = true;
+
+        @Implementation protected static boolean refreshRate() { return refreshRate; }
     }
 }

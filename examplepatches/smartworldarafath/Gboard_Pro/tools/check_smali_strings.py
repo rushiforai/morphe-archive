@@ -18,7 +18,7 @@ print(f'Total smali strings found: {len(smali_strings)}')
 # Check refs
 pattern = re.compile(r'R\.string\.([a-zA-Z0-9_]+)')
 refs = set()
-for root, dirs, files in os.walk('pixelboard-patches/extensions/extension/src/main/java'):
+for root, dirs, files in os.walk('gboardpro-patches/extensions/extension/src/main/java'):
     for f in files:
         if f.endswith('.java'):
             p = os.path.join(root, f)

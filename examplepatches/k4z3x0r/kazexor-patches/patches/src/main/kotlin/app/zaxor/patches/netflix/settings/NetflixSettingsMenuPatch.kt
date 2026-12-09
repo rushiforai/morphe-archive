@@ -4,6 +4,7 @@
 package app.zaxor.patches.netflix.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefByOrNull
@@ -23,7 +24,11 @@ import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.indexAfterSuperCall
 import app.zaxor.patches.netflix.shared.stringConstants
+import app.zaxor.patches.shared.insertSafeReturnVoidHook
+import app.zaxor.patches.shared.isParamRegisterClobbered
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Document
@@ -122,18 +127,24 @@ val netflixSettingsMenuPatch = bytecodePatch(
 
             val mutableCls = mutableClassDefBy(cls)
             val onViewCreated = mutableCls.methods.firstOrNull { m ->
-                m.returnType == "V" &&
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.returnType == "V" &&
                     m.parameterTypes.size == 2 &&
                     m.parameterTypes[0].toString() == "Landroid/view/View;" &&
                     m.parameterTypes[1].toString() == "Landroid/os/Bundle;" &&
                     m.implementation != null
             } ?: return@classDefForEach
 
-            val insns = onViewCreated.implementation!!.instructions.toList()
-            val retIdx = insns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-            if (retIdx >= 0) {
+            if (!isParamRegisterClobbered(onViewCreated, 1)) {
+                insertSafeReturnVoidHook(
+                    onViewCreated,
+                    "invoke-static/range {p1 .. p1}, $RUNTIME_CLASS->attachSettingsBanner(Landroid/view/View;)V",
+                    "NetflixSettingsMenuPatch",
+                    1,
+                )
+            } else {
                 onViewCreated.addInstruction(
-                    retIdx,
+                    0,
                     "invoke-static/range {p1 .. p1}, $RUNTIME_CLASS->attachSettingsBanner(Landroid/view/View;)V",
                 )
             }

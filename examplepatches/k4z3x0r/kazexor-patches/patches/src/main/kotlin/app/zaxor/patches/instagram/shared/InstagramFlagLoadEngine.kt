@@ -44,7 +44,15 @@ internal class IgFlagLoad(
     val copiedSteps: List<Int> = emptyList(),
 )
 
-internal fun igFindFlagLoads(patch: String, flag: Long, answer: String = "Z"): List<IgFlagLoad> {
+internal fun igFindFlagLoads(patch: String, flag: Long, answer: String = "Z"): List<IgFlagLoad> =
+    igFindFlagLoads(patch, flag, setOf(answer), strict = true)
+
+internal fun igFindFlagLoads(
+    patch: String,
+    flag: Long,
+    expectedAnswers: Set<String>,
+    strict: Boolean = true,
+): List<IgFlagLoad> {
     val loads = mutableListOf<IgFlagLoad>()
     classDefForEach { cd ->
         if (cd.type.startsWith(EXTENSION_PREFIX) || cd.type.startsWith("Lapp/zaxor/")) return@classDefForEach
@@ -60,7 +68,15 @@ internal fun igFindFlagLoads(patch: String, flag: Long, answer: String = "Z"): L
                 (flow.normal[from] + flow.exceptional[from]).forEach { to -> predecessors[to] += from }
             }
             for (loadAt in atList) {
-                loads += followIgFlagLoad(patch, flag, answer, cd.type, method, code, flow, predecessors, loadAt)
+                if (strict) {
+                    loads += followIgFlagLoad(patch, flag, expectedAnswers, cd.type, method, code, flow, predecessors, loadAt)
+                } else {
+                    try {
+                        loads += followIgFlagLoad(patch, flag, expectedAnswers, cd.type, method, code, flow, predecessors, loadAt)
+                    } catch (_: PatchException) {
+                        // Skip non-read wide constant uses (e.g. switch/map key or logging helpers) when non-strict.
+                    }
+                }
             }
         }
     }
@@ -70,7 +86,7 @@ internal fun igFindFlagLoads(patch: String, flag: Long, answer: String = "Z"): L
 private fun followIgFlagLoad(
     patch: String,
     flag: Long,
-    expectedAnswer: String,
+    expectedAnswers: Set<String>,
     type: String,
     method: Method,
     code: List<Instruction>,
@@ -111,13 +127,14 @@ private fun followIgFlagLoad(
     if (code[at].igArgRegs().takeLast(2) != listOf(id, id + 1) || call.parameterTypes.lastOrNull()?.toString() != "J") {
         throw PatchException("$patch: $where calls ${call.definingClass}->${call.name} without flag last.")
     }
-    if (call.returnType != expectedAnswer) {
-        throw PatchException("$patch: $where returns ${call.returnType}, expected $expectedAnswer.")
+    if (call.returnType !in expectedAnswers) {
+        throw PatchException("$patch: $where returns ${call.returnType}, expected $expectedAnswers.")
     }
+    val actualAnswer = call.returnType
     val resultAt = at + 1
     val moveResultOp = when {
-        expectedAnswer in IG_WIDE_TYPES -> Opcode.MOVE_RESULT_WIDE
-        expectedAnswer.startsWith("L") || expectedAnswer.startsWith("[") -> Opcode.MOVE_RESULT_OBJECT
+        actualAnswer in IG_WIDE_TYPES -> Opcode.MOVE_RESULT_WIDE
+        actualAnswer.startsWith("L") || actualAnswer.startsWith("[") -> Opcode.MOVE_RESULT_OBJECT
         else -> Opcode.MOVE_RESULT
     }
     if (code.getOrNull(resultAt)?.opcode != moveResultOp) {
@@ -133,7 +150,7 @@ private fun followIgFlagLoad(
         name = method.name,
         parameters = method.parameterTypes.map(CharSequence::toString),
         returnType = method.returnType,
-        answer = expectedAnswer,
+        answer = actualAnswer,
         loadAt = loadAt,
         castAt = castAt,
         callAt = at,

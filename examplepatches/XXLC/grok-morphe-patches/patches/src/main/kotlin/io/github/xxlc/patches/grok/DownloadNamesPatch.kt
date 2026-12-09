@@ -98,15 +98,17 @@ val downloadFileNamesPatch = bytecodePatch(
         }
         listOf(
             Triple(GrokNames.MEDIA_NAME_METHOD, listOf("Ljava/lang/String;", "Landroid/net/Uri;", "Ljava/lang/String;", "Landroid/content/Context;"), 16),
-            Triple(GrokNames.LEGACY_MEDIA_NAME_METHOD, listOf("Ljava/lang/String;", "Ljava/io/File;", "Ljava/lang/String;"), 9),
+            Triple(GrokNames.LEGACY_MEDIA_NAME_METHOD, listOf("Ljava/io/File;", "Ljava/lang/String;", "Ljava/lang/String;"), 9),
         ).forEach { (name, parameters, registers) ->
             mediaFileMethod(name, parameters, true, "Ljava/lang/String;").method.apply {
                 requireRegisterCount(registers)
                 val guessIndex = indexOfReference(Opcode.INVOKE_STATIC, GUESS_FILE_NAME)
-                val fileRegister = "p0"
-                requireRegisters(guessIndex, if (registers == 16) 12 else 6, 0, if (registers == 16) 14 else 8)
-                requireRegisters(guessIndex + 1, if (registers == 16) 12 else 6)
-                // Overwrite only guessFileName result, preserving URI, Context, MIME, and dedupe loop.
+                val fileRegister = if (registers == 16) "p0" else "p1"
+                val fileRegisterIndex = if (registers == 16) 12 else 7
+                val mimeRegisterIndex = if (registers == 16) 14 else 8
+                requireRegisters(guessIndex, fileRegisterIndex, 0, mimeRegisterIndex)
+                requireRegisters(guessIndex + 1, fileRegisterIndex)
+                // Overwrite only guessFileName result, preserving File/URI, Context, MIME, and dedupe loop.
                 addInstructions(
                     guessIndex + 2,
                     """

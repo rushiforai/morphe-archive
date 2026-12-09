@@ -23,6 +23,8 @@ import app.zaxor.patches.messenger.shared.localRegisterCount
 import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 import app.zaxor.patches.messenger.shared.parameterRegister
 import app.zaxor.patches.messenger.shared.stringConstants
+import app.zaxor.patches.shared.insertSafeReturnVoidHook
+import app.zaxor.patches.shared.isParamRegisterClobbered
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -55,13 +57,19 @@ val seenMessageBordersPatch = bytecodePatch(
             }
             if (dispatchDraw != null) {
                 val m = mutableClassDefBy(hostCls).methods.first { it.hookId() == dispatchDraw.hookId() }
-                val code = m.implementation!!.instructions.toList()
-                for (retIdx in code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }.sortedDescending()) {
-                    m.replaceInstruction(
-                        retIdx,
+                if (!isParamRegisterClobbered(m, 0, 1)) {
+                    drawHooked += insertSafeReturnVoidHook(
+                        m,
+                        "invoke-static/range {p0 .. p1}, $PRIVACY_CONTACTS_CLASS->onComponentHostDispatchDraw(Landroid/view/View;Landroid/graphics/Canvas;)V",
+                        "MessengerSeenMessageBorders",
+                        0,
+                        1,
+                    )
+                } else {
+                    m.addInstruction(
+                        0,
                         "invoke-static/range {p0 .. p1}, $PRIVACY_CONTACTS_CLASS->onComponentHostDispatchDraw(Landroid/view/View;Landroid/graphics/Canvas;)V",
                     )
-                    m.addInstruction(retIdx + 1, "return-void")
                     drawHooked++
                 }
             }

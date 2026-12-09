@@ -1,128 +1,139 @@
-<p align="center"><img src="docs/banner.svg" alt="Rambler Bangla v40.1.0: Movable Floating Voice Toolbar &amp; Shrinkable Circular Rambler+ Orb, GTA 5 Radial Wheel, Animated Perimeter Waveform Border, 68 Morphe 2.6 Patches &amp; RBLM v5/RBLR v2 for Gboard 18.5.4" width="100%"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-banner.png"><source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-banner.png"><img src="docs/banner.svg" alt="Rambler Bangla v40.10.0 — AI Studio 2.0 (Whole-Bar Perplexity Liquid + 3D Particle Orb, Editorial Google Gemini Plasma Mesh, Claude Mini Clawd, Siri Aura &amp; Liquid Glass), Customizable Settings Target &amp; 68 Morphe 2.6 Patches for Gboard 18.5.4" width="100%"></picture></p>
 
-<h3 align="center">Dictate in Bangla. Get Bangla. Zero-hallucination 3-mode Bangla &amp; Mixed voice engine (RBLM v5 + RBLR v2 + True Viterbi CRFs), movable Floating Voice Toolbar &amp; Shrinkable Circular Orb with animated perimeter waveform border &amp; GTA 5 radial wheel, and 68 Morphe 2.6 patches for Gboard 18.5.4.</h3>
+<h3 align="center">AI Studio 2.0 (Whole-Bar Perplexity Liquid · Editorial Gemini · Claude · Siri Aura · Liquid Glass) · Customizable ⚙ Settings Target · 3-Mode Bangla · 68 Morphe 2.6 Patches</h3>
 
 <p align="center">
-  Speak Bangla, English, or both in one sentence — and get accurate Bengali Unicode instantly on-device (&lt;1 ms mean) with <b>zero API keys</b>, <b>zero extra model downloads</b>, and <b>zero LLM hallucinations</b>. Powered by a <b>150,887-word Bangladeshi spoken lexicon</b>, <b>RBLM v5 Context LM</b> (160k bigrams + 64k skip-bigrams + <b>112.6k trigrams</b> + <b>1,809 compound merges</b> + <b>116 BanglaBERT-calibrated zero-FP confusables</b>), <b>RBLR v2 Loanword Repair</b> (<b>16,412 zero-FP pairs</b>), Pure-Java <b>Leak-Free Code-Switch Viterbi CRF (RBCS v2)</b>, and <b>True 4-State PyTorch Viterbi Auto-Punctuation CRF (RBPN v2)</b> in <b>14.43 MB flat primitive arrays (57% lower heap RAM)</b> — plus <b>Second Toolbar Row</b>, <b>Snippets &amp; Scripts (QuickJS-NG v0.18.0)</b>, <b>Hide Long-Press Accents</b>, <b>Unlimited Undo &amp; Translate</b>, <b>Inline Spell Checker Chips</b>, <b>Emoji Kitchen Browse</b>, <b>5 Procedural Dictation Sounds</b>, <b>9 New Zero-Alloc Waveforms + 280 ms Commit Sweep</b>, <b>Upgraded Patches UI with Live Status Badges</b>, <b>Row Swipe Undo &amp; Redo</b>, <b>Personalized Strip 2.0</b>, <b>Calculator 2.0</b>, and a clean 68-patch <b>Morphe 2.6</b> suite for Gboard 18.5.4.
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest"><img src="https://img.shields.io/badge/Download-v40.10.0%20Signed%20APK-F6B13E?style=for-the-badge&logo=android&logoColor=071222&labelColor=0B192E" alt="Download v40.10.0 Signed APK"></a>
+  <a href="https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard"><img src="https://img.shields.io/badge/Morphe-Add%20Patch%20Source-3B82F6?style=for-the-badge&logo=android&logoColor=white&labelColor=0B192E" alt="Add Patch Source to Morphe"></a>
+  <a href="https://muhib-karim.github.io/Rambler-Bangla/"><img src="https://img.shields.io/badge/Live%20Site-GitHub%20Pages-34D399?style=for-the-badge&logoColor=071222&labelColor=0B192E" alt="Live Project Site"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest"><img src="https://img.shields.io/github/v/release/muhib-karim/Rambler-Bangla?style=for-the-badge&color=F6B13E&labelColor=071222" alt="Latest release"></a>
-  <a href="https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard"><img src="https://img.shields.io/badge/Morphe-Add%20Patch%20Source-4285F4?style=for-the-badge&logo=android&logoColor=white" alt="Add Source to Morphe"></a>
-  <a href="https://muhib-karim.github.io/Rambler-Bangla/"><img src="https://img.shields.io/badge/Website-GitHub%20Pages-2D6FA3?style=for-the-badge" alt="Project Website"></a>
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/releases"><img src="https://img.shields.io/github/downloads/muhib-karim/Rambler-Bangla/total?label=Total%20Downloads&color=34D399&labelColor=0B192E&logo=github" alt="Total Downloads"></a>
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest"><img src="https://img.shields.io/github/downloads/muhib-karim/Rambler-Bangla/latest/total?label=Latest%20Downloads&color=38BDF8&labelColor=0B192E" alt="Latest Release Downloads"></a>
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/stargazers"><img src="https://img.shields.io/github/stars/muhib-karim/Rambler-Bangla?color=F6B13E&labelColor=0B192E&logo=github" alt="GitHub Stars"></a>
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed/muhib-karim/Rambler-Bangla?label=Issues%20Resolved&color=A78BFA&labelColor=0B192E" alt="Issues Resolved"></a>
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/commits/main"><img src="https://img.shields.io/github/last-commit/muhib-karim/Rambler-Bangla?color=60A5FA&labelColor=0B192E" alt="Last Commit"></a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest"><img src="https://img.shields.io/github/v/release/muhib-karim/Rambler-Bangla?color=F6B13E&labelColor=0B192E" alt="Latest release"></a>
   <a href="https://github.com/muhib-karim/Rambler-Bangla/actions/workflows/ci.yml"><img src="https://github.com/muhib-karim/Rambler-Bangla/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/muhib-karim/Rambler-Bangla/actions/workflows/tests.yml"><img src="https://github.com/muhib-karim/Rambler-Bangla/actions/workflows/tests.yml/badge.svg" alt="Static test suite"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/muhib-karim/Rambler-Bangla" alt="Licence: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/Bangla%20Engine-RBLM%20v5%20%2B%20RBLR%20v2-8BE3A8?labelColor=071222" alt="RBLM v5 + RBLR v2 + RBCS v2 + RBPN v2">
-  <img src="https://img.shields.io/badge/Gboard-18.5.4%20arm64--v8a-0B1F3B" alt="Targets Gboard 18.5.4">
-  <img src="https://img.shields.io/badge/Morphe%20Patches-68%20Included-F6B13E" alt="68 Morphe patches">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/muhib-karim/Rambler-Bangla" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Gboard-18.5.4%20arm64--v8a-0F213D" alt="Targets Gboard 18.5.4">
+  <img src="https://img.shields.io/badge/Patches-68%20Morphe%202.6-38BDF8?labelColor=0B192E" alt="68 Morphe 2.6 Patches">
 </p>
 
 <p align="center">
+  <a href="#live-traction--popularity"><b>Live Stats</b></a> ·
+  <a href="#floating-voice-toolbar-orb--gta-5-wheel"><b>Voice Orb</b></a> ·
+  <a href="#3-keyboard-bangla-dictation"><b>3-Mode Bangla</b></a> ·
   <a href="#install"><b>Install</b></a> ·
-  <a href="#3-keyboard-bangla-dictation"><b>3-Keyboard Setup</b></a> ·
-  <a href="#features"><b>Features</b></a> ·
-  <a href="#where-settings-live"><b>Settings Map</b></a> ·
-  <a href="#how-it-works"><b>Architecture</b></a> ·
-  <a href="#faq"><b>FAQ</b></a> ·
-  <a href="#credits-and-licence"><b>Credits</b></a>
+  <a href="#features"><b>68 Patches</b></a> ·
+  <a href="#roadmap"><b>Changelog</b></a> ·
+  <a href="#links"><b>Docs</b></a>
 </p>
 
 ---
 
-## Live Dictation Examples (`v40.1.0`)
+## Live Traction & Popularity
 
-Verified on-device deterministic outputs (`<1 ms` mean latency, zero extra model downloads, zero word drops):
+<p align="center">
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/releases"><img src="docs/stats-card.svg" alt="Rambler Bangla Live GitHub Traction — All-Time Downloads, Releases Shipped, GitHub Stars, Community Issue Resolution &amp; Recent Release Momentum" width="100%"></a>
+</p>
 
-| Active Keyboard / Mode | Raw Voice / ASR Input | Rambler Bangla Output |
-| --- | --- | --- |
-| **`বাংলা` (Pure Bangla · RBLM v5 & Verb Repair)** | `সে সকালে চলে জে, দুপুরে ঘুমাইতে জে আর রাতে খাইতে জে।` | `সে সকালে চলে যায়, দুপুরে ঘুমাইতে যায় আর রাতে খাইতে যায়।` |
-| **`বাংলা` (Pure Bangla · Spoken Bangla ITN)** | `সাড়ে পাঁচটায় পাঁচশো টাকা দিয়ে ভিডিও টা এক সাথে দেখব` | `৫:৩০টায় ৫০০ টাকা দিয়ে ভিডিওটা একসাথে দেখব।` |
-| **`বাংলা` (Pure Bangla · Auto-Punctuation CRF RBPN v2)** | `তুমি কি আজকে অফিসে যাবে` | `তুমি কি আজকে অফিসে যাবে?` |
-| **`abc → বাংলা` (Mixed · Code-Switch Viterbi CRF RBCS v2)** | `Ami ekta black hat dekhi ar amar hate time nai` | `আমি একটা black hat দেখি আর আমার হাতে time নাই।` |
-| **`abc → বাংলা` (Mixed · Tech, Acronyms & Enclitics)** | `আমার laptop-a Google Colab আর OTA update-টা 2026 saler test করবো।` | `আমার laptop-এ Google Colab আর OTA update-টা 2026 সালের test করবো।` |
-| **`English (US)` (Bypass)** | `ami bhalo achi` | `ami bhalo achi` *(untouched)* |
+<details>
+<summary><b>View GitHub Star History &amp; auto-refresh details</b></summary>
+
+- Updated automatically every day and on every published release via [`.github/workflows/update-stats.yml`](.github/workflows/update-stats.yml) (`scripts/generate_stats_card.py` → `docs/stats-card.svg` &amp; `docs/stats.json`). Zero user tracking.
+- **Star History:**
+
+[![Star History Chart](https://api.star-history.com/svg?repos=muhib-karim/Rambler-Bangla&type=Date&theme=dark)](https://www.star-history.com/#muhib-karim/Rambler-Bangla&Date)
+
+</details>
 
 ---
 
-## Install
+## Floating Voice Toolbar, Orb & GTA 5 Wheel
 
-Both options install **Rambler Bangla** side-by-side alongside stock Gboard (`com.aidev2024.ramblerbangla`) with its own `র` icon:
+<p align="center">
+  <img src="docs/assets/orb-toolbar-showcase.png" alt="Rambler Bangla v40.10.0 — AI Studio 2.0 &amp; Customizable ⚙ Settings Target with Whole-Bar Toolbar Glow, Auto-Hide Split Wings (⌫ &amp; ↵ Enter), Same-Cursor Tap Wake, Top-Split Toolbar &amp; Settings Wheel, Drag-to-Reorder Floating Toolbar, Idle Dim Slider &amp; + Langs" width="100%">
+</p>
 
-- **Option A — Official Release APK (Fastest):** Download `RamblerBangla-v40.1.0-gboard-18.5.4-arm64-v8a.apk` from the **[Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)** and install it. Signed consistently by the maintainer certificate (`679cfdec...`) so **Settings → About → App updates** (or **Patches → System & Preferences → App Updates**) can download, `SHA256SUMS.txt`-verify, and install future updates in 1 tap.
-- **Option B — Self-Patch with Morphe:** Install [Morphe Manager](https://morphe.software), tap **[Add Patch Source to Morphe](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)** (or paste `https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json`), pick official Gboard `18.5.4.993608717-release-arm64-v8a`, choose your patches, and tap **Patch**. *(Or patch on desktop with `morphe-cli` using `patches-40.1.0.mpp` from Releases.)*
-
-> **Upgrading from `v37.0.0`:** `v37.0.1+` (including `v40.1.0`) automatically deletes any leftover `rambler-neural/` cache directory on startup, freeing ~248 MB immediately with zero manual steps.
+- **Free-Drag Floating Toolbar (8 Reorderable Buttons + Customizable `⚙` Settings):** Vertical or Horizontal pill with live **Light / Dark / AMOLED** keyboard theme sync, **Full-Bar Toolbar Glow** (living fluid waves, plasma clouds & glass shimmer across the entire pill surface, or border-only), **`⚙` Settings button** (defaults to normal **Gboard Settings**, customizable to **Rambler+ Hub** or **Orb Settings**), **Long-Tap & Drag Reorder Mode** for all 8 buttons, **Language hold → `+ Langs`**, **Swipe-to-Edge Side-Dock Handle**, and **zero bottom popup**.
+- **Orb Mode 3.1 (Auto-Hide Split Wings `⌫` & `↵` Enter + Same-Cursor Tap Wake + `20%–95%` Dim Slider):** Shrink into a movable `58dp` orb (`0 ms` tap-to-dictate) with unambiguous color-coded **`MIX`** / **`বাংলা`** / **`EN`** badges, zero-flash language switching, **Auto-Hide Split Wings (`[ ⌫ ]` Left & `[ ↵ ]` Enter Right)** that wake immediately even when tapping the **exact same cursor spot** (`onViewClicked` + `onShowInputRequested`), customizable **`20%–95%` idle dim opacity slider**, and magnetic edge-snap / side-docking.
+- **1-Tap AI Studio 2.0 (Perplexity · Gemini · Claude · Siri Aura · Liquid Glass · Hex Classic):** Pick a curated studio pack in 1 tap — or mix-and-match **any** of the **26 animations** with **any** brand or custom color theme — with **whole-bar fluid shaders & bespoke Circular Orb centerpieces**: **Perplexity Liquid** whole-bar oceanic wave curtains, Comet shimmer & **3D rotating Fibonacci particle orb**, **Google Gemini** editorial Gaussian diffused plasma mesh & quarter-turn cubic-Bézier sparkle, **Claude Code** terracotta shimmer + **Mini Clawd** & 12-petal starburst, **Siri Aura** Apple Intelligence pastel nebula mesh, and universal **Liquid Glass** frosted refraction & studio micro-EQ.
+- **GTA 5 Hold-and-Slide Wheel (`185 ms`):** Press & hold to access the **top-split `11 o'clock Toolbar` + `1 o'clock Settings`** area, `6 o'clock` Full Keyboard, all enabled languages (`EN`, `বাংলা`, `MIX`), or optional **`↩ Undo`** & **`↵ Enter`** with instant mode confirmation pills.
+- **Live EN & Bangla Voice Commands:** Speak `"delete last word"`, `"undo"`, `"পাঠিয়ে দাও"`, or `"নতুন লাইন"` hands-free with instant live action confirmation chips.
 
 ---
 
 ## 3-Keyboard Bangla Dictation
 
-1. Enable **Rambler Bangla** in Android **System → Languages & input**.
-2. Open **Rambler Bangla → Settings → Languages → Add keyboard** and keep only these **3 keyboards** (`Bangla (Latin)` is not needed):
-   - **`English (US)`** → `QWERTY`
-   - **`বাংলা (বাংলাদেশ)`** → `বাংলা`
-   - **`বাংলা (বাংলাদেশ)`** → `abc → বাংলা`
-3. Open **Rambler Bangla → Settings → Voice typing** and turn on **Rambler+**.
+<p align="center">
+  <img src="docs/assets/bangla-modes-waveforms.png" alt="Rambler Bangla v40.10.0 — 3-Mode Zero-Hallucination Bangla &amp; Mixed Engine and 26 Zero-Alloc Waveforms + 1-Tap Perplexity, Gemini, Claude, Siri Aura &amp; Liquid Glass Themes" width="100%">
+</p>
 
-| Active Keyboard | Mode | What You Speak → What You Get |
+Enable **Rambler+** under **Settings → Voice typing**, then keep just these **3 keyboards** under **Languages** (`Bangla (Latin)` is not needed) — 100% on-device (`<1 ms`), zero API keys, zero extra downloads:
+
+| Active Keyboard | Mode | Output Example |
 | --- | --- | --- |
-| **`English (US)`** | **English / Phonetic Latin Bypass** | Completely bypassed. Stays strictly in English / phonetic Latin even if you speak Bangla (`ami bhalo achi`). |
-| **`বাংলা (বাংলাদেশ)` — `বাংলা`** | **Mode 0 (`০-৯`) / Mode 2 (`0-9`) Pure Bangla** | Instant (`<1 ms` mean), zero-hallucination Bengali Unicode (`আমি ভালো আছি।`), backed by the `150,887`-word Bangladeshi spoken lexicon, `20,607` CMUdict-verified loanwords, **`RBLR v2` Loanword Repair** (`16,412` zero-FP pairs), derivational + Germanic hard-G English G2P, **`RBLM v5` Context LM** (`160k` bigrams + `64k` skip-bigrams + `112,640` trigrams + `1,809` compound merges + `116` BanglaBERT-calibrated zero-FP confusables), **True 4-State PyTorch Viterbi Auto-Punctuation CRF (`RBPN v2`)**, and expanded **Spoken Bangla ITN**. |
-| **`বাংলা (বাংলাদেশ)` — `abc → বাংলা`** | **Mode 1 — True Mixed Bangla + English** | Spoken Bangla words & clauses come out in **বাংলা** while English words, brands, ALL-CAPS acronyms (`OTA`, `API`, `SDK`), URLs, emails & ASCII digits stay in **English** inside the **same sentence**, disambiguated by the Pure-Java **Leak-Free Code-Switch Viterbi CRF (`RBCS v2`, `99.73%` held-out acc, `0.024%` EN FP)**. |
+| **`বাংলা (বাংলাদেশ)` · `বাংলা`** | **Pure Bangla** (`০-৯` or `0-9`) | `আজকে ৩টা ৩০ মিনিটে অফিসের মিটিং আছে।` *(150k BD lexicon · `RBLM v5` · `RBLR v2` · ITN · Auto-Punct)* |
+| **`বাংলা (বাংলাদেশ)` · `abc → বাংলা`** | **True Mixed Bangla + English** | `আজকে অফিসের GitHub update test করবো।` *(`RBCS v2` CRF keeps English, brands & acronyms untouched)* |
+| **`English (US)` · `QWERTY`** | **Untouched Bypass** | `Ship the v40.9 release today.` *(0.00% Bangla interference)* |
+
+---
+
+## Install
+
+Installs side-by-side alongside stock Gboard as **`com.aidev2024.ramblerbangla`** with its own **`র`** icon:
+
+- **Option A — Direct Signed APK (Fastest):** Download `RamblerBangla-v40.10.0-gboard-18.5.4-arm64-v8a.apk` from **[Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)** and install. Future updates install in 1 tap with rate-limit-proof `SHA256SUMS.txt` verification under **Settings → About → App updates** (or **Patches → System & Preferences → App Updates**).
+- **Option B — Self-Patch with Morphe Manager:** Install [Morphe Manager](https://morphe.software), tap **[Add Patch Source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)** (or paste `https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json`), pick official Gboard `18.5.4.993608717-release-arm64-v8a`, and tap **Patch** *(or use `patches-40.10.0.mpp` with `morphe-cli`)*.
 
 ---
 
 ## Features
 
 <p align="center">
-  <img src="docs/feature-showcase.svg" alt="Rambler Bangla v40.1.0 feature overview poster" width="100%" />
+  <img src="docs/feature-showcase.svg" alt="Rambler Bangla v40.10.0 — 6-pillar visual feature overview" width="100%">
 </p>
 
-| Feature | What It Gives You Every Day |
-| --- | --- |
-| **GboardWu v4.7.0, PixelBoard v1.4.0 & Emoji Kitchen (`v40.0.0`)** | Ships **Second Toolbar Row** (persistent 2nd button bar + Material 3 sliders & drag editor), **Snippets & Scripts** floating panel (**QuickJS-NG v0.18.0** + 32 Host APIs + 14 examples), **Hide Long-Press Accents** (10 presets), **Custom Clipboard Columns (1–10)**, **`Unlimited Undo History`** (+ 10 Proactive Undo flags), **`Unlimited Translate`** (`<=1400 B` UTF-8/Bangla chunking), **`Inline Spell Checker Chips`**, **`TalkBack Features Menu Fix`**, **Emoji Kitchen Browse (`*`)**, **Frequent Emojis Restored**, and **Google Sans Flex** typography on **Morphe 2.6.0**. |
-| **9 New Zero-Alloc Waveforms, Commit Sweep & Dictation Sounds (`v40.0.0`)** | Unified lazy `RamblerWaveformEngine` adds **5 new Listening styles** (*Liquid Ribbon*, *Spectrum Bars*, *Aurora Wave*, *Voice Filament*, *Particle Stream*) + **4 new Processing effects** (*Comet Orbit*, *Thinking Wave*, *Harmonic Ripple*, *Prism Shimmer*), a smooth **280 ms Commit Sweep**, pinned live preview in the style picker, **5 procedural 44.1 kHz Dictation Sounds** (with stock beep suppression & Cancel/Error haptics), **Strict Name Guard**, **Per-Language Custom Instructions** (`bn`/`bn-bd`/`bn-in`), **Upgraded Patches UX** (live status badges, named subsections, 1-tap App Updates), and **`-127.6 KB` lossless DEX table compression**. |
-| **Compact Engine, Zero-Lag Hot Path & Next-Gen GPU ML (`v39.0.0+`)** | Cuts offline ML heap RAM **57%** (`33.4 MB → 14.43 MB`, `>350K GC objects → ~45 flat arrays`) and plain-keystroke Binder IPC to `<= 1` with zero-alloc 240 Hz touch, 64-entry `FlagHandles` cache, dynamic hidden-flag resolution, and **Live Hub Settings Search**; ships Colab GPU-trained **`RBLM v5`** (`32,768` vocab, `160k` bigrams, `64k` skip-bigrams, `112,640` trigrams, `1,809` merges, **`116`** BanglaBERT zero-FP confusables — 29× expansion), **`RBLR v2`** (**`16,412`** zero-FP loanword repairs — 10.5× expansion), true 4-state PyTorch Viterbi CRF **`RBPN v2`**, leak-free **`RBCS v2`** (`99.73%` held-out acc, `0.024%` EN FP), `150,887`-word Bangladeshi spoken lexicon (trained on `499,308` real BD YouTube/dialect/code-mixed lines), expanded Bangla ITN (decimals, percentages, Bengali dates, clock times, taka, OTP digits), Germanic hard-G + derivational G2P, morphophonemic hyphen joining (`YouTube-এর → ইউটিউবের`), 40 Bangla Academy spellings, Spoken Edit Commands (`new line` / `নতুন লাইন`, `new paragraph` / `নতুন প্যারাগ্রাফ`, `delete last word` / `শেষ শব্দ মুছো`), and opt-in CE-only **AI Cleanup (Tier 3B)** & **Direct BD Audio ASR (Tier 4)** (OFF by default). |
-| **Row Swipe Undo & Redo (`v37.4.0+`)** | Swipe left or right anywhere across the **2nd & 3rd keyboard rows** (`A–L` / `Z–M` or Bangla equivalents) without aiming at Backspace — choose **Undo / Redo (Gboard native)** (drives Gboard's built-in `UndoExtension` with Android `InputConnection` context-menu fallback in editors that support it) or **Delete word / Restore (Flexboard)** (Bengali Unicode & ZWJ emoji-safe word deletion + bounded session-scoped restore stack, strictly password/incognito-private). Opt-in toggle (OFF by default), live with zero restart, and configurable for **2nd & 3rd**, **2nd only**, or **3rd only** under **Settings → Patches → Keyboard → Typing Tools & Gestures**. |
-| **Floating Voice Toolbar & Shrinkable Circular Orb (`v40.1.0`)** | Replaces `"Seamless voice typing"` with one clean pinnable **`Voice Toolbar`** button in the 4-square grid menu. Drag the **Horizontal or Vertical** pill freely anywhere on screen (zero app jump, zero bottom `[ X \| wave \| ✓ ]` popup), shrink it into a movable **Circular Rambler+ Orb** (`0 ms` tap-to-dictate), **press & hold** the orb for a **GTA 5-style radial selection wheel** (12 o'clock **Expand Toolbar**, 6 o'clock **Full Keyboard**, and radial sectors for all enabled languages with edge-aware auto-shift), and watch your selected **16-style waveform animation + 280 ms Commit Sweep** glow live around the entire toolbar or orb border! Also keeps the clean **Classic All-in-One Grid** default (zero `"Hold and drag to customize"` banner). |
-| **Live Dictation Playground & Fix & Learn 2.0** | Interactive sandbox under **Rambler Bangla & Voice → Live Dictation Playground** with 4 quick-test samples, Pure Bangla / Mixed / English mode switcher, `150 ms` debounced stage-by-stage diffs & timings, and 1-tap **Fix & Learn 2.0** (whole-word boundaries by default) alongside opt-in **Auto-Learn From Fixes** and ReDoS-guarded Find & Replace. |
-| **Personalized Strip 2.0 & Tabbed Strip Manager** | Auto-learns and suggests `@mentions`, **`#hashtags`** (ASCII & Bengali), `/commands`, custom **`/snippets`** (with `{{date}}`/`{{time}}`/`{{now}}`/`{{bdate}}` placeholders), live built-in dynamic macros (**`/date`**, **`/time`**, **`/now`**, **`/bdate`**), emails, and digit IDs right on Gboard's native strip — with **pinning** (up to `50` pins) and a searchable tabbed **Strip Manager** (`All | Pinned | @ | # | / | Mail/Num`), strictly off in password/PIN/OTP/incognito fields. |
-| **Calculator 2.0** | Inline arithmetic directly on the keyboard strip supporting `+ − × ÷`, **`%` percentages**, **`^` exponentiation**, digit-grouping commas, **Bengali numeral (`০-৯`)** input & output, **AMOLED `#000000` pill theming**, and fail-closed **password/PIN/incognito editor isolation**. |
-| **Dictation Insights 2.0, 16 Waveforms & Dictation Sounds** | Private on-device **7-day rolling word sparklines**, Bangla/Mixed/English mode splits, customizable typing WPM baseline (`30–60 WPM`), **16 zero-alloc waveform styles** (9 Listening + 7 Processing + 280 ms Commit Sweep & pinned live preview) across Android 10–16 (`reduceMotion`-aware), and **5 procedural 44.1 kHz Dictation Sounds** with Cancel/Error haptics. |
-| **SwiftKey Mode, Atomic Drag Clipboard & Zero-Overlap Settings** | Opt-in SwiftKey tools (all off by default, including **Typed Text Shortcuts**), atomic two-phase 4-direction drag-to-reorder clipboard with **Custom Clipboard Columns (1–10)**, quick-paste chip, Web Clipboard + LAN FTP, OCR, AI Writing Tools, Custom Themes, Frosted Glass, AMOLED Dark (under **Appearance & Theme**), Hide launcher icon + 1-tap **App Updates** (under **System & Preferences**), and a 1-tap **Rambler Bangla & Voice** launcher under **Voice & Smart Input**. |
-| **Direct Boot CE Safety, Backup & SHA-256 Auto-Updater** | Credential-encrypted (CE) isolation for PII stores before unlock, `5 MB`-capped JSON/ZIP backup & restore (covering Strip 2.0 pins/`/snippets`, ITN, Auto-Punctuation, Spoken Commands, rules, shortcuts & dictionary), and single-flight cancellable 1-tap `SHA256SUMS.txt`-verified updates under **Settings → About → App updates**. |
+- **AI Studio 2.0 & Customizable Settings Target (`v40.10.0`):** **6-Pack 1-Tap AI Studio** (**Perplexity Liquid**, **Google Gemini**, **Claude Code**, **Siri Aura**, **Liquid Glass**, **Hex Classic**) with **whole-bar fluid shaders** (translucent filled Perplexity waves + Comet shimmer, Android Gemini Gaussian plasma mesh, Apple Intelligence pastel nebula, universal Liquid Glass frosted refraction) + **Full-Bar Toolbar Glow** across Horizontal & Vertical pills, **32-point 3D rotating Perplexity particle orb**, **customizable `⚙` Settings destination** (defaults to normal **Gboard Settings** with **Rambler+ Hub** & **Orb Settings** options), **Auto-Hide Split Wings** (**`⌫` Left** / **`↵` Enter Right**) with **exact same-cursor tap wake**, **Idle Orb Dim Level Slider (`20%–95%`)**, **Long-Tap & Drag Reorder Mode**, **Language Hold → `+ Langs`**, and **Swipe-to-Edge Side-Dock Handle**.
+- **3-Mode Offline Bangla ML (`14.43 MB` flat arrays, `<1 ms`):** `150,887`-word BD spoken lexicon, `RBLM v5` (`116` BanglaBERT confusables, `112.6k` trigrams, `1,809` merges), `RBLR v2` (`16,412` loanword repairs), `RBCS v2` & `RBPN v2` Viterbi CRFs, Spoken Bangla ITN, and Live Dictation Playground.
+- **26 Zero-Alloc Waveforms & 5 Dictation Sounds:** 14 Listening + 12 Processing border, surface & bar visualizers — including **`Perplexity Liquid`**, **`Gemini Aurora`**, **`Claude Spark`**, **`Siri Aura`**, and **`Liquid Glass`** alongside `Hex Dot Scope`, `Aurora Wave`, `Liquid Ribbon`, `Spectrum Bars`, `Comet Orbit`, `Prism Shimmer`, +15 more — plus `280 ms` Commit Sweep and 5 procedural `44.1 kHz` dictation sounds.
+- **GboardWu `v4.7.0` + QuickJS `v0.18` + PixelBoard `v1.4.0`:** Second Toolbar Row (Material 3 sliders), Snippets & Scripts (QuickJS-NG `v0.18.0`, 32 APIs), Hide Long-Press Accents, Custom Clipboard Columns (`1–10`) + atomic drag reorder, Unlimited Undo & Translate, Inline Spell Chips, Emoji Kitchen Browse (`*`), and Row Swipe Undo & Redo.
+- **Personalized Strip 2.0 & Calculator 2.0:** `@mentions`, `#hashtags`, `/snippets`, live `/date`/`/time`/`/now`/`/bdate` macros (50 pins + tabbed Strip Manager), inline `%`/`^`/Bengali-digit calculator, and opt-in SwiftKey Mode.
+- **Zero-Telemetry Privacy & OTA:** Fail-closed password, PIN, OTP, incognito & Direct Boot CE isolation, AMOLED `#000000`, `5 MB` JSON/ZIP backup & restore, and 1-tap `SHA256SUMS.txt` auto-updates.
 
 <details>
-<summary><b>Browse all 68 included Morphe patches (Gboard 18.5.4)</b></summary>
+<summary><b>Browse all 68 included Morphe 2.6 patches (Gboard 18.5.4)</b></summary>
 
-- **Rambler Bangla (6 patches):** `At-Mention & Email Strip Suggestions`, `Clipboard Drag-to-Reorder`, `Rambler Bangla Lite Script Policy`, `Rambler Bangla Phonetic & Multilingual Engine`, `Rambler Voice Toolbar`, `Row Swipe Undo & Redo`
-- **PixelBoard v1.4.0 Dynamic Ports (4 patches):** `Inline Spell Checker Chips`, `TalkBack Features Menu Fix`, `Unlimited Translate`, `Unlimited Undo History`
-- **Dutch App Patches / `nl-morphe-patches` Ports (3 patches):** `AMOLED Dark Keyboard`, `Hidden Flags Override`, `Rambler Toolbar & Revert Extras`
-- **Rambler Enhancements (7 patches):** `Rambler App Context`, `Rambler Contact Names`, `Rambler Cursor-Aware Editing`, `Rambler Custom Instructions`, `Rambler Personal Dictionary`, `Rambler Productivity Tools`, `Rambler Waveform Animation`
-- **Gboard Patches / GboardWu v4.7.0 (48 patches):** `AI Writing Tools`, `Access Points menu style`, `Add Gboard Signature Bypass`, `Advanced Voice Typing`, `Backup & Restore`, `Change emoji size`, `Clipboard Custom Character Limit`, `Clipboard Enhancements`, `Close Proactive Suggestions`, `Custom Symbols`, `Custom Theme`, `Developer options`, `Dictionaries & Predictions`, `Emojis, stickers & GIFs Tab Order`, `Enable Inline Autofill Suggestions`, `Enable OCR / Scan Text`, `Enable accessibility layout`, `Enable cursor trackpad mode`, `Enable split keyboard`, `English QWERTY Up-Flick Uppercase`, `FTP Server`, `Floating Web Search`, `Frosted Glass`, `G Logo on Spacebar`, `Grammar Checker`, `Hide Long-Press Accents`, `Incognito Mode Toggle`, `Inline Suggestions`, `Key Shape Selection`, `Keypress Vibration Intensity Control`, `Latin Globe Key Ignore Interval`, `Long-Press Editing Shortcuts`, `Package Rename` (`com.aidev2024.ramblerbangla`), `Quick Insert`, `Rounded Keyboard Panel`, `Second Toolbar Row`, `Settings Homepage Override`, `Shift + Backspace Forward Delete`, `Simple Calculator`, `Snippets & Scripts`, `Swipe Down to Dismiss Keyboard`, `Toolbar Editing Buttons`, `Top Toolbar Item Count`, `Use Bluetooth Microphone`, `Web Clipboard`, `Zhuyin Bottom Row Key Sizes`, `Zhuyin Quick Traditional/Simplified Toggle`, `Zhuyin Slide Input` — see [`patches-list.json`](patches-list.json) for full descriptions and compatibility.
+- **Rambler Bangla (6):** `At-Mention & Email Strip Suggestions`, `Clipboard Drag-to-Reorder`, `Rambler Bangla Lite Script Policy`, `Rambler Bangla Phonetic & Multilingual Engine`, `Rambler Voice Toolbar`, `Row Swipe Undo & Redo`
+- **PixelBoard v1.4.0 Dynamic Ports (4):** `Inline Spell Checker Chips`, `TalkBack Features Menu Fix`, `Unlimited Translate`, `Unlimited Undo History`
+- **Dutch App Patches / `nl-morphe-patches` (3):** `AMOLED Dark Keyboard`, `Hidden Flags Override`, `Rambler Toolbar & Revert Extras`
+- **Rambler Enhancements (7):** `Rambler App Context`, `Rambler Contact Names`, `Rambler Cursor-Aware Editing`, `Rambler Custom Instructions`, `Rambler Personal Dictionary`, `Rambler Productivity Tools`, `Rambler Waveform Animation`
+- **Gboard Patches / GboardWu v4.7.0 (48):** `AI Writing Tools`, `Access Points menu style`, `Add Gboard Signature Bypass`, `Advanced Voice Typing`, `Backup & Restore`, `Change emoji size`, `Clipboard Custom Character Limit`, `Clipboard Enhancements`, `Close Proactive Suggestions`, `Custom Symbols`, `Custom Theme`, `Developer options`, `Dictionaries & Predictions`, `Emojis, stickers & GIFs Tab Order`, `Enable Inline Autofill Suggestions`, `Enable OCR / Scan Text`, `Enable accessibility layout`, `Enable cursor trackpad mode`, `Enable split keyboard`, `English QWERTY Up-Flick Uppercase`, `FTP Server`, `Floating Web Search`, `Frosted Glass`, `G Logo on Spacebar`, `Grammar Checker`, `Hide Long-Press Accents`, `Incognito Mode Toggle`, `Inline Suggestions`, `Key Shape Selection`, `Keypress Vibration Intensity Control`, `Latin Globe Key Ignore Interval`, `Long-Press Editing Shortcuts`, `Package Rename` (`com.aidev2024.ramblerbangla`), `Quick Insert`, `Rounded Keyboard Panel`, `Second Toolbar Row`, `Settings Homepage Override`, `Shift + Backspace Forward Delete`, `Simple Calculator`, `Snippets & Scripts`, `Swipe Down to Dismiss Keyboard`, `Toolbar Editing Buttons`, `Top Toolbar Item Count`, `Use Bluetooth Microphone`, `Web Clipboard`, `Zhuyin Bottom Row Key Sizes`, `Zhuyin Quick Traditional/Simplified Toggle`, `Zhuyin Slide Input` — full inventory in [`patches-list.json`](patches-list.json).
 
 </details>
 
 ---
 
-## Where Settings Live
+<details>
+<summary><b>Settings Map, Architecture, Privacy, CI, Build from Source &amp; FAQ</b></summary>
 
-| Settings Menu | What You Configure There |
+### Where Settings Live
+
+| Menu | Highlights |
 | --- | --- |
-| **Settings → Patches → Keyboard** | **Appearance & Theme** (**AMOLED Dark Keyboard (#000000)** default OFF, **Google Sans Flex**, Frosted Glass, Custom Theme, Rounded Panel, Spacebar Logo, Emoji Size & **Emoji Kitchen Browse / Frequent Emojis**), **Layout & Toolbar** (**Second Toolbar Row** + Material 3 sliders, Top Toolbar Count, Access Points, Split/Accessibility layout), **Typing Tools & Gestures** (**Snippets & Scripts** QuickJS-NG v0.18 panel, **Calculator 2.0**, **Hide Long-Press Accents**, **Row 2 & 3 Swipe Undo & Redo**, **Unlimited Undo History**, **Unlimited Translate**, **Inline Spell Checker Chips**, Cursor Trackpad, OCR, Shift-Delete, Swipe-Down Dismiss), **Personalized Strip (`@`, `/`, `#`, Emails)**, and opt-in **SwiftKey Mode** (all switches OFF by default) — all with live status badges and scannable named subsections |
-| **Settings → Patches → Voice & Smart Input** | **Rambler Bangla & Voice** (1-tap direct open into the Rambler Enhancements Hub — no duplicate submenu), **AI & Voice Input** (AI Writing Tools, Advanced Voice Typing, Bluetooth Mic), and **Language Models** (with searchable Language Model About & Dictionary Languages) |
-| **Settings → Patches → Clipboard & Sharing** | **Drag-to-reorder clips** (atomic two-phase image swap), **Custom Clipboard Columns (1–10)**, **Quick-paste clipboard chip**, Web Clipboard + image sync, and **LAN FTP Server** |
-| **Settings → Patches → System & Preferences** | **Settings Style**, **Hide launcher icon**, **Patch UI Language**, **App Updates** (1-tap `SHA256SUMS.txt`-verified update check right inside Patches), **Backup & Restore** (canonical 1-tap full bundle with interactive diff preview), **Developer Options**, and clickable `Rambler Bangla v40.1.0 · GPLv3` footer |
-| **Settings → Voice typing → Rambler+ → Rambler Enhancements** | **Rambler Bangla (engine & modes)** (script modes, Bengali numerals `০-৯`, **Spoken Bangla ITN**, **Auto-Punctuation** Smart/Dari-only), **Live Dictation Playground**, **Waveforms & Commit Sweep** (9 Listening + 7 Processing zero-alloc styles with pinned live preview), **Dictation Sounds & Haptics** (5 procedural 44.1 kHz sounds + Cancel/Error cues), **Instructions, Per-Language & App Rules** (`bn`/`bn-bd`/`bn-in` + Strict Name Guard), **Dictation & reliability** (`2500 ms` rotation grace, Auto Parallel Retry, **Max dictation duration**, **Rambler auto-stop**), **Voice actions, spoken snippets & ReDoS-guarded replace**, **Voice dictionary + Bidirectional Remember Corrected Words + Fix & Learn 2.0 + Contact names**, and **Dictation Insights 2.0** (7-day sparklines & history) |
-| **Settings → About → App auto-updates** | **Auto-check for updates** toggle and **Check for updates now** (single-flight `SHA256SUMS.txt`-verified 1-tap install with Cancel support; an alert card also appears atop Rambler Enhancements whenever a newer release is available) |
+| **Patches → Keyboard** | **Appearance & Theme** (AMOLED `#000000`, Google Sans Flex, Frosted Glass, Emoji Kitchen), **Layout & Toolbar** (Second Toolbar Row, Access Points), **Typing Tools & Gestures** (**Per-App Autocorrect Disable**, Snippets & Scripts QuickJS, Calculator 2.0, Hide Accents, Row Swipe Undo, Ridmik Spacebar Swipe, Unlimited Undo/Translate, Spell Chips), **Personalized Strip 2.0**, and opt-in **SwiftKey Mode** |
+| **Patches → Voice & Smart Input** | **Rambler Bangla & Voice** (1-tap Hub launcher), **Floating Voice Toolbar & Orb**, **Waveform & Orb Animations**, **Custom Instructions**, **Bluetooth Earbuds Audio**, AI & Voice Input, Language Models |
+| **Patches → Clipboard & Sharing** | **Unlimited Clipboard Character Limit**, atomic drag-to-reorder clips, Custom Columns (`1–10`), Quick-paste chip, Web Clipboard, LAN FTP |
+| **Patches → System & Preferences** | Hide launcher icon, rate-limit-proof 1-tap **App Updates**, unified **Backup & Restore**, Developer Options, Help & feedback, `v40.10.0` footer |
+| **Voice typing → Rambler+ → Enhancements** | Floating Voice Toolbar & Orb, 3-Mode Bangla Engine, ITN & Auto-Punct, Live Dictation Playground, 26 Waveforms & Commit Sweep, 5 Dictation Sounds, Voice Commands & Snippets, Per-Language Instructions, Fix & Learn 2.0, Dictation Insights 2.0 |
 
----
-
-## How it works
+### How it works
 
 ```mermaid
 flowchart LR
@@ -137,139 +148,90 @@ flowchart LR
     V --> OUT[/"Signed APK<br/>maintainer key or your key"/]
 ```
 
-Every patcher path verifies exact SHA-256 fingerprints, method signatures, and register dataflow before touching a single instruction — aborting cleanly with no partial output on any unsupported build. Full technical details live in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Full technical details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
----
+### Safety: fail-closed by design
 
-## Safety: fail-closed by design
+- **Exact target or abort:** Unsupported or already-patched Gboard builds fail closed with zero partial output; profiles hold hash-only fingerprints.
+- **Password, incognito & Direct Boot CE isolation:** Script conversion, Auto-Punctuation, Auto-Learn, Strip 2.0, Calculator 2.0, stats, and local history never run in password, PIN, OTP, or incognito fields; PII stays strictly in CE storage.
+- **Zero telemetry & strict HTTPS allowlists:** Zero analytics or text uploads. The toggleable in-app updater talks only to official `github.com/muhib-karim/Rambler-Bangla` release URLs (verified per redirect hop) and requires an exact `SHA256SUMS.txt` match. Security policy: [`SECURITY.md`](SECURITY.md).
 
-- **Exact target or nothing:** Unsupported Gboard builds fail closed with zero partial output.
-- **No double patching:** Already-patched targets are rejected cleanly.
-- **Hash-only fingerprints:** Profiles store SHA-256 digests and minimal anchors — never proprietary prompt text, APKs, DEX files, or signing keys.
-- **Strict password, incognito & Direct Boot CE isolation:** Script conversion, Auto-Punctuation, Auto-Learn, Personalized Strip 2.0 (`@mentions`, `#hashtags`, `/commands`, `/snippets`, macros), Calculator 2.0, typing stats, dictation stats, and local dictation history never run inside password, PIN, OTP, or incognito fields (`EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING` / password variations), and PII-bearing stores stay strictly in credential-encrypted (CE) storage before device unlock.
-- **Zero telemetry & strict HTTPS allowlists:** No analytics or text uploads exist. The toggleable single-flight in-app updater talks exclusively to official `github.com/muhib-karim/Rambler-Bangla` release URLs (plus GitHub CDN redirects checked on every hop) and aborts unless SHA-256 matches. Security reports: [`SECURITY.md`](SECURITY.md).
+### Device-free CI
 
----
-
-## Device-free CI
-
-[`ci.yml`](.github/workflows/ci.yml) runs on every push and pull request; [`tests.yml`](.github/workflows/tests.yml) runs the static fixture suite independently.
-
-| Suite | What It Verifies |
+| Suite | Verification Scope |
 | --- | --- |
-| **200 Python unit tests** (`tests/python/`, stdlib only) | Patcher helpers, AXML UTF-16 safety, lexicon/loanword/`RBLM v5` LM table sync, V37/V38/V39/V40 benchmark schema & gate scorers, release metadata & version parity (`test_release_metadata.py`), README/Pages integrity (`test_docs_homepage.py`), workflow SHA-pinning, and privacy/hygiene guards |
-| **Production Dictation Benchmarks** (`V37` `953` + `V38` `2,653` + `V39` `120` + `V40` `3,000` = `6,726` cases) | Deterministic benchmarks (`2,300` curated C1–C14 + `353` locked `bangla_eval.jsonl` gold lines in V38, `953`-case V37 baseline, `120`-case V39 Spoken BD suite, and **`3,000`-case V40 Real-World Noisy BD ASR suite**) verifying `46/46` hard production gates (`0.00%` pure-English FP, `100%` NFC/well-formed/idempotent, `<0.8 ms` mean latency) alongside 3,150 fuzz + 1,600 idempotency property tests and `RamblerDexAbiVerificationTest` |
-| **Static suite, 22 checks** (`tests/run_tests.sh`) | 51 JVM policy assertions, synthetic zero-Google fixture APK build, end-to-end hook verification, fail-closed negative tests (exit 2 with no output), v2 signing, astral-label rename round-trip, and `scripts/verify_apk.sh` |
-| **Morphe & Android Extensions** (`./gradlew ...`) | `:patches:verifyGboardCapabilityWiring`, `:patches:test` Dexlib2 contract checks, `:extensions:calculator:testDebugUnitTest` + `lintDebug`, `:extensions:extension:testDebugUnitTest` (`advancedvoice.*`, `rambler.*`, `settings.*`, `swiftkey.*`), `:extensions:rambler-enhancements:testDebugUnitTest` + `lintDebug`, `:patches:buildAndroid`, and `generatePatchesList` |
-| **Android 15 KVM Emulator Smoke Test** (`android-smoke.yml`) | Manual workflow verifying `RamblerEnhancementsActivity`, real ART `cmd package compile -m verify -f` + `VerifyError` gates, and live IME startup |
+| **208 Python unit tests** (`tests/python/`, stdlib only) | Patcher helpers, AXML UTF-16 safety, lexicon/`RBLM v5`/`RBLR v2` sync, V37–V40 benchmark scorers, live stats card generator (`test_stats_card.py`), Orb E2E driver/workflow guards (`test_orb_e2e.py`), release metadata parity (`test_release_metadata.py`), README/Pages integrity (`test_docs_homepage.py`), workflow SHA-pinning & privacy guards |
+| **6,726-Case Production Benchmarks** (`V37`–`V40`) | `46/46` hard gates (`0.00%` pure-English FP, `100%` NFC/idempotent, `<1 ms` mean) + 3,150 fuzz & 1,600 idempotency tests + `RamblerDexAbiVerificationTest` |
+| **Static suite, 22 checks** (`tests/run_tests.sh`) | 51 JVM policy assertions, zero-Google fixture APK build, fail-closed negative tests, v2 signing, astral-label round-trip & `scripts/verify_apk.sh` |
+| **Morphe & Android Extensions** (`./gradlew ...`) | `:patches:verifyGboardCapabilityWiring`, `:patches:test`, Calculator/Extension/Rambler unit tests + `lintDebug`, `:patches:buildAndroid` & `generatePatchesList` |
 
----
+### Build from source
 
-## Build from source
-
-Requirements: **JDK 21**, **Android SDK** (`platforms;android-35`, `platforms;android-36`, `build-tools;35.0.0`, `build-tools;36.0.0`), **Python 3.11+**, and GitHub Packages read credentials (`GITHUB_ACTOR` + `GITHUB_TOKEN`) for `app.morphe.patches:2.1.2` (`morphe-patcher:2.6.0`).
+Requires **JDK 21**, **Android SDK 35/36**, **Python 3.11+**, and GitHub Packages read credentials (`GITHUB_ACTOR` + `GITHUB_TOKEN`) for `app.morphe.patches:2.1.2` (`morphe-patcher:2.6.0`):
 
 ```bash
-git clone https://github.com/muhib-karim/Rambler-Bangla.git
-cd Rambler-Bangla
-
-# Fast local checks (stdlib Python + CI guards)
+git clone https://github.com/muhib-karim/Rambler-Bangla.git && cd Rambler-Bangla
 python3 -W default -m unittest discover -s tests/python -v
 bash .github/scripts/ci_gate_selftest.sh && bash .github/scripts/url_allowlist_selftest.sh
-
-# Full Morphe bundle & Android extensions build
 ./gradlew --no-daemon \
   :extensions:extension:syncExtension \
-  :extensions:calculator:testDebugUnitTest \
-  :extensions:calculator:syncExtension \
-  :extensions:rambler-enhancements:testDebugUnitTest \
-  :extensions:rambler-enhancements:lintDebug \
-  :extensions:rambler-enhancements:syncExtension \
-  :patches:verifyGboardCapabilityWiring \
-  :patches:test \
-  :patches:buildAndroid \
-  generatePatchesList
+  :extensions:calculator:testDebugUnitTest :extensions:calculator:syncExtension \
+  :extensions:rambler-enhancements:testDebugUnitTest :extensions:rambler-enhancements:lintDebug :extensions:rambler-enhancements:syncExtension \
+  :patches:verifyGboardCapabilityWiring :patches:test :patches:buildAndroid generatePatchesList
 ```
 
-Legacy Gboard `18.3.1` standalone smali instructions live in [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md#legacy-gboard-1831-standalone-patcher).
+Legacy Gboard `18.3.1` instructions: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md#legacy-gboard-1831-standalone-patcher).
 
----
+### Official releases & source-only repository
 
-## Official releases & source-only repository
+This **git repository is strictly source-only** — it contains **zero APKs**, DEX dumps, model weights, or signing keys. GitHub Releases publish `RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk`, `patches-<version>.mpp`, and `SHA256SUMS.txt`. Rambler Bangla is an independent open-source project and is **not affiliated with Google LLC**, Microsoft SwiftKey, or Morphe (GNU GPL v3.0, [`LICENSE`](LICENSE), [`docs/LICENSING-AUDIT.md`](docs/LICENSING-AUDIT.md)).
 
-This **git repository is strictly source-only** — it contains zero APKs, DEX dumps, `.gguf` weights, or signing keys.
+### FAQ
 
-On **GitHub Releases**, each release publishes:
-1. `RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk` — maintainer-signed convenience APK (`679cfdec...`) consumed by the SHA-256-verified in-app updater.
-2. `patches-<version>.mpp` — for users patching an official Gboard `18.5.4` APK via Morphe Manager or Morphe CLI with their own key.
-3. `SHA256SUMS.txt` — cryptographic checksums checked before any in-app update installs.
+- **Need any API key or extra model download?** No — 100% on-device out of the box (upgrading from `v37.0.0` auto-cleans any legacy ~248 MB cache).
+- **How do I update without losing my dictionary?** Open **Settings → About → App updates** (or **Patches → System & Preferences → App Updates**) for 1-tap `SHA256SUMS.txt`-verified in-place updates; allow 20–30 s while Android optimizes the ~91 MB keyboard package.
+- **Do I need `Bangla (Latin)` enabled?** No — just `English (US)`, `বাংলা`, and `abc → বাংলা`.
+- **Where are AMOLED Dark and Hide launcher icon?** **Patches → Keyboard → Appearance & Theme** (AMOLED `#000000`) and **Patches → System & Preferences** (Hide launcher icon).
 
-**Legal notice:** Rambler Bangla is an independent open-source project and is **not affiliated with Google LLC**, Microsoft SwiftKey, or the Morphe project. Gboard is a trademark of Google LLC used solely to identify compatibility. Provided under GNU GPL v3.0 without warranty (see [`LICENSE`](LICENSE) and [`docs/LICENSING-AUDIT.md`](docs/LICENSING-AUDIT.md)).
-
----
-
-## FAQ
-
-**Does Rambler Bangla need any extra model download or API key?**
-No. Everything runs 100% locally inside the installed keyboard with zero extra downloads and zero API keys. Upgrading from `v37.0.0` automatically removes any leftover cached Gemma-3 model file (~248 MB) on startup.
-
-**How do I update Rambler Bangla without losing my dictionary or rules?**
-Open **Settings → About → App updates** (or **Settings → Patches → System & Preferences → App Updates**) and tap **Check for updates now** (or enable **Auto-check for updates**). Downloads verify against `SHA256SUMS.txt` and update in-place while keeping your settings and learned words. You can also export a JSON/ZIP backup anytime under **Rambler Enhancements → Backup & restore (.json)** or **Patches → System & Preferences → Backup & Restore**.
-
-**Do I need `Bangla (Latin)` enabled for voice typing?**
-No. Keeping just **`English (US)`**, **`বাংলা (বাংলাদেশ)` (`বাংলা`)**, and **`বাংলা (বাংলাদেশ)` (`abc → বাংলা`)** covers all three dictation modes cleanly.
-
-**Can I hide the launcher icon or toggle AMOLED Dark black (#000000)?**
-Yes — **AMOLED Dark Keyboard (#000000)** (default OFF) lives under **Settings → Patches → Keyboard → Appearance & Theme**, and **Hide launcher icon** lives under **Settings → Patches → System & Preferences**.
-
-**Why does an in-app update take 20–30 seconds after tapping Update?**
-Android verifies and optimizes the ~91 MB full keyboard package in the background before switching keyboards back in. Let it finish before opening Settings.
+</details>
 
 ---
 
 ## Roadmap
 
-- **Latest Release — [`v40.1.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.1.0) (2026-12-07):** **Movable Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb — Free-Drag Anywhere, Animated Perimeter Waveform Border (All 16 Styles + Commit Sweep), GTA 5-Style Radial Selection Wheel, Zero Bottom Popup & Seamless Voice Removal** — removes `"Seamless voice typing"` (with an automatic one-time `v40.1.0` migration) in favor of a single clean pinnable **`Voice Toolbar`** button in the 4-square grid menu, hosts a free-drag **Horizontal & Vertical Floating Voice Toolbar** and **Shrinkable Circular Rambler+ Orb** directly inside Gboard's IME window (zero overlay permissions, zero app resize, RTL-safe), animates all **16 waveform styles + 280 ms Commit Sweep** directly around the pill or circular orb border with zero per-frame allocations, introduces a **press-and-hold GTA 5-style radial wheel** (12 o'clock **Expand Toolbar**, 6 o'clock **Full Keyboard**, and all enabled Gboard languages with edge-aware inward shift & haptic ticks), and suppresses Gboard's bottom `[ X | wave | ✓ ]` popup overlay completely while floating. Full history: [`CHANGELOG.md`](CHANGELOG.md).
-- **Previous — [`v40.0.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.0.0) (2026-12-07):** **68-Patch Flagship Suite on Morphe 2.6.0 — Upstream GboardWu v4.7.0, `abotmaker` v2.0, `PixelBoard` v1.4.0, Upgraded Patches UX, 9 Zero-Alloc Waveforms + Commit Sweep & DEX Compression** — adds **Second Toolbar Row** (with Material 3 sliders), **Snippets & Scripts** (QuickJS-NG v0.18.0 + 32 Host APIs + 14 examples), **Hide Long-Press Accents**, **Custom Clipboard Columns (1–10)**, **Unlimited Undo History**, **Unlimited Translate** (UTF-8/Bangla chunking), **Inline Spell Checker Chips**, **TalkBack Features Menu Fix**, **Emoji Kitchen Browse (`*`)**, **Google Sans Flex**, **5 procedural 44.1 kHz Dictation Sounds**, **Strict Name Guard**, **Per-Language Custom Instructions** (`bn`/`bn-bd`/`bn-in`), upgraded Patches settings UI (live status badges, named subsections, 1-tap App Updates), **9 new zero-alloc waveform styles** (5 Listening + 4 Processing) with **280 ms Commit Sweep** & pinned live preview, and **`-127.6 KB` lossless DEX table compression** + hot-path perf hardening.
-- **Previous — [`v39.0.1`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v39.0.1) (2026-12-07):** **Google Native Voice Toolbar (Horizontal & Vertical) with 1:1 Rambler+ / Normal Voice Selector Parity & Real-Device Dictation Polish** — restores Google's draggable horizontal/vertical floating Voice Toolbar option in the 4-square grid menu by default (zero impact on normal full-keyboard typing when off), dynamically redirects toolbar voice launches (`-10042 → -10217` + canonical access-point source marker) whenever **Rambler+** is selected while keeping **Normal Voice** untouched when normal voice is selected, cleanly restores the floating toolbar after dictation across AL and non-AL widget controllers, eliminates spurious mid-sentence punctuation on `>512`-char chunk splits, and fixes real-device Bangla & Mixed dictation slips (`ব্যাঙলাউ → বাংলাও`, `পুরত বাংলা → পুরোটা বাংলা`, `Dekha jakh → দেখা যাক`).
-- **Previous — [`v39.0.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v39.0.0) (2026-12-07):** **Google-Grade Hot-Path Performance, 57% Lower Offline ML RAM, Next-Gen GPU ML (`RBLM v5`, `RBLR v2`, True Viterbi `RBPN v2`, Leak-Free `RBCS v2`), Live Hub Settings Search & 6,726-Case V37–V40 Verification** — flat primitive arrays shrinking offline ML heap from `33.4 MB → 14.43 MB`, `<= 1` IPC/plain keystroke + zero-alloc 240 Hz touch + dynamic hidden-flag resolution, 29× BanglaBERT confusable expansion (`116` zero-FP pairs), 10.5× loanword repair expansion (`16,412` pairs), expanded Bangla ITN & Germanic hard-G G2P, decomposed `RamblerTextPipeline`, live Hub Settings Search, and `46/46` benchmark gates passing across `6,726` V37–V40 cases (`0.00%` pure-English FP).
-- **Previous — [`v38.0.1`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v38.0.1) (2026-12-07):** **Zero-Jank Startup, Clean Settings & Live Bangla/Mixed Fixes** — replaced 7 simultaneous normal-priority startup preload threads with a single deferred `THREAD_PRIORITY_BACKGROUND` loader skipped completely on English keyboards, defaulted experimental Native Voice Toolbar (Seamless voice typing) OFF with an automatic one-time upgrade migration (also clearing unconfigured Cloud AI Spacebar overrides), decluttered **Optional Cloud AI (API Key)** with plain-English progressive disclosure & hidden unpublished model placeholders, and fixed live dictation slips (`worse, man → ওয়ার্স, ম্যান`, `option toption → অপশন টপশন`, `bujhtasi` in Mixed mode, `load UP → লোড আপ`, `thingy → থিংগি`, `আগের চেয়ে বেতার → বেটার`).
-- **Previous — [`v38.0.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v38.0.0) (2026-12-07):** **YouTube & Spoken Bangladeshi ML Engine** — retrained all 5 pure-Java on-device ML models on `499,308` real Bangladeshi YouTube/dialect/code-mixed lines (`150,887`-word lexicon, `RBLM v4` with `112.6k` trigrams & `1,808` merges, `RBCS v2`, `RBPN v2`, new always-on `RBLR v1` with `1,564` zero-FP loanword repair pairs), decoupled Pure Bangla prompt + derivational English G2P + morphophonemic Latin-Bangla hyphen joining, plus opt-in Post-Commit AI Cleanup and Direct Bangladeshi Audio ASR (`100%` across `3,726` V37/V38/V39 benchmark cases, `0.00% FP`).
-- **Previous — [`v37.4.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.4.0) (2026-12-06):** Added **`Row Swipe Undo & Redo`** (62nd Morphe patch) — swipe left or right across the 2nd & 3rd keyboard rows to **Undo / Redo** (via Gboard's native `UndoExtension` with Android `InputConnection` fallback) or **Delete word / Restore** (Flexboard style, Bengali Unicode-safe with per-editor restore stack & password privacy), with opt-in live settings right under **Swipeable Custom Top Row** in **Settings → Patches → Keyboard → Typing Tools & Gestures**.
-- **Previous — [`v37.3.1`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.3.1) (2026-12-06):** Fixed **Rambler+** dictation flickering inside Gboard's built-in horizontal & vertical **Voice Toolbar** (dynamic `VoiceKeyboardFacilitator` bytecode fix permitting `VOICE -> RAMBLER` transitions), retired the experimental custom Voice Orb to focus on Gboard's native Voice Toolbar (`Rambler Voice Toolbar` patch), and kept the clean Classic All-in-One Grid default (zero `"Hold and drag to customize"` banner).
-- **Previous — [`v37.3.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.3.0) (2026-12-06):** Unlocked Gboard's native **Collapsed Voice Toolbar** right in the quick menu, made the clean **Classic All-in-One Access Points Grid** default (with the permanent `"Hold and drag to customize"` banner removed and toggleable back anytime), and shipped live Bangla dictation improvements (`right or not` → `রাইট অর নট`, `আকুরাতলি` → `অ্যাকিউরেটলি`).
-- **Previous — [`v37.2.3`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.2.3) (2026-12-06):** Comprehensive end-to-end audit & hardening release fixing Clipboard long-press actions inside Android IME windows, OTA & SAF rotation safety, strict backup/migration validation, privacy/incognito enforcement across Strip/SwiftKey/Calculator/Learned-Fixes, `RBLM v3` & `RBCS v1`/`RBPN v1` Bangla/Mixed dictation precision, Morphe patch-order independence, and 16KB-alignment/CI verification.
-- **Previous — [`v37.2.2`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.2.2) (2026-12-06):** Removed the duplicate **Rambler Enhancements** row from the parent **Voice typing** screen (keeping it strictly inside **Voice typing → Rambler+** plus 1-tap under **Patches → Voice & Smart Input**).
-- **Previous — [`v37.2.1`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.2.1) (2026-12-06):** Zero-Overlap Settings Cleanup — 1-tap direct launcher in **Patches → Voice & Smart Input**, unified **Backup & Restore** in **Patches → System**, single **App Updates** home in **About** (+ dynamic Hub banner), **Rambler auto-stop** paired beside **Max dictation duration**, and auto-closing Strip Manager trampoline.
-- **Previous — [`v37.2.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.2.0) (2026-12-05):** Clean Settings Reorganization & Colab-trained pure-Java on-device ML release (`RBLM v3` `104,003` trigrams + `1,663` compound merges + `42` BanglaBERT confusables, `RBCS v1` Code-Switch CRF, `RBPN v1` Auto-Punctuation CRF, Spoken Bangla ITN & Edit Commands, Live Dictation Playground, Personalized Strip 2.0, Fix & Learn 2.0, Insights 2.0, Calculator 2.0, Direct Boot CE safety).
-- **Previous — [`v37.1.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.1.0) (2026-12-05):** Production-grade Bangla & Mixed dictation accuracy release (`150,230`-word BD lexicon, `RBLM v2`, `/command` strip suggestions, atomic clipboard reorder, ReDoS guard, single-flight SHA-256 OTA).
-- **Status:** `v40.1.0` extends the flagship Gboard `18.5.4` 68-patch milestone on Morphe `2.6.0` with the redesigned Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb. Future maintenance will track Gboard `18.8.x+` once upstream Morphe target bindings stabilize.
+- **Latest — [`v40.10.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.10.0) (2026-12-09):** **AI Studio 2.0 & Customizable Settings Target** — makes Orb & Toolbar **`⚙` Settings** open **normal Gboard Settings** by default (with a 3-choice **Settings button opens** selector for Gboard Settings / Rambler+ Hub / Orb Settings), overhauls **Perplexity Liquid** into an edge-to-edge filled liquid-teal wave shader + Comet light-beam sweep + **32-point 3D rotating Fibonacci particle orb**, refines **Google Gemini** into an editorial bottom-up Gaussian diffused plasma mesh + quarter-turn cubic-Bézier sparkle (zero hard circles or rim stickers), adds **Siri Aura** (Apple Intelligence pastel nebula) & universal **Liquid Glass** styles (**26 zero-alloc animations**), and brings **Full-Bar Toolbar Glow** to the entire Floating Voice Toolbar pill across every animation & color combination. Full history: [`CHANGELOG.md`](CHANGELOG.md).
+
+<details>
+<summary><b>Earlier milestones (v40.9.0 → v37.1.0)</b></summary>
+
+- **[`v40.9.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.9.0):** AI Brand Studio & Orb Mode 3.1 — 1-Tap AI Brand Themes (`Gemini`, `Claude`, `Perplexity`, `Hex Classic`), live animated Orb centerpieces (Mini Clawd & 12-petal starburst), unified Orb `Enter` (`↵`) naming, and exact same-cursor tap wake for auto-hidden split wings (`onViewClicked` + `onShowInputRequested`).
+
+- **[`v40.8.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.8.0):** Orb Mode 3.0 — Auto-hide Split Wings default, top-split `11 o'clock` Toolbar + `1 o'clock` Settings radial wheel, Toolbar `⚙` Settings button, `20%–95%` Idle Orb Dim Slider, initial Perplexity/Claude/Gemini animations, Long-Tap & Drag Reorder Mode for all 8 toolbar buttons, and Language hold → `+ Langs` direct jump.
+
+- **[`v40.7.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.7.0):** Orb Mode 2.6 — Smart Dynamic Split Wings (`[ ⌫ ]` left & `[ ➤ ]` right) via live `onUpdateSelection` + 1-IPC `InputConnection` probing with asymmetric cursor-0 intelligence & behind-Orb glide physics.
+
+- **[`v40.6.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.6.0):** Orb Mode 2.5 — Split Wings (`[ ⌫ ]` Left / `[ ➤ ]` Right with wall-safe diagonal lift & gentle `44%` idle fade), Swipe-to-Edge Side-Dock Handle for both Circular Orb & Full Floating Voice Toolbar (vertical bezel slide + Back-gesture safe), and live Android 15 KVM emulator verification.
+
+- **[`v40.5.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.5.0):** Orb Mode 2.0 (zero-flash Orb language switching, color-coded `MIX`/`বাংলা`/`EN` small-orb badges + `1.5 s` confirmation pills, twin `⌫` + `➤` quick chips, `5 s` idle auto-dim & magnetic edge-snap), Second Toolbar Icons Per Row, Pinnable QuickJS Snippets + Script Undo/Redo, Wider Frosted Glass Transparency + hardware/stylus fixes, Web Clipboard 5-attempt lockout & custom 4–20 pairing codes, and Keep Transcript on Undo.
+
+- **[`v40.4.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.4.0):** Per-App Autocorrect Disable (+ opt-in Tasker intents), 1-tap Unlimited Clipboard character limit, upstream `abotmaker v2.0.0` Dictation Sounds / CJK trailing-period / Smart Cursor fixes, portrait Split Keyboard fix, auto-updated GitHub traction card & structured YAML Issue Forms.
+
+- **[`v40.3.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.3.0):** Rate-limit-proof ETag + zero-API-quota Releases/SHA256SUMS auto-updater (`#121`), Low-Latency Bluetooth Earbuds Audio Engine (`0 ms` Phone Mic default + Fast Earbuds Mic SCO keep-warm), Ridmik-style Spacebar language swipe & 1-tap Gboard 18.8-style Custom Instructions with quick starter presets (`#122`).
+
+- **[`v40.2.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.2.0):** Live Light/Dark/AMOLED keyboard theme sync for Toolbar & Orb, contextual mini `⌫` backspace chip beside the Orb, live EN & Bangla voice commands with action feedback chips, optional `↩ Undo` & `➤ Send` GTA 5 wheel wedges & visual-first homepage overhaul.
+
+- **[`v40.1.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.1.0):** Free-drag Horizontal/Vertical Floating Voice Toolbar, Shrinkable Circular Rambler+ Orb, GTA 5 Radial Wheel, 16-style Animated Perimeter Waveform Border & zero bottom popup (replaced Seamless voice typing).
+- **[`v40.0.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.0.0):** 68-patch Morphe 2.6.0 milestone — GboardWu v4.7.0 (Second Toolbar Row, QuickJS v0.18 Snippets & Scripts, Hide Accents, 1–10 Clipboard Cols), `abotmaker` v2.0 (5 procedural Dictation Sounds, Strict Name Guard, Per-Language Instructions), PixelBoard v1.4.0 (Unlimited Undo/Translate, Spell Chips, TalkBack Fix), Emoji Kitchen Browse, 9 new zero-alloc waveforms + 280 ms Commit Sweep & `-127.6 KB` DEX compression.
+- **[`v39.0.1`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v39.0.1) & [`v39.0.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v39.0.0):** 57% lower offline ML heap (`14.43 MB` flat arrays), `RBLM v5` (`116` BanglaBERT confusables), `RBLR v2` (`16,412` loan repairs), true Viterbi `RBPN v2` & leak-free `RBCS v2`, Live Hub Settings Search & 6,726-case V37–V40 benchmarks.
+- **[`v38.0.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v38.0.0) – [`v37.1.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.1.0):** 499k-line Bangladeshi spoken ML retraining, Row Swipe Undo & Redo, Personalized Strip 2.0, Calculator 2.0, Live Dictation Playground, Fix & Learn 2.0, Insights 2.0 & Direct Boot CE safety.
+- **Next:** Track Gboard `18.8.x+` once upstream Morphe target bindings stabilize.
+
+</details>
 
 ---
 
 ## Links
 
-| Where | What |
-| --- | --- |
-| [Website](https://muhib-karim.github.io/Rambler-Bangla/) | Interactive zero-JS project homepage (GitHub Pages) |
-| [Morphe Add Source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard) | One-click Morphe Manager registration |
-| [Releases](https://github.com/muhib-karim/Rambler-Bangla/releases) &amp; [`CHANGELOG.md`](CHANGELOG.md) | Signed APKs, `.mpp` bundles, `SHA256SUMS.txt`, and changelog |
-| [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | Setup, 3-keyboard dictation, troubleshooting & legacy 18.3.1 CLI |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Morphe 2.6 extensions, 3-mode orthography (`RBLM v5` / `RBLR v2` / Viterbi CRFs in `14.43 MB`) & fail-closed design |
-| [`docs/SIDE-BY-SIDE.md`](docs/SIDE-BY-SIDE.md) | Side-by-side package ID (`com.aidev2024.ramblerbangla`) details |
-| [`docs/RELEASING.md`](docs/RELEASING.md) &amp; [`docs/LICENSING-AUDIT.md`](docs/LICENSING-AUDIT.md) | Release checklist and third-party license compliance |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) &amp; [`SECURITY.md`](SECURITY.md) | Pull request guide, private security reporting & [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) |
+[Live Website](https://muhib-karim.github.io/Rambler-Bangla/) · [Releases](https://github.com/muhib-karim/Rambler-Bangla/releases) · [`CHANGELOG.md`](CHANGELOG.md) · [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/SIDE-BY-SIDE.md`](docs/SIDE-BY-SIDE.md) · [`docs/RELEASING.md`](docs/RELEASING.md) · [`docs/LICENSING-AUDIT.md`](docs/LICENSING-AUDIT.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
 
----
-
-## Credits and licence
-
-Rambler Bangla integrates, modifies (GNU GPL v3.0 §5a), and credits:
-
-- **[Gboard Patches / GboardWu](https://github.com/jasonwu1994/Gboard-patches)** by `@jasonwu1994` (GPL-3.0, v4.7.0 + v5.0 Emoji Kitchen Browse)
-- **[Gboard Rambler Enhancements](https://github.com/abotmaker/gboard-rambler-enhancements)** by `@abotmaker` (GPL-3.0, v1.3.8–v2.0.0-dev.2)
-- **[`nl-morphe-patches`](https://gitlab.com/johninnld/nl-morphe-patches)** by `@johninnld` (GPL-3.0, `f5607c15`)
-- **[Hex by Anomaly](https://github.com/anomalyco/hex)** (MIT), **[QuickJS-NG](https://github.com/quickjs-ng/quickjs)** v0.18.0 (MIT), **[PixelBoard](https://github.com/Akshayykadam/PixelBoard)** v1.4.0 (GPL-3.0), **[Morphe](https://morphe.software)** 2.6.0 (GPL-3.0 + §7c in [`NOTICE`](NOTICE)), **smali/baksmali** (BSD)
-- **Linguistic corpora, dictionaries & offline calibration:** Avro Keyboard (MPL-2.0), CMU Pronouncing Dictionary (BSD, [`NOTICE-cmudict.txt`](NOTICE-cmudict.txt)), AI4Bharat Aksharantar (CC-BY-4.0), OpenBangla Dictionary (GPL-3.0), LibreOffice `bn_BD` (GPL-2.0+/LGPL/MPL), HermitDave FrequencyWords (MIT/CC-BY-SA), OPUS OpenSubtitles (`v2018`/`v2024` EN & BN), Leipzig Corpora Collection (`ben_wikipedia_2021_300K` & `ben_news_2020_300K`, CC-BY-4.0), OpenSLR-53 (Large Bengali ASR Training Data, CC-BY-SA-4.0), and `csebuetnlp/banglabert_generator` (Apache-2.0, offline build-time MLM calibration only; zero weights shipped)
-
-Full notices: [`ATTRIBUTION.md`](ATTRIBUTION.md), [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md), [`NOTICE`](NOTICE), and [`LICENSE`](LICENSE). Not affiliated with Google LLC, Microsoft SwiftKey, or Morphe.
+**Credits & Licence (`GNU GPL v3.0`):** Integrates and credits [Gboard Patches / GboardWu](https://github.com/jasonwu1994/Gboard-patches) (`v4.7.0`), [Gboard Rambler Enhancements](https://github.com/abotmaker/gboard-rambler-enhancements) (`v2.0`), [`nl-morphe-patches`](https://gitlab.com/johninnld/nl-morphe-patches), [PixelBoard](https://github.com/Akshayykadam/PixelBoard) (`v1.4.0`), [Hex by Anomaly](https://github.com/anomalyco/hex) (MIT), [QuickJS-NG](https://github.com/quickjs-ng/quickjs) `v0.18.0` (MIT), [Morphe](https://morphe.software) `2.6.0` (GPL-3.0 + §7c in [`NOTICE`](NOTICE)), smali/baksmali (BSD), Avro, CMUdict ([`NOTICE-cmudict.txt`](NOTICE-cmudict.txt)), AI4Bharat Aksharantar, OpenBangla, LibreOffice `bn_BD`, HermitDave FrequencyWords, OPUS OpenSubtitles, Leipzig Corpora, OpenSLR-53 & `csebuetnlp/banglabert_generator` (build-time calibration only). Full notices: [`ATTRIBUTION.md`](ATTRIBUTION.md), [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md), [`NOTICE`](NOTICE), [`LICENSE`](LICENSE). Not affiliated with Google LLC, Microsoft SwiftKey, or Morphe.

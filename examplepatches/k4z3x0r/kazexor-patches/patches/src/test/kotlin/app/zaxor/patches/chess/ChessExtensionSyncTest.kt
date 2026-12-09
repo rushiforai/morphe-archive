@@ -37,7 +37,7 @@ class ChessExtensionSyncTest {
         val stubRegex = Regex("""public static boolean ([a-zA-Z0-9_]+Patched)\(\)\s*\{\s*return false;\s*\}""")
         val javaStubs = stubRegex.findAll(featuresFile.readText()).map { it.groupValues[1] }.toSet()
 
-        assertTrue(patchMarkers.size >= 40, "Expected >= 40 Chess X0R feature markers, found ${patchMarkers.size}")
+        assertTrue(patchMarkers.size >= 45, "Expected >= 45 Chess X0R feature markers, found ${patchMarkers.size}")
         assertEquals(
             javaStubs,
             patchMarkers,

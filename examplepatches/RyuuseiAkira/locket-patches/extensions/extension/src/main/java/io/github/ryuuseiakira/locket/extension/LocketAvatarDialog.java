@@ -10,11 +10,10 @@ import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.graphics.Outline;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -22,16 +21,18 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
-import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -57,6 +58,7 @@ public final class LocketAvatarDialog extends Dialog {
 
     private final Activity hostActivity;
     private final LocketTheme theme;
+    private final LocketSheetComponents ui;
     private final String avatarUrl;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile byte[] downloadedBytes;
@@ -64,6 +66,9 @@ public final class LocketAvatarDialog extends Dialog {
     private volatile boolean cancelled;
     private Bitmap loadedBitmap;
 
+    private View backdropView;
+    private View cardContainer;
+    private FrameLayout previewBox;
     private ImageView previewImage;
     private ProgressBar loadingSpinner;
     private TextView metaLabel;
@@ -111,16 +116,33 @@ public final class LocketAvatarDialog extends Dialog {
     }
 
     private LocketAvatarDialog(Activity activity, String avatarUrl) {
-        super(activity);
+        super(activity, android.R.style.Theme_Translucent_NoTitleBar);
         this.hostActivity = activity;
         this.theme = new LocketTheme(activity);
+        this.ui = new LocketSheetComponents(this.theme);
         this.avatarUrl = avatarUrl;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setCancelable(true);
         setCanceledOnTouchOutside(true);
         setContentView(buildContent());
-        configureWindow();
         startFetch();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        LocketSheetComponents.applyBottomSheetWindowInsets(
+                getWindow(), backdropView, cardContainer, theme.dp(24), theme.dp(24), false);
+        updatePreviewDimensions();
+        LocketSheetComponents.animateSheetEntrance(cardContainer, theme.dp(48), 190L);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            updatePreviewDimensions();
+        }
     }
 
     @Override
@@ -165,51 +187,93 @@ public final class LocketAvatarDialog extends Dialog {
         }
     }
 
-    private void configureWindow() {
-        Window window = getWindow();
-        if (window == null) {
+    private void updatePreviewDimensions() {
+        if (previewBox == null) {
             return;
         }
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        WindowManager.LayoutParams params = window.getAttributes();
-        int screenWidth = getContext().getResources().getDisplayMetrics().widthPixels;
-        params.width = Math.min(screenWidth - theme.dp(36), theme.dp(380));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        params.gravity = Gravity.CENTER;
-        params.dimAmount = 0.72f;
-        window.setAttributes(params);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        DisplayMetrics dm = hostActivity != null
+                ? hostActivity.getResources().getDisplayMetrics()
+                : getContext().getResources().getDisplayMetrics();
+        float density = dm.density > 0f ? dm.density : 1f;
+        int availWidth = Math.min(dm.widthPixels, Math.round(560f * density)) - Math.round(72f * density);
+        int availHeight = dm.heightPixels - Math.round(250f * density);
+        int maxPreview = Math.min(
+                Math.round(268f * density),
+                Math.max(Math.round(120f * density), Math.min(availWidth, availHeight))
+        );
+        ViewGroup.LayoutParams pLp = previewBox.getLayoutParams();
+        if (pLp != null && (pLp.width != maxPreview || pLp.height != maxPreview)) {
+            pLp.width = maxPreview;
+            pLp.height = maxPreview;
+            previewBox.setLayoutParams(pLp);
+        }
     }
 
     private View buildContent() {
-        LinearLayout card = new LinearLayout(getContext());
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(theme.dp(18), theme.dp(18), theme.dp(18), theme.dp(18));
-        card.setBackground(theme.buildCardBackground());
+        FrameLayout backdrop = new FrameLayout(getContext());
+        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop.setOnClickListener(v -> dismiss());
+        this.backdropView = backdrop;
+
+        LinearLayout sheet = new LinearLayout(getContext()) {
+            @Override
+            protected void onConfigurationChanged(Configuration newConfig) {
+                super.onConfigurationChanged(newConfig);
+                updatePreviewDimensions();
+            }
+        };
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setClickable(true);
+        sheet.setBackground(theme.buildSheetBackground());
+        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        sheetLp.topMargin = theme.dp(24);
+        sheet.setLayoutParams(sheetLp);
+        this.cardContainer = sheet;
+
+        sheet.addView(ui.buildGrabber());
+
+        LinearLayout header = new LinearLayout(getContext());
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(theme.dp(20), theme.dp(4), theme.dp(10), theme.dp(4));
 
         TextView title = new TextView(getContext());
         title.setText("Profile Picture");
         title.setTextColor(LocketTheme.COLOR_WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTypeface(theme.fontBold);
-        title.setGravity(Gravity.CENTER);
-        card.addView(title);
+        title.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(title);
+
+        header.addView(ui.buildCloseButton("Close avatar preview", this::dismiss));
+        sheet.addView(header);
+
+        ScrollView scroll = new ScrollView(getContext());
+        scroll.setVerticalScrollBarEnabled(false);
+
+        LinearLayout card = new LinearLayout(getContext());
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(theme.dp(18), theme.dp(4), theme.dp(18), theme.dp(12));
 
         metaLabel = new TextView(getContext());
         metaLabel.setText("Loading full resolution...");
         metaLabel.setTextColor(LocketTheme.COLOR_WHITE_60);
-        metaLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        metaLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         metaLabel.setTypeface(theme.fontMedium);
         metaLabel.setGravity(Gravity.CENTER);
+        metaLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        metaLp.topMargin = theme.dp(4);
         metaLp.bottomMargin = theme.dp(14);
         card.addView(metaLabel, metaLp);
 
         int previewSize = theme.dp(268);
         FrameLayout previewBox = new FrameLayout(getContext());
+        this.previewBox = previewBox;
         GradientDrawable boxBg = new GradientDrawable();
         boxBg.setColor(LocketTheme.COLOR_SUBCARD_BG);
         final int cornerRadius = theme.dp(20);
@@ -226,11 +290,13 @@ public final class LocketAvatarDialog extends Dialog {
 
         previewImage = new ImageView(getContext());
         previewImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        previewImage.setContentDescription("Profile photo preview");
         previewBox.addView(previewImage, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         loadingSpinner = new ProgressBar(getContext());
         loadingSpinner.setIndeterminate(true);
+        loadingSpinner.setContentDescription("Loading profile photo");
         FrameLayout.LayoutParams spinLp = new FrameLayout.LayoutParams(
                 theme.dp(36), theme.dp(36), Gravity.CENTER);
         previewBox.addView(loadingSpinner, spinLp);
@@ -251,33 +317,25 @@ public final class LocketAvatarDialog extends Dialog {
         TextView copyButton = buildActionButton("Copy URL", false);
         copyButton.setOnClickListener(v -> copyUrlToClipboard());
 
-        LinearLayout.LayoutParams leftBtnLp = new LinearLayout.LayoutParams(0, theme.dp(42), 1.3f);
+        LinearLayout.LayoutParams leftBtnLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f);
         leftBtnLp.rightMargin = theme.dp(8);
-        LinearLayout.LayoutParams rightBtnLp = new LinearLayout.LayoutParams(0, theme.dp(42), 1f);
+        LinearLayout.LayoutParams rightBtnLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         actions.addView(saveButton, leftBtnLp);
         actions.addView(copyButton, rightBtnLp);
         card.addView(actions, actLp);
 
-        TextView closeBtn = new TextView(getContext());
-        closeBtn.setText("Close");
-        closeBtn.setTextColor(LocketTheme.COLOR_WHITE_60);
-        closeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        closeBtn.setTypeface(theme.fontSemibold);
-        closeBtn.setGravity(Gravity.CENTER);
-        closeBtn.setPadding(theme.dp(16), theme.dp(10), theme.dp(16), theme.dp(4));
-        closeBtn.setOnClickListener(v -> dismiss());
-        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        closeLp.topMargin = theme.dp(6);
-        card.addView(closeBtn, closeLp);
-
-        return card;
+        scroll.addView(card);
+        sheet.addView(scroll);
+        backdrop.addView(sheet);
+        return backdrop;
     }
 
     private TextView buildActionButton(String label, boolean primary) {
         TextView btn = new TextView(getContext());
         btn.setText(label);
         btn.setGravity(Gravity.CENTER);
+        btn.setMinimumHeight(theme.dp(48));
+        btn.setPadding(theme.dp(12), theme.dp(12), theme.dp(12), theme.dp(12));
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         btn.setTypeface(theme.fontBold);
         btn.setTextColor(primary ? 0xFF141414 : LocketTheme.COLOR_WHITE);
@@ -300,14 +358,35 @@ public final class LocketAvatarDialog extends Dialog {
                 if (bytes == null) {
                     return;
                 }
-                final Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+                final int origW = bounds.outWidth;
+                final int origH = bounds.outHeight;
+                if (origW <= 0 || origH <= 0) {
+                    postError("Unsupported image format");
+                    return;
+                }
+                int previewBoxPx = previewBox != null
+                        ? Math.max(previewBox.getWidth(), previewBox.getHeight())
+                        : 0;
+                if (previewBoxPx <= 0) {
+                    previewBoxPx = theme.dp(268);
+                }
+                int targetMaxDim = Math.max(previewBoxPx * 2, 1024);
+                int sampleSize = 1;
+                int maxOrig = Math.max(origW, origH);
+                while (maxOrig / (sampleSize * 2) >= targetMaxDim) {
+                    sampleSize *= 2;
+                }
+                BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+                decodeOpts.inSampleSize = sampleSize;
+                final Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
                 if (bitmap == null) {
                     postError("Unsupported image format");
                     return;
                 }
                 downloadedBytes = bytes;
-                final int w = bitmap.getWidth();
-                final int h = bitmap.getHeight();
                 final int kb = Math.max(1, bytes.length / 1024);
                 mainHandler.post(() -> {
                     if (cancelled || !isShowing()) {
@@ -321,10 +400,13 @@ public final class LocketAvatarDialog extends Dialog {
                     if (previous != null && previous != bitmap && !previous.isRecycled()) {
                         previous.recycle();
                     }
-                    metaLabel.setText(w + " × " + h + " · " + kb + " KB");
+                    metaLabel.setText(origW + " × " + origH + " · " + kb + " KB");
                     saveButton.setEnabled(true);
                     saveButton.setAlpha(1f);
                 });
+            } catch (OutOfMemoryError oom) {
+                postError("Image too large to preview");
+                LocketPatchesLogger.warn("Avatar", "Avatar preview decode OOM");
             } catch (Exception ex) {
                 postError("Failed to load avatar");
                 LocketPatchesLogger.warn("Avatar", "Avatar fetch failed: " + ex.getMessage());

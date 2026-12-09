@@ -2,7 +2,9 @@ package semicoloncolonel.mobilestream.patches.cnn.ads
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatch
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import semicoloncolonel.mobilestream.patches.cnn.shared.Constants
 
@@ -55,12 +57,22 @@ internal object WithAdsFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val skipAdsPatch = bytecodePatch(
+val skipAdsPatch: BytecodePatch = bytecodePatch(
     name = "Skip ads",
     description = "Removes the banner and sponsored-content ads, and the ads in videos and clips.",
 ) {
     category("Ads")
     compatibleWith(Constants.COMPATIBILITY)
+    extendWith("extensions/extension.mpe")
+    dependsOn(maskVideoAdsPatch)
+
+    booleanOption(
+        key = "maskVideoAds",
+        default = true,
+        title = "Mask in-video ads",
+        description = "Covers the ads stitched into on-demand clips with a \"We'll be right back!\" " +
+            "screen and mutes them. These ads are inserted on CNN's servers, so they cannot be removed.",
+    )
 
     execute {
         // The Google Ad Manager load gate, whichever build this is. 26.21.0 has

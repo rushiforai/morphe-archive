@@ -194,6 +194,40 @@ public class TapConfirmationTest {
         }
     }
 
+    /**
+     * PineDrama's playing post isn't tracked, so a heart names its post through the comment
+     * button bound in the same cell, which the feed button hooks keep.
+     */
+    @Test public void aLikeNamesThePostBoundToTheCommentButtonInItsCell() {
+        try (var controller = Robolectric.buildActivity(TestActivity.class).setup()) {
+            PreferenceActivity activity = controller.get();
+            Utils.setContext(activity);
+            Settings.CONFIRM_LIKE.save(true);
+            FrameLayout cell = new FrameLayout(activity);
+            View comments = new View(activity);
+            View heart = new View(activity);
+            cell.addView(comments);
+            cell.addView(heart);
+            // A PreferenceActivity refuses content without its list, so the cell joins the window's
+            // content frame directly, which attaches it all the same.
+            ((android.view.ViewGroup) activity.findViewById(android.R.id.content)).addView(cell);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            Object assem = new Object();
+            GestureActions.registerCommentView(assem, comments);
+            GestureActions.bindCommentView(assem, new Params("cell-video"));
+
+            Object post = GestureActions.awemeBeside(heart);
+            assertNotNull("the heart found no comment button in its cell", post);
+            assertEquals("cell-video", ((Clip) post).aid);
+            assertFalse("the first tap on the heart armed nothing", TapConfirmation.like(heart));
+            assertTrue("the second tap on the same post was held", TapConfirmation.like(heart));
+            assertNull("a view in no cell has no post beside it",
+                    GestureActions.awemeBeside(new View(activity)));
+        } finally {
+            Settings.CONFIRM_LIKE.resetToDefault();
+        }
+    }
+
     @Test public void theRingContrastsOnAnyFillAndArmPerformsAHaptic() throws Exception {
         try (var controller = Robolectric.buildActivity(TestActivity.class).setup()) {
             Utils.setContext(controller.get());

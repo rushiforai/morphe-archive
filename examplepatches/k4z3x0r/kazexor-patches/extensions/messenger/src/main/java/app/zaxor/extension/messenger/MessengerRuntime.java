@@ -171,6 +171,7 @@ public final class MessengerRuntime {
                 MessengerMediaAndMenusHelpers.attachInstantGalleryPillOnActivity(activity);
                 MessengerAppearanceWave3Helpers.applySmallerStoriesRowOnActivity(activity);
                 MessengerAppearanceWave3Helpers.applyInvisibleButtonsOnActivity(activity);
+                MessengerWaveVHelpers.onActivityResumed(activity);
                 String name = activity.getClass().getName();
                 if (name.contains("MessengerMePreferenceActivity")) {
                     attachSettingsBanner(activity);
@@ -197,6 +198,7 @@ public final class MessengerRuntime {
                 MessengerAppLock.onActivityDestroyed(activity);
                 MessengerMediaAndMenusHelpers.dismissVideoDialogsForActivity(activity);
                 MessengerSettingsDialog.dismissForActivity(activity);
+                MessengerWaveVHelpers.onActivityDestroyed(activity);
             }
         });
     }

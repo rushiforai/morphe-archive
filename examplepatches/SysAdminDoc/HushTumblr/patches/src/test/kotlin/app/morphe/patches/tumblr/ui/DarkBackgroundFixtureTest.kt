@@ -10,6 +10,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patches.tumblr.lookup.fieldRef
 import app.morphe.patches.tumblr.lookup.instructionList
 import app.morphe.patches.tumblr.lookup.methodRef
 import app.morphe.patches.tumblr.lookup.strings
@@ -153,7 +154,8 @@ class DarkBackgroundFixtureTest {
             val panels = FixtureDex.classesWhere(build, { true }) { method ->
                 method.strings().any { it.startsWith(POST_FOOTER_NOTE) || it.startsWith(AUTHOR_ACTIONS_NOTE) }
             }
-            val context = PatchContexts.of((ExtensionDex.classes() + themeClasses(build) + designClasses(build) + panels + pageClasses(build)).distinctBy { it.type })
+            val context = PatchContexts.of((ExtensionDex.classes() + themeClasses(build) + designClasses(build) + panels + pageClasses(build) +
+                headerClasses(build)).distinctBy { it.type })
             val reads = listOf(
                 POST_FOOTER_NOTE to context.resolvePostFooterColor(),
                 AUTHOR_ACTIONS_NOTE to context.resolveAuthorActionsColor(),
@@ -265,7 +267,7 @@ class DarkBackgroundFixtureTest {
     @Test
     fun `a build without the design system's colors gets a warning and the rest of the patch`() {
         for (build in Fixtures.declaredBuilds()) {
-            val context = PatchContexts.of((ExtensionDex.classes() + themeClasses(build) + pageClasses(build)).distinctBy { it.type })
+            val context = PatchContexts.of((ExtensionDex.classes() + themeClasses(build) + pageClasses(build) + headerClasses(build)).distinctBy { it.type })
             val hooks = context.resolveThemeHooks()
             val setter = hooks.activity.instructionList().size
 
@@ -322,6 +324,18 @@ class DarkBackgroundFixtureTest {
         FixtureDex.classesWhere(build, { true }) { method ->
             BLOG_BACKGROUND_KEY in method.strings() && method.parameterTypes.map(CharSequence::toString) == listOf(BLOG_THEME, BLOG_THEME) ||
                 method.instructionList().any { step -> step.methodRef()?.let { it.definingClass == HUB_HEADER && it.name == "getBackgroundColor" } == true }
+        }
+
+    /**
+     * The blog header, the one class that lays itself out from widget_blog_details. With the page
+     * classes' theme comparison it's what Hide blog header images needs to find its places, so a
+     * slice that holds the blog theme but not the header would warn where no real build does.
+     */
+    private fun headerClasses(build: File): List<ClassDef> =
+        FixtureDex.classesWhere(build, { true }) { method ->
+            method.instructionList().any { step ->
+                step.opcode == Opcode.SGET && step.fieldRef()?.let { it.definingClass == "Lcom/tumblr/R\$layout;" && it.name == BLOG_DETAILS_LAYOUT } == true
+            }
         }
 
     /**

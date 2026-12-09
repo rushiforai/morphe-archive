@@ -4,6 +4,7 @@
 package app.zaxor.patches.tinder.system
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -20,8 +21,10 @@ import app.zaxor.patches.tinder.shared.TinderConstants.COMPATIBILITY_TINDER
 import app.zaxor.patches.tinder.shared.TinderConstants.EXTENSION_FILE
 import app.zaxor.patches.tinder.shared.TinderConstants.EXTENSION_PREFIX
 import app.zaxor.patches.tinder.shared.TinderConstants.HOOKS_CLASS
+import app.zaxor.patches.tinder.shared.TinderConstants.PACKAGE_NAME
 import app.zaxor.patches.tinder.shared.TinderConstants.PRIVACY_BRIDGE_CLASS
 import app.zaxor.patches.tinder.shared.TinderConstants.SIGNATURE_CLASS
+import app.zaxor.patches.tinder.shared.TinderConstants.TINDER_SIGNATURE_SHA1
 import app.zaxor.patches.tinder.shared.TinderFeatureId
 import app.zaxor.patches.tinder.shared.applyTinderDefault
 import app.zaxor.patches.tinder.shared.containsMethodCall
@@ -31,15 +34,20 @@ import app.zaxor.patches.tinder.shared.getTinderOriginalVersionCode
 import app.zaxor.patches.tinder.shared.isTinderSubtypeOf
 import app.zaxor.patches.tinder.shared.markTinderFeatureApplied
 import app.zaxor.patches.tinder.shared.resolveKotlinUnitField
+import app.zaxor.patches.tinder.shared.resolveTinderApplicationOnCreate
 import app.zaxor.patches.tinder.shared.setTinderOriginalVersionCode
+import app.zaxor.patches.tinder.shared.tinderEl
 import app.zaxor.patches.tinder.shared.tinderFieldRef
 import app.zaxor.patches.tinder.shared.tinderLocalRegisterCount
 import app.zaxor.patches.tinder.shared.tinderMethodRef
+import app.zaxor.patches.tinder.shared.tinderStringRef
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import org.w3c.dom.Attr
 import org.w3c.dom.Element
 
 private const val PACKAGE_INFO_DESC = "Landroid/content/pm/PackageInfo;"
@@ -47,7 +55,59 @@ private const val PACKAGE_MANAGER_DESC = "Landroid/content/pm/PackageManager;"
 private const val SIGNING_INFO_DESC = "Landroid/content/pm/SigningInfo;"
 private const val DEFAULT_CLONE_PKG = "com.tinder.x0r"
 private const val DEFAULT_APP_LABEL = "Tinder X0R"
+private const val GMS_PKG = "com.google.android.gms"
+private const val C2DM_PREFIX = "com.google.android.c2dm"
+private const val GSF_CONTENT = "content://com.google.android.gsf."
+private const val GMS_CONTENT = "content://com.google.android.gms."
 private val PKG_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")
+private val GMS_COMPONENT_TAGS = setOf("activity", "activity-alias", "service", "receiver", "provider")
+private val RESERVED_GMS_VENDOR_PREFIXES = listOf("com.google", "android", "com.android", "com.tinder")
+private val GMS_PROVIDER_AND_PERM_PREFIXES = listOf(
+    "com.google.android.gms.chimera",
+    "com.google.android.gms.phenotype",
+    "com.google.android.gms.fonts",
+    "com.google.android.gms.auth_account",
+    "com.google.android.gms.auth.accounts",
+    "com.google.android.gms.clearcut.public",
+    "com.google.android.gms.permission.",
+    "com.google.android.gms.auth.api.phone.",
+)
+
+private fun isValidGmscoreVendor(raw: String?): Boolean {
+    val v = raw?.trim().orEmpty()
+    if (v.isEmpty() || !PKG_REGEX.matches(v)) return false
+    val low = v.lowercase()
+    return RESERVED_GMS_VENDOR_PREFIXES.none { low == it || low.startsWith("$it.") }
+}
+
+private fun escapeTinderSmaliString(raw: String): String {
+    val sb = StringBuilder(raw.length + 8)
+    for (ch in raw) {
+        when (ch) {
+            '\\' -> sb.append("\\\\")
+            '"' -> sb.append("\\\"")
+            '\n' -> sb.append("\\n")
+            '\r' -> sb.append("\\r")
+            '\t' -> sb.append("\\t")
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString()
+}
+
+private fun rewriteTinderGmsString(s: String, vendor: String): String? = when {
+    s == GMS_PKG -> "$vendor.android.gms"
+    s.startsWith("$C2DM_PREFIX.") -> "$vendor.android.c2dm." + s.removePrefix("$C2DM_PREFIX.")
+    s.startsWith(GSF_CONTENT) -> "content://$vendor.android.gsf." + s.removePrefix(GSF_CONTENT)
+    s.startsWith(GMS_CONTENT) -> "content://$vendor.android.gms." + s.removePrefix(GMS_CONTENT)
+    s == "com.google.android.providers.gsf.permission.READ_GSERVICES" ->
+        "$vendor.android.providers.gsf.permission.READ_GSERVICES"
+    s == "com.google.iid.TOKEN_REQUEST" ->
+        "$vendor.iid.TOKEN_REQUEST"
+    GMS_PROVIDER_AND_PERM_PREFIXES.any { s.startsWith(it) } ->
+        "$vendor.android.gms." + s.removePrefix("$GMS_PKG.")
+    else -> null
+}
 
 private fun sysInvokeArgs(insn: Instruction): String? = when (insn) {
     is FiveRegisterInstruction -> {
@@ -219,6 +279,217 @@ val spoofSignaturePatch = patch(
         }
         if (hookedSites == 0) {
             throw PatchException("Tinder: Could not locate any PackageInfo / SigningInfo signature query sites.")
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 2b. GmsCore / MicroG-RE Support (Google Sign-In & FCM Push on Non-Root Builds — Issue #21)
+// ---------------------------------------------------------------------------
+private val tinderGmscoreVendorOption = stringOption(
+    key = "gmsCoreVendorGroupId",
+    default = "app.revanced",
+    values = mapOf(
+        "ReVanced GmsCore / MicroG-RE (Default)" to "app.revanced",
+        "microG Services" to "com.mgoogle",
+    ),
+    title = "GmsCore vendor group ID",
+    description = "Package prefix of your installed MicroG-RE / ReVanced GmsCore provider (default app.revanced).",
+    required = true,
+) { isValidGmscoreVendor(it) }
+
+@Suppress("unused")
+val tinderGmsCoreSupportPatch = patch(
+    name = "GmsCore support (Google Login & Push)",
+    description = "Redirects Google Play Services, Google Sign-In, Android 14+ CredentialManager, and C2DM push to MicroG-RE / ReVanced GmsCore so Continue with Google works on non-root re-signed Tinder builds (Issue #21). [Opt-in]",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_TINDER)
+    category(CATEGORY_SYSTEM)
+    dependsOn(tinderSettingsMenuPatch, spoofSignaturePatch)
+    extendWith(EXTENSION_FILE)
+    tinderGmscoreVendorOption()
+
+    execute {
+        markTinderFeatureApplied(TinderFeatureId.GMSCORE_SUPPORT)
+        val vendor = tinderGmscoreVendorOption.value?.trim().orEmpty().ifEmpty { "app.revanced" }
+        if (!isValidGmscoreVendor(vendor)) {
+            throw PatchException("Tinder: Invalid or reserved GmsCore vendor group ID '$vendor'.")
+        }
+        val gmsPkg = "$vendor.android.gms"
+        val escapedVendor = escapeTinderSmaliString(vendor)
+
+        val onCreate = resolveTinderApplicationOnCreate()
+        if (onCreate.tinderLocalRegisterCount() < 1) {
+            throw PatchException("Tinder: Application.onCreate lacks local register for GmsCore vendor setup.")
+        }
+        onCreate.addInstructions(
+            0,
+            """
+                const-string/jumbo v0, "$escapedVendor"
+                invoke-static { v0 }, $SIGNATURE_CLASS->setGmscoreVendor(Ljava/lang/String;)V
+                const/4 v0, 0x1
+                invoke-static { v0 }, $SIGNATURE_CLASS->setGmscoreBundled(Z)V
+            """.trimIndent(),
+        )
+
+        // 1) Manifest rewrites + <queries> + MicroG spoofed signature metadata
+        var manifestRewrites = 0
+        document("AndroidManifest.xml").use { doc ->
+            val elements = doc.getElementsByTagName("*")
+            for (i in 0 until elements.length) {
+                val el = elements.item(i) as? Element ?: continue
+                val tag = el.tagName
+                val attrs = el.attributes
+                for (j in 0 until attrs.length) {
+                    val attr = attrs.item(j) as? Attr ?: continue
+                    if (attr.name == "android:name" && tag in GMS_COMPONENT_TAGS) continue
+                    if (tag == "meta-data" && attr.value == "com.google.android.gms.car.application") continue
+                    val replaced = rewriteTinderGmsString(attr.value, vendor)
+                    if (replaced != null) {
+                        attr.value = replaced
+                        manifestRewrites++
+                    }
+                }
+            }
+            val root = doc.documentElement
+                ?: throw PatchException("Tinder: AndroidManifest.xml missing root element.")
+            val queries = root.getElementsByTagName("queries").item(0) as? Element
+                ?: (root.appendChild(doc.createElement("queries")) as Element)
+            val queryPkgs = queries.getElementsByTagName("package")
+            val hasGmsQuery = (0 until queryPkgs.length).any {
+                (queryPkgs.item(it) as? Element)?.getAttribute("android:name") == gmsPkg
+            }
+            if (!hasGmsQuery) {
+                queries.appendChild(doc.tinderEl("package", "android:name" to gmsPkg))
+            }
+
+            val app = root.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException("Tinder: AndroidManifest.xml missing <application>.")
+            val metaPairs = listOf(
+                "$gmsPkg.SPOOFED_PACKAGE_NAME" to PACKAGE_NAME,
+                "$gmsPkg.SPOOFED_PACKAGE_SIGNATURE" to TINDER_SIGNATURE_SHA1,
+            )
+            val existingMetas = app.getElementsByTagName("meta-data")
+            for ((k, v) in metaPairs) {
+                var updated = false
+                for (i in 0 until existingMetas.length) {
+                    val m = existingMetas.item(i) as? Element ?: continue
+                    if (m.getAttribute("android:name") == k) {
+                        m.setAttribute("android:value", v)
+                        updated = true
+                        break
+                    }
+                }
+                if (!updated) {
+                    app.appendChild(doc.tinderEl("meta-data", "android:name" to k, "android:value" to v))
+                }
+            }
+        }
+
+        // 2) Structural DEX scan for Play Services availability, Android 14+ CredentialManager, and GMS strings
+        var gmsAvailTarget: Pair<String, String>? = null
+        val credTargets = LinkedHashSet<Pair<String, String>>()
+        val stringClasses = LinkedHashSet<String>()
+
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX) || cls.type.startsWith("Lapp/zaxor/aurora/")) return@classDefForEach
+            val hasCredField = cls.instanceFields.any { it.type == "Landroid/credentials/CredentialManager;" }
+            var hasGmsStr = false
+
+            for (m in cls.methods) {
+                val impl = m.implementation ?: continue
+                val insns = impl.instructions
+                var hasMetadataReader = false
+                var hasGmsLiteral = false
+                for (ins in insns) {
+                    val s = ins.tinderStringRef() ?: continue
+                    if (s == "MetadataValueReader") hasMetadataReader = true
+                    if (s == GMS_PKG) hasGmsLiteral = true
+                    if (!hasGmsStr && rewriteTinderGmsString(s, vendor) != null) {
+                        hasGmsStr = true
+                    }
+                }
+                val methodKey = "${m.name}(${m.parameterTypes.joinToString("")})${m.returnType}"
+                if (gmsAvailTarget == null &&
+                    m.returnType == "I" &&
+                    m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "I") &&
+                    hasMetadataReader &&
+                    hasGmsLiteral
+                ) {
+                    gmsAvailTarget = cls.type to methodKey
+                }
+                if (hasCredField && m.name == "isAvailableOnDevice" && m.parameterTypes.isEmpty() && m.returnType == "Z") {
+                    credTargets += cls.type to methodKey
+                }
+            }
+            if (hasGmsStr) stringClasses += cls.type
+        }
+
+        var hooked = 0
+        gmsAvailTarget?.let { (clsType, methodKey) ->
+            val m = mutableClassDefBy(clsType).methods.first {
+                "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == methodKey
+            }
+            val code = m.implementation!!.instructions.toList()
+            for (retIdx in code.indices.filter { code[it].opcode == Opcode.RETURN }.sortedDescending()) {
+                val resReg = (code[retIdx] as OneRegisterInstruction).registerA
+                m.replaceInstruction(
+                    retIdx,
+                    "invoke-static/range { v$resReg .. v$resReg }, $SIGNATURE_CLASS->gmsAvailability(I)I",
+                )
+                m.addInstructions(
+                    retIdx + 1,
+                    """
+                        move-result v$resReg
+                        return v$resReg
+                    """.trimIndent(),
+                )
+                hooked++
+            }
+        }
+
+        for ((clsType, methodKey) in credTargets) {
+            val m = mutableClassDefBy(clsType).methods.first {
+                "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == methodKey
+            }
+            val code = m.implementation!!.instructions.toList()
+            for (retIdx in code.indices.filter { code[it].opcode == Opcode.RETURN }.sortedDescending()) {
+                val r = (code[retIdx] as OneRegisterInstruction).registerA
+                m.replaceInstruction(
+                    retIdx,
+                    "invoke-static/range { v$r .. v$r }, $SIGNATURE_CLASS->shouldBypassPlatformCredentialManager(Z)Z",
+                )
+                m.addInstructions(
+                    retIdx + 1,
+                    """
+                        move-result v$r
+                        return v$r
+                    """.trimIndent(),
+                )
+                hooked++
+            }
+        }
+
+        var dexRewrites = 0
+        for (clsType in stringClasses) {
+            val mutCls = mutableClassDefBy(clsType)
+            for (m in mutCls.methods) {
+                val code = m.implementation?.instructions?.toList() ?: continue
+                for (i in code.indices) {
+                    val ins = code[i]
+                    if (ins.opcode != Opcode.CONST_STRING && ins.opcode != Opcode.CONST_STRING_JUMBO) continue
+                    val str = ins.tinderStringRef() ?: continue
+                    val replaced = rewriteTinderGmsString(str, vendor) ?: continue
+                    val reg = (ins as OneRegisterInstruction).registerA
+                    m.replaceInstruction(i, "const-string/jumbo v$reg, \"${escapeTinderSmaliString(replaced)}\"")
+                    dexRewrites++
+                }
+            }
+        }
+
+        if (dexRewrites == 0 || (manifestRewrites == 0 && hooked == 0)) {
+            throw PatchException("Tinder gmsCoreSupport: Incomplete match (manifest=$manifestRewrites, dex=$dexRewrites, hooks=$hooked)")
         }
     }
 }
@@ -435,6 +706,57 @@ val crashHandlerLogsPatch = patch(
 
     execute {
         markTinderFeatureApplied(TinderFeatureId.CRASH_HANDLER_LOGS)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 9b–9d. Login Compatibility Guide (Issue #21), Headphone Auto-Pause & Thermal Governor
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val loginCompatibilityHelperPatch = patch(
+    name = "Login compatibility helper (Phone / Email OTP)",
+    description = "Adds a non-blocking Auth screen Login Guide & live diagnostics modal explaining reliable Phone/Email OTP sign-in on non-root re-signed builds while strictly preserving Google OAuth and Play Integrity.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_TINDER)
+    category(CATEGORY_SYSTEM)
+    dependsOn(tinderSettingsMenuPatch, spoofSignaturePatch, fixWebViewPreconnectPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markTinderFeatureApplied(TinderFeatureId.LOGIN_COMPATIBILITY_HELPER)
+    }
+}
+
+@Suppress("unused")
+val headphoneAutopausePatch = patch(
+    name = "Headphone disconnect auto-pause",
+    description = "Listens for ACTION_AUDIO_BECOMING_NOISY (API 33+ RECEIVER_NOT_EXPORTED) and pauses profile videos/audio when headphones disconnect.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_TINDER)
+    category(CATEGORY_SYSTEM)
+    dependsOn(tinderSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markTinderFeatureApplied(TinderFeatureId.HEADPHONE_AUTOPAUSE)
+    }
+}
+
+@Suppress("unused")
+val thermalBatteryGovernorPatch = patch(
+    name = "Thermal & low-battery refresh governor",
+    description = "Automatically steps down 120Hz display negotiation to system default when the device reaches moderate thermal status (API 29+) or battery drops below 15% unplugged.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_TINDER)
+    category(CATEGORY_SYSTEM)
+    dependsOn(tinderSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markTinderFeatureApplied(TinderFeatureId.THERMAL_BATTERY_GOVERNOR)
     }
 }
 

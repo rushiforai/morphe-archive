@@ -80,7 +80,9 @@ private val pluginCategories = mapOf(
     "creationDate" to SERVERS_PROFILES, "hiddenChannels" to SERVERS_PROFILES, "favoriteChannels" to SERVERS_PROFILES,
     "recentChannels" to SERVERS_PROFILES, "serverEmojiBrowser" to SERVERS_PROFILES, "serverInfo" to SERVERS_PROFILES,
     "localNicknames" to SERVERS_PROFILES, "betterFolders" to SERVERS_PROFILES, "lastSeen" to SERVERS_PROFILES,
-    "wordMute" to CHAT,
+    "wordMute" to CHAT, "noMosaic" to APPEARANCE, "silentRead" to CHAT,
+    "channelNotes" to SERVERS_PROFILES, "readingAnchor" to CHAT,
+    "swipeGuards" to CHAT, "hideReactions" to CHAT, "unreadDigest" to SERVERS_PROFILES, "linkSafety" to PRIVACY,
     "serverEdit" to SERVERS_PROFILES, "memberCount" to SERVERS_PROFILES, "permissionsViewer" to SERVERS_PROFILES,
     "roleMembers" to SERVERS_PROFILES, "staffTag" to SERVERS_PROFILES, "hypeSquad" to SERVERS_PROFILES,
     "guildLurk" to SERVERS_PROFILES, "pinDMs" to SERVERS_PROFILES, "mutualGroupDMs" to SERVERS_PROFILES,
@@ -107,7 +109,9 @@ private val knownRuntimeFeatures = linkedSetOf(
     "screenshotRedactor", "hideMessage", "sendGuardRail", "saveAttachments", "remindMe", "pronounTags",
     "typingAvatars",
     "typingIndicatorUnlock",
-    "localNicknames", "betterFolders", "wordMute", "lastSeen"
+    "localNicknames", "betterFolders", "wordMute", "lastSeen",
+    "noMosaic", "silentRead", "channelNotes", "readingAnchor",
+    "swipeGuards", "hideReactions", "unreadDigest", "linkSafety"
 )
 /** Turns on a runtime feature from a patch kept in another file. */
 internal fun selectRuntimeFeature(key: String) { knownRuntimeFeatures += key; additionalSelections += key }
@@ -1056,7 +1060,7 @@ val compressUploads = bytecodePatch(
 }
 
 @Suppress("unused")
-val noTyping = bundledPlugin("noTyping", "Hide typing indicator", "Others won't see when you're typing. You still see when they are.")
+val noTyping = bundledPlugin("noTyping", "Hide typing indicator", "Others won't see when you're typing, with server/DM scope and an optional channel, server, or user allowlist.")
 
 @Suppress("unused")
 val fakeDeafen = bundledPlugin("fakeDeafen", "Fake deafen", "Look deafened in a call while you can still hear. Choose whether your mic stays muted.")
@@ -2148,6 +2152,38 @@ val wordMute = bundledPlugin("wordMute", "Mute keywords & long messages",
 @Suppress("unused")
 val lastSeen = bundledPlugin("lastSeen", "Local last seen tracker",
     "Client-only: Passively records locally when users were last seen sending messages, typing, in voice, or online.")
+
+@Suppress("unused")
+val noMosaic = bundledPlugin("noMosaic", "Disable media mosaic grid",
+    "Client-only: Shows multiple photos and videos one per row instead of cropping them into a mosaic grid.")
+
+@Suppress("unused")
+val silentRead = bundledPlugin("silentRead", "Ghost read (no read receipts)",
+    "Client-only: Blocks automatic mark-as-read receipts across servers or DMs with manual bypass and auto-ack on send.")
+
+@Suppress("unused")
+val channelNotes = bundledPlugin("channelNotes", "Local channel notes",
+    "Save private offline notes per channel, thread, or DM directly from the channel hold menu and Fifix settings.")
+
+@Suppress("unused")
+val readingAnchor = bundledPlugin("readingAnchor", "Local reading anchor",
+    "Pin one offline resume-reading message per channel from the message hold menu and jump back anytime.")
+
+@Suppress("unused")
+val swipeGuards = bundledPlugin("swipeGuards", "Disable chat swipe gestures",
+    "Stops accidental swipe-to-reply and swipe-for-member-list gestures in chat.")
+
+@Suppress("unused")
+val hideReactions = bundledPlugin("hideReactions", "Hide message reactions",
+    "Hides all reactions or Nitro Super Reactions locally in chat on this phone.")
+
+@Suppress("unused")
+val unreadDigest = bundledPlugin("unreadDigest", "Unread & mentions inbox",
+    "Searchable inbox of all unread channels, mentions, and DMs with 1-tap jump and mark-read.")
+
+@Suppress("unused")
+val linkSafety = bundledPlugin("linkSafety", "Suspicious link shield",
+    "Warns before opening punycode, direct-IP, @-redirect, lookalike, or blocked-domain links and flags them in chat.")
 
 @Suppress("unused")
 val keepBluetoothAudioClear = bytecodePatch(

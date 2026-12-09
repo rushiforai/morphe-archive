@@ -717,6 +717,28 @@ public class FeedFilterTest {
         assertSame(off, FeedFilter.filter(off));
     }
 
+    /**
+     * 14.46.0 draws these under a pin, a pin opened from Search included, with the same ads-only
+     * module as Search's ad rows, or loads them as the shop-the-ad rows around the pin (#48).
+     */
+    @Test
+    public void hideAdsTakesTheAdOnlyModulesUnderAPinAndKeepsItsOtherRows() {
+        Settings.HIDE_AI_PINS.save(false);
+        List<Object> page = new ArrayList<>(Arrays.asList(new Story("ownAds", "related_pins_1p_ads_module"),
+                new Story("partnerAds", "related_pins_3p_ads_module"),
+                new Story("partnerCarousel", "related_pins_3p_ads_module_qcm"),
+                new Story("gridAds", "RELATED_PINS_GRID_ADS_ONLY_MODULE"),
+                new Story("shopTheAd", "related_pins_sta_ads_module"),
+                new Story("shopTheAdAbove", "related_pins_sta_above_pin_ads_module"),
+                new Story("shopTheAdOver", "related_pins_sta_overlay_ads_module"),
+                new Story("shopTheLookAds", "closeup_stl_3p_ads_only_module"),
+                new Story("searches", "related_searches"), new Story("hashtags", "hashtag_pins_story"), ideas));
+        assertEquals("[searches, hashtags, ideas]", FeedFilter.filter(page).toString());
+        Settings.HIDE_ADS.save(false);
+        List<Object> off = new ArrayList<>(Arrays.asList(new Story("partnerAds", "related_pins_3p_ads_module"), ideas));
+        assertSame(off, FeedFilter.filter(off));
+    }
+
     /** The product modules Search shows for a query like running shoes go with Hide shopping (#48). */
     @Test
     public void hideShoppingTakesSearchsProductModulesAndKeepsArticles() {

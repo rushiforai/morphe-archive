@@ -115,10 +115,11 @@ val anhpanBlockAdsPatch = bytecodePatch(
                 method.addInstructionsWithLabels(
                     0,
                     """
-                        iget-object v2, p1, Lyv9;->v1:Lcom/zing/zalo/social/presentation/timeline/components/ads/FeedItemZInstantAds;
-                        if-nez v2, :skip_ad_bind
-                        iget-object v2, p1, Lyv9;->u1:Lcom/zing/zalo/social/presentation/timeline/components/section_zalo_video/FeedItemVideoChannel;
-                        if-nez v2, :skip_ad_bind
+                        move-object/from16 v0, p1
+                        iget-object v1, v0, Lyv9;->v1:Lcom/zing/zalo/social/presentation/timeline/components/ads/FeedItemZInstantAds;
+                        if-nez v1, :skip_ad_bind
+                        iget-object v1, v0, Lyv9;->u1:Lcom/zing/zalo/social/presentation/timeline/components/section_zalo_video/FeedItemVideoChannel;
+                        if-nez v1, :skip_ad_bind
                         goto :normal_feed_bind
                         :skip_ad_bind
                         return-void

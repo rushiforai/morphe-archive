@@ -1,0 +1,80 @@
+name: Build Patches (manual)
+
+# Manual, ad-hoc bundle build for local triage: pick a branch in the UI, get an
+# artifact. Continuous integration lives in ci.yml and publishing in release.yml.
+# This workflow intentionally has no push/PR trigger so a commit never builds
+# three times.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Ref to build (branch, tag or SHA)'
+        required: false
+        default: ''
+      upload_artifact:
+        description: 'Upload the .mpp artifact'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  JAVA_VERSION: '21'
+  JAVA_DISTRIBUTION: temurin
+  GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.console=plain
+
+jobs:
+  build:
+    name: Build Patches (.mpp)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Security regression checks
+        run: sh tests/security/run.sh
+
+      - name: Fix regression checks
+        run: sh tests/fixes/run.sh
+
+      - name: Ultimate feature checks
+        run: sh tests/ultimate/run.sh
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      - name: Build MPP Bundle
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          ./gradlew :patches:buildAndroid generatePatchesList
+          -Pgpr.user=${{ github.actor }}
+          -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload MPP Artifact
+        if: inputs.upload_artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gphotos-ultimate-mpp-manual
+          path: |
+            patches/build/libs/patches-*.mpp
+            !patches/build/libs/*-sources.mpp
+            !patches/build/libs/*-javadoc.mpp
+            patches-list.json
+          if-no-files-found: error
+          retention-days: 7

@@ -17,6 +17,7 @@
 package app.hushtumblr.extension.tumblr.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -26,7 +27,7 @@ import android.app.Fragment;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.View;
 import android.widget.Button;
@@ -213,20 +214,31 @@ public class ScreenColorsTest {
                 if (widget instanceof Switch) {
                     Switch toggle = (Switch) widget;
                     float density = toggle.getResources().getDisplayMetrics().density;
-                    GradientDrawable thumb = (GradientDrawable) ((InsetDrawable) toggle.getThumbDrawable()).getDrawable();
-                    GradientDrawable track = (GradientDrawable) toggle.getTrackDrawable();
-                    assertEquals(GradientDrawable.RECTANGLE, thumb.getShape());
-                    assertEquals(Math.round(4 * density), thumb.getCornerRadius(), 0f);
-                    assertEquals(Math.round(8 * density), track.getCornerRadius(), 0f);
+                    // HushGram's switch: a round 24 knob on a 52 by 32 pill, green while on.
+                    LayerDrawable knob = (LayerDrawable) toggle.getThumbDrawable();
+                    LayerDrawable pill = (LayerDrawable) toggle.getTrackDrawable();
+                    assertEquals(GradientDrawable.OVAL, ((GradientDrawable) knob.getDrawable(0)).getShape());
+                    assertEquals(Math.round(24 * density), knob.getIntrinsicHeight());
+                    assertEquals(Math.round(52 * density), pill.getIntrinsicWidth());
+                    assertEquals(Math.round(32 * density), pill.getIntrinsicHeight());
+                    assertEquals(Math.round(16 * density),
+                            ((GradientDrawable) pill.getDrawable(0)).getCornerRadius(), 0f);
                     assertTrue("switch touch target is too narrow", toggle.getWidth() >= Math.round(48 * density));
-                    assertTrue("switch touch target is too short", toggle.getHeight() >= Math.round(48 * density));
+                    // The row takes the tap: Android's preference layout leaves its switch
+                    // unclickable, and the row's padding can leave the switch under 48 tall.
+                    assertFalse("the switch takes taps of its own", toggle.isClickable());
+                    assertTrue("the row is too short to tap: " + row.getHeight(), row.getHeight() >= Math.round(48 * density));
+                    assertTrue("the switch cuts its pill: " + toggle.getHeight(), toggle.getHeight() >= Math.round(32 * density));
                     assertNotNull(((Switch) widget).getThumbTintList());
-                    assertEquals(colors.onAccent, ((Switch) widget).getThumbTintList()
+                    assertEquals(Color.WHITE, ((Switch) widget).getThumbTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(colors.accent, ((Switch) widget).getTrackTintList()
+                    assertEquals(colors.offThumb(), ((Switch) widget).getThumbTintList()
+                            .getColorForState(new int[]{android.R.attr.state_enabled}, 0));
+                    assertEquals(colors.switchOn, ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(ScreenColors.half(colors.accent), ((Switch) widget).getTrackTintList()
+                    assertEquals(ScreenColors.half(colors.switchOn), ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_checked}, 0));
+                    assertTrue("the white knob on the green pill", contrast(Color.WHITE, colors.switchOn) >= 3);
                     switches++;
                 }
             }
@@ -288,8 +300,8 @@ public class ScreenColorsTest {
     }
 
     /**
-     * Samsung's nested large-text layout and the standard layout give an action the same
-     * 42dp icon tile, with a 24dp glyph. Their text starts at the same edge.
+     * Samsung's nested large-text layout and the standard layout give a row's icon the same
+     * unpadded 24dp glyph in a 38dp frame, switch or not. Their text starts at the same edge.
      */
     @Test
     public void samsungsLargeTextActionRowKeepsItsIconAndTextEdge() {
@@ -340,19 +352,22 @@ public class ScreenColorsTest {
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             row.layout(0, 0, 1080, row.getMeasuredHeight());
 
-            String which = samsungLarge ? "the large-text row" : "the standard row";
-            assertEquals(which + " pads its icon", 36 * dp, icon.getPaddingStart() + icon.getPaddingEnd()
+            String which = (samsungLarge ? "the large-text " : "the standard ") + (isSwitch ? "switch" : "row");
+            assertEquals(which + " pads its icon", 0, icon.getPaddingStart() + icon.getPaddingEnd()
                     + icon.getPaddingTop() + icon.getPaddingBottom());
-            assertEquals(which + "'s icon visibility", isSwitch ? View.GONE : View.VISIBLE, frame.getVisibility());
-            if (!isSwitch) assertEquals(which + "'s icon box", 42 * dp, icon.getWidth());
+            // A switch with an icon keeps it too: the red ! on a switch Tumblr can see.
+            assertEquals(which + "'s icon visibility", View.VISIBLE, frame.getVisibility());
+            assertEquals(which + "'s line icon", 24 * dp, icon.getWidth());
+            assertEquals(which + "'s icon frame", 38 * dp, frame.getWidth());
             assertTrue(which + " moves its icon past the edge of the line that clips it", frame.getLeft() >= 0);
             int x = 0;
             for (View at = title; at != row; at = (View) at.getParent()) x += at.getLeft();
             textStart[shape] = x;
         }
         assertEquals("the large-text row's text starts somewhere else", textStart[0], textStart[1]);
-        assertEquals("the large-text switch reserves an icon gap", textStart[2], textStart[3]);
-        assertEquals("switch text doesn't use its icon's space", 36 * dp, textStart[2]);
+        assertEquals("the large-text switch's text starts somewhere else", textStart[2], textStart[3]);
+        assertEquals("a switch's text starts where a row's does", textStart[0], textStart[2]);
+        assertEquals("the text starts past the card's 32 and the icon's 38", 70 * dp, textStart[0]);
     }
 
     private static SettingsDialog show(Activity activity) {

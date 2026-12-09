@@ -61,11 +61,18 @@ public final class GboardSpacebarCursorOverlay {
             int left = areaLoc[0] - decorLoc[0];
             int top = areaLoc[1] - decorLoc[1];
             int right = left + area.getWidth();
-            int bottom = top + area.getHeight();
+            int areaBottom = top + area.getHeight();
+            int decorHeight = decorFrame.getHeight();
+            int maxNavExtension = Math.round(
+                    96f * decorFrame.getResources().getDisplayMetrics().density);
+            int scrimBottom = (decorHeight > areaBottom
+                    && (decorHeight - areaBottom) <= maxNavExtension)
+                    ? decorHeight
+                    : areaBottom;
 
             CursorOverlayView overlay = ensureOverlay(decorFrame, service);
             String label = resolveLayoutAwareLabel(service, holder);
-            overlay.showAt(left, top, right, bottom, label);
+            overlay.showAt(left, top, right, areaBottom, scrimBottom, label);
         } catch (Throwable ignored) {
         }
     }
@@ -145,6 +152,7 @@ public final class GboardSpacebarCursorOverlay {
     private static final class CursorOverlayView extends View {
         private final float density;
         private final Rect areaRect = new Rect();
+        private final Rect scrimRect = new Rect();
         private final Paint scrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -176,8 +184,9 @@ public final class GboardSpacebarCursorOverlay {
             textPaint.setTextSize(16.5f * density);
         }
 
-        void showAt(int left, int top, int right, int bottom, String text) {
-            areaRect.set(left, top, right, bottom);
+        void showAt(int left, int top, int right, int areaBottom, int scrimBottom, String text) {
+            areaRect.set(left, top, right, areaBottom);
+            scrimRect.set(left, top, right, scrimBottom);
             label = text == null ? "" : text;
             animate().cancel();
             setVisibility(VISIBLE);
@@ -204,10 +213,10 @@ public final class GboardSpacebarCursorOverlay {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            if (areaRect.isEmpty()) {
+            if (areaRect.isEmpty() || scrimRect.isEmpty()) {
                 return;
             }
-            canvas.drawRect(areaRect, scrimPaint);
+            canvas.drawRect(scrimRect, scrimPaint);
 
             float cx = areaRect.exactCenterX();
             float cy = areaRect.exactCenterY() - 8f * density;

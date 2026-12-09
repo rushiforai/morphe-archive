@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_FEED_PRIVACY
@@ -28,6 +29,8 @@ import io.github.ryuuseiakira.locket.patches.shared.LOCKET_NOTIFICATION_PRIVACY_
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
 import io.github.ryuuseiakira.locket.patches.shared.applyPatchDefaultInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.findDeadLocalRegister
+import io.github.ryuuseiakira.locket.patches.shared.hookBeforeInstructionPreservingLabels
 import io.github.ryuuseiakira.locket.patches.shared.localRegisterCount
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.smaliRegisterName
@@ -38,6 +41,7 @@ private const val CONTEXT_TYPE = "Landroid/content/Context;"
 private const val MAP_TYPE = "Ljava/util/Map;"
 private const val NOTIFICATION_TYPE = "Landroid/app/Notification;"
 private const val NOTIFICATION_MANAGER_TYPE = "Landroid/app/NotificationManager;"
+private const val NOTIFICATION_MANAGER_COMPAT_TYPE = "Landroidx/core/app/NotificationManagerCompat;"
 private const val STRING_TYPE = "Ljava/lang/String;"
 
 internal val ALLOWED_NOTIF_PRIVACY_MODES = setOf("lockscreen", "always")
@@ -136,39 +140,85 @@ val notificationPrivacyShieldPatch = patch(
             """.trimIndent(),
         )
 
-        // 2. Hook ALL NotificationManager.notify call sites on NotificationHandler's fallback method.
+        // 2. Hook ALL NotificationManager / NotificationManagerCompat.notify call sites on NotificationHandler's fallback method.
         val handlerClass = mutableClassDefBy(NOTIFICATION_HANDLER_CLASS)
         val handlerNotifyMethod = handlerClass.methods.firstOrNull { method ->
             method.implementation != null &&
                 !AccessFlags.STATIC.isSet(method.accessFlags) &&
                 method.returnType == "V" &&
                 method.parameterTypes.size == 2 &&
-                method.parameterTypes[0].toString() == NOTIFICATION_MANAGER_TYPE &&
+                (
+                    method.parameterTypes[0].toString() == NOTIFICATION_MANAGER_TYPE ||
+                        method.parameterTypes[0].toString() == NOTIFICATION_MANAGER_COMPAT_TYPE
+                    ) &&
                 method.instructions.any { extractNotifRegFromNotifyCall(it) != null }
         } ?: throw PatchException(
             "Could not locate instance NotificationManager.notify method on $NOTIFICATION_HANDLER_CLASS.",
         )
 
-        if (handlerNotifyMethod.localRegisterCount() > 15) {
-            throw PatchException("p0 exceeds 4-bit invoke limit in $NOTIFICATION_HANDLER_CLASS.")
-        }
+        val p0Raw = handlerNotifyMethod.localRegisterCount()
         val handlerCallSites = handlerNotifyMethod.instructions.withIndex()
             .mapNotNull { (idx, insn) -> extractNotifRegFromNotifyCall(insn)?.let { idx to it } }
             .asReversed()
         for ((idx, notifReg) in handlerCallSites) {
-            if (notifReg > 15) {
-                throw PatchException(
-                    "Notification register $notifReg exceeds 4-bit invoke limit in $NOTIFICATION_HANDLER_CLASS.",
-                )
-            }
             val notifRegName = handlerNotifyMethod.smaliRegisterName(notifReg)
-            handlerNotifyMethod.addInstructions(
-                idx,
+            val hookSmali = if (p0Raw <= 15 && notifReg <= 15) {
                 """
                     invoke-static {p0, $notifRegName}, $LOCKET_NOTIFICATION_PRIVACY_CLASS->sanitizeSimpleNotification($CONTEXT_TYPE$NOTIFICATION_TYPE)$NOTIFICATION_TYPE
                     move-result-object $notifRegName
-                """.trimIndent(),
-            )
+                """.trimIndent()
+            } else {
+                val excluded = buildSet {
+                    add(p0Raw)
+                    add(notifReg)
+                    when (val call = handlerNotifyMethod.instructions[idx]) {
+                        is FiveRegisterInstruction -> {
+                            val c = call.registerCount
+                            if (c >= 1) add(call.registerC)
+                            if (c >= 2) add(call.registerD)
+                            if (c >= 3) add(call.registerE)
+                            if (c >= 4) add(call.registerF)
+                            if (c >= 5) add(call.registerG)
+                        }
+                        is RegisterRangeInstruction -> {
+                            for (r in call.startRegister until (call.startRegister + call.registerCount)) {
+                                add(r)
+                            }
+                        }
+                    }
+                }
+                val tmpCtxReg = handlerNotifyMethod.findDeadLocalRegister(
+                    startIndex = idx,
+                    excludedRegs = excluded,
+                    maxRegisterExclusive = 16,
+                ) ?: throw PatchException(
+                    "No verified-dead local register < 16 available for high-register notify hook at $idx in $NOTIFICATION_HANDLER_CLASS.",
+                )
+                val tmpNotifReg = handlerNotifyMethod.findDeadLocalRegister(
+                    startIndex = idx,
+                    excludedRegs = excluded + tmpCtxReg,
+                    maxRegisterExclusive = 16,
+                ) ?: throw PatchException(
+                    "Need 2 verified-dead local registers < 16 for high-register notify hook at $idx in $NOTIFICATION_HANDLER_CLASS.",
+                )
+                val tmpCtxName = handlerNotifyMethod.smaliRegisterName(tmpCtxReg)
+                val tmpNotifName = handlerNotifyMethod.smaliRegisterName(tmpNotifReg)
+                val storeResult = if (notifReg <= 255) {
+                    "move-result-object $notifRegName"
+                } else {
+                    """
+                        move-result-object $tmpNotifName
+                        move-object/16 $notifRegName, $tmpNotifName
+                    """.trimIndent()
+                }
+                """
+                    move-object/from16 $tmpCtxName, p0
+                    move-object/from16 $tmpNotifName, $notifRegName
+                    invoke-static {$tmpCtxName, $tmpNotifName}, $LOCKET_NOTIFICATION_PRIVACY_CLASS->sanitizeSimpleNotification($CONTEXT_TYPE$NOTIFICATION_TYPE)$NOTIFICATION_TYPE
+                    $storeResult
+                """.trimIndent()
+            }
+            handlerNotifyMethod.hookBeforeInstructionPreservingLabels(idx, hookSmali)
         }
 
         // 3. Hook Firebase Messaging's background/killed notification display path dynamically.
@@ -184,7 +234,7 @@ val notificationPrivacyShieldPatch = patch(
                 } else {
                     "invoke-static/range {$notifRegName .. $notifRegName}, $LOCKET_NOTIFICATION_PRIVACY_CLASS->sanitizeNotificationWithAppContext($NOTIFICATION_TYPE)$NOTIFICATION_TYPE"
                 }
-                fcmMethod.addInstructions(
+                fcmMethod.hookBeforeInstructionPreservingLabels(
                     idx,
                     """
                         $invokeLine
@@ -197,18 +247,29 @@ val notificationPrivacyShieldPatch = patch(
 }
 
 private fun extractNotifRegFromNotifyCall(insn: Instruction): Int? {
-    if (insn.opcode != Opcode.INVOKE_VIRTUAL) return null
+    if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
     val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return null
-    if (ref.definingClass != NOTIFICATION_MANAGER_TYPE || ref.name != "notify") return null
-    val five = insn as? FiveRegisterInstruction ?: return null
-    return when {
-        ref.parameterTypes.size == 2 &&
-            ref.parameterTypes[0].toString() == "I" &&
-            ref.parameterTypes[1].toString() == NOTIFICATION_TYPE -> five.registerE
-        ref.parameterTypes.size == 3 &&
-            ref.parameterTypes[0].toString() == STRING_TYPE &&
-            ref.parameterTypes[1].toString() == "I" &&
-            ref.parameterTypes[2].toString() == NOTIFICATION_TYPE -> five.registerF
+    val isSupportedManager = ref.definingClass == NOTIFICATION_MANAGER_TYPE ||
+        ref.definingClass == NOTIFICATION_MANAGER_COMPAT_TYPE
+    if (!isSupportedManager || ref.name != "notify") return null
+    val isTwoArg = ref.parameterTypes.size == 2 &&
+        ref.parameterTypes[0].toString() == "I" &&
+        ref.parameterTypes[1].toString() == NOTIFICATION_TYPE
+    val isThreeArg = ref.parameterTypes.size == 3 &&
+        ref.parameterTypes[0].toString() == STRING_TYPE &&
+        ref.parameterTypes[1].toString() == "I" &&
+        ref.parameterTypes[2].toString() == NOTIFICATION_TYPE
+    if (!isTwoArg && !isThreeArg) return null
+    return when (insn) {
+        is FiveRegisterInstruction -> if (isTwoArg) insn.registerE else insn.registerF
+        is RegisterRangeInstruction -> {
+            val expectedCount = if (isTwoArg) 3 else 4
+            if (insn.registerCount >= expectedCount) {
+                insn.startRegister + (expectedCount - 1)
+            } else {
+                null
+            }
+        }
         else -> null
     }
 }

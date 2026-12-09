@@ -818,6 +818,21 @@ public final class InstagramSettingsDialog {
                 () -> showDiagnosticsModal(activity));
 
         addToolAction(activity, p, dp, card,
+                InstagramI18n.t("Hồ sơ nhanh X0R & Điều khiển Wave T", "Quick X0R Profiles & Wave T Controls"),
+                InstagramI18n.t("Chuyển hồ sơ 1 chạm, hạn mức Reels, từ khóa ẩn, đồng hồ Tin & tim", "One-tap profiles, Reels budget, mute keywords, Story time & Like style"),
+                () -> showQuickProfilesAndWaveTModal(activity, root, dialog, state));
+
+        addToolAction(activity, p, dp, card,
+                InstagramI18n.t("Két Tin nhắn thu hồi & Đoạn chat ẩn", "Private Unsent DMs & Hidden Vault"),
+                InstagramI18n.t("Xem tin nhắn đã thu hồi cục bộ, đoạn chat ẩn & dọn sạch 1 chạm", "Inspect locally archived unsent DMs, hidden chats & one-tap wipe"),
+                () -> showPrivateDmVaultModal(activity));
+
+        addToolAction(activity, p, dp, card,
+                InstagramI18n.t("Két ngoại tuyến, Dung lượng & Trung tâm X0R", "Offline Vaults, Storage & Instagram X0R Hub"),
+                InstagramI18n.t("Xem sức khỏe Hook, dung lượng bộ đệm, két bài lưu, tim Tin & bộ sưu tập", "Inspect Hook Health, cache breakdown, offline bookmarks, story likes & collections"),
+                () -> showWaveOHubModal(activity));
+
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Thông tin, Nhật ký & Mã nguồn mở", "About, Changelog & Open-Source"),
                 InstagramI18n.t("Thông số trực tiếp, nhật ký thay đổi & ghi công GPL-3.0", "Live metrics, integrated changelog & GPL-3.0 attribution"),
                 () -> AuroraAboutDialog.show(activity, brandSpec(activity),
@@ -1163,7 +1178,8 @@ public final class InstagramSettingsDialog {
     }
 
     private static void showDiagnosticsModal(final Activity activity) {
-        final String dump = InstagramLogger.dumpDiagnostics();
+        final String dump = InstagramWaveOSystemInnovationsHelpers.buildLocalHookHealthReport()
+                + "\n" + InstagramLogger.dumpDiagnostics();
         showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Chẩn đoán Instagram X0R", "Instagram X0R Diagnostics"))
                 .setMessage(dump)
@@ -1172,6 +1188,139 @@ public final class InstagramSettingsDialog {
                     public void onClick(DialogInterface d, int w) {
                         copyToClipboard(activity, "Instagram X0R Diagnostics", dump);
                         toast(activity, InstagramI18n.t("Đã sao chép nhật ký chẩn đoán.", "Diagnostics copied."));
+                    }
+                })
+                .setNegativeButton(InstagramI18n.t("Đóng", "Close"), null)
+                .create());
+    }
+
+    private static void showWaveOHubModal(final Activity activity) {
+        final String report = InstagramWaveOSystemInnovationsHelpers.buildLocalHookHealthReport()
+                + "\n" + InstagramWaveOSystemInnovationsHelpers.inspectStorageBreakdown(activity)
+                + "\n" + InstagramI18n.t("— Két bài viết ngoại tuyến —\n", "--- Offline Bookmark Vault ---\n")
+                + InstagramWaveOSystemInnovationsHelpers.getOfflineVaultSummary()
+                + "\n" + InstagramI18n.t("— Nhật ký Tin đã thả tim —\n", "--- Own Story Like History ---\n")
+                + InstagramWaveODmProfileHelpers.getOwnStoryLikeHistorySummary()
+                + "\n" + InstagramI18n.t("— Yêu cầu theo dõi đã gửi —\n", "--- Sent Follow Requests ---\n")
+                + InstagramWaveODmProfileHelpers.getSentFollowRequestsSummary()
+                + "\n" + InstagramI18n.t("— Người xem Tin đã lưu —\n", "--- Archived Own Story Viewers ---\n")
+                + InstagramWaveOPlaybackStoriesHelpers.getArchivedStoryViewersSummary()
+                + "\n" + InstagramI18n.t("— Bộ sưu tập đã lưu (Markdown) —\n", "--- Saved Collections Export ---\n")
+                + InstagramWaveTInnovationsHelpers.exportSavedCollectionsMarkdown();
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(InstagramI18n.t("Trung tâm Instagram X0R", "Instagram X0R Hub"))
+                .setMessage(report)
+                .setPositiveButton(InstagramI18n.t("Sao chép", "Copy"), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        copyToClipboard(activity, "Instagram X0R Hub", report);
+                        toast(activity, InstagramI18n.t("Đã sao chép báo cáo X0R Hub.", "X0R Hub report copied."));
+                    }
+                })
+                .setNegativeButton(InstagramI18n.t("Đóng", "Close"), null)
+                .create());
+    }
+
+    private static void showPrivateDmVaultModal(final Activity activity) {
+        if (InstagramSettings.isAppLockEnforced() && !InstagramSettings.isCurrentlyUnlocked()) {
+            toast(activity, InstagramI18n.t("Vui lòng mở khóa mã PIN X0R trước.", "Unlock your X0R App PIN first."));
+            return;
+        }
+        String activeTid = InstagramWaveODmProfileHelpers.getActiveThreadKey();
+        int playlistCount = activeTid != null ? InstagramWaveTSupersetHelpers.getChatMediaPlaylist(activeTid).size() : 0;
+        int hiddenCount = InstagramWaveTSupersetHelpers.getHiddenThreadIds().size();
+        String msg = InstagramI18n.t("— Tin nhắn thu hồi cục bộ —\n", "--- Archived Unsent DMs ---\n")
+                + InstagramWaveTSupersetHelpers.getSavedDeletedMessagesSummary()
+                + "\n\n" + InstagramI18n.t("• Đoạn chat trong két ẩn: ", "• Hidden Vault Threads: ") + hiddenCount
+                + "\n" + InstagramI18n.t("• Ảnh/bài vĩnh viễn trong luồng lướt chat: ", "• Chat Media Walk items (active thread): ") + playlistCount;
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(InstagramI18n.t("Két DM riêng tư X0R", "Private X0R DM Vault"))
+                .setMessage(msg)
+                .setPositiveButton(InstagramI18n.t("Xóa sạch tin thu hồi", "Clear Unsent DMs"), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        InstagramWaveTSupersetHelpers.clearSavedDeletedMessages();
+                        InstagramWaveTSupersetHelpers.clearChatMediaPlaylists();
+                        toast(activity, InstagramI18n.t("Đã xóa sạch két DM cục bộ.", "Cleared local DM archive & media playlist."));
+                    }
+                })
+                .setNegativeButton(InstagramI18n.t("Đóng", "Close"), null)
+                .create());
+    }
+
+    private static void showQuickProfilesAndWaveTModal(
+            final Activity activity, final LinearLayout root, final AlertDialog parentDlg, final HubState state
+    ) {
+        LinearLayout box = makeModalBody(activity);
+        final String[] profileIds = new String[]{"balanced_x0r", "minimalist", "ghost_max", "creator_hd"};
+        final String[] profileLabels = new String[]{
+                InstagramI18n.t("Cân bằng X0R (Balanced)", "Balanced X0R"),
+                InstagramI18n.t("Tối giản tập trung (Minimalist)", "Minimalist Focus"),
+                InstagramI18n.t("Ẩn danh tối đa (Stealth Ghost Max)", "Stealth Ghost Max"),
+                InstagramI18n.t("Sáng tạo HD (Creator HD Studio)", "Creator HD Studio")
+        };
+        final EditText budgetIn = addModalField(activity, box,
+                InstagramI18n.t("Hạn mức Reels mỗi ngày (5–240 phút)", "Daily Reels Time Budget (5–240 min)"),
+                String.valueOf(InstagramWaveTInnovationsHelpers.getDailyReelsBudgetMinutes()),
+                InputType.TYPE_CLASS_NUMBER);
+        final EditText mutedKwIn = addModalField(activity, box,
+                InstagramI18n.t("Từ khóa ẩn bình luận/chú thích (phân cách bằng dấu phẩy)", "Muted comment/caption keywords (comma-separated)"),
+                InstagramWaveTInnovationsHelpers.getMutedKeywordsCsv(),
+                InputType.TYPE_CLASS_TEXT);
+        final EditText storyStyleIn = addModalField(activity, box,
+                InstagramI18n.t("Định dạng giờ Tin (24h | 12h | iso | dual)", "Story timestamp format (24h | 12h | iso | dual)"),
+                InstagramWaveTSupersetHelpers.getCustomStoryTimestampStyle(),
+                InputType.TYPE_CLASS_TEXT);
+        final EditText likeAnimIn = addModalField(activity, box,
+                InstagramI18n.t("Hiệu ứng thả tim (classic | minimal_pulse | accent_glow | instant_none)", "Like animation preset (classic | minimal_pulse | accent_glow | instant_none)"),
+                InstagramWaveTSupersetHelpers.resolveCustomLikeAnimationMode(),
+                InputType.TYPE_CLASS_TEXT);
+        final EditText hiddenTidIn = addModalField(activity, box,
+                InstagramI18n.t("Bật/tắt ID đoạn chat trong két ẩn (tùy chọn)", "Toggle Hidden Chat Vault thread ID (optional)"),
+                "",
+                InputType.TYPE_CLASS_TEXT);
+
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(InstagramI18n.t("Hồ sơ nhanh X0R: ", "X0R Quick Profiles: ") + InstagramWaveTInnovationsHelpers.getActiveX0rProfile())
+                .setView(box)
+                .setPositiveButton(InstagramI18n.t("Lưu thiết lập", "Save Controls"), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        try {
+                            int mins = Integer.parseInt(budgetIn.getText().toString().trim());
+                            InstagramWaveTInnovationsHelpers.setDailyReelsBudgetMinutes(mins);
+                        } catch (Throwable ignored) {
+                        }
+                        InstagramWaveTInnovationsHelpers.setMutedKeywordsCsv(mutedKwIn.getText().toString());
+                        InstagramWaveTSupersetHelpers.setCustomStoryTimestampStyle(storyStyleIn.getText().toString());
+                        InstagramWaveTSupersetHelpers.setCustomLikeAnimationMode(likeAnimIn.getText().toString());
+                        String tid = hiddenTidIn.getText().toString().trim();
+                        if (!tid.isEmpty()) {
+                            InstagramWaveTSupersetHelpers.toggleHiddenChatThread(tid);
+                        }
+                        renderHub(activity, root, parentDlg, state);
+                        toast(activity, InstagramI18n.t("Đã lưu cấu hình Wave T.", "Wave T controls saved."));
+                    }
+                })
+                .setNeutralButton(InstagramI18n.t("Chọn Hồ sơ / Hoàn tác", "Switch Profile / Rollback"), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        CharSequence[] choices = new CharSequence[]{
+                                profileLabels[0], profileLabels[1], profileLabels[2], profileLabels[3],
+                                InstagramI18n.t("↩ Hoàn tác về bản chụp trước", "↩ Rollback to Snapshot")
+                        };
+                        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
+                                .setTitle(InstagramI18n.t("Chuyển Hồ sơ nhanh X0R", "Switch X0R Quick Profile"))
+                                .setItems(choices, (di, which) -> {
+                                    boolean ok = (which >= 0 && which < profileIds.length)
+                                            ? InstagramWaveTInnovationsHelpers.applyNamedX0rProfile(profileIds[which])
+                                            : InstagramWaveTInnovationsHelpers.rollbackNamedX0rProfile();
+                                    renderHub(activity, root, parentDlg, state);
+                                    toast(activity, ok
+                                            ? InstagramI18n.t("Đã áp dụng hồ sơ: ", "Applied profile: ") + InstagramWaveTInnovationsHelpers.getActiveX0rProfile()
+                                            : InstagramI18n.t("Không thể đổi hồ sơ (đang khóa Tập trung hoặc khóa PIN).", "Profile change blocked (Focus Lock or App PIN active)."));
+                                })
+                                .create());
                     }
                 })
                 .setNegativeButton(InstagramI18n.t("Đóng", "Close"), null)
@@ -1189,7 +1338,7 @@ public final class InstagramSettingsDialog {
                         + "• Morphe Patcher Framework (GPL-3.0) — morphe.software\n"
                         + "• HushGram / HushGram Patches (GPL-3.0) — nghiên cứu kiến trúc tải & ẩn danh\n"
                         + "• Crimera Piko & Piko-IG-Lite (GPL-3.0) — nghiên cứu bộ lọc mạng & gỡ quảng cáo\n"
-                        + "• Oxbow / Feurstagram, Southstar21, Brosssh, Wagg13Patch, Dudek, Kveld9, Warleysr, Zerobun0, Giaaaacomo, Dan1el, AAK1767 SaveInstants (GPL-3.0)\n"
+                        + "• Oxbow / Feurstagram, Southstar21, Brosssh, AhmedYarub, Brandonp2412, Proteus, D-moniakPatches, Wagg13Patch, Dudek, Kveld9, Warleysr, Zerobun0, Giaaaacomo, Dan1el, AAK1767 SaveInstants (GPL-3.0)\n"
                         + "• Instafel (MIT, mamiiblt) — nghiên cứu tài liệu tham số cấu hình\n\n"
                         + "100% tương thích thiết bị không root, không tích hợp phần mềm mã nguồn đóng.",
                 "Instagram X0R (KazeXor Patches)\n"
@@ -1201,7 +1350,7 @@ public final class InstagramSettingsDialog {
                         + "• Morphe Patcher Framework (GPL-3.0) — morphe.software\n"
                         + "• HushGram (GPL-3.0) — structural media download & ghost architecture research\n"
                         + "• Crimera Piko & Piko-IG-Lite (GPL-3.0) — feed & network filter research\n"
-                        + "• Oxbow / Feurstagram, Southstar21, Brosssh, Wagg13Patch, Dudek, Kveld9, Warleysr, Zerobun0, Giaaaacomo, Dan1el, AAK1767 SaveInstants (GPL-3.0)\n"
+                        + "• Oxbow / Feurstagram, Southstar21, Brosssh, AhmedYarub, Brandonp2412, Proteus, D-moniakPatches, Wagg13Patch, Dudek, Kveld9, Warleysr, Zerobun0, Giaaaacomo, Dan1el, AAK1767 SaveInstants (GPL-3.0)\n"
                         + "• Instafel (MIT, mamiiblt) — configuration parameter research\n\n"
                         + "100% non-root compatible with zero closed-source mod code."
         );

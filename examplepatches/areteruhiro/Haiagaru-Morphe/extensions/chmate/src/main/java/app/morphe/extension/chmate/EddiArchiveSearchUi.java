@@ -53,6 +53,9 @@ final class EddiArchiveSearchUi {
     static final int REFRESH_ENABLED_TAG = 0x48690c08;
     static final int SEARCH_BUSY_TAG = 0x48690c09;
     static final int RESULTS_REVISION_TAG = 0x48690c0a;
+    static final int APPEARANCE_BUTTON_TAG = 0x48690c0b;
+    static final int THEME_BUTTON_TAG = 0x48690c0c;
+    static final int SEARCH_VISIBILITY_BUTTON_TAG = 0x48690c0d;
     private int resultsRevision;
     interface ThreadOpener {
         boolean open(String url);
@@ -169,6 +172,7 @@ final class EddiArchiveSearchUi {
         Button appearance = button("表示");
         appearance.setOnClickListener(view -> showAppearanceSettings());
         header.addView(appearance);
+        root.setTag(APPEARANCE_BUTTON_TAG, appearance);
         Button themeButton=button("配色");
         themeButton.setOnClickListener(view->new HaiagaruDialog.Builder(activity).setTitle("エッヂ専用ビューアの配色")
             .setSingleChoiceItems(new String[]{"端末設定に合わせる","ダーク","AMOLEDブラック","ライト"},Haiagaru.hissiViewerTheme(),(dialog,which)->{
@@ -176,9 +180,11 @@ final class EddiArchiveSearchUi {
                 dialog.dismiss();activity.recreate();
             }).setNegativeButton("閉じる",null).show());
         header.addView(themeButton);
+        root.setTag(THEME_BUTTON_TAG, themeButton);
         searchVisibility = button("");
         searchVisibility.setOnClickListener(view -> toggleSearchForm());
         header.addView(searchVisibility);
+        root.setTag(SEARCH_VISIBILITY_BUTTON_TAG, searchVisibility);
         root.addView(header);
         searchForm = new LinearLayout(activity);
         searchForm.setOrientation(LinearLayout.VERTICAL);

@@ -318,7 +318,7 @@ public enum LocketPatchFeature {
             "ic_videocam",
             false,
             "Lossless square video passthrough",
-            "Skips Media3 re-encoding when a video already matches target square dimensions & size limit"
+            "Uploads already-compatible square videos without re-compressing them, keeping original quality and faster sends"
     ),
     VIDEO_PLAYBACK_CONTROL(
             "video_playback_control",
@@ -448,7 +448,7 @@ public enum LocketPatchFeature {
             "ic_photo_library",
             false,
             "Force crisp JPEG uploads",
-            "Disables Android WebP thumbnail down-conversion so Locket uploads pure crisp JPEG images matching iOS"
+            "Uploads sharper full-quality JPEG photos instead of down-converted WebP thumbnails, matching iOS"
     ),
     SMOOTH_CAMERA_RENDER(
             "smooth_camera_render",
@@ -461,7 +461,7 @@ public enum LocketPatchFeature {
             "ic_photo_camera",
             false,
             "Smooth camera UI render",
-            "Moves CameraConfig capture overrides off the synchronous JS render thread"
+            "Reduces camera viewfinder stutter by moving capture config updates off the main UI render path"
     ),
     PREVENT_DOUBLE_SHUTTER(
             "prevent_double_shutter",
@@ -525,8 +525,8 @@ public enum LocketPatchFeature {
             ToggleMode.RESTART,
             "ic_photo_library",
             false,
-            "Camera roll home preview",
-            "Shows a live thumbnail preview of your latest Camera Roll photo right on the home camera"
+            "Force camera roll home preview",
+            "Forces the live Camera Roll thumbnail preview on the home camera even if Remote Config disables it"
     ),
     CAMERA_GRID_OVERLAY(
             "camera_grid_overlay",
@@ -737,7 +737,7 @@ public enum LocketPatchFeature {
             "ic_no_photography",
             false,
             "Screenshot & recording privacy",
-            "Blocks Android 14+ screenshot callbacks, FLAG_SECURE & Sentry UI bitmap capture"
+            "Stops Locket from detecting screenshots or blanking screen recordings and blocks automatic UI crash captures"
     ),
     LOCAL_FRIEND_MUTE(
             "local_friend_mute",
@@ -854,7 +854,7 @@ public enum LocketPatchFeature {
             "ic_heart",
             false,
             "Fix reactions in History",
-            "Adds from_memory: true to History reactions — baked at patch time"
+            "Fixes broken History reactions and keeps emoji rain visible even when Android animations are off — baked at patch time"
     ),
     USERNAME_IN_FRIEND_LISTS(
             "username_in_friend_lists",
@@ -974,7 +974,7 @@ public enum LocketPatchFeature {
             "ic_shield_verified",
             false,
             "Bypass remaining reCAPTCHA gates",
-            "Disables broken Android reCAPTCHA checks on friending, group joins, usernames, data export, and signup on patched APKs"
+            "Skips broken CAPTCHA verification popups when adding friends, joining groups, picking usernames, exporting data, or signing up"
     ),
     KEEP_SCREEN_AWAKE(
             "keep_screen_awake",
@@ -1001,6 +1001,175 @@ public enum LocketPatchFeature {
             true,
             "Remote Config overrides",
             "Apply local Firebase Remote Config overrides (live for native, restart for JS)"
+    ),
+    USERNAME_LOOKUP_BYPASS(
+            "username_lookup_bypass",
+            "username_lookup_bypass",
+            "lp_username_lookup_bypass",
+            null,
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_search",
+            true,
+            "Bypass Play Integrity for username search",
+            "Restores @username friend search on patched builds when Google Play Integrity is unavailable"
+    ),
+    SHOW_EMAIL_LOGIN(
+            "show_email_login",
+            "show_email_login",
+            "lp_show_email_login",
+            "android_auth_config",
+            true,
+            Section.WIDGETS_SYSTEM,
+            ToggleMode.RESTART,
+            "ic_shield_verified",
+            false,
+            "Always show email sign-in",
+            "Keeps email sign-in & sign-up visible even if Remote Config switches to phone-only"
+    ),
+    ALWAYS_SHOW_ZOOM_BUTTON(
+            "always_show_zoom_button",
+            "always_show_zoom_button",
+            "lp_always_show_zoom_button",
+            "minZoom",
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.RESTART,
+            "ic_photo_camera",
+            false,
+            "Always show camera zoom button",
+            "Displays the camera zoom pill even on phones without an ultra-wide lens"
+    ),
+    PRIVACY_EXIF_SCRUBBER(
+            "privacy_exif_scrubber",
+            "privacy_exif_scrubber",
+            "lp_privacy_exif_scrubber",
+            null,
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_shield_verified",
+            true,
+            "Privacy EXIF & GPS scrubber",
+            "Losslessly strips GPS coordinates, serials & comments from JPEG uploads before sending"
+    ),
+    DISABLE_PLAY_STORE_UPDATES(
+            "disable_play_store_updates",
+            "disable_play_store_updates",
+            null,
+            null,
+            true,
+            Section.WIDGETS_SYSTEM,
+            ToggleMode.PATCH_TIME,
+            "ic_shield_verified",
+            false,
+            "Disable Play Store auto-updates",
+            "Prevents Play Store from overwriting this patched build while still reporting the real Locket version inside the app"
+    ),
+    MUSIC_CAPTION_SPOOFER(
+            "music_caption_spoofer",
+            "music_caption_spoofer",
+            "lp_music_caption_spoofer",
+            null,
+            true,
+            Section.CAPTIONS,
+            ToggleMode.LIVE,
+            "ic_music_note",
+            true,
+            "Now Playing Music spoofer",
+            "Live YouTube Music / Spotify / SoundCloud auto-sync with HD cover art & 30s previews, or custom spoofed tracks"
+    ),
+    POLL_STREAK_ZODIAC_CAPTIONS(
+            "poll_streak_zodiac_captions",
+            "poll_streak_zodiac_captions",
+            "lp_poll_streak_zodiac_captions",
+            "star_sign",
+            true,
+            Section.CAPTIONS,
+            ToggleMode.RESTART,
+            "ic_sparkle",
+            true,
+            "Poll, Streak & 12-Zodiac captions",
+            "Unlocks hidden Poll, Live Streak & Zodiac Star Sign captions with year-round sign picker"
+    ),
+    HISTORY_SPEED_BOOST(
+            "history_speed_boost",
+            "history_speed_boost",
+            "lp_history_speed_boost",
+            "android_history_manager_v4_page_size",
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.RESTART,
+            "ic_sparkle",
+            true,
+            "History speed & cache boost",
+            "Speeds up History & thumbnail loading with faster parallel downloads, larger offline photo cache, and zero integrity stalls"
+    ),
+    VIDEO_SPEED_AND_MUTE(
+            "video_speed_and_mute",
+            "video_speed_and_mute",
+            "lp_video_speed_and_mute",
+            null,
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_videocam",
+            true,
+            "Video speed & mute export",
+            "Adjust recorded or gallery video playback speed (0.5x–2.0x) or remove audio cleanly before sending"
+    ),
+    QUICK_TILE_SHORTCUTS(
+            "quick_tile_shortcuts",
+            "quick_tile_shortcuts",
+            "lp_quick_tile_shortcuts",
+            null,
+            true,
+            Section.WIDGETS_SYSTEM,
+            ToggleMode.LIVE,
+            "ic_sparkle",
+            true,
+            "Quick Settings tile & shortcuts",
+            "Status-shade 'Locket Snap' tile & 4 app-icon shortcuts (Camera, History, Chat, Settings)"
+    ),
+    MOMENT_DRAFTS(
+            "moment_drafts",
+            "moment_drafts",
+            "lp_moment_drafts",
+            "createDraft",
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.RESTART,
+            "ic_save",
+            true,
+            "Moment drafts",
+            "Save captured photos & videos as local drafts with a post-capture DRAFT button, preview badge, and viewfinder launcher"
+    ),
+    COVER_SCREEN_LAYOUT(
+            "cover_screen_layout",
+            "cover_screen_layout",
+            "lp_cover_screen_layout",
+            "screenLayout",
+            true,
+            Section.APPEARANCE,
+            ToggleMode.RESTART,
+            "ic_expand_content",
+            true,
+            "Cover screen & Z Flip layout",
+            "Adapts Home camera, Post-Capture, and History for Z Flip / Razr cover screens with Split Studio & Compact Vertical layouts and live fold/unfold"
+    ),
+    UNLOCK_GROUPS_ROLLCALL(
+            "unlock_groups_rollcall",
+            "unlock_groups_rollcall",
+            "lp_unlock_groups_rollcall",
+            "android_rollcall_enabled",
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.RESTART,
+            "ic_sparkle",
+            true,
+            "Unlock Groups, Rollcall & Birthday",
+            "Unlocks Groups chat & creation, Rollcall, Birthday profile frame & higher group/friend caps"
     );
 
     public enum Section {
@@ -1020,7 +1189,7 @@ public enum LocketPatchFeature {
     public enum ToggleMode {
         LIVE("LIVE", LocketTheme.COLOR_LIVE_BG, LocketTheme.COLOR_LIVE_TEXT, false),
         RESTART("RESTART", LocketTheme.COLOR_GOLD_TINT, LocketTheme.COLOR_GOLD, true),
-        PATCH_TIME("PATCH-TIME", LocketTheme.COLOR_WHITE_08, LocketTheme.COLOR_WHITE_50, false);
+        PATCH_TIME("PATCH-TIME", LocketTheme.COLOR_WHITE_08, LocketTheme.COLOR_WHITE_60, false);
 
         public final String label;
         public final int bgColor;

@@ -27,12 +27,22 @@ public final class FavoriteThreads {
         }
     }
     public static Object legacyRows(Object home, Object rows) {
-        boolean targets=HomeRefreshTargets.active(home);
-        synchronized (FavoriteThreads.class) {
-            if ((!targets&&!Boolean.TRUE.equals(selected.get(home))) || !(rows instanceof List)) return rows;
+        if (!(rows instanceof List<?>)) return rows;
+        List<?> original = (List<?>) rows;
+        List<?> visible = BrowsingHistory.legacyIncomingRows(home, original);
+        if (HomeRefreshTargets.active(home)) {
+            visible = HomeRefreshTargets.filter(visible);
+        } else {
+            synchronized (FavoriteThreads.class) {
+                if (Boolean.TRUE.equals(selected.get(home))) visible = filter(visible);
+            }
         }
-        try { return rows.getClass().getConstructor(List.class).newInstance(targets?HomeRefreshTargets.filter((List<?>)rows):filter((List<?>) rows)); }
-        catch (Exception error) { throw new IllegalStateException("Favorite thread list binding changed", error); }
+        if (visible == original) return rows;
+        try {
+            return rows.getClass().getConstructor(List.class).newInstance(visible);
+        } catch (Exception error) {
+            throw new IllegalStateException("Favorite thread list binding changed", error);
+        }
     }
     public static int titleResource(Object home, int original) {
         if(HomeRefreshTargets.active(home))return HomeRefreshTargets.titleResource(original);

@@ -25,6 +25,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.LongSupplier;
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.Logger;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -68,11 +69,15 @@ import app.hushtelegram.extension.telegram.settings.TranslateTargetPicker;
 public final class OutsideTranslate {
     private OutsideTranslate() {}
 
-    /** Option numbers past Telegram's own, and past the message menu family's. */
+    /** The message menu's option number, past Telegram's own and the message menu family's. */
     static final int MENU_OPTION = 0x48545405;
-    static final int HEADER_ITEM = 0x48545406;
+    /**
+     * The chat menu's Translate this chat. Telegram 13.4 keeps a chat menu item's number in a byte,
+     * so every Hush item there has a number from -72 to -66, below Telegram's own -2 and -1 (#162).
+     */
+    static final int HEADER_ITEM = -72;
     /** The chat menu's Translate into item, which opens the language list over the chat (#35). */
-    static final int HEADER_LANGUAGE = 0x48545407;
+    static final int HEADER_LANGUAGE = -71;
     /** Telegram's own Translate in the message menu, which ours goes after. */
     static final int TELEGRAM_TRANSLATE = 29;
 
@@ -1044,7 +1049,10 @@ public final class OutsideTranslate {
             // An item left in an open menu after the switch went off is still ours, and does nothing.
             if (!active()) return true;
             Object chat = chatOf(delegate);
-            if (chat == null) return false;
+            if (chat == null) {
+                tapFailed("chat menu tap without a chat");
+                return true;
+            }
             flipChat(chat);
             return true;
         } catch (Throwable failure) {
@@ -1057,7 +1065,7 @@ public final class OutsideTranslate {
     static void flipChat(Object chat) {
         long owner = chatOwner(chat);
         if (!known(owner)) {
-            HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, "chat account unknown");
+            tapFailed("chat account unknown");
             return;
         }
         long dialog = chatDialog(chat);
@@ -1068,18 +1076,28 @@ public final class OutsideTranslate {
         HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, on ? "chat translate on" : "chat translate off");
     }
 
+    /** A chat menu tap that can't do what it says: counted, logged, and a toast, so it never looks ignored (#162). */
+    private static void tapFailed(String what) {
+        HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, what);
+        Logger.printInfo(() -> "Translate with an outside service: a chat menu tap did nothing (" + what + ")");
+        Utils.showToastShort(L10n.t("Couldn't start that. Try again in a moment."));
+    }
+
     /** Translate into: the language list over the chat, and the chat written again in the new pick. */
     private static boolean languageClick(Object delegate) {
         try {
             // Like the chat's own item, one left in an open menu after the switch went off does nothing.
             if (!active()) return true;
             Object chat = chatOf(delegate);
-            if (chat == null) return false;
+            if (chat == null) {
+                tapFailed("chat menu tap without a chat");
+                return true;
+            }
             long dialog = chatDialog(chat);
             // Utils.getActivity() is always null in Telegram, so the list goes over the resumed screen.
             Activity window = SettingsEntry.inFront();
             if (window == null) {
-                HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, "no window for the language list");
+                tapFailed("no window for the language list");
                 return true;
             }
             TranslateTargetPicker.openInChat(window, () -> notifyDialog(dialog));

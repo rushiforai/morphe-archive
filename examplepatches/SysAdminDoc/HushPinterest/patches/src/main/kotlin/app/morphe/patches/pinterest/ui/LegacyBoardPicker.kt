@@ -107,15 +107,31 @@ internal fun BytecodePatchContext.legacySuggestions(what: String): LegacySuggest
  * [BOTTOM_SHEET] from a view, with the field it keeps that behavior in.
  */
 internal fun BytecodePatchContext.legacyBoardSheet(what: String): Pair<String, FieldReference> {
-    val created = methodsWithString(FULL_SCREEN_EXTRA).filter { method ->
-        method.name == "onCreateView" && method.calls().any {
-            it.definingClass == BOTTOM_SHEET && it.returnType == BOTTOM_SHEET && it.parameters() == listOf("Landroid/view/View;")
-        }
-    }.one("$what: board list fragment")
+    val created = legacyBoardSheetView(what)
     val kept = created.fields().filter { it.definingClass == created.definingClass && it.type == BOTTOM_SHEET }
         .distinctBy { it.toString() }.one("$what: board list sheet")
     return created.definingClass to kept
 }
+
+/** The list's fragment's onCreateView, the one that loads [FULL_SCREEN_EXTRA] and makes a [BOTTOM_SHEET] from a view. */
+internal fun BytecodePatchContext.legacyBoardSheetView(what: String): Method =
+    methodsWithString(FULL_SCREEN_EXTRA).filter { method ->
+        method.name == "onCreateView" && method.calls().any {
+            it.definingClass == BOTTOM_SHEET && it.returnType == BOTTOM_SHEET && it.parameters() == listOf("Landroid/view/View;")
+        }
+    }.one("$what: board list fragment")
+
+/** The extra the sheet for picking a board's section reads for the state it opens in, in its onCreateView only (14.46.0). */
+internal const val SECTION_PICKER_STATE = "com.pinterest.EXTRA_SECTION_PICKER_BOTTOM_SHEET_STATE"
+
+/**
+ * The onCreateView of the sheet for picking a board's section, the list Save to sheet's sibling: the
+ * one onCreateView answering a View that loads [SECTION_PICKER_STATE].
+ */
+internal fun BytecodePatchContext.sectionPickerView(what: String): Method =
+    methodsWithString(SECTION_PICKER_STATE).filter { method ->
+        method.name == "onCreateView" && method.returnType == "Landroid/view/View;"
+    }.one("$what: board section picker")
 
 /**
  * Where the list's sheet is told which state to open in, once the fragment shows: the one call of
