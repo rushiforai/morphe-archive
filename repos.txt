@@ -202,6 +202,7 @@ Joristdh/Platypatch
 Joussflls10/Jouss-Patches
 Juankyyy/morphe-patches
 Just-a-lurker/facebook-morphe-patches
+Just-a-lurker/messenger-morphe-patches
 Just-a0user/what-it-should-be
 K8R8TO/kizu-morphe-patches
 Kaysera/swiftkey-morphe-patches
@@ -291,6 +292,7 @@ PerfLite/morphe-patches-zona
 Piel-M/piko-gif-patch
 Pilotkosinus/Muellpatch
 Pilotkosinus/morphe-waze-patches
+PionicLithium/lithium-patches
 Piracola/Pixiv-Patched
 Pirrotto/aare-patches
 PixelPusher247/morphe-patches
@@ -340,6 +342,7 @@ SapitoSucio/FroggoMorphePatches
 Satwik-Miyyapuram/morphe-patches
 Saurabh825/morphe-patches
 Sayan201/TheFit
+Sayan201/jellyfinsta-morphe
 Seobject/Seobject-patches
 Ser1-1y/nyandex
 SeveriT/morphe-patches
@@ -347,8 +350,10 @@ Sfehhrths/ekispert-morphe-patches
 Shahriar-0/Telegram-X-Morphe
 ShindouAris/morphe-patches
 ShortEnigma0/expertraw-morphe-patches
+ShreeyansB/morphe-patches
 ShubhamJ010/gboard-clipboard-history
 ShuhaibNC/morphe-patches
+SimpleDevPerson/oto-patches
 SledgeSune/morphe-patches
 Smart123s/morphe-patches
 Solvo37/VKlean
@@ -401,11 +406,13 @@ VexingVertigo/spicetify-sandbox
 VipinVIP/railone-patches
 VitaTaf/mxplayer
 VoltoxderEchte/waze-gearslip-morphe-patch
+Vtsalparmar/blinkit-morphe-patches
 WZSE/aapam-patches
 WZSE/morphe-patches
 WaggBR/Wagg13Patch_Morphe
 Wake-Old-Hyphen/hushfeed
 WalkTheEarth/morphe-ytvr-patches
+Wouter0100/Morphe-Patches
 XBadFellaX/BadFella-Patches
 XTapped/morphe-patches
 XXLC/grok-morphe-patches
@@ -492,6 +499,7 @@ beepboopmachine/brave-patches
 beepboopmachine/redsave
 belalsalah74/pogo-2
 bennytsai1234/youtube-thread-ripper
+bensmithgb53/Morphe-patchess
 benzophury/oraimo-health-morphe-patches
 bernardo7894/remove-permaban-banner-patch
 better-patched/enhanced-morphe-patches
@@ -550,6 +558,7 @@ danieleavolio/column-patches
 danieleavolio/lovaion-patches
 daqot-The-real-one/morphe-patches
 darkbyteprojects/darkbyte-patches
+darkfakinaway69/byd-app-morphe-patches
 david419kr/niconico-yt-morphe-patches
 dawidd612/dudeks-morphe-patches
 dballagi/load-morphe-patches
@@ -580,6 +589,7 @@ dusk-beep/morphe-patch
 dzungtvd/morphe-androidtv-patches
 eZ4RK0/morphe-patches
 edbfi/apk-patches
+eggmasonvalue/gboard-voicefirst
 ekazrahul100-web/redgifs-audio-patch
 electiveDev/tiaruebar-patches-vip-fix
 elouangrimm/sobosuba-morphe-patches
@@ -613,6 +623,7 @@ ggYasin/ggyasin-morphe-patches
 gggg-unit/projectivy-morphe-patch
 gggg-unit/sdmaid-se-morphe-patch
 ghostknow/morphe-lihkg-patches
+ghostknow/morphe-transocks-patches
 giaaaacomo/nifty-patches-selection
 ginDoki19/GinArena-patch
 gitlab.com/IMXEren/mix-patches
@@ -752,6 +763,7 @@ lchanc3/morphe-patches
 legendsciber/morphe-patches
 lenemter/csp-android-12
 leverageinventions/GboardCustomization
+leverageinventions/GboardTweaks
 likith007/UniversalCustomPatches
 lildanlid1/Conduit
 lildanlid1/Cordly
@@ -797,6 +809,7 @@ mich111discord/MightyMichs-Patches
 miercolesv/miercolesv-patches
 miketweaver/friendsturner-patches
 mirbyte/morphe-patches
+mjyoke1111/gphotos-ultimate
 mmenzyns/morphe-patches
 mnhqngl/quang-patches
 mohamedamrnady/anghami-patches
@@ -818,9 +831,11 @@ nawszym/simon-morphe
 needfish/channel-blocker-patches
 neoKushan/smortthings
 newuser7171/telegram-morphe-patches-
+nibih/morphe-patches
 nickcomua/airofit-pro2-morphe-patches
 nikhilbadyal/nik-morphe-patches
 ninocss/MaterialTidal
+nityanantan23/nity-mods
 nm-nvan/Neil-Morphe-Patches
 nobianh78/tada-patches
 noire342/moon-patches
@@ -837,6 +852,7 @@ oomblues-ai/Gboard-by-Dutch
 oscski/morphe-patches
 osirisad/teamsnap-patches
 osirisad/ts-patches
+otonieru/youtube-density-omoda
 oviron/VK-IM
 ozeroztas/Morphe-Patch
 pablobaro/pablobaro-morphe-patches
@@ -861,6 +877,7 @@ prophet1218/iris-patches
 pseudofractal/morphe-patches
 quangmach/waze-minimize-search-bar
 quantavil/edge-morphe-patches
+quetzalcoatl82/funprint-patches
 quwi26/Quwis-Patches
 rafag00/morphe-patches
 rahaaatul/morphe-patches
@@ -880,6 +897,7 @@ rikunode/fairemail-morphe-patches
 rikunode/futatabi
 rikunode/hatena-bookmark-hide-pr-patches
 rikunode/hoshiori
+rikunode/nicoid-re-extra-patches
 rikunode/pupil-morphe-patches
 rikunode/pupil-swipe-disable-patches
 rikunode/x-feed-cleanup-patches
@@ -914,6 +932,7 @@ sas-news/netease-ja
 sashade8-ship-it/dual-vot-patches
 sazap10/sync-patches
 sebsebseb9b/lockstar-clock-patch
+segfawlt/morphe-patches-zalo
 selim-durmus/ungoogled-maps-local-enhancements
 semi-column/window-shopper
 semicoloncolonel/mobile-morphe-patches
@@ -932,12 +951,14 @@ shuili1013/GoogleMap-Morphe
 shuili1013/Maps-AA-AnyMode-Morphe
 sillyredsoup/reddit-morphe-patches
 sircoderin/morphe-patches
+sjshb57/Morphe-Patches
 sjshb57/Pairip-Patches
 sk1nnnny/morphe-patche
 skulldogged/cobalt-morphe
 smartworldarafath/Gboard_Pro
 smtgpm/morphe-patches-smtgpm
 snowyegret23/morphe-patches
+sonnytf/patches
 southstar21dev/southstar21-patches
 spicetify/morphe-patches
 spookyexe/morphe-patches
@@ -955,10 +976,12 @@ suakamargas121/shiny-train
 subenoeva/roadsync-patches
 sudeepcapri/morphe_patch
 sujaan13/spotify-scroll-lock-patches
+sunbird-tools/morphe-patches
 sushruth/imgur-patches
 tachibana-shin/morphe-patches
 tadikwa/google-clock-morphe-patches
 testiwy268/morphe-patches
+tgw314/piko-ja-units
 the-nelsonator/custom-morphe-patches
 theabhishekbhujang/morphe-patches
 thebugsmith/bugsmith-morphe-patches
@@ -1012,6 +1035,7 @@ wchill/anddea-rvx-morphed
 wchill/patcheddit
 wchill/rvx-morphed
 weird-aftertaste/quetta-privacy-patches
+whylegit/KLTV-Patches
 whythishome/morphe-patches-samsung
 willyouallow/aninet-morphe-patches
 windwanderer/morphe-patches
@@ -1042,6 +1066,7 @@ yuubinnkyoku/morphe-tver-patch
 yuuki-kagura/morphe-patches
 z0xca/morphe-patches
 zalfafa/piko
+zax4r0/zax-morphe-patches
 zeldrisho/morphe-patches
 zenthora/drtv-morphe-patches
 zerobun0/zerobun-morphe-patches
